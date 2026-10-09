@@ -10,6 +10,34 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: 🧭 changes
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      # "code" = anything that can change the built firmware, tests or the pipeline itself.
+      # Docs, branding, assets, ADRs and Renovate config skip the heavy jobs. Tags and manual
+      # runs always run everything.
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          code=true
+          if [[ "$EVENT" != workflow_dispatch && "$REF" != refs/tags/* && -n "$BASE" && ! "$BASE" =~ ^0+$ ]] \
+             && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if git diff --name-only "$BASE" HEAD | grep -qE '^(firmware|tests|tools|simulator)/|^\.github/workflows/|^\.pre-commit-config\.yaml$|^\.clang-format$|^\.gitleaks\.toml$'; then
+              code=true
+            else
+              code=false
+            fi
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   pre-commit:
     name: 🧹 pre-commit
     runs-on: ubuntu-24.04
@@ -19,6 +47,8 @@ jobs:
       - run: pipx run --spec pre-commit==3.6.2 pre-commit run --all-files --show-diff-on-failure
 
   host-tests:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: 🧪 host-tests
     runs-on: ubuntu-24.04
     steps:
@@ -27,6 +57,8 @@ jobs:
       - run: make -C tests test   # ASan + UBSan, warnings as errors
 
   static-analysis:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: 🔍 static-analysis
     runs-on: ubuntu-24.04
     steps:
@@ -54,6 +86,8 @@ jobs:
           ./gitleaks git --config .gitleaks.toml --redact --verbose
 
   firmware:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: 🔧 firmware
     runs-on: ubuntu-24.04
     steps:
@@ -77,7 +111,7 @@ jobs:
   release:
     name: 🚀 release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [pre-commit, host-tests, static-analysis, secret-scan, firmware]
+    needs: [changes, pre-commit, host-tests, static-analysis, secret-scan, firmware]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

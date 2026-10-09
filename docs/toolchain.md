@@ -19,6 +19,7 @@ Der Image-Digest steht zusätzlich in `.devcontainer/devcontainer.json`; beide S
 | static-analysis | cppcheck, XML-Report als Artefakt |
 | secret-scan | gitleaks über die gesamte Git-Historie |
 | firmware | Release-Build mit `-Wall -Wextra -Werror` für eigene Komponenten, `idf.py size`, Flash-Budget-Warnung, Netzwerk-Gate, SBOM + Schwachstellenprüfung |
+| changes | Filter: Docs, Branding, Assets, ADRs und Renovate-Konfiguration überspringen host-tests, static-analysis und firmware (pre-commit und secret-scan laufen immer; Tags und manuelle Läufe immer komplett). Übersprungene Jobs zählen bei Pflicht-Checks als erfüllt |
 | release | nur bei Tag `v*`: Binärdateien, SBOM und `SHA256SUMS` als GitHub-Release |
 
 Alle Actions per Commit-SHA gepinnt, `permissions: contents: read` (nur der Release-Job hat `write`). Renovate aktualisiert Abhängigkeiten per Pull Request (siehe unten).
