@@ -1,0 +1,17 @@
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "pet_core.h"
+#include "storage.h"
+
+static const char *TAG = "kuboli";
+
+void app_main(void)
+{
+    ESP_LOGI(TAG, "Hello Board: Kuboli firmware starting");
+    ESP_LOGI(TAG, "pet_core api %d, storage crc32(\"123456789\")=0x%08x",
+             (int)pet_core_api_version(), (unsigned)storage_crc32((const uint8_t *)"123456789", 9));
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}

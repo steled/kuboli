@@ -1,0 +1,4 @@
+# Name,   Type, SubType, Offset,  Size
+# Save-game partition (A/B slots, ADR 0009) is added in phase 7.
+nvs,      data, nvs,     0x9000,  0x6000
+factory,  app,  factory, 0x10000, 0x400000
