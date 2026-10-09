@@ -1,0 +1,49 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    "github>steled/renovate-config"
+  ],
+  "commitMessageAction": "update",
+  "pre-commit": {
+    "enabled": true
+  },
+  "customManagers": [
+    {
+      "description": "ESP-IDF container image in tools/idf-image.env",
+      "customType": "regex",
+      "managerFilePatterns": ["/^tools/idf-image\\.env$/"],
+      "matchStrings": ["IDF_IMAGE=(?<depName>[^:@\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "esp-idf-sbom version in tools/container-build.sh",
+      "customType": "regex",
+      "managerFilePatterns": ["/^tools/container-build\\.sh$/"],
+      "matchStrings": ["pip install --quiet (?<depName>[a-z-]+)==(?<currentValue>[\\d.]+)"],
+      "datasourceTemplate": "pypi"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Stay on ESP-IDF 5.5.x (ADR 0001); a new minor/major needs an ADR",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["espressif/idf"],
+      "allowedVersions": "/^v5\\.5\\.\\d+$/",
+      "groupName": "ESP-IDF image",
+      "automerge": false,
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "Group GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "groupName": "GitHub Actions",
+      "automerge": false,
+      "commitMessagePrefix": "chore(ci):",
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "ci"
+    }
+  ]
+}

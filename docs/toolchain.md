@@ -21,7 +21,7 @@ Der Image-Digest steht zusätzlich in `.devcontainer/devcontainer.json`; beide S
 | firmware | Release-Build mit `-Wall -Wextra -Werror` für eigene Komponenten, `idf.py size`, Flash-Budget-Warnung, Netzwerk-Gate, SBOM + Schwachstellenprüfung |
 | release | nur bei Tag `v*`: Binärdateien, SBOM und `SHA256SUMS` als GitHub-Release |
 
-Alle Actions per Commit-SHA gepinnt, `permissions: contents: read` (nur der Release-Job hat `write`). Dependabot aktualisiert Actions und pre-commit-Hooks per Pull Request.
+Alle Actions per Commit-SHA gepinnt, `permissions: contents: read` (nur der Release-Job hat `write`). Renovate aktualisiert Abhängigkeiten per Pull Request (siehe unten).
 
 ## Netzwerk-Gate
 [tools/network-gate.sh](../tools/network-gate.sh) schlägt fehl bei Symbolen aus WLAN/BT/lwIP/HTTP/MQTT/TLS sowie bei URLs, Hostnamen und IP-Adressen in `strings`. Erlaubte Treffer stehen mit Begründung in [network-gate-allowlist.txt](../tools/network-gate-allowlist.txt). Versionsstrings wie `5.5.5.1` können als IP-Adresse gewertet werden; die Allowlist wird nach dem ersten echten Build geprüft und ergänzt.
@@ -42,4 +42,15 @@ Settings → Rules → Rulesets (oder Branches) für `main`:
 - Status-Checks verlangen: `pre-commit`, `host-tests`, `static-analysis`, `secret-scan`, `firmware`
 - Force-Push und Löschen verbieten
 - Lineare Historie verlangen
-Zusätzlich unter Settings → Code security: Dependabot alerts, Secret scanning mit Push Protection und Private Vulnerability Reporting aktivieren.
+Zusätzlich unter Settings → Code security: Dependabot alerts (nur Meldungen), Secret scanning mit Push Protection und Private Vulnerability Reporting aktivieren.
+
+## Abhängigkeits-Updates (Renovate)
+Wie in den anderen Repos: self-hosted Renovate über [renovate.yaml](../.github/workflows/renovate.yaml) (freitags 02:00 UTC), Konfiguration in [renovate.json](../renovate.json) mit dem Preset `steled/renovate-config`. Das Repo-Secret `RENOVATE_TOKEN` (Bot-Token) muss gesetzt sein. Renovate pflegt GitHub Actions (SHA-Pins), pre-commit-Hooks, das IDF-Image (nur 5.5.x, siehe ADR 0001) und `esp-idf-sbom`. Das gitleaks-Binary in der CI (Version plus SHA-256) wird bewusst von Hand aktualisiert.
+
+## Docker in WSL2 installieren
+Auf dem Entwicklungsrechner fehlt Docker. Zwei Wege: Docker Desktop mit WSL-Integration (Lizenzbedingungen für Firmenrechner beachten) oder Docker Engine direkt in WSL:
+```
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER   # danach WSL neu starten (wsl --shutdown)
+```
+Ohne systemd in WSL den Dienst mit `sudo service docker start` starten oder in `/etc/wsl.conf` `[boot]` `systemd=true` setzen.
