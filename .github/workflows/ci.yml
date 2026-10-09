@@ -1,4 +1,4 @@
-name: CI
+name: 🏗️ CI
 
 on:
   push:
@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   pre-commit:
+    name: 🧹 pre-commit
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -18,6 +19,7 @@ jobs:
       - run: pipx run --spec pre-commit==3.6.2 pre-commit run --all-files --show-diff-on-failure
 
   host-tests:
+    name: 🧪 host-tests
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,6 +27,7 @@ jobs:
       - run: make -C tests test   # ASan + UBSan, warnings as errors
 
   static-analysis:
+    name: 🔍 static-analysis
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +42,7 @@ jobs:
         with: { name: cppcheck-report, path: reports/cppcheck.xml }
 
   secret-scan:
+    name: 🔐 secret-scan
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +54,7 @@ jobs:
           ./gitleaks git --config .gitleaks.toml --redact --verbose
 
   firmware:
+    name: 🔧 firmware
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,6 +75,7 @@ jobs:
             firmware/build/sbom-check.txt
 
   release:
+    name: 🚀 release
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [pre-commit, host-tests, static-analysis, secret-scan, firmware]
     runs-on: ubuntu-24.04

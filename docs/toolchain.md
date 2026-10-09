@@ -39,7 +39,7 @@ In WSL erscheint `/dev/ttyACM0` bzw. `/dev/ttyUSB0`. Beim Flashen im Container G
 ## Branch-Schutz für `main` (bitte im GitHub-Repo einrichten)
 Settings → Rules → Rulesets (oder Branches) für `main`:
 - Pull Request vor dem Merge verlangen
-- Status-Checks verlangen: `pre-commit`, `host-tests`, `static-analysis`, `secret-scan`, `firmware`
+- Status-Checks verlangen (Jobnamen inklusive Emoji): `🧹 pre-commit`, `🧪 host-tests`, `🔍 static-analysis`, `🔐 secret-scan`, `🔧 firmware`
 - Force-Push und Löschen verbieten
 - Lineare Historie verlangen
 Zusätzlich unter Settings → Code security: Dependabot alerts (nur Meldungen), Secret scanning mit Push Protection und Private Vulnerability Reporting aktivieren.
