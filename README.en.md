@@ -6,7 +6,7 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
 
 **Pronunciation:** [ˈkjuːboli], "KYOO-boh-lee" (like *cube*). Name: *cube* + suffix.
 
-**Status:** Phase 1 (repo scaffold and logo). See [docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md) (German) and [docs/adr/](docs/adr/).
+**Status:** Phase 2 (toolchain and CI). See [docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md) (German) and [docs/adr/](docs/adr/).
 
 **License:** code MIT ([LICENSE](LICENSE)), assets CC BY 4.0.
 

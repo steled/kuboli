@@ -6,7 +6,7 @@ Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16
 
 **Aussprache:** [ˈkjuːboli], „KJU-bo-li“ (wie engl. *cube*), englisch „KYOO-boh-lee“. Die naheliegende deutsche Lesart „Ku-bo-li“ ist ebenfalls in Ordnung. Herleitung: *cube* + Endung.
 
-**Status:** Phase 1 (Repo-Gerüst und Logo). Siehe [docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md) und [docs/adr/](docs/adr/).
+**Status:** Phase 2 (Toolchain und CI). Siehe [docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md) und [docs/adr/](docs/adr/).
 
 **Lizenz:** Code MIT ([LICENSE](LICENSE)), Assets CC BY 4.0.
 
