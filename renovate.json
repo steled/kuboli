@@ -7,29 +7,52 @@
   ],
   "commitMessageAction": "update",
   "pre-commit": {
-    "enabled": true
+    "enabled": false
   },
   "customManagers": [
     {
       "description": "ESP-IDF container image in tools/idf-image.env",
       "customType": "regex",
-      "managerFilePatterns": ["/^tools/idf-image\\.env$/"],
-      "matchStrings": ["IDF_IMAGE=(?<depName>[^:@\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"],
+      "managerFilePatterns": [
+        "/^tools/idf-image\\.env$/"
+      ],
+      "matchStrings": [
+        "IDF_IMAGE=(?<depName>[^:@\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
       "datasourceTemplate": "docker"
     },
     {
       "description": "esp-idf-sbom version in tools/container-build.sh",
       "customType": "regex",
-      "managerFilePatterns": ["/^tools/container-build\\.sh$/"],
-      "matchStrings": ["pip install --quiet (?<depName>[a-z-]+)==(?<currentValue>[\\d.]+)"],
+      "managerFilePatterns": [
+        "/^tools/container-build\\.sh$/"
+      ],
+      "matchStrings": [
+        "pip install --quiet (?<depName>[a-z-]+)==(?<currentValue>[\\d.]+)"
+      ],
       "datasourceTemplate": "pypi"
+    },
+    {
+      "description": "SHA-pinned pre-commit hooks (rev: <sha> # vX.Y.Z)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.pre-commit-config\\.yaml$/"
+      ],
+      "matchStrings": [
+        "repo: https://github\\.com/(?<depName>[^\\s]+)\\n\\s+rev: (?<currentDigest>[a-f0-9]{40}) # (?<currentValue>v[\\d.]+)"
+      ],
+      "datasourceTemplate": "github-tags"
     }
   ],
   "packageRules": [
     {
       "description": "Stay on ESP-IDF 5.5.x (ADR 0001); a new minor/major needs an ADR",
-      "matchDatasources": ["docker"],
-      "matchPackageNames": ["espressif/idf"],
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "espressif/idf"
+      ],
       "allowedVersions": "/^v5\\.5\\.\\d+$/",
       "groupName": "ESP-IDF image",
       "automerge": false,
@@ -38,7 +61,9 @@
     },
     {
       "description": "Group GitHub Actions updates",
-      "matchManagers": ["github-actions"],
+      "matchManagers": [
+        "github-actions"
+      ],
       "groupName": "GitHub Actions",
       "automerge": false,
       "commitMessagePrefix": "chore(ci):",

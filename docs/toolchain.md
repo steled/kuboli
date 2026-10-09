@@ -46,7 +46,7 @@ Settings → Rules → Rulesets (oder Branches) für `main`:
 Zusätzlich unter Settings → Code security: Dependabot alerts (nur Meldungen), Secret scanning mit Push Protection und Private Vulnerability Reporting aktivieren.
 
 ## Abhängigkeits-Updates (Renovate)
-Wie in den anderen Repos: self-hosted Renovate über [renovate.yaml](../.github/workflows/renovate.yaml) (freitags 02:00 UTC), Konfiguration in [renovate.json](../renovate.json) mit dem Preset `steled/renovate-config`. Das Repo-Secret `RENOVATE_TOKEN` (Bot-Token) muss gesetzt sein. Renovate pflegt GitHub Actions (SHA-Pins), pre-commit-Hooks, das IDF-Image (nur 5.5.x, siehe ADR 0001) und `esp-idf-sbom`. Das gitleaks-Binary in der CI (Version plus SHA-256) wird bewusst von Hand aktualisiert.
+Wie in den anderen Repos: self-hosted Renovate über [renovate.yaml](../.github/workflows/renovate.yaml) (freitags 02:00 UTC), Konfiguration in [renovate.json](../renovate.json) mit dem Preset `steled/renovate-config`. Das Repo-Secret `RENOVATE_TOKEN` (Bot-Token) muss gesetzt sein. Renovate pflegt GitHub Actions (SHA-Pins), pre-commit-Hooks (per eigenem Regex-Manager, weil SHA-gepinnt), das IDF-Image (nur 5.5.x, siehe ADR 0001) und `esp-idf-sbom`. Das gitleaks-Binary in der CI (Version plus SHA-256) wird bewusst von Hand aktualisiert.
 
 ## Docker in WSL2 installieren
 Auf dem Entwicklungsrechner fehlt Docker. Zwei Wege: Docker Desktop mit WSL-Integration (Lizenzbedingungen für Firmenrechner beachten) oder Docker Engine direkt in WSL:
