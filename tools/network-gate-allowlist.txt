@@ -1,0 +1,4 @@
+# Extended regexes (one per line) for strings that may appear in the ELF.
+# Every entry needs a reason. ESP-IDF panic/assert messages contain documentation URLs.
+^.*https://docs\.espressif\.com/
+^.*https://github\.com/espressif/
