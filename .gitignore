@@ -1,0 +1,11 @@
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+*.bin
+*.elf
+.vscode/
+.cache/
+# secrets / local config
+*.local
+*.secret
