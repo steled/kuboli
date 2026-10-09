@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" role="img" aria-label="Kuboli, Entwurf A: Lichtwürfel">
+  <defs>
+    <radialGradient id="a-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+    <linearGradient id="a-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient>
+  </defs>
+  <rect width="480" height="480" fill="#000"/>
+  <circle cx="240" cy="240" r="210" fill="url(#a-glow)"/>
+  <rect x="130" y="130" width="220" height="220" rx="56" fill="url(#a-body)"/>
+  <rect x="146" y="142" width="188" height="70" rx="34" fill="#fff" opacity=".22"/>
+  <ellipse cx="200" cy="238" rx="15" ry="20" fill="#2a1500"/>
+  <ellipse cx="280" cy="238" rx="15" ry="20" fill="#2a1500"/>
+  <circle cx="205" cy="231" r="5" fill="#fff"/><circle cx="285" cy="231" r="5" fill="#fff"/>
+  <path d="M216 290 Q240 312 264 290" fill="none" stroke="#2a1500" stroke-width="9" stroke-linecap="round"/>
+</svg>

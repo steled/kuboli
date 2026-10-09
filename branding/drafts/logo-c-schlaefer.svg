@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" role="img" aria-label="Kuboli, Entwurf C: Zuhörer und Schläfer">
+  <defs>
+    <radialGradient id="c-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#c77dff" stop-opacity=".5"/><stop offset="1" stop-color="#c77dff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="c-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9b3ff"/><stop offset="1" stop-color="#9d5cf0"/></linearGradient>
+  </defs>
+  <rect width="480" height="480" fill="#000"/>
+  <circle cx="240" cy="250" r="210" fill="url(#c-glow)"/>
+  <rect x="104" y="228" width="26" height="64" rx="13" fill="#9d5cf0"/>
+  <rect x="350" y="228" width="26" height="64" rx="13" fill="#9d5cf0"/>
+  <rect x="130" y="160" width="220" height="200" rx="52" fill="url(#c-body)"/>
+  <path d="M170 255 Q198 280 226 255 M254 255 Q282 280 310 255" fill="none" stroke="#2b0a4d" stroke-width="10" stroke-linecap="round"/>
+  <ellipse cx="240" cy="310" rx="12" ry="8" fill="#2b0a4d"/>
+  <g fill="none" stroke="#e9b3ff" stroke-width="8" stroke-linecap="round">
+    <path d="M394 240 Q408 260 394 280"/><path d="M412 224 Q436 260 412 296"/>
+  </g>
+  <g fill="#e9b3ff" font-family="Arial, sans-serif" font-weight="700">
+    <text x="318" y="140" font-size="48">z</text><text x="354" y="104" font-size="34">z</text>
+  </g>
+</svg>

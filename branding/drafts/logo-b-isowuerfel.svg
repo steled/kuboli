@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" role="img" aria-label="Kuboli, Entwurf B: Isometrischer Würfel">
+  <defs>
+    <radialGradient id="b-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3de8ff" stop-opacity=".45"/><stop offset="1" stop-color="#3de8ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="480" height="480" fill="#000"/>
+  <circle cx="240" cy="245" r="215" fill="url(#b-glow)"/>
+  <g stroke-linejoin="round" stroke-width="14">
+    <path d="M240 110 L350 173 L240 236 L130 173 Z" fill="#9af3ff" stroke="#9af3ff"/>
+    <path d="M130 173 L240 236 L240 370 L130 307 Z" fill="#19b8d8" stroke="#19b8d8"/>
+    <path d="M350 173 L240 236 L240 370 L350 307 Z" fill="#0c7f9c" stroke="#0c7f9c"/>
+  </g>
+  <g transform="translate(130 173) skewY(30)">
+    <ellipse cx="36" cy="66" rx="11" ry="17" fill="#02222b"/>
+    <ellipse cx="76" cy="66" rx="11" ry="17" fill="#02222b"/>
+    <circle cx="39" cy="60" r="4" fill="#fff"/><circle cx="79" cy="60" r="4" fill="#fff"/>
+    <path d="M44 98 Q56 108 68 98" fill="none" stroke="#02222b" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>
