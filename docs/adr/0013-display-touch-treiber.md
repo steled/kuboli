@@ -1,6 +1,6 @@
 # ADR 0013: Display- und Touch-Treiber: Einzelkomponenten statt Waveshare-BSP
 
-Status: vorgeschlagen (2026-10-16)
+Status: akzeptiert (2026-10-16)
 
 ## Kontext
 Für Display (CO5300, QSPI, 480 × 480) und Touch (CST9220, I²C 0x5A) braucht Phase 4 Treiber und eine Anbindung an LVGL 9.5 ([ADR 0012](0012-lvgl-v9.md)). Die bisherigen Board-Treiber (I²C, AXP2101, Tasten, RTC, IMU) sind eigene, schlanke Implementierungen nach Datenblatt in `components/board/`.
@@ -23,7 +23,7 @@ Die BSP bringt außerdem `espressif/esp_lvgl_adapter ~0.6` (Version 0.x, seit Ju
 2. **Einzelkomponenten plus eigene dünne Schicht.** `esp_lcd_co5300` (Espressif) und `esp_lcd_touch_cst9217` (Waveshare) als gepinnte Treiber, `esp_lvgl_port` für die Anbindung an LVGL. Die Init-Sequenz und die Touch-Ausrichtung werden mit Quellen- und Lizenzhinweis übernommen; `board_display`/`board_touch` nutzen unseren gemeinsamen I²C-Bus.
 3. **Alles selbst schreiben** (QSPI-Panel-Treiber, Touch-Protokoll). Volle Kontrolle, aber hoher Aufwand. Für den CST9220 gibt es kein öffentliches Datenblatt (siehe [hardware.md](../hardware.md)), wir müssten also ohnehin Waveshares Code nachbauen.
 
-## Entscheidung (Vorschlag)
+## Entscheidung
 **Option 2.** Gepinnt:
 - `espressif/esp_lcd_co5300` 2.2.0
 - `waveshare/esp_lcd_touch_cst9217` 2.0.0, dazu `espressif/esp_lcd_touch` 1.2.1

@@ -14,7 +14,7 @@ Fertig in `firmware/components/board/` (Messwerte in [hardware.md](hardware.md))
 - I²C-Bus und Scan (alle 6 Geräte), AXP2101 nur lesend (Spannung, Ladezustand, Ein-/Ausschaltquelle, Tastenzeiten), Tasten (PWR ist HIGH-aktiv), RTC PCF85063A (Test „läuft bei ausgeschaltetem Board“ bestanden), IMU QMI8658A plus hardwareunabhängige Schüttel-Erkennung (`components/gesture`, Host-Tests).
 - Letzter Stand: App 208.832 B, DIRAM 56.527 B (16,5 %).
 
-Nächster Schritt: [ADR 0013](adr/0013-display-touch-treiber.md) (Display/Touch-Treiber) entscheiden, dann Display + LVGL 9.5, Touch, Diagnosemodus auf dem Display, Audio (ES8311 + NS4150B, Testton), TF-Karte optional.
+Nächster Schritt (Treiberwahl per [ADR 0013](adr/0013-display-touch-treiber.md), akzeptiert): Display + LVGL 9.5, Touch, Diagnosemodus auf dem Display, Audio (ES8311 + NS4150B, Testton), TF-Karte optional.
 
 Offen: Renovate-Unterstützung für den IDF Component Manager klären; bis dahin IDF-Komponenten pro Phase manuell auf Updates prüfen.
 
