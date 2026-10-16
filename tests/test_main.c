@@ -90,9 +90,9 @@ static void test_shake(void)
 
     /* deviation at the threshold is not a peak */
     gesture_shake_init(&s, &cfg);
-    CHECK(!gesture_shake_update(&s, 0, 700));
-    CHECK(!gesture_shake_update(&s, 400, 700));
-    CHECK(!gesture_shake_update(&s, 800, 700));
+    CHECK(!gesture_shake_update(&s, 0, cfg.threshold_mg));
+    CHECK(!gesture_shake_update(&s, 400, cfg.threshold_mg));
+    CHECK(!gesture_shake_update(&s, 800, cfg.threshold_mg));
     CHECK(!s.active);
 
     /* 32-bit millisecond wrap inside a burst */

@@ -1,6 +1,8 @@
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
+#include "board_display.h"
 #include "board_i2c.h"
 #include "board_imu.h"
 #include "board_keys.h"
@@ -42,7 +44,9 @@ static board_rtc_time_t build_time(void)
 #define IMU_PERIOD_MS 20 /* 50 Hz, as in the recordings used to tune gesture_shake */
 
 static volatile uint32_t s_shakes;
-static board_imu_sample_t s_imu; /* latest sample; torn reads acceptable for diagnostics */
+static volatile uint32_t s_key_presses[BOARD_KEY_COUNT]; /* press edges, polled with the IMU */
+static volatile uint32_t s_max_dev_mg; /* largest | |a| - 1 g | since the last log line */
+static board_imu_sample_t s_imu;       /* latest sample; torn reads acceptable for diagnostics */
 
 static void imu_task(void *arg)
 {
@@ -50,19 +54,71 @@ static void imu_task(void *arg)
     const gesture_shake_cfg_t cfg = GESTURE_SHAKE_DEFAULT_CFG;
     gesture_shake_t shake;
     gesture_shake_init(&shake, &cfg);
+    bool was_pressed[BOARD_KEY_COUNT] = {0};
     for (;;) {
+        for (int k = 0; k < BOARD_KEY_COUNT; k++) {
+            bool p = board_key_pressed((board_key_t)k);
+            if (p && !was_pressed[k]) {
+                s_key_presses[k]++;
+            }
+            was_pressed[k] = p;
+        }
         board_imu_sample_t a;
         if (board_imu_read(&a) == ESP_OK) {
             s_imu = a;
             float mag =
                 sqrtf((float)a.x_mg * a.x_mg + (float)a.y_mg * a.y_mg + (float)a.z_mg * a.z_mg);
             uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
-            if (gesture_shake_update(&shake, now_ms, (uint32_t)fabsf(mag - 1000.0f))) {
+            uint32_t dev = (uint32_t)fabsf(mag - 1000.0f);
+            if (dev > s_max_dev_mg) {
+                s_max_dev_mg = dev;
+            }
+            if (gesture_shake_update(&shake, now_ms, dev)) {
                 s_shakes++;
                 ESP_LOGI(TAG, "shake #%u", (unsigned)s_shakes);
             }
         }
         vTaskDelay(pdMS_TO_TICKS(IMU_PERIOD_MS));
+    }
+}
+
+/* Phase 4 diagnostic screen: live sensor values, refreshed once per second. */
+static lv_obj_t *s_diag_label;
+
+static void diag_screen_create(void)
+{
+    lv_obj_t *scr = lv_screen_active();
+    lv_obj_set_style_bg_color(scr, lv_color_black(), 0);
+    /* Edge test: 2 px cyan frame on the outermost pixels, magenta square in the top-left corner */
+    lv_obj_t *frame = lv_obj_create(scr);
+    lv_obj_remove_style_all(frame);
+    lv_obj_set_size(frame, LV_PCT(100), LV_PCT(100));
+    lv_obj_set_style_border_color(frame, lv_color_hex(0x00FFFF), 0);
+    lv_obj_set_style_border_width(frame, 2, 0);
+    lv_obj_set_style_border_opa(frame, LV_OPA_COVER, 0);
+    lv_obj_t *corner = lv_obj_create(scr);
+    lv_obj_remove_style_all(corner);
+    lv_obj_set_size(corner, 20, 20);
+    lv_obj_set_style_bg_color(corner, lv_color_hex(0xFF00FF), 0);
+    lv_obj_set_style_bg_opa(corner, LV_OPA_COVER, 0);
+    lv_obj_align(corner, LV_ALIGN_TOP_LEFT, 0, 0);
+    lv_obj_t *title = lv_label_create(scr);
+    lv_label_set_text(title, "Kuboli Diagnose");
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(0xFFD24D), 0);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 40);
+    s_diag_label = lv_label_create(scr);
+    lv_obj_set_style_text_font(s_diag_label, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_color(s_diag_label, lv_color_white(), 0);
+    lv_obj_align(s_diag_label, LV_ALIGN_TOP_LEFT, 60, 100);
+    lv_label_set_text(s_diag_label, "...");
+}
+
+static void diag_screen_update(const char *text)
+{
+    if (s_diag_label && board_display_lock(100)) {
+        lv_label_set_text(s_diag_label, text);
+        board_display_unlock();
     }
 }
 
@@ -101,9 +157,17 @@ void app_main(void)
     }
     ESP_LOGI(TAG, "rtc init: %s", esp_err_to_name(err));
 
-    /* Phase 4 diagnostics on the console until the display diagnostic screen exists. */
+    lv_display_t *disp = NULL;
+    err = board_display_init(&disp);
+    ESP_LOGI(TAG, "display init: %s", esp_err_to_name(err));
+    if (err == ESP_OK && board_display_lock(0)) {
+        diag_screen_create();
+        board_display_unlock();
+    }
+
+    /* Phase 4 diagnostics on the console and on the display. */
     for (;;) {
-        board_pmu_status_t pmu;
+        board_pmu_status_t pmu = {0};
         err = board_pmu_read(&pmu);
         if (err == ESP_OK) {
             ESP_LOGI(TAG, "pmu: vbus=%d bat=%d %u mV %u%% dir=%s chg=%s", pmu.vbus_good,
@@ -120,11 +184,26 @@ void app_main(void)
         board_imu_sample_t a = s_imu;
         float pitch = atan2f(-a.x_mg, sqrtf((float)a.y_mg * a.y_mg + (float)a.z_mg * a.z_mg));
         float roll = atan2f(a.y_mg, a.z_mg);
-        ESP_LOGI(TAG, "imu: x=%d y=%d z=%d mg pitch=%.0f roll=%.0f deg temp=%.1f C shakes=%u",
+        ESP_LOGI(TAG,
+                 "imu: x=%d y=%d z=%d mg pitch=%.0f roll=%.0f deg temp=%.1f C shakes=%u maxdev=%u",
                  a.x_mg, a.y_mg, a.z_mg, pitch * 57.2958f, roll * 57.2958f, a.temp_c,
-                 (unsigned)s_shakes);
+                 (unsigned)s_shakes, (unsigned)s_max_dev_mg);
+        s_max_dev_mg = 0;
         ESP_LOGI(TAG, "keys: BOOT=%d PWR=%d KEY3=%d", board_key_pressed(BOARD_KEY_BOOT),
                  board_key_pressed(BOARD_KEY_PWR), board_key_pressed(BOARD_KEY_3));
+
+        char text[320];
+        snprintf(text, sizeof(text),
+                 "Akku: %u mV  %u %%\nUSB: %s  Laden: %s\n"
+                 "Zeit: %02u:%02u:%02u UTC%s\n"
+                 "Lage: x %d  y %d  z %d mg\nSchuetteln: %u\nTemp: %.1f C\n"
+                 "Tasten gedrueckt: BOOT %u  PWR %u  K3 %u",
+                 pmu.vbat_mv, pmu.battery_pct, pmu.vbus_good ? "ja" : "nein",
+                 board_pmu_charge_name(pmu.charge), now.hour, now.minute, now.second,
+                 valid ? "" : " (ungueltig)", a.x_mg, a.y_mg, a.z_mg, (unsigned)s_shakes, a.temp_c,
+                 (unsigned)s_key_presses[BOARD_KEY_BOOT], (unsigned)s_key_presses[BOARD_KEY_PWR],
+                 (unsigned)s_key_presses[BOARD_KEY_3]);
+        diag_screen_update(text);
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }

@@ -2,3 +2,6 @@
 # Every entry needs a reason. ESP-IDF panic/assert messages contain documentation URLs.
 ^.*https://docs\.espressif\.com/
 ^.*https://github\.com/espressif/
+# ESP-IDF esp_lcd log tags, not hostnames (TAG = "lcd_panel.io", "lcd_panel.io.spi", ... in
+# components/esp_lcd/*/esp_lcd_panel_io*.c); match only the whole string.
+^lcd_panel\.io(\.[a-z0-9]+)?$

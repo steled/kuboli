@@ -1,0 +1,23 @@
+#ifndef BOARD_DISPLAY_H
+#define BOARD_DISPLAY_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "esp_err.h"
+#include "lvgl.h"
+
+/* CO5300 AMOLED (480x480, QSPI) with LVGL via esp_lvgl_port (ADR 0013). */
+
+/* Initializes panel, LVGL and the LVGL task. Returns the LVGL display. */
+esp_err_t board_display_init(lv_display_t **out);
+
+/* LVGL is not thread-safe: wrap every LVGL call outside the LVGL task in lock/unlock.
+ * timeout_ms = 0 waits forever. Returns false on timeout. */
+bool board_display_lock(uint32_t timeout_ms);
+void board_display_unlock(void);
+
+/* Panel brightness 0..255 (DCS command 0x51; the board has no backlight GPIO). */
+esp_err_t board_display_set_brightness(uint8_t level);
+
+#endif

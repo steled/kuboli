@@ -1,0 +1,143 @@
+#include "board_display.h"
+
+#include "board_pins.h"
+#include "driver/spi_master.h"
+#include "esp_lcd_co5300.h"
+#include "esp_lcd_panel_io.h"
+#include "esp_lcd_panel_ops.h"
+#include "esp_lvgl_port.h"
+
+#define LCD_SPI_HOST SPI2_HOST
+#define LCD_BITS_PER_PIXEL 16
+#define LVGL_BUF_LINES 48 /* two partial buffers of 480 x 48 px in internal DMA RAM */
+/* Orientation for Kuboli (keys on top, USB at the bottom), determined on the board, see
+ * docs/hardware.md. esp_lvgl_port writes MADCTL from these flags when the display is added, so
+ * the 0x36 value of the init sequence is overwritten. */
+#define LCD_SWAP_XY true
+#define LCD_MIRROR_X false
+#define LCD_MIRROR_Y true
+
+static esp_lcd_panel_io_handle_t s_io;
+static esp_lcd_panel_handle_t s_panel;
+
+/* Panel init sequence and area rounding taken from the Waveshare BSP
+ * waveshare/esp32_s3_touch_amoled_2_16 v2.0.1 (esp32_s3_touch_amoled_2_16.c, lcd_init_cmds and
+ * rounder_event_cb), Copyright Waveshare, licensed under the Apache License 2.0. Unchanged
+ * except for formatting. See THIRD_PARTY_NOTICES.md. */
+static const co5300_lcd_init_cmd_t k_init_cmds[] = {
+    {0x11, (uint8_t[]){0x00}, 0, 600}, /* sleep out */
+    {0xFE, (uint8_t[]){0x20}, 1, 0},
+    {0x19, (uint8_t[]){0x10}, 1, 0},
+    {0x1C, (uint8_t[]){0xA0}, 1, 0},
+    {0xFE, (uint8_t[]){0x00}, 1, 0},
+    {0xC4, (uint8_t[]){0x80}, 1, 0},
+    {0x3A, (uint8_t[]){0x55}, 1, 0}, /* 16 bit/pixel */
+    {0x35, (uint8_t[]){0x00}, 1, 0},
+    {0x53, (uint8_t[]){0x20}, 1, 0},
+    {0x51, (uint8_t[]){0xFF}, 1, 0}, /* brightness */
+    {0x63, (uint8_t[]){0xFF}, 1, 0},
+    {0x2A, (uint8_t[]){0x00, 0x00, 0x01, 0xDF}, 4, 0}, /* columns 0..479 */
+    {0x2B, (uint8_t[]){0x00, 0x00, 0x01, 0xDF}, 4, 0}, /* rows 0..479 */
+    {0x36, (uint8_t[]){0xA0}, 1, 0},   /* overwritten by esp_lvgl_port, see LCD_SWAP_XY */
+    {0x29, (uint8_t[]){0x00}, 0, 600}, /* display on */
+};
+
+/* The CO5300 needs areas starting on even and ending on odd coordinates. */
+static void rounder_cb(lv_area_t *area)
+{
+    area->x1 = (area->x1 >> 1) << 1;
+    area->y1 = (area->y1 >> 1) << 1;
+    area->x2 = ((area->x2 >> 1) << 1) + 1;
+    area->y2 = ((area->y2 >> 1) << 1) + 1;
+}
+
+static esp_err_t panel_init(void)
+{
+    const spi_bus_config_t bus =
+        CO5300_PANEL_BUS_QSPI_CONFIG(BOARD_LCD_SCLK, BOARD_LCD_D0, BOARD_LCD_D1, BOARD_LCD_D2,
+                                     BOARD_LCD_D3, BOARD_LCD_H_RES * LVGL_BUF_LINES * 2);
+    esp_err_t err = spi_bus_initialize(LCD_SPI_HOST, &bus, SPI_DMA_CH_AUTO);
+    if (err != ESP_OK) {
+        return err;
+    }
+    esp_lcd_panel_io_spi_config_t io_cfg = CO5300_PANEL_IO_QSPI_CONFIG(BOARD_LCD_CS, NULL, NULL);
+    io_cfg.trans_queue_depth = 3;
+    err = esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_SPI_HOST, &io_cfg, &s_io);
+    if (err != ESP_OK) {
+        return err;
+    }
+    co5300_vendor_config_t vendor = {
+        .init_cmds = k_init_cmds,
+        .init_cmds_size = sizeof(k_init_cmds) / sizeof(k_init_cmds[0]),
+        .flags = {.use_qspi_interface = 1},
+    };
+    const esp_lcd_panel_dev_config_t panel_cfg = {
+        .reset_gpio_num = BOARD_LCD_RST,
+        .rgb_ele_order = LCD_RGB_ELEMENT_ORDER_RGB,
+        .bits_per_pixel = LCD_BITS_PER_PIXEL,
+        .vendor_config = &vendor,
+    };
+    err = esp_lcd_new_panel_co5300(s_io, &panel_cfg, &s_panel);
+    if (err == ESP_OK) {
+        err = esp_lcd_panel_reset(s_panel);
+    }
+    if (err == ESP_OK) {
+        err = esp_lcd_panel_init(s_panel);
+    }
+    if (err == ESP_OK) {
+        err = esp_lcd_panel_disp_on_off(s_panel, true);
+    }
+    return err;
+}
+
+esp_err_t board_display_init(lv_display_t **out)
+{
+    esp_err_t err = panel_init();
+    if (err != ESP_OK) {
+        return err;
+    }
+    const lvgl_port_cfg_t port_cfg = ESP_LVGL_PORT_INIT_CONFIG();
+    err = lvgl_port_init(&port_cfg);
+    if (err != ESP_OK) {
+        return err;
+    }
+    const lvgl_port_display_cfg_t disp_cfg = {
+        .io_handle = s_io,
+        .panel_handle = s_panel,
+        .buffer_size = BOARD_LCD_H_RES * LVGL_BUF_LINES,
+        .double_buffer = true,
+        .hres = BOARD_LCD_H_RES,
+        .vres = BOARD_LCD_V_RES,
+        .rotation = {.swap_xy = LCD_SWAP_XY, .mirror_x = LCD_MIRROR_X, .mirror_y = LCD_MIRROR_Y},
+        .rounder_cb = rounder_cb,
+        .color_format = LV_COLOR_FORMAT_RGB565,
+        .flags = {.buff_dma = 1, .swap_bytes = 1},
+    };
+    lv_display_t *disp = lvgl_port_add_disp(&disp_cfg);
+    if (!disp) {
+        return ESP_FAIL;
+    }
+    if (out) {
+        *out = disp;
+    }
+    return ESP_OK;
+}
+
+bool board_display_lock(uint32_t timeout_ms)
+{
+    return lvgl_port_lock(timeout_ms);
+}
+
+void board_display_unlock(void)
+{
+    lvgl_port_unlock();
+}
+
+esp_err_t board_display_set_brightness(uint8_t level)
+{
+    if (!s_io) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    /* QSPI command framing of the CO5300 driver: 0x02 << 24 | cmd << 8 */
+    return esp_lcd_panel_io_tx_param(s_io, (0x02 << 24) | (0x51 << 8), &level, 1);
+}

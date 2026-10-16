@@ -25,7 +25,7 @@ typedef struct {
 } gesture_shake_t;
 
 #define GESTURE_SHAKE_DEFAULT_CFG                                                                  \
-    {.threshold_mg = 700, .peak_holdoff_ms = 300, .quiet_ms = 2000, .min_peaks = 3}
+    {.threshold_mg = 600, .peak_holdoff_ms = 300, .quiet_ms = 2000, .min_peaks = 3}
 
 void gesture_shake_init(gesture_shake_t *s, const gesture_shake_cfg_t *cfg);
 

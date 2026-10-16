@@ -1,0 +1,8 @@
+## Display stack per ADR 0013, all versions pinned exactly (CLAUDE.md rule 6).
+dependencies:
+  idf: ">=5.5"
+  espressif/esp_lcd_co5300: "==2.2.0"
+  espressif/esp_lvgl_port: "==2.7.2"
+  lvgl/lvgl:
+    version: "==9.5.0"
+    public: true # board_display.h exposes lv_display_t

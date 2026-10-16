@@ -66,10 +66,14 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 - **Achsen** (gemessen, Ruhelage ±1 g) [M]: +Z zeigt aus dem Display heraus (Display oben: z ≈ +1.000 mg), +Y zeigt von der USB-Buchse weg (USB unten: y ≈ +1.030 mg). Richtung von +X am Gehäuse noch nicht zugeordnet.
 - Chiptemperatur bei Zimmertemperatur und USB-Betrieb: 27,7–28,0 °C [M].
 - **Schütteln** (`gesture_shake`, hardwareunabhängig, Host-Tests): Ausschlag = | |a| − 1 g | > 700 mg, Ausschläge ≥ 300 ms auseinander, Schütteln = ≥ 3 Ausschläge in einem Ausbruch, Ausbruch endet nach 2 s Ruhe. Abgestimmt an einer Aufzeichnung (4 × Schütteln, 1 × Drehen); Gegenprobe am Board: 4 × geschüttelt → 4 erkannt, Drehen nicht gezählt [M].
+- **Schwelle auf 600 mg gesetzt** nach einer Messung der größten Abweichung pro Sekunde (2026-10-16) [M]: Ruhe 3–33 mg, normales Hantieren (aufheben, tragen, umdrehen, 60 s) 56–493 mg, **sanftes** Schütteln 1.094–2.522 mg (5 Ausbrüche, bei Schwelle 400 mg alle 5 erkannt, kein Fehlalarm). 600 mg liegt mit Abstand zwischen beiden Bereichen.
 
 ## Display und Touch
 - 2,16"-AMOLED, 480 × 480, Treiber CO5300 über QSPI [WS]; [BSP].
 - Kein TE-Signal am ESP32 (nur Testpad), kein Power-Enable-GPIO (über 10 kΩ fest auf 3,3 V), kein Backlight-GPIO; Helligkeit per Display-Befehl 0x51 [S] J4; [BSP].
+- **In Betrieb** (2026-10-16, [M]): `esp_lcd_co5300` 2.2.0 + `esp_lvgl_port` 2.7.2 + LVGL 9.5.0 ([ADR 0013](adr/0013-display-touch-treiber.md)), QSPI 40 MHz, RGB565 mit Byte-Tausch, zwei Teilpuffer à 480 × 48 px im internen DMA-RAM. Farben korrekt, keine Bildfehler sichtbar.
+- **Ausrichtung** für Kuboli (Tasten oben, USB unten): Achsen tauschen + Y spiegeln (MADCTL 0xA0). Die Grundausrichtung des Panels (MADCTL 0x00) ist um 90° im Uhrzeigersinn gedreht. `esp_lvgl_port` setzt MADCTL beim Anmelden des Displays aus seiner Rotationskonfiguration und überschreibt den Wert der Init-Sequenz [M].
+- **Ränder:** Ein 2-px-Rahmen auf den äußersten Pixeln ist an allen vier Seiten sichtbar, kein Versatz. Ein 20 × 20 px großes Quadrat in der Ecke oben links ist **nicht sichtbar**: Die Display-Ecken sind abgerundet bzw. maskiert, Radius > 20 px (genauer Wert offen). Die Oberfläche muss Abstand zu den Ecken halten [M].
 - Touch-Controller CST9220 laut [WS]; ein Datenblatt dazu wurde nicht gefunden (**unbelegt**).
 
 ## Stromversorgung (AXP2101)
@@ -122,6 +126,7 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 ## Offene Punkte
 - Einschalten nach dem RTC-Test: Das Board ging einmal erst an, als USB eingesteckt wurde (REG 20 = VBUS), obwohl PWR vorher mehrfach gedrückt wurde. Im Wiederholungstest schaltete PWR das Board zuverlässig ein (REG 20 = 0x01). Einmal beobachtet, nicht reproduziert; im Alltagstest (Phase 8) weiter beobachten.
 - Fuel-Gauge-Prozentwert springt (94 % → 99 % bei gleicher Spannung); für die Akkuanzeige in Phase 8 bewerten.
+- Radius der abgerundeten Display-Ecken messen (für das Layout in Phase 6).
 - Ladekondensator des RTC-Quarzes (CAP_SEL 7 pF oder 12,5 pF) gegen den Quarztyp prüfen; Gangabweichung im Langzeittest messen.
 - Akkustecker GH1.25 oder MX1.25 am Board prüfen.
 - Datenblatt CST9220 fehlt.

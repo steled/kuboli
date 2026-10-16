@@ -8,6 +8,17 @@
 #define BOARD_I2C_SDA 15
 #define BOARD_I2C_SCL 14
 
+/* Display CO5300, QSPI on SPI2 */
+#define BOARD_LCD_CS 12
+#define BOARD_LCD_SCLK 38
+#define BOARD_LCD_D0 4
+#define BOARD_LCD_D1 5
+#define BOARD_LCD_D2 6
+#define BOARD_LCD_D3 7
+#define BOARD_LCD_RST 39
+#define BOARD_LCD_H_RES 480
+#define BOARD_LCD_V_RES 480
+
 /* Keys: BOOT and KEY3 active LOW; PWR (AXP2101 PWRON mirrored via BSS138) active HIGH */
 #define BOARD_KEY_BOOT_GPIO 0
 #define BOARD_KEY_PWR_GPIO 16
