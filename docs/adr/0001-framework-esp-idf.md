@@ -1,4 +1,4 @@
-# ADR 0001: Framework: ESP-IDF, gepinnt auf v5.5.5
+# ADR 0001: Framework: ESP-IDF 5.5.x (gepinnt)
 
 Status: akzeptiert (2026-10-09)
 
@@ -11,7 +11,7 @@ Das Board wird von Waveshare mit Arduino- und ESP-IDF-Beispielen unterstützt. L
 - ESP-IDF v5.5.5
 
 ## Entscheidung
-ESP-IDF **v5.5.5**, per Tag gepinnt. v5.5 ist langjährig unterstützt, von Waveshare getestet und passt zu LVGL 8.4 (ADR 0002); v6.0 bringt Breaking Changes ohne Nutzen für dieses Projekt.
+ESP-IDF **5.5.x**, per Tag und Image-Digest gepinnt (Start: v5.5.5; Patch-Updates übernimmt Renovate, aktuell v5.5.6, siehe `tools/idf-image.env`). v5.5 ist langjährig unterstützt, von Waveshare getestet und passt zu LVGL 8.4 (ADR 0002); v6.0 bringt Breaking Changes ohne Nutzen für dieses Projekt.
 
 ## Konsequenzen
 Wechsel auf v6.x erfordert einen eigenen ADR. Die Version ist im Devcontainer und in der CI identisch zu pinnen (Phase 2). Vor Phase 2 prüfen, ob `esp-idf-sbom` und das Docker-Image für v5.5.5 verfügbar sind.
