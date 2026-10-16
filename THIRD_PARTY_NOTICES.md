@@ -7,6 +7,8 @@ Die Firmware bindet folgende Komponenten ein (Versionen exakt gepinnt, siehe `fi
 | `lvgl/lvgl` | 9.5.0 | LVGL Kft | MIT | Grafik ([ADR 0012](docs/adr/0012-lvgl-v9.md)) |
 | `espressif/esp_lvgl_port` | 2.7.2 | Espressif Systems | Apache-2.0 | LVGL-Anbindung ([ADR 0013](docs/adr/0013-display-touch-treiber.md)) |
 | `espressif/esp_lcd_co5300` | 2.2.0 | Espressif Systems | Apache-2.0 | Display-Treiber CO5300 |
+| `espressif/esp_lcd_touch` | 1.2.1 | Espressif Systems | Apache-2.0 | Touch-Schnittstelle |
+| `waveshare/esp_lcd_touch_cst9217` | 2.0.0 | Waveshare | Apache-2.0 | Touch-Treiber CST9220 |
 | ESP-IDF | 5.5.x | Espressif Systems | Apache-2.0 | Framework ([ADR 0001](docs/adr/0001-framework-esp-idf.md)) |
 
 ## Übernommener Code

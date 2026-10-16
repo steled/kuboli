@@ -75,7 +75,8 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 - **In Betrieb** (2026-10-16, [M]): `esp_lcd_co5300` 2.2.0 + `esp_lvgl_port` 2.7.2 + LVGL 9.5.0 ([ADR 0013](adr/0013-display-touch-treiber.md)), QSPI 40 MHz, RGB565 mit Byte-Tausch, zwei Teilpuffer à 480 × 48 px im internen DMA-RAM. Farben korrekt, keine Bildfehler sichtbar.
 - **Ausrichtung** für Kuboli (Tasten oben, USB unten): Achsen tauschen + Y spiegeln (MADCTL 0xA0). Die Grundausrichtung des Panels (MADCTL 0x00) ist um 90° im Uhrzeigersinn gedreht. `esp_lvgl_port` setzt MADCTL beim Anmelden des Displays aus seiner Rotationskonfiguration und überschreibt den Wert der Init-Sequenz [M].
 - **Ränder:** Ein 2-px-Rahmen auf den äußersten Pixeln ist an allen vier Seiten sichtbar, kein Versatz. Ein 20 × 20 px großes Quadrat in der Ecke oben links ist **nicht sichtbar**: Die Display-Ecken sind abgerundet bzw. maskiert, Radius > 20 px (genauer Wert offen). Die Oberfläche muss Abstand zu den Ecken halten [M].
-- Touch-Controller CST9220 laut [WS]; ein Datenblatt dazu wurde nicht gefunden (**unbelegt**).
+- Touch-Controller CST9220 laut [WS]; ein Datenblatt dazu wurde nicht gefunden. Am Board meldet der Treiber `esp_lcd_touch_cst9217` 2.0.0: **Chip Type 0x9220**, ProjectID 0x542F, Auflösung 480 × 480 [M].
+- **Touch in Betrieb** (2026-10-16) [M]: Ausrichtung passend zur Anzeige mit Achsen tauschen + Y spiegeln (wie in der Waveshare-BSP). Testtipps in der Haltung Tasten oben: oben links 59/52, oben rechts 449/42, unten rechts 453/445, unten links 65/442, Mitte 234/249. Der Markierungspunkt erschien jeweils unter dem Finger.
 
 ## Stromversorgung (AXP2101)
 | Schiene | Verbraucher | Quelle |
@@ -130,6 +131,6 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 - Radius der abgerundeten Display-Ecken messen (für das Layout in Phase 6).
 - Ladekondensator des RTC-Quarzes (CAP_SEL 7 pF oder 12,5 pF) gegen den Quarztyp prüfen; Gangabweichung im Langzeittest messen.
 - Akkustecker GH1.25 oder MX1.25 am Board prüfen.
-- Datenblatt CST9220 fehlt.
+- Datenblatt CST9220 fehlt (Chip am Board als 0x9220 identifiziert).
 - Funktion der unbeschrifteten Pads J3 (GND/DATA/GND) und J5–J8 unklar.
 - Ladeschluss für „80 %“ anhand der Zellkennlinie festlegen (Phase 8).

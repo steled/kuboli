@@ -19,6 +19,10 @@
 #define BOARD_LCD_H_RES 480
 #define BOARD_LCD_V_RES 480
 
+/* Touch CST9220 on the shared I2C bus */
+#define BOARD_TOUCH_INT 11
+#define BOARD_TOUCH_RST 40
+
 /* Keys: BOOT and KEY3 active LOW; PWR (AXP2101 PWRON mirrored via BSS138) active HIGH */
 #define BOARD_KEY_BOOT_GPIO 0
 #define BOARD_KEY_PWR_GPIO 16
