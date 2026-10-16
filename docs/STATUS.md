@@ -11,7 +11,7 @@ Stand: 2026-10-16. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 ## Nächster Schritt: Phase 3
 1. ~~Board anschließen, Port bestimmen. 16 MB Flash sichern.~~ Erledigt 2026-10-16: zweimal mit `esptool read-flash 0 ALL` gelesen, beide identisch, SHA-256 `0f1dafad34e60825d421c546d8d0b111fa5807206073ff1ddb959aff4cee6b8b`, abgelegt auf `pc-dev` unter `~/kuboli-backup/` (außerhalb des Repos, Urheberrecht Waveshare). Zweite Kopie liegt vorerst ebenfalls auf `pc-dev`. Wiederherstellung in [flash-restore.md](flash-restore.md) dokumentiert und mit Zustimmung einmal getestet (zurückgeschrieben, Hash verifiziert, erneut gelesen: identisch).
-2. Werks-Firmware statisch analysieren (`strings`: URLs, Hosts, IPs, Zertifikate). Dynamische Analyse (isoliertes Test-WLAN, Traffic-Mitschnitt, Raspberry Pi als Access Point) **nur mit ausdrücklicher Zustimmung**.
+2. ~~Werks-Firmware statisch analysieren~~ Erledigt, siehe [factory-firmware.md](factory-firmware.md): aktiv bootet xiaozhi 2.2.4 (Cloud-Sprachassistent, OTA `api.tenclass.net`), keine WLAN-Zugangsdaten in NVS. Board bis zum Ersetzen der Firmware kein WLAN geben. Ursprünglicher Auftrag: Werks-Firmware statisch analysieren (`strings`: URLs, Hosts, IPs, Zertifikate). Dynamische Analyse (isoliertes Test-WLAN, Traffic-Mitschnitt, Raspberry Pi als Access Point) **nur mit ausdrücklicher Zustimmung**.
 3. Hardware-Fakten aus Prompt-Abschnitt 3 gegen Schaltplan und Wiki prüfen, `docs/hardware.md` mit Quellen. Offene Zweifel: Mikrofonpfad (ES8311 ist mono, "Dual-Mikrofon" spricht für einen zusätzlichen ES7210), RTC-Versorgung bei ausgeschaltetem Board, PSRAM-Modus, Flash-Modus, Ladegrenze (80 %) des AXP2101.
 
 ## Randbedingungen und Wissen
