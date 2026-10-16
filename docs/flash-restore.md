@@ -9,6 +9,8 @@ Gilt für das Waveshare ESP32-S3-Touch-AMOLED-2.16 (16 MB Flash). Das Image ist 
 - Werkzeug: `esptool` v5.4.0 in einem venv außerhalb des Repos
 - Chip-Zustand beim Sichern: Secure Boot und Flash-Verschlüsselung aus, Key-Blöcke leer (`esptool get-security-info`). Nur unter dieser Voraussetzung gilt die Anleitung unten.
 
+Ersatzquelle, falls die eigene Sicherung verloren geht: Waveshares Recovery-Image (siehe [factory-firmware.md](factory-firmware.md)). Es ist bis auf NVS und otadata identisch, bootet aber in die `factory`-App statt in xiaozhi.
+
 ## Vorbereitung
 ```
 python3 -m venv ~/.venvs/esptool

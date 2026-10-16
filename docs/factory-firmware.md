@@ -43,5 +43,13 @@ Keine eingebetteten privaten Schlüssel oder Zertifikate: Alle PEM-Header sind K
 - **storage:** belegt (etwa 0,8 MB), kein erkennbarer Inhalt mit URLs.
 - **nvs** (nur Schlüsselnamen geprüft): `board/uuid` (Geräte-UUID für die Aktivierung), `phy/cal_*` (WLAN-Kalibrierung), `nvs.net80211/ap.sndchan`. **Keine WLAN-Zugangsdaten** gespeichert. Die WLAN-Hardware und der Access Point waren also schon in Betrieb, ein Heim-WLAN war aber nie eingetragen.
 
+## Abgleich mit Waveshares Recovery-Image
+Waveshare veröffentlicht `firmware/ESP32-S3-Touch-AMOLED-2.16-FactoryOnly-260318.bin` (15.859.712 Bytes, SHA-256 `b6c403e95c6e53eb5417f3e23a0be2e6266734896962bbba1b9906ff1b67762b`) im Repo [waveshareteam/ESP32-S3-Touch-AMOLED-2.16](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16) (Commit `225a62b`). Unsere Sicherung stimmt damit überein bis auf:
+- NVS (0x9000–0xCFFF): im Recovery-Image leer, auf dem Board mit UUID und Kalibrierdaten beschrieben.
+- otadata (0xF000): im Recovery-Image leer, sodass dort die `factory`-App bootet. Auf dem Board wurde danach auf `ota_0` (xiaozhi) umgeschaltet. Von wem (Werksprüfung, Bedienung der factory-App), ist aus dem Image nicht ableitbar.
+- Hinter 0xF20000 ist unsere Sicherung durchgehend 0xFF.
+
+Damit sind beide Apps und die Datenpartitionen die unveränderte Auslieferung von Waveshare.
+
 ## Bewertung
 Die aktive Werks-Firmware ist ein Cloud-Sprachassistent: Sobald sie ein WLAN bekommt, kontaktiert sie nach dem Quellcode-Standard `api.tenclass.net` und streamt Audio zum Cloud-Dienst. Für Kuboli (Kind, offline, Privatsphäre) wird diese Firmware vollständig ersetzt. Bis dahin dem Board **kein WLAN** geben. Die dynamische Analyse würde nur bestätigen, was die statische schon zeigt; sie ist optional und nur mit Zustimmung.
