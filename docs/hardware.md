@@ -108,7 +108,8 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 - Für Phase 13 (Mikrofon nur auf Tastendruck) relevant: ALDO1 (A3V3) versorgt den Analogteil **beider** Codecs. Wer ALDO1 abschaltet, schaltet also auch die Wiedergabe ab. Das Mikrofon allein lässt sich nur über die Stromspar-Register des ES7210 abschalten, oder indem man den I²S-Eingang nicht liest (Details in Phase 13).
 
 ## SD-Karte, Tasten, USB
-- **TF-Karte in Betrieb** (2026-10-16, nur lesend) [M]: SDMMC 1-Bit über ESP-IDF `esp_vfs_fat_sdmmc_mount`, Formatieren abgeschaltet. Testkarte: 128 GB („SN128“, 121.942 MB), FAT eingebunden, Hauptverzeichnis gelesen.
+- **TF-Karte in Betrieb** (2026-10-16, nur lesend) [M]: SDMMC 1-Bit über ESP-IDF `esp_vfs_fat_sdmmc_mount`, Formatieren abgeschaltet. Testkarte: 128 GB („SN128“, 121.942 MB), FAT eingebunden, Hauptverzeichnis gelesen (59 Einträge).
+- **Schreibtest bestanden** (2026-10-16) [M]: `board_sd_write_test()` legt `KUBOLI_T.TXT` an (bricht ab, falls die Datei existiert), synchronisiert, liest zurück, vergleicht und löscht sie. Ergebnis ESP_OK, danach wieder 59 Einträge. Der Test lief einmalig und wird nicht bei jedem Start ausgeführt.
 - TF-Slot: CMD/CLK/D0/D3 verdrahtet, D1/D2 offen. Damit geht SPI oder SDMMC 1-Bit; die BSP nutzt SDMMC 1-Bit [S]; [BSP].
 - Tasten: PWR (AXP PWRON, GPIO16, gedrückt = HIGH), BOOT (GPIO0, gedrückt = LOW), Key3 (GPIO18, gedrückt = LOW) [S]; [M] Tastentest 2026-10-16.
 - USB-C: CC1/CC2 mit 5,1 kΩ gegen GND (C-zu-C-Kabel funktionieren), TVS-Diode an VBUS [S]. Gemessen: `303a:1001` USB-Serial/JTAG [M].

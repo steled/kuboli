@@ -16,4 +16,10 @@ typedef struct {
 /* Mounts the FAT file system of the TF card (SDMMC 1-bit). Never formats the card. */
 esp_err_t board_sd_mount(board_sd_info_t *info);
 
+/* Write test: creates BOARD_SD_TEST_FILE, syncs, reads back, compares and deletes it.
+ * Aborts with ESP_ERR_INVALID_STATE without touching anything if the file already exists.
+ * Writes to the card: call only on purpose, not on every boot. */
+#define BOARD_SD_TEST_FILE BOARD_SD_MOUNT_POINT "/KUBOLI_T.TXT"
+esp_err_t board_sd_write_test(void);
+
 #endif

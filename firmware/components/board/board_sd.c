@@ -1,7 +1,10 @@
 #include "board_sd.h"
 
 #include <dirent.h>
+#include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "board_pins.h"
 #include "driver/sdmmc_host.h"
@@ -45,4 +48,41 @@ esp_err_t board_sd_mount(board_sd_info_t *info)
         }
     }
     return ESP_OK;
+}
+
+esp_err_t board_sd_write_test(void)
+{
+    static const char k_payload[] = "Kuboli TF card write test\n";
+    if (!s_card) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    struct stat st;
+    if (stat(BOARD_SD_TEST_FILE, &st) == 0) {
+        return ESP_ERR_INVALID_STATE; /* never overwrite an existing file */
+    }
+    FILE *f = fopen(BOARD_SD_TEST_FILE, "wx");
+    if (!f) {
+        return ESP_FAIL;
+    }
+    size_t n = fwrite(k_payload, 1, sizeof(k_payload) - 1, f);
+    int synced = fflush(f) == 0 && fsync(fileno(f)) == 0;
+    fclose(f);
+    esp_err_t err = (n == sizeof(k_payload) - 1 && synced) ? ESP_OK : ESP_FAIL;
+    if (err == ESP_OK) {
+        char back[sizeof(k_payload)] = {0};
+        f = fopen(BOARD_SD_TEST_FILE, "r");
+        if (!f) {
+            err = ESP_FAIL;
+        } else {
+            size_t r = fread(back, 1, sizeof(back) - 1, f);
+            fclose(f);
+            if (r != sizeof(k_payload) - 1 || memcmp(back, k_payload, r) != 0) {
+                err = ESP_ERR_INVALID_CRC;
+            }
+        }
+    }
+    if (unlink(BOARD_SD_TEST_FILE) != 0 && err == ESP_OK) {
+        err = ESP_FAIL;
+    }
+    return err;
 }
