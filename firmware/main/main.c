@@ -9,6 +9,7 @@
 #include "board_keys.h"
 #include "board_pmu.h"
 #include "board_rtc.h"
+#include "board_sd.h"
 #include "board_touch.h"
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -209,6 +210,10 @@ void app_main(void)
 
     err = board_audio_init(16000);
     ESP_LOGI(TAG, "audio init: %s", esp_err_to_name(err));
+    board_sd_info_t sd = {0};
+    esp_err_t sd_err = board_sd_mount(&sd);
+    ESP_LOGI(TAG, "sd: %s, card '%s', %llu MB, %u root entries", esp_err_to_name(sd_err), sd.name,
+             (unsigned long long)(sd.capacity_bytes / (1024 * 1024)), (unsigned)sd.root_entries);
     uint32_t key3_seen = 0;
     uint32_t boot_seen = 0;
     int volume = BOARD_AUDIO_DEFAULT_VOLUME;
@@ -255,17 +260,25 @@ void app_main(void)
         ESP_LOGI(TAG, "keys: BOOT=%d PWR=%d KEY3=%d", board_key_pressed(BOARD_KEY_BOOT),
                  board_key_pressed(BOARD_KEY_PWR), board_key_pressed(BOARD_KEY_3));
 
-        char text[320];
+        char sd_line[48];
+        if (sd_err == ESP_OK) {
+            snprintf(sd_line, sizeof(sd_line), "%llu MB, %u Eintraege",
+                     (unsigned long long)(sd.capacity_bytes / (1024 * 1024)),
+                     (unsigned)sd.root_entries);
+        } else {
+            snprintf(sd_line, sizeof(sd_line), "%s", esp_err_to_name(sd_err));
+        }
+        char text[384];
         snprintf(text, sizeof(text),
                  "Akku: %u mV  %u %%\nUSB: %s  Laden: %s\n"
                  "Zeit: %02u:%02u:%02u UTC%s\n"
                  "Lage: x %d  y %d  z %d mg\nSchuetteln: %u\nTemp: %.1f C\n"
-                 "Tasten: BOOT %u  PWR %u  K3 %u\nLautstaerke: %d",
+                 "Tasten: BOOT %u  PWR %u  K3 %u\nLautstaerke: %d\nSD: %s",
                  pmu.vbat_mv, pmu.battery_pct, pmu.vbus_good ? "ja" : "nein",
                  board_pmu_charge_name(pmu.charge), now.hour, now.minute, now.second,
                  valid ? "" : " (ungueltig)", a.x_mg, a.y_mg, a.z_mg, (unsigned)s_shakes, a.temp_c,
                  (unsigned)s_key_presses[BOARD_KEY_BOOT], (unsigned)s_key_presses[BOARD_KEY_PWR],
-                 (unsigned)s_key_presses[BOARD_KEY_3], volume);
+                 (unsigned)s_key_presses[BOARD_KEY_3], volume, sd_line);
         diag_screen_update(text);
 
         /* Volume tuning: BOOT steps the volume 30..100 in steps of 10. */

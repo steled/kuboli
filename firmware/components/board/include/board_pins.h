@@ -31,6 +31,11 @@
 #define BOARD_I2S_DIN 10
 #define BOARD_PA_EN 46
 
+/* TF card, SDMMC 1-bit (D1/D2 not connected) */
+#define BOARD_SD_CLK 2
+#define BOARD_SD_CMD 1
+#define BOARD_SD_D0 3
+
 /* Keys: BOOT and KEY3 active LOW; PWR (AXP2101 PWRON mirrored via BSS138) active HIGH */
 #define BOARD_KEY_BOOT_GPIO 0
 #define BOARD_KEY_PWR_GPIO 16
