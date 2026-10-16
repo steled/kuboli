@@ -67,6 +67,7 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 - Chiptemperatur bei Zimmertemperatur und USB-Betrieb: 27,7–28,0 °C [M].
 - **Schütteln** (`gesture_shake`, hardwareunabhängig, Host-Tests): Ausschlag = | |a| − 1 g | > 700 mg, Ausschläge ≥ 300 ms auseinander, Schütteln = ≥ 3 Ausschläge in einem Ausbruch, Ausbruch endet nach 2 s Ruhe. Abgestimmt an einer Aufzeichnung (4 × Schütteln, 1 × Drehen); Gegenprobe am Board: 4 × geschüttelt → 4 erkannt, Drehen nicht gezählt [M].
 - **Schwelle auf 600 mg gesetzt** nach einer Messung der größten Abweichung pro Sekunde (2026-10-16) [M]: Ruhe 3–33 mg, normales Hantieren (aufheben, tragen, umdrehen, 60 s) 56–493 mg, **sanftes** Schütteln 1.094–2.522 mg (5 Ausbrüche, bei Schwelle 400 mg alle 5 erkannt, kein Fehlalarm). 600 mg liegt mit Abstand zwischen beiden Bereichen.
+- Bestätigung mit 600 mg (2026-10-16, Protokoll pro Ausschlag) [M]: 10 × „gerade noch“-Schütteln → 10 erkannt, jeweils beim 3. Ausschlag. Die ersten Ausschläge eines Schüttelns liegen oft nur bei 612–711 mg. Beim Ablegen traten einzelne Ausschläge von 644 und 706 mg auf, die mangels 3 Ausschlägen korrekt nicht zählten.
 
 ## Display und Touch
 - 2,16"-AMOLED, 480 × 480, Treiber CO5300 über QSPI [WS]; [BSP].

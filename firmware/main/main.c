@@ -73,7 +73,12 @@ static void imu_task(void *arg)
             if (dev > s_max_dev_mg) {
                 s_max_dev_mg = dev;
             }
-            if (gesture_shake_update(&shake, now_ms, dev)) {
+            uint8_t peaks_before = shake.peaks;
+            bool shaken = gesture_shake_update(&shake, now_ms, dev);
+            if (shake.peaks != peaks_before) { /* tuning aid: one line per counted peak */
+                ESP_LOGD(TAG, "peak %u dev=%u mg", shake.peaks, (unsigned)dev);
+            }
+            if (shaken) {
                 s_shakes++;
                 ESP_LOGI(TAG, "shake #%u", (unsigned)s_shakes);
             }
@@ -197,7 +202,7 @@ void app_main(void)
                  "Akku: %u mV  %u %%\nUSB: %s  Laden: %s\n"
                  "Zeit: %02u:%02u:%02u UTC%s\n"
                  "Lage: x %d  y %d  z %d mg\nSchuetteln: %u\nTemp: %.1f C\n"
-                 "Tasten gedrueckt: BOOT %u  PWR %u  K3 %u",
+                 "Tasten: BOOT %u  PWR %u  K3 %u",
                  pmu.vbat_mv, pmu.battery_pct, pmu.vbus_good ? "ja" : "nein",
                  board_pmu_charge_name(pmu.charge), now.hour, now.minute, now.second,
                  valid ? "" : " (ungueltig)", a.x_mg, a.y_mg, a.z_mg, (unsigned)s_shakes, a.temp_c,
