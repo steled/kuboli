@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "board_audio.h"
 #include "board_display.h"
 #include "board_i2c.h"
 #include "board_imu.h"
@@ -206,6 +207,12 @@ void app_main(void)
     }
     ESP_LOGI(TAG, "rtc init: %s", esp_err_to_name(err));
 
+    err = board_audio_init(16000);
+    ESP_LOGI(TAG, "audio init: %s", esp_err_to_name(err));
+    uint32_t key3_seen = 0;
+    uint32_t boot_seen = 0;
+    int volume = BOARD_AUDIO_DEFAULT_VOLUME;
+
     lv_display_t *disp = NULL;
     err = board_display_init(&disp);
     ESP_LOGI(TAG, "display init: %s", esp_err_to_name(err));
@@ -253,13 +260,25 @@ void app_main(void)
                  "Akku: %u mV  %u %%\nUSB: %s  Laden: %s\n"
                  "Zeit: %02u:%02u:%02u UTC%s\n"
                  "Lage: x %d  y %d  z %d mg\nSchuetteln: %u\nTemp: %.1f C\n"
-                 "Tasten: BOOT %u  PWR %u  K3 %u",
+                 "Tasten: BOOT %u  PWR %u  K3 %u\nLautstaerke: %d",
                  pmu.vbat_mv, pmu.battery_pct, pmu.vbus_good ? "ja" : "nein",
                  board_pmu_charge_name(pmu.charge), now.hour, now.minute, now.second,
                  valid ? "" : " (ungueltig)", a.x_mg, a.y_mg, a.z_mg, (unsigned)s_shakes, a.temp_c,
                  (unsigned)s_key_presses[BOARD_KEY_BOOT], (unsigned)s_key_presses[BOARD_KEY_PWR],
-                 (unsigned)s_key_presses[BOARD_KEY_3]);
+                 (unsigned)s_key_presses[BOARD_KEY_3], volume);
         diag_screen_update(text);
+
+        /* Volume tuning: BOOT steps the volume 30..100 in steps of 10. */
+        if (s_key_presses[BOARD_KEY_BOOT] != boot_seen) {
+            boot_seen = s_key_presses[BOARD_KEY_BOOT];
+            volume = volume >= BOARD_AUDIO_MAX_VOLUME ? 30 : volume + 10;
+            ESP_LOGI(TAG, "volume %d: %s", volume, esp_err_to_name(board_audio_set_volume(volume)));
+        }
+        /* Audio test: each KEY3 press plays a short 440 Hz beep. */
+        if (s_key_presses[BOARD_KEY_3] != key3_seen) {
+            key3_seen = s_key_presses[BOARD_KEY_3];
+            ESP_LOGI(TAG, "tone: %s", esp_err_to_name(board_audio_tone(440, 300)));
+        }
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }

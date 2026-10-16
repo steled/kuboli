@@ -23,6 +23,14 @@
 #define BOARD_TOUCH_INT 11
 #define BOARD_TOUCH_RST 40
 
+/* Audio: I2S to ES8311 (DAC), ES7210 (mic ADC) on DIN; NS4150B amplifier enable */
+#define BOARD_I2S_MCLK 42
+#define BOARD_I2S_BCLK 9
+#define BOARD_I2S_WS 45
+#define BOARD_I2S_DOUT 8
+#define BOARD_I2S_DIN 10
+#define BOARD_PA_EN 46
+
 /* Keys: BOOT and KEY3 active LOW; PWR (AXP2101 PWRON mirrored via BSS138) active HIGH */
 #define BOARD_KEY_BOOT_GPIO 0
 #define BOARD_KEY_PWR_GPIO 16

@@ -103,6 +103,8 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 - **Wiedergabe:** ES8311 als DAC, Verstärker NS4150B (Enable GPIO46), Lautsprecher am 2-poligen Stecker P10 [S].
 - **Aufnahme:** zwei analoge Mikrofone an ES7210 MIC1/MIC2 (Bias MICBIAS12). Der Mikrofoneingang des ES8311 ist unbeschaltet [S]. [WS] spricht von „digitalen“ Mikrofonen, der Schaltplan zeigt eine analoge, AC-gekoppelte Beschaltung.
 - **Echounterdrückung:** Der ES8311-Ausgang wird über einen RC-Teiler als Referenz auf ES7210 MIC3 zurückgeführt [S] Block AEC.
+- **Wiedergabe in Betrieb** (2026-10-16) [M]: `esp_codec_dev` 1.5.11 ([ADR 0014](adr/0014-audio-codec-treiber.md)), ES8311 im Slave-Modus mit MCLK = 256 × fs, I²S 16 kHz, 16 Bit, mono. Testton 440 Hz klingt sauber, ohne Knacken oder Verzerrung, auch bei Lautstärke 100.
+- **Lautstärke** (esp_codec_dev-Skala 0–100, Testton −12 dBFS) [M]: 50 etwas zu leise, 80 grenzwertig leise, 90 angenehm, 100 noch in Ordnung. Festgelegt: Standard 90, Obergrenze 100. Klänge werden auf höchstens −12 dBFS normalisiert, sonst wäre dieselbe Einstellung lauter als getestet. Eine Schalldruckmessung steht aus.
 - Für Phase 13 (Mikrofon nur auf Tastendruck) relevant: ALDO1 (A3V3) versorgt den Analogteil **beider** Codecs. Wer ALDO1 abschaltet, schaltet also auch die Wiedergabe ab. Das Mikrofon allein lässt sich nur über die Stromspar-Register des ES7210 abschalten, oder indem man den I²S-Eingang nicht liest (Details in Phase 13).
 
 ## SD-Karte, Tasten, USB

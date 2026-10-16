@@ -9,6 +9,7 @@ Die Firmware bindet folgende Komponenten ein (Versionen exakt gepinnt, siehe `fi
 | `espressif/esp_lcd_co5300` | 2.2.0 | Espressif Systems | Apache-2.0 | Display-Treiber CO5300 |
 | `espressif/esp_lcd_touch` | 1.2.1 | Espressif Systems | Apache-2.0 | Touch-Schnittstelle |
 | `waveshare/esp_lcd_touch_cst9217` | 2.0.0 | Waveshare | Apache-2.0 | Touch-Treiber CST9220 |
+| `espressif/esp_codec_dev` | 1.5.11 | Espressif Systems (esp-adf) | Apache-2.0 | Audio-Codec ES8311 ([ADR 0014](docs/adr/0014-audio-codec-treiber.md)) |
 | ESP-IDF | 5.5.x | Espressif Systems | Apache-2.0 | Framework ([ADR 0001](docs/adr/0001-framework-esp-idf.md)) |
 
 ## Übernommener Code

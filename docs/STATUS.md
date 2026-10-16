@@ -11,10 +11,11 @@ Stand: 2026-10-16. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 ## Phase 4: Stand und nächster Schritt
 Fertig in `firmware/components/board/` (Messwerte in [hardware.md](hardware.md)), Ausgabe vorerst auf der seriellen Konsole:
+- Display CO5300 + LVGL 9.5 mit Diagnosebildschirm (Live-Werte, Rand-Test, Tastenzähler), Touch CST9220 (Ausrichtung geprüft), Audio ES8311 + NS4150B ([ADR 0014](adr/0014-audio-codec-treiber.md), Testton auf KEY3, Lautstärke per BOOT, Standard 90).
 - I²C-Bus und Scan (alle 6 Geräte), AXP2101 nur lesend (Spannung, Ladezustand, Ein-/Ausschaltquelle, Tastenzeiten), Tasten (PWR ist HIGH-aktiv), RTC PCF85063A (Test „läuft bei ausgeschaltetem Board“ bestanden), IMU QMI8658A plus hardwareunabhängige Schüttel-Erkennung (`components/gesture`, Host-Tests).
-- Letzter Stand: App 208.832 B, DIRAM 56.527 B (16,5 %).
+- Letzter Stand: App 611.664 B (Budget 3 MB), DIRAM 139.915 B (40,9 %).
 
-Nächster Schritt (Treiberwahl per [ADR 0013](adr/0013-display-touch-treiber.md), akzeptiert): Display + LVGL 9.5, Touch, Diagnosemodus auf dem Display, Audio (ES8311 + NS4150B, Testton), TF-Karte optional.
+Nächster Schritt: TF-Karte (optional), dann Phasenbericht und Freigabe Phase 5.
 
 Offen: Renovate-Unterstützung für den IDF Component Manager klären; bis dahin IDF-Komponenten pro Phase manuell auf Updates prüfen.
 
