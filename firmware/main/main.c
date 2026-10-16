@@ -47,6 +47,11 @@ void app_main(void)
     }
     ESP_LOGI(TAG, "i2c check: %s", esp_err_to_name(err));
     ESP_ERROR_CHECK(board_pmu_init());
+    board_pmu_power_info_t pi;
+    if (board_pmu_power_info(&pi) == ESP_OK) {
+        ESP_LOGI(TAG, "pmu power: on_src=0x%02x off_src=0x%02x on=%u ms off=%u ms irq=%u ms",
+                 pi.pwron_src, pi.pwroff_src, pi.on_level_ms, pi.off_level_ms, pi.irq_level_ms);
+    }
     ESP_ERROR_CHECK(board_keys_init());
     ESP_ERROR_CHECK(board_rtc_init());
 

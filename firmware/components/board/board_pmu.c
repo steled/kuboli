@@ -4,10 +4,13 @@
 #include "board_pins.h"
 
 /* AXP2101 Datasheet V1.0, section 6.13.2 */
-#define REG_STATUS1 0x00 /* [5] VBUS good, [3] battery present */
-#define REG_STATUS2 0x01 /* [6:5] current direction, [2:0] charging status */
-#define REG_VBAT_H 0x34  /* [5:0] vbat[13:8]; read high byte first (section 6.10) */
-#define REG_BAT_PCT 0xA4 /* fuel gauge battery percentage */
+#define REG_STATUS1 0x00    /* [5] VBUS good, [3] battery present */
+#define REG_STATUS2 0x01    /* [6:5] current direction, [2:0] charging status */
+#define REG_PWRON_SRC 0x20  /* power-on source flags */
+#define REG_PWROFF_SRC 0x21 /* power-off source flags */
+#define REG_LEVELS 0x27     /* [5:4] IRQLEVEL, [3:2] OFFLEVEL, [1:0] ONLEVEL */
+#define REG_VBAT_H 0x34     /* [5:0] vbat[13:8]; read high byte first (section 6.10) */
+#define REG_BAT_PCT 0xA4    /* fuel gauge battery percentage */
 
 #define I2C_FREQ_HZ 400000
 #define I2C_TIMEOUT_MS 50
@@ -60,6 +63,30 @@ esp_err_t board_pmu_read(board_pmu_status_t *out)
     out->charge = chg <= BOARD_PMU_CHG_NONE ? (board_pmu_charge_t)chg : BOARD_PMU_CHG_UNKNOWN;
     out->vbat_mv = (uint16_t)(((vbat[0] & 0x3F) << 8) | vbat[1]);
     out->battery_pct = pct;
+    return ESP_OK;
+}
+
+esp_err_t board_pmu_power_info(board_pmu_power_info_t *out)
+{
+    static const uint16_t on_ms[4] = {128, 512, 1000, 2000};
+    static const uint16_t off_ms[4] = {4000, 6000, 8000, 10000};
+    static const uint16_t irq_ms[4] = {1000, 1500, 2000, 2500};
+    if (!s_dev || !out) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    uint8_t src[2], lv;
+    esp_err_t err = read_regs(REG_PWRON_SRC, src, sizeof(src));
+    if (err == ESP_OK) {
+        err = read_regs(REG_LEVELS, &lv, 1);
+    }
+    if (err != ESP_OK) {
+        return err;
+    }
+    out->pwron_src = src[0];
+    out->pwroff_src = src[1];
+    out->on_level_ms = on_ms[lv & 0x3];
+    out->off_level_ms = off_ms[(lv >> 2) & 0x3];
+    out->irq_level_ms = irq_ms[(lv >> 4) & 0x3];
     return ESP_OK;
 }
 

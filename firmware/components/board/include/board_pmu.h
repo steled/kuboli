@@ -34,10 +34,23 @@ typedef struct {
     uint8_t battery_pct; /* fuel gauge, 0..100 */
 } board_pmu_status_t;
 
+typedef struct {
+    uint8_t pwron_src;     /* REG 20: [5] EN, [4] battery insert, [3] VBAT > 3.3 V, [2] VBUS insert,
+                              [1] IRQ pin, [0] PWRON key */
+    uint8_t pwroff_src;    /* REG 21: [7] die temp, [6] DCDC OV, [5] DCDC UV, [4] VBUS OV,
+                              [3] VSYS UV, [2] EN, [1] software, [0] PWRON key */
+    uint16_t on_level_ms;  /* PWRON hold time to power on */
+    uint16_t off_level_ms; /* PWRON hold time to power off */
+    uint16_t irq_level_ms; /* PWRON long-press IRQ time */
+} board_pmu_power_info_t;
+
 /* Registers the AXP2101 on the shared I2C bus (requires board_i2c_init()). */
 esp_err_t board_pmu_init(void);
 
 esp_err_t board_pmu_read(board_pmu_status_t *out);
+
+/* Reads power-on/-off sources and key timing (REG 20, 21, 27). */
+esp_err_t board_pmu_power_info(board_pmu_power_info_t *out);
 
 const char *board_pmu_charge_name(board_pmu_charge_t c);
 const char *board_pmu_dir_name(board_pmu_dir_t d);

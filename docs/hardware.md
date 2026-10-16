@@ -104,10 +104,12 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 | Datum | Messung | Wert | Quelle |
 |---|---|---|---|
 | 2026-10-16 | RTC über 21 min „aus“ (nur Akku) | weitergelaufen, OS-Flag 0, Abstand zur Host-Uhr unverändert (−88,4 s → −88,8 s) | [M] `board_rtc_get()` |
+| 2026-10-16 | AXP2101 REG 27 (Tastenzeiten) | Einschalten 128 ms, Ausschalten **4 s**, Langdruck-IRQ 1,5 s. Laut [AXP] ist der POR-Default für Ausschalten 6 s; der gelesene Wert wurde vermutlich von der Werks-Firmware gesetzt und bleibt erhalten, solange der Akku steckt (unbelegt) | [M] `board_pmu_power_info()` |
+| 2026-10-16 | AXP2101 REG 20/21 nach dem RTC-Test | letzte Einschaltquelle 0x04 = **VBUS eingesteckt**, letzte Ausschaltquelle 0x01 = PWR-Langdruck | [M] `board_pmu_power_info()` |
 | 2026-10-16 | AXP2101 bei USB-Versorgung | VBUS gut, Akku erkannt, 4.093–4.095 mV, Fuel Gauge 94 %, Ladephase CV | [M] `board_pmu_read()` |
 
 ## Offene Punkte
-- Einschalten per PWR klappte nach dem RTC-Test erst beim dritten Versuch (mit USB angesteckt, BOOT gehalten, PWR 2–3 s). Die nötige Druckdauer (ONLEVEL, REG 27[1:0], Default aus eFuse: 128 ms bis 2 s) per Register auslesen und das Einschaltverhalten klären.
+- Einschalten nach dem RTC-Test: Das Board ging erst an, als USB eingesteckt wurde (REG 20 = VBUS). Die Tastendrücke davor haben es nicht eingeschaltet, obwohl ONLEVEL nur 128 ms beträgt. Ursache klären (Test: Board ohne USB per PWR einschalten, danach REG 20 lesen).
 - Ladekondensator des RTC-Quarzes (CAP_SEL 7 pF oder 12,5 pF) gegen den Quarztyp prüfen; Gangabweichung im Langzeittest messen.
 - Akkustecker GH1.25 oder MX1.25 am Board prüfen.
 - Datenblatt CST9220 fehlt.
