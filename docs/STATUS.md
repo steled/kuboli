@@ -3,19 +3,22 @@
 Stand: 2026-10-16. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `pc-dev`) liest zuerst [CLAUDE.md](../CLAUDE.md), diese Datei und [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md).
 
 ## Wo wir stehen
-- **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0012, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).
-- **Phase 4 läuft** (freigegeben 2026-10-16). Die Werks-Firmware ist durch Kuboli ersetzt (Backup und Restore siehe [flash-restore.md](flash-restore.md)). LVGL 9.5 per [ADR 0012](adr/0012-lvgl-v9.md).
+- **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0014, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).
+- **Phase 4 abgeschlossen** (2026-10-16), Freigabe von Phase 5 steht aus. Die Werks-Firmware ist durch Kuboli ersetzt (Backup und Restore siehe [flash-restore.md](flash-restore.md)). LVGL 9.5 per [ADR 0012](adr/0012-lvgl-v9.md).
 - **`pc-dev` eingerichtet** (2026-10-16) nach [setup-wsl.md](setup-wsl.md): WSL Ubuntu 24.04 mit systemd, Docker, gh, pre-commit (Hook aktiv), usbipd-win. Abweichung: Repo liegt auf NTFS (`/mnt/c/Users/<user>/repositories/kuboli`, `~/repositories` ist ein Symlink dorthin), nicht im WSL-Dateisystem; funktioniert, ist aber langsamer.
 - **Erster lokaler Build grün** (`tools/build.sh` auf `pc-dev`): `kuboli.bin` 180.720 B (Budget 3 MB, App-Partition 4 MB), DIRAM 54.831 / 341.760 B (16 %), IRAM 16.384 / 16.384 B, Bootloader 20.464 B; Network-Gate OK; SBOM-Check 0 CVEs. Host-Tests grün.
 - **Board erreichbar** über usbipd (BUSID 2-5, `303a:1001`, Windows COMx, WSL `/dev/ttyACM0`). `esptool` v5.4.0 in `~/.venvs/esptool` (außerhalb des Repos). `flash-id` (nur lesend): ESP32-S3 (QFN56) rev v0.2, Embedded PSRAM 8 MB (AP_3v3), Flash 16 MB (Hersteller-ID 0x20, Device 0x4018), Flash-Typ laut eFuse quad, 3,3 V, Quarz 40 MHz, USB-Serial/JTAG. Noch nicht in `docs/hardware.md` übernommen (Quellenabgleich offen).
 
-## Phase 4: Stand und nächster Schritt
-Fertig in `firmware/components/board/` (Messwerte in [hardware.md](hardware.md)), Ausgabe vorerst auf der seriellen Konsole:
+## Phase 4 (abgeschlossen)
+Fertig in `firmware/components/board/` (Messwerte in [hardware.md](hardware.md)), Ausgabe auf dem Diagnosebildschirm und der seriellen Konsole:
+- TF-Karte: SDMMC 1-Bit, lesen und Schreibtest bestanden, Formatieren abgeschaltet.
 - Display CO5300 + LVGL 9.5 mit Diagnosebildschirm (Live-Werte, Rand-Test, Tastenzähler), Touch CST9220 (Ausrichtung geprüft), Audio ES8311 + NS4150B ([ADR 0014](adr/0014-audio-codec-treiber.md), Testton auf KEY3, Lautstärke per BOOT, Standard 90).
 - I²C-Bus und Scan (alle 6 Geräte), AXP2101 nur lesend (Spannung, Ladezustand, Ein-/Ausschaltquelle, Tastenzeiten), Tasten (PWR ist HIGH-aktiv), RTC PCF85063A (Test „läuft bei ausgeschaltetem Board“ bestanden), IMU QMI8658A plus hardwareunabhängige Schüttel-Erkennung (`components/gesture`, Host-Tests).
-- Letzter Stand: App 611.664 B (Budget 3 MB), DIRAM 139.915 B (40,9 %).
+- Abschluss: App 676.448 B (22 % von 3 MB), DIRAM statisch 140.523 B (41,1 %), dazu zur Laufzeit 2 × 46 KB LVGL-Puffer im internen DMA-RAM.
 
-Nächster Schritt: TF-Karte (optional), dann Phasenbericht und Freigabe Phase 5.
+Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Display-Ecken (Phase 6), Schalldruckmessung, Akkustecker GH1.25 oder MX1.25 prüfen, Fuel-Gauge-Sprünge und Einschaltverhalten beobachten (Phase 8), Gangabweichung der RTC (Langzeittest), CPU-Takt 160 MHz und Flash im DIO-Modus bewerten, freien Heap zur Laufzeit messen, LVGL-Puffer ins PSRAM prüfen (Phase 6).
+
+Nächster Schritt: Phase 5 (Spielkern `pet_core`) nach Freigabe.
 
 Offen: Renovate-Unterstützung für den IDF Component Manager klären; bis dahin IDF-Komponenten pro Phase manuell auf Updates prüfen.
 
