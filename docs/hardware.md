@@ -81,7 +81,8 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 ## RTC
 - PCF85063ATL mit 32,768-kHz-Quarz, versorgt aus VCC-RTC = RTCLDO des AXP2101 [S].
 - **Kein Backup-Akku, kein Supercap**: VBACKUP hat nur 2,2 µF [S].
-- Bei ausgeschaltetem Board bleibt RTCLDO an („all voltage outputs are turned off except RTCLDO“, Akkustrom ca. 40 µA) [AXP] S. 19 §6.5.4, S. 11. Die Uhr läuft also weiter, solange der Akku steckt. Wird der Akku abgezogen, geht die Uhrzeit verloren [AXP] S. 22. Praxistest folgt in Phase 4.
+- Bei ausgeschaltetem Board bleibt RTCLDO an („all voltage outputs are turned off except RTCLDO“, Akkustrom ca. 40 µA) [AXP] S. 19 §6.5.4, S. 11. Die Uhr läuft also weiter, solange der Akku steckt. Wird der Akku abgezogen, geht die Uhrzeit verloren [AXP] S. 22.
+- **Praxistest bestanden** (2026-10-16, [M]): Board per PWR-Langdruck ausgeschaltet, USB abgezogen, Akku gesteckt, etwa 21 Minuten aus (14:54 bis ca. 15:16 UTC). Danach war das OS-Flag nicht gesetzt, und der Abstand RTC zu Host-Uhr betrug −88,8 s gegenüber −88,4 s vor dem Ausschalten. Die Uhr lief also durch. Die Gangabweichung lässt sich bei 1 s Auflösung über diese Zeit nicht beziffern; ein Langzeittest folgt.
 
 ## Audio
 - **Wiedergabe:** ES8311 als DAC, Verstärker NS4150B (Enable GPIO46), Lautsprecher am 2-poligen Stecker P10 [S].
@@ -102,9 +103,12 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 ## Messwerte Phase 4
 | Datum | Messung | Wert | Quelle |
 |---|---|---|---|
+| 2026-10-16 | RTC über 21 min „aus“ (nur Akku) | weitergelaufen, OS-Flag 0, Abstand zur Host-Uhr unverändert (−88,4 s → −88,8 s) | [M] `board_rtc_get()` |
 | 2026-10-16 | AXP2101 bei USB-Versorgung | VBUS gut, Akku erkannt, 4.093–4.095 mV, Fuel Gauge 94 %, Ladephase CV | [M] `board_pmu_read()` |
 
 ## Offene Punkte
+- Einschalten per PWR klappte nach dem RTC-Test erst beim dritten Versuch (mit USB angesteckt, BOOT gehalten, PWR 2–3 s). Die nötige Druckdauer (ONLEVEL, REG 27[1:0], Default aus eFuse: 128 ms bis 2 s) per Register auslesen und das Einschaltverhalten klären.
+- Ladekondensator des RTC-Quarzes (CAP_SEL 7 pF oder 12,5 pF) gegen den Quarztyp prüfen; Gangabweichung im Langzeittest messen.
 - Akkustecker GH1.25 oder MX1.25 am Board prüfen.
 - Datenblatt CST9220 fehlt.
 - Funktion der unbeschrifteten Pads J3 (GND/DATA/GND) und J5–J8 unklar.
