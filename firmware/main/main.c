@@ -1,12 +1,16 @@
+#include <math.h>
 #include <string.h>
 
 #include "board_i2c.h"
+#include "board_imu.h"
 #include "board_keys.h"
 #include "board_pmu.h"
 #include "board_rtc.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "gesture_shake.h"
 #include "pet_core.h"
 #include "storage.h"
 
@@ -35,6 +39,33 @@ static board_rtc_time_t build_time(void)
     return t;
 }
 
+#define IMU_PERIOD_MS 20 /* 50 Hz, as in the recordings used to tune gesture_shake */
+
+static volatile uint32_t s_shakes;
+static board_imu_sample_t s_imu; /* latest sample; torn reads acceptable for diagnostics */
+
+static void imu_task(void *arg)
+{
+    (void)arg;
+    const gesture_shake_cfg_t cfg = GESTURE_SHAKE_DEFAULT_CFG;
+    gesture_shake_t shake;
+    gesture_shake_init(&shake, &cfg);
+    for (;;) {
+        board_imu_sample_t a;
+        if (board_imu_read(&a) == ESP_OK) {
+            s_imu = a;
+            float mag =
+                sqrtf((float)a.x_mg * a.x_mg + (float)a.y_mg * a.y_mg + (float)a.z_mg * a.z_mg);
+            uint32_t now_ms = (uint32_t)(esp_timer_get_time() / 1000);
+            if (gesture_shake_update(&shake, now_ms, (uint32_t)fabsf(mag - 1000.0f))) {
+                s_shakes++;
+                ESP_LOGI(TAG, "shake #%u", (unsigned)s_shakes);
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(IMU_PERIOD_MS));
+    }
+}
+
 void app_main(void)
 {
     ESP_LOGI(TAG, "Hello Board: Kuboli firmware starting");
@@ -54,6 +85,11 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(board_keys_init());
     ESP_ERROR_CHECK(board_rtc_init());
+    err = board_imu_init();
+    ESP_LOGI(TAG, "imu init: %s", esp_err_to_name(err));
+    if (err == ESP_OK) {
+        xTaskCreate(imu_task, "imu", 3072, NULL, 5, NULL);
+    }
 
     board_rtc_time_t now;
     bool valid = false;
@@ -81,6 +117,12 @@ void app_main(void)
                      now.year, now.month, now.day, now.hour, now.minute, now.second, now.weekday,
                      valid, board_rtc_plausible(&now, 2026));
         }
+        board_imu_sample_t a = s_imu;
+        float pitch = atan2f(-a.x_mg, sqrtf((float)a.y_mg * a.y_mg + (float)a.z_mg * a.z_mg));
+        float roll = atan2f(a.y_mg, a.z_mg);
+        ESP_LOGI(TAG, "imu: x=%d y=%d z=%d mg pitch=%.0f roll=%.0f deg temp=%.1f C shakes=%u",
+                 a.x_mg, a.y_mg, a.z_mg, pitch * 57.2958f, roll * 57.2958f, a.temp_c,
+                 (unsigned)s_shakes);
         ESP_LOGI(TAG, "keys: BOOT=%d PWR=%d KEY3=%d", board_key_pressed(BOARD_KEY_BOOT),
                  board_key_pressed(BOARD_KEY_PWR), board_key_pressed(BOARD_KEY_3));
         vTaskDelay(pdMS_TO_TICKS(1000));

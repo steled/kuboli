@@ -9,6 +9,8 @@ Stand: 2026-10-16 (Phase 3). Jede Angabe mit Quelle. „Gemessen“ bedeutet: am
 - **[ESP]** [ESP32-S3 Datasheet v2.2](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf)
 - **[WS]** [docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16)
 - **[LIB]** Bibliotheken im Waveshare-Repo (XPowersLib, SensorLib, Beispiel-Treiber)
+- **[QMI]** QST QMI8658A Datasheet Rev A (im Waveshare-Repo unter `examples/arduino/libraries/SensorLib/datasheet/`)
+- **[PCF]** NXP PCF85063A Data Sheet Rev. 7, 2018-03-30 (ebenda; die NXP-URL lieferte am 2026-10-16 HTTP 404)
 - **[M]** Gemessen auf `pc-dev`: `esptool` v5.4.0 (`flash-id`, `get-security-info`) und Kuboli-Firmware (Phase 4)
 
 ## SoC und Speicher
@@ -57,6 +59,13 @@ Stand: 2026-10-16 (Phase 3). Jede Angabe mit Quelle. „Gemessen“ bedeutet: am
 | 0x6B | QMI8658A (IMU) | [S] SA0 an GND |
 
 I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs Adressen antworten, keine weiteren [M].
+
+## IMU (QMI8658A)
+- WHO_AM_I = 0x05, Beschleunigungssensor ±4 g (8.192 LSB/g), ODR-Code 0110 (~125 Hz), Little-Endian mit Adress-Autoinkrement über CTRL1 (Default ist Big-Endian), Gyroskop aus [QMI] Tabelle 22, Sensitivitätstabelle.
+- Im Datenblatt widersprüchlich: Soft-Reset-Wert 0xB0 (§5.9) bzw. 0x0B (§7.4). Kuboli nutzt den Soft-Reset nicht.
+- **Achsen** (gemessen, Ruhelage ±1 g) [M]: +Z zeigt aus dem Display heraus (Display oben: z ≈ +1.000 mg), +Y zeigt von der USB-Buchse weg (USB unten: y ≈ +1.030 mg). Richtung von +X am Gehäuse noch nicht zugeordnet.
+- Chiptemperatur bei Zimmertemperatur und USB-Betrieb: 27,7–28,0 °C [M].
+- **Schütteln** (`gesture_shake`, hardwareunabhängig, Host-Tests): Ausschlag = | |a| − 1 g | > 700 mg, Ausschläge ≥ 300 ms auseinander, Schütteln = ≥ 3 Ausschläge in einem Ausbruch, Ausbruch endet nach 2 s Ruhe. Abgestimmt an einer Aufzeichnung (4 × Schütteln, 1 × Drehen); Gegenprobe am Board: 4 × geschüttelt → 4 erkannt, Drehen nicht gezählt [M].
 
 ## Display und Touch
 - 2,16"-AMOLED, 480 × 480, Treiber CO5300 über QSPI [WS]; [BSP].

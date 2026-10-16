@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#include "gesture_shake.h"
 #include "pet_core.h"
 #include "storage.h"
 
@@ -31,10 +32,81 @@ static void test_crc32(void)
     CHECK(storage_crc32((const uint8_t *)"", 0) == 0u);
 }
 
+/* Peak timeline recorded on the board on 2026-10-16 (docs/hardware.md): per row, the old
+ * per-peak counter rose by n within the second ending at t_ms. One flip, then 4 shakes. */
+static const struct {
+    uint32_t t_ms;
+    uint8_t n;
+} k_recorded[] = {
+    {0, 1},                                                     /* flip, not a shake */
+    {34120, 2}, {35342, 3}, {36349, 3},                         /* shake 1 */
+    {43203, 2}, {44216, 3}, {45704, 3}, {46919, 3}, {47721, 1}, /* shake 2 */
+    {55793, 2}, {56595, 3}, {57597, 3}, {58598, 3}, {59610, 3}, /* shake 3 */
+    {68504, 1}, {69724, 3}, {70731, 3}, {71736, 3}, {72538, 1}, /* shake 4 */
+};
+
+static uint32_t replay_recorded(void)
+{
+    const gesture_shake_cfg_t cfg = GESTURE_SHAKE_DEFAULT_CFG;
+    gesture_shake_t s;
+    gesture_shake_init(&s, &cfg);
+    uint32_t events = 0;
+    for (uint32_t t = 0; t <= 80000; t += 20) { /* 50 Hz like the firmware */
+        uint32_t dev = 0;
+        for (size_t r = 0; r < sizeof(k_recorded) / sizeof(k_recorded[0]); r++) {
+            for (uint8_t i = 0; i < k_recorded[r].n; i++) { /* peaks 320 ms apart before t_ms */
+                uint32_t pt = k_recorded[r].t_ms - (uint32_t)i * 320;
+                if (pt >= t && pt < t + 20) {
+                    dev = 900;
+                }
+            }
+        }
+        events += gesture_shake_update(&s, t, dev);
+    }
+    return events;
+}
+
+static void test_shake(void)
+{
+    const gesture_shake_cfg_t cfg = GESTURE_SHAKE_DEFAULT_CFG;
+    gesture_shake_t s;
+
+    CHECK(replay_recorded() == 4);
+
+    /* two isolated peaks are no shake */
+    gesture_shake_init(&s, &cfg);
+    CHECK(!gesture_shake_update(&s, 1000, 900));
+    CHECK(!gesture_shake_update(&s, 1400, 900));
+    CHECK(!gesture_shake_update(&s, 5000, 900)); /* new burst after quiet time */
+
+    /* peaks inside the hold-off count once */
+    gesture_shake_init(&s, &cfg);
+    CHECK(!gesture_shake_update(&s, 0, 900));
+    CHECK(!gesture_shake_update(&s, 100, 900));
+    CHECK(!gesture_shake_update(&s, 200, 900));
+    CHECK(!gesture_shake_update(&s, 400, 900));
+    CHECK(gesture_shake_update(&s, 800, 900));   /* third counted peak */
+    CHECK(!gesture_shake_update(&s, 1200, 900)); /* same burst: no second event */
+
+    /* deviation at the threshold is not a peak */
+    gesture_shake_init(&s, &cfg);
+    CHECK(!gesture_shake_update(&s, 0, 700));
+    CHECK(!gesture_shake_update(&s, 400, 700));
+    CHECK(!gesture_shake_update(&s, 800, 700));
+    CHECK(!s.active);
+
+    /* 32-bit millisecond wrap inside a burst */
+    gesture_shake_init(&s, &cfg);
+    CHECK(!gesture_shake_update(&s, UINT32_MAX - 500, 900));
+    CHECK(!gesture_shake_update(&s, UINT32_MAX - 100, 900));
+    CHECK(gesture_shake_update(&s, 300, 900));
+}
+
 int main(void)
 {
     test_offline_clamp();
     test_crc32();
+    test_shake();
     if (failures) {
         printf("%d check(s) failed\n", failures);
         return 1;
