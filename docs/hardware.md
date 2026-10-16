@@ -34,7 +34,7 @@ Stand: 2026-10-16 (Phase 3). Jede Angabe mit Quelle. „Gemessen“ bedeutet: am
 | 12 | Display CS | [S]; [BSP] |
 | 13 | RTC INT | [S] RTC |
 | 14 / 15 | I²C SCL / SDA (2,2 kΩ Pull-up auf 3,3 V) | [S]; [BSP] |
-| 16 | Zustand PWR-Taste (über BSS138 invertiert, gedrückt = LOW) | [S] KEYS |
+| 16 | Zustand PWR-Taste (über BSS138, **gedrückt = HIGH**, Ruhe = LOW) | [S] KEYS; [M] Tastentest (die Schaltplan-Auswertung „gedrückt = LOW“ war falsch) |
 | 17 / 21 | IMU INT1 / INT2 | [S] 6/9-Axis |
 | 18 | dritte Taste (Key3, 10-kΩ-Pull-up) | [S] KEYS; [WS] |
 | 19 / 20 | USB D− / D+ (natives USB-Serial/JTAG) | [S] USB; [M] |
@@ -73,7 +73,7 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 
 - **IRQ des AXP2101 an keinem GPIO**: PMIC-Ereignisse (Akku, Laden, Taste) nur per Polling über I²C [S].
 - PWROK → CHIP_PU des ESP32. Eine eigene Reset-Taste gibt es nicht [S].
-- PWR-Taste → AXP PWRON, parallel lesbar auf GPIO16 [S].
+- PWR-Taste → AXP PWRON, parallel lesbar auf GPIO16, gedrückt = HIGH [S]; [M].
 - NTC 10 kΩ am TS-Eingang (Akkutemperatur) [S].
 - **Akkustecker:** laut Schaltplan GH1.25, 2-polig; [WS] nennt MX1.25. **Am Board prüfen**, bevor ein Ersatzakku gekauft wird.
 - **Ladeschlussspannung einstellbar**: Register 0x64[2:0] mit 4,0 / 4,1 / 4,2 (Standard) / 4,35 / 4,4 V, Genauigkeit ±0,5 % [AXP] S. 48 §6.13.2.62, S. 23 §6.7.1. Die Register fallen beim Power-on-Reset auf den Standardwert zurück, die Firmware muss den Wert also bei jedem Start setzen. Welche Spannung „80 %“ entspricht, hängt von der Zelle ab und ist noch offen (Phase 8).
@@ -91,13 +91,18 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 
 ## SD-Karte, Tasten, USB
 - TF-Slot: CMD/CLK/D0/D3 verdrahtet, D1/D2 offen. Damit geht SPI oder SDMMC 1-Bit; die BSP nutzt SDMMC 1-Bit [S]; [BSP].
-- Tasten: PWR (AXP PWRON, GPIO16), BOOT (GPIO0), Key3 (GPIO18) [S].
+- Tasten: PWR (AXP PWRON, GPIO16, gedrückt = HIGH), BOOT (GPIO0, gedrückt = LOW), Key3 (GPIO18, gedrückt = LOW) [S]; [M] Tastentest 2026-10-16.
 - USB-C: CC1/CC2 mit 5,1 kΩ gegen GND (C-zu-C-Kabel funktionieren), TVS-Diode an VBUS [S]. Gemessen: `303a:1001` USB-Serial/JTAG [M].
 
 ## LVGL in den Waveshare-Beispielen
 - Arduino-Beispiele: LVGL 8.4.0 mitgeliefert. [WS]/Arduino: „Use LVGL v8.4.0, do not use LVGL v9“ (Kompilierfehler).
 - ESP-IDF-Beispiele: LVGL **9** (`02_lvgl_demo_v9`: `lvgl "9.*"`, weitere `^9.*`). Die BSP erlaubt `lvgl >=8,<10`.
 - Die Einschränkung auf v8 gilt also nur für die Arduino-Beispiele. Auswirkung auf [ADR 0002](adr/0002-lvgl-v8.md) ist noch zu bewerten.
+
+## Messwerte Phase 4
+| Datum | Messung | Wert | Quelle |
+|---|---|---|---|
+| 2026-10-16 | AXP2101 bei USB-Versorgung | VBUS gut, Akku erkannt, 4.093–4.095 mV, Fuel Gauge 94 %, Ladephase CV | [M] `board_pmu_read()` |
 
 ## Offene Punkte
 - Akkustecker GH1.25 oder MX1.25 am Board prüfen.

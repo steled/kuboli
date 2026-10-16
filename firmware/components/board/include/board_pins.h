@@ -8,6 +8,11 @@
 #define BOARD_I2C_SDA 15
 #define BOARD_I2C_SCL 14
 
+/* Keys: BOOT and KEY3 active LOW; PWR (AXP2101 PWRON mirrored via BSS138) active HIGH */
+#define BOARD_KEY_BOOT_GPIO 0
+#define BOARD_KEY_PWR_GPIO 16
+#define BOARD_KEY_3_GPIO 18
+
 /* 7-bit I2C addresses */
 #define BOARD_I2C_ADDR_ES8311 0x18
 #define BOARD_I2C_ADDR_AXP2101 0x34
