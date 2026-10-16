@@ -38,4 +38,4 @@ cmp verify.bin factory-flash-1.bin
 Reagiert das Board nicht: BOOT halten, RESET drücken, BOOT loslassen (Bootloader-Modus), ggf. `usbipd attach` wiederholen.
 
 ## Getestet
-2026-10-16 auf `pc-dev`: Image zurückgeschrieben, Hash von esptool bestätigt, erneut ausgelesen, Byte für Byte identisch mit der Sicherung.
+2026-10-16 auf `pc-dev`: Image zurückgeschrieben, Hash von esptool bestätigt, erneut ausgelesen, Byte für Byte identisch mit der Sicherung. Board startet danach wie gewohnt.
