@@ -1,0 +1,105 @@
+# Hardware: Waveshare ESP32-S3-Touch-AMOLED-2.16
+
+Stand: 2026-10-16 (Phase 3). Jede Angabe mit Quelle. „Gemessen“ bedeutet: am eigenen Board ausgelesen.
+
+## Quellen
+- **[S]** Schaltplan `schematic/ESP32-S3-Touch-AMOLED-2.16-Schematic.pdf`, Seite 1 (Block-Titel in Klammern), Repo [waveshareteam/ESP32-S3-Touch-AMOLED-2.16](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16) @ `225a62bff11b5d0a0b607873860d39485a9a9685`
+- **[BSP]** ESP-Component `waveshare/esp32_s3_touch_amoled_2_16` v2.0.1 (Version, die die ESP-IDF-Beispiele mit `^2.0.1` anfordern), `include/bsp/esp32_s3_touch_amoled_2_16.h`
+- **[AXP]** AXP2101 Datasheet V1.0 (im Waveshare-Repo unter `examples/arduino/libraries/XPowersLib/datasheet/`)
+- **[ESP]** [ESP32-S3 Datasheet v2.2](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf)
+- **[WS]** [docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16)
+- **[LIB]** Bibliotheken im Waveshare-Repo (XPowersLib, SensorLib, Beispiel-Treiber)
+- **[M]** Gemessen auf `pc-dev` mit `esptool` v5.4.0 (`flash-id`, `get-security-info`)
+
+## SoC und Speicher
+| Merkmal | Wert | Quelle |
+|---|---|---|
+| SoC | ESP32-S3R8 (QFN56), Revision v0.2, 240 MHz, 40-MHz-Quarz | [S] ESP32-S3; [M] |
+| PSRAM | 8 MB im Gehäuse, **Octal**, 3,3 V (`CONFIG_SPIRAM_MODE_OCT=y`) | [ESP] S. 13 Tab. 1-1; [M] „Embedded PSRAM 8MB (AP_3v3)“; Waveshare-Beispiele `sdkconfig.defaults` |
+| Flash | 16 MB, XMC XM25QH128DHIQT, Quad, 3,3 V | [S] U2; [M] Hersteller 0x20, Device 0x4018, eFuse quad/3,3 V |
+| Temperatur | ESP32-S3R8 nur bis 65 °C Umgebung spezifiziert | [ESP] S. 13 |
+| Sicherheit | Secure Boot und Flash-Verschlüsselung aus, Key-Blöcke leer | [M] |
+| Funk | WLAN 802.11 b/g/n (2,4 GHz), Bluetooth 5 LE (kein Classic) | [ESP] S. 3 |
+
+## GPIO-Belegung
+| GPIO | Funktion | Quelle |
+|---|---|---|
+| 0 | BOOT-Taste (Key2) | [S] KEYS |
+| 1 / 2 / 3 / 41 | SD: CMD / CLK / D0 / D3 | [S] SD-CARD; [BSP] |
+| 4 / 5 / 6 / 7 | Display QSPI SIO0–3 | [S]; [BSP] |
+| 8 | I²S DOUT → ES8311 DSDIN | [S] Codec; [BSP] |
+| 9 | I²S BCLK | [S]; [BSP] |
+| 10 | I²S DIN ← ES7210 SDOUT1 | [S] ADC; [BSP] |
+| 11 | Touch INT | [S]; [BSP] |
+| 12 | Display CS | [S]; [BSP] |
+| 13 | RTC INT | [S] RTC |
+| 14 / 15 | I²C SCL / SDA (2,2 kΩ Pull-up auf 3,3 V) | [S]; [BSP] |
+| 16 | Zustand PWR-Taste (über BSS138 invertiert, gedrückt = LOW) | [S] KEYS |
+| 17 / 21 | IMU INT1 / INT2 | [S] 6/9-Axis |
+| 18 | dritte Taste (Key3, 10-kΩ-Pull-up) | [S] KEYS; [WS] |
+| 19 / 20 | USB D− / D+ (natives USB-Serial/JTAG) | [S] USB; [M] |
+| 38 | Display SCLK | [S]; [BSP] |
+| 39 | Display RST | [S]; [BSP] |
+| 40 | Touch RST | [S]; [BSP] |
+| 42 | I²S MCLK | [S]; [BSP] |
+| 43 / 44 | UART0 TX / RX (herausgeführt, kein USB-UART-Wandler) | [S] GPIO-Tabelle |
+| 45 | I²S LRCK | [S]; [BSP] |
+| 46 | Verstärker-Enable NS4150B (10-kΩ-Pull-down) | [S] PA&SPEAKER&MIC |
+
+## I²C-Geräte (7-Bit-Adressen)
+| Adresse | Gerät | Quelle |
+|---|---|---|
+| 0x18 | ES8311 (Audio-DAC) | [S] CE an AGND; [LIB] |
+| 0x34 | AXP2101 (PMIC) | [LIB] XPowersLib; im Datenblatt nicht gefunden, per I²C-Scan bestätigen |
+| 0x40 | ES7210 (Mikrofon-ADC) | [S] AD0/AD1 an AGND |
+| 0x51 | PCF85063ATL (RTC) | [LIB] SensorLib |
+| 0x5A | Touch CST9220 (BSP-Treiber `esp_lcd_touch_cst9217`) | [LIB]; [BSP] |
+| 0x6B | QMI8658A (IMU) | [S] SA0 an GND |
+
+## Display und Touch
+- 2,16"-AMOLED, 480 × 480, Treiber CO5300 über QSPI [WS]; [BSP].
+- Kein TE-Signal am ESP32 (nur Testpad), kein Power-Enable-GPIO (über 10 kΩ fest auf 3,3 V), kein Backlight-GPIO; Helligkeit per Display-Befehl 0x51 [S] J4; [BSP].
+- Touch-Controller CST9220 laut [WS]; ein Datenblatt dazu wurde nicht gefunden (**unbelegt**).
+
+## Stromversorgung (AXP2101)
+| Schiene | Verbraucher | Quelle |
+|---|---|---|
+| DCDC1 → VCC3V3 | ESP32, Flash, Display, Touch, IMU, SD, ES8311 digital, Verstärker, I²C-Pull-ups | [S] |
+| ALDO1 → A3V3 | Analogteil ES7210 und ES8311 | [S] |
+| RTCLDO → VCC-RTC | RTC, Pull-up am AXP-IRQ | [S] |
+| übrige (ALDO2–4, BLDO, DLDO, DCDC2–5) | unbenutzt | [S] |
+
+- **IRQ des AXP2101 an keinem GPIO**: PMIC-Ereignisse (Akku, Laden, Taste) nur per Polling über I²C [S].
+- PWROK → CHIP_PU des ESP32. Eine eigene Reset-Taste gibt es nicht [S].
+- PWR-Taste → AXP PWRON, parallel lesbar auf GPIO16 [S].
+- NTC 10 kΩ am TS-Eingang (Akkutemperatur) [S].
+- **Akkustecker:** laut Schaltplan GH1.25, 2-polig; [WS] nennt MX1.25. **Am Board prüfen**, bevor ein Ersatzakku gekauft wird.
+- **Ladeschlussspannung einstellbar**: Register 0x64[2:0] mit 4,0 / 4,1 / 4,2 (Standard) / 4,35 / 4,4 V, Genauigkeit ±0,5 % [AXP] S. 48 §6.13.2.62, S. 23 §6.7.1. Die Register fallen beim Power-on-Reset auf den Standardwert zurück, die Firmware muss den Wert also bei jedem Start setzen. Welche Spannung „80 %“ entspricht, hängt von der Zelle ab und ist noch offen (Phase 8).
+
+## RTC
+- PCF85063ATL mit 32,768-kHz-Quarz, versorgt aus VCC-RTC = RTCLDO des AXP2101 [S].
+- **Kein Backup-Akku, kein Supercap**: VBACKUP hat nur 2,2 µF [S].
+- Bei ausgeschaltetem Board bleibt RTCLDO an („all voltage outputs are turned off except RTCLDO“, Akkustrom ca. 40 µA) [AXP] S. 19 §6.5.4, S. 11. Die Uhr läuft also weiter, solange der Akku steckt. Wird der Akku abgezogen, geht die Uhrzeit verloren [AXP] S. 22. Praxistest folgt in Phase 4.
+
+## Audio
+- **Wiedergabe:** ES8311 als DAC, Verstärker NS4150B (Enable GPIO46), Lautsprecher am 2-poligen Stecker P10 [S].
+- **Aufnahme:** zwei analoge Mikrofone an ES7210 MIC1/MIC2 (Bias MICBIAS12). Der Mikrofoneingang des ES8311 ist unbeschaltet [S]. [WS] spricht von „digitalen“ Mikrofonen, der Schaltplan zeigt eine analoge, AC-gekoppelte Beschaltung.
+- **Echounterdrückung:** Der ES8311-Ausgang wird über einen RC-Teiler als Referenz auf ES7210 MIC3 zurückgeführt [S] Block AEC.
+- Für Phase 13 (Mikrofon nur auf Tastendruck) relevant: ALDO1 (A3V3) versorgt den Analogteil **beider** Codecs. Wer ALDO1 abschaltet, schaltet also auch die Wiedergabe ab. Das Mikrofon allein lässt sich nur über die Stromspar-Register des ES7210 abschalten, oder indem man den I²S-Eingang nicht liest (Details in Phase 13).
+
+## SD-Karte, Tasten, USB
+- TF-Slot: CMD/CLK/D0/D3 verdrahtet, D1/D2 offen. Damit geht SPI oder SDMMC 1-Bit; die BSP nutzt SDMMC 1-Bit [S]; [BSP].
+- Tasten: PWR (AXP PWRON, GPIO16), BOOT (GPIO0), Key3 (GPIO18) [S].
+- USB-C: CC1/CC2 mit 5,1 kΩ gegen GND (C-zu-C-Kabel funktionieren), TVS-Diode an VBUS [S]. Gemessen: `303a:1001` USB-Serial/JTAG [M].
+
+## LVGL in den Waveshare-Beispielen
+- Arduino-Beispiele: LVGL 8.4.0 mitgeliefert. [WS]/Arduino: „Use LVGL v8.4.0, do not use LVGL v9“ (Kompilierfehler).
+- ESP-IDF-Beispiele: LVGL **9** (`02_lvgl_demo_v9`: `lvgl "9.*"`, weitere `^9.*`). Die BSP erlaubt `lvgl >=8,<10`.
+- Die Einschränkung auf v8 gilt also nur für die Arduino-Beispiele. Auswirkung auf [ADR 0002](adr/0002-lvgl-v8.md) ist noch zu bewerten.
+
+## Offene Punkte
+- Akkustecker GH1.25 oder MX1.25 am Board prüfen.
+- AXP2101-Adresse 0x34 per I²C-Scan bestätigen (Phase 4).
+- Datenblatt CST9220 fehlt.
+- Funktion der unbeschrifteten Pads J3 (GND/DATA/GND) und J5–J8 unklar.
+- Ladeschluss für „80 %“ anhand der Zellkennlinie festlegen (Phase 8).
