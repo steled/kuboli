@@ -1,0 +1,19 @@
+#ifndef BOARD_PINS_H
+#define BOARD_PINS_H
+
+/* Pin and address map of the Waveshare ESP32-S3-Touch-AMOLED-2.16.
+ * Sources for every value: docs/hardware.md (schematic page 1, BSP v2.0.1). */
+
+/* Shared I2C bus, external 2.2 kOhm pull-ups to 3.3 V */
+#define BOARD_I2C_SDA 15
+#define BOARD_I2C_SCL 14
+
+/* 7-bit I2C addresses */
+#define BOARD_I2C_ADDR_ES8311 0x18
+#define BOARD_I2C_ADDR_AXP2101 0x34
+#define BOARD_I2C_ADDR_ES7210 0x40
+#define BOARD_I2C_ADDR_PCF85063 0x51
+#define BOARD_I2C_ADDR_TOUCH 0x5A
+#define BOARD_I2C_ADDR_QMI8658 0x6B
+
+#endif

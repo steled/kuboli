@@ -9,7 +9,7 @@ Stand: 2026-10-16 (Phase 3). Jede Angabe mit Quelle. „Gemessen“ bedeutet: am
 - **[ESP]** [ESP32-S3 Datasheet v2.2](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf)
 - **[WS]** [docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16)
 - **[LIB]** Bibliotheken im Waveshare-Repo (XPowersLib, SensorLib, Beispiel-Treiber)
-- **[M]** Gemessen auf `pc-dev` mit `esptool` v5.4.0 (`flash-id`, `get-security-info`)
+- **[M]** Gemessen auf `pc-dev`: `esptool` v5.4.0 (`flash-id`, `get-security-info`) und Kuboli-Firmware (Phase 4)
 
 ## SoC und Speicher
 | Merkmal | Wert | Quelle |
@@ -50,11 +50,13 @@ Stand: 2026-10-16 (Phase 3). Jede Angabe mit Quelle. „Gemessen“ bedeutet: am
 | Adresse | Gerät | Quelle |
 |---|---|---|
 | 0x18 | ES8311 (Audio-DAC) | [S] CE an AGND; [LIB] |
-| 0x34 | AXP2101 (PMIC) | [LIB] XPowersLib; im Datenblatt nicht gefunden, per I²C-Scan bestätigen |
+| 0x34 | AXP2101 (PMIC) | [LIB] XPowersLib; [M] I²C-Scan |
 | 0x40 | ES7210 (Mikrofon-ADC) | [S] AD0/AD1 an AGND |
 | 0x51 | PCF85063ATL (RTC) | [LIB] SensorLib |
 | 0x5A | Touch CST9220 (BSP-Treiber `esp_lcd_touch_cst9217`) | [LIB]; [BSP] |
 | 0x6B | QMI8658A (IMU) | [S] SA0 an GND |
+
+I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs Adressen antworten, keine weiteren [M].
 
 ## Display und Touch
 - 2,16"-AMOLED, 480 × 480, Treiber CO5300 über QSPI [WS]; [BSP].
@@ -99,7 +101,6 @@ Stand: 2026-10-16 (Phase 3). Jede Angabe mit Quelle. „Gemessen“ bedeutet: am
 
 ## Offene Punkte
 - Akkustecker GH1.25 oder MX1.25 am Board prüfen.
-- AXP2101-Adresse 0x34 per I²C-Scan bestätigen (Phase 4).
 - Datenblatt CST9220 fehlt.
 - Funktion der unbeschrifteten Pads J3 (GND/DATA/GND) und J5–J8 unklar.
 - Ladeschluss für „80 %“ anhand der Zellkennlinie festlegen (Phase 8).
