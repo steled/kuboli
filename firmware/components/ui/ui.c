@@ -13,6 +13,19 @@
 #define BTN_STEP 102
 #define CONTROLS_HIDE_MS 8000 /* buttons and bars fade out without touch (ADR 0016) */
 #define FADE_MS 300
+/* Board +X points to the screen's right (to be confirmed on the board, docs/hardware.md);
+ * flip to -1 if the eyes look uphill. */
+#define TILT_SIGN_X 1
+#define TILT_FULL_PERMILLE 500 /* lateral tilt of 0.5 g (~30 degrees) looks fully sideways */
+#define TILT_SMOOTH 4          /* exponential smoothing: new = old + (target - old) / N */
+#define TILT_STEP 40           /* redraw only for gaze changes above 4 % */
+#define TILT_PITCH_FULL 300    /* 0.3 g change along the screen vertical: fully up/down */
+#define TILT_BASE_FOLLOW 50    /* at 10 Hz the up/down reference follows within ~5 s */
+#define SLIDE_X_MAX_PX 60      /* sideways slide at 90 degrees, growing with the tilt */
+#define SLIDE_Y_MAX_PX 20      /* up/down slide, limited by the needs bar and the buttons */
+#define UPSIDE_MG -600         /* screen-vertical gravity below this: held upside down */
+#define UPSIDE_SAMPLES 10      /* ~1 s at 10 Hz */
+#define UPSIDE_GIGGLE_MS 30000 /* relief giggle and sound at most every 30 s */
 
 typedef enum { BTN_FEED = 0, BTN_PLAY, BTN_CLEAN, BTN_SLEEP, BTN_COUNT } btn_t;
 
@@ -295,7 +308,12 @@ static void build_hud(lv_obj_t *parent)
                           LV_FLEX_ALIGN_CENTER);
     lv_obj_add_event_cb(hud, hud_hold_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(hud, hud_hold_cb, LV_EVENT_PRESSING, NULL);
-    for (int n = 0; n < PET_NEED_COUNT; n++) {
+    /* each symbol stands above the button that fills it: apple-apple, star-ball, drop-soap,
+     * bolt-moon (user, 2026-10-17) */
+    static const pet_need_t k_order[PET_NEED_COUNT] = {PET_NEED_SATIETY, PET_NEED_FUN,
+                                                       PET_NEED_HYGIENE, PET_NEED_ENERGY};
+    for (int i = 0; i < PET_NEED_COUNT; i++) {
+        const pet_need_t n = k_order[i];
         lv_obj_t *cell = u.need_cell[n] = lv_obj_create(hud);
         u.cell_visible[n] = true;
         lv_obj_remove_style_all(cell);
@@ -443,6 +461,84 @@ void ui_input_shake(bool hard)
     }
     ui_input_activity();
     do_action(hard ? PET_ACTION_SHAKE_HARD : PET_ACTION_SHAKE);
+}
+
+static int32_t smooth_step(int32_t v, int32_t target)
+{
+    v += (target - v) / TILT_SMOOTH;
+    if (v - target < TILT_SMOOTH && target - v < TILT_SMOOTH) {
+        v = target; /* integer smoothing stalls a few units short of the target */
+    }
+    return v;
+}
+
+static int32_t clamp1000(int32_t v)
+{
+    return v > 1000 ? 1000 : v < -1000 ? -1000 : v;
+}
+
+/* Left/right: the eyes look towards the low side as long as the device is tilted.
+ * Up/down: only changes count (tilting forward or back); the reference follows the way the
+ * device is held within a few seconds, so a child holding it at an angle sees Kuboli look
+ * straight ahead again. */
+void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
+{
+    static int32_t sx, sy, ssx, ssy, base_y, shown_x, shown_y, shown_sx, shown_sy;
+    static bool have_base, upside;
+    static uint8_t upside_count;
+    static uint32_t last_giggle;
+    int32_t tx = 0, ty = 0, tsx = 0, tsy = 0;
+    const int64_t mag2 = (int64_t)x_mg * x_mg + (int64_t)y_mg * y_mg + (int64_t)z_mg * z_mg;
+    const bool active = u.screen_on && !u.s.asleep && mag2 > 250000; /* skip free fall */
+    if (active) {
+        const int32_t lat = -TILT_SIGN_X * (int32_t)x_mg; /* towards the low side, mg */
+        tx = clamp1000(lat * 1000 / TILT_FULL_PERMILLE);
+        tsx = clamp1000(lat) * SLIDE_X_MAX_PX / 1000; /* keeps growing up to 90 degrees */
+        if (!have_base) {
+            base_y = y_mg;
+            have_base = true;
+        }
+        base_y += ((int32_t)y_mg - base_y) / TILT_BASE_FOLLOW;
+        ty = clamp1000(((int32_t)y_mg - base_y) * 1000 / TILT_PITCH_FULL);
+        tsy = ty * SLIDE_Y_MAX_PX / 1000;
+    } else {
+        have_base = false;
+    }
+
+    /* upside down: wide eyes while held so, a giggle when turned back */
+    if (active && y_mg < UPSIDE_MG) {
+        if (upside_count < UPSIDE_SAMPLES && ++upside_count == UPSIDE_SAMPLES) {
+            upside = true;
+            ui_kuboli_set_upside(true);
+        }
+    } else if (y_mg > 0 || !active) {
+        upside_count = 0;
+        if (upside) {
+            upside = false;
+            ui_kuboli_set_upside(false);
+            if (active && lv_tick_elaps(last_giggle) >= UPSIDE_GIGGLE_MS) {
+                last_giggle = lv_tick_get();
+                ui_kuboli_react(UI_REACT_PET);
+                sound(UI_SOUND_HAPPY);
+            }
+        }
+    }
+
+    sx = smooth_step(sx, tx);
+    sy = smooth_step(sy, ty);
+    ssx = smooth_step(ssx, tsx);
+    ssy = smooth_step(ssy, tsy);
+    const bool moved = sx - shown_x > TILT_STEP || shown_x - sx > TILT_STEP ||
+                       sy - shown_y > TILT_STEP || shown_y - sy > TILT_STEP || ssx != shown_sx ||
+                       ssy != shown_sy;
+    const bool settled = sx == tx && sy == ty && (shown_x != tx || shown_y != ty);
+    if (moved || settled) {
+        shown_x = sx;
+        shown_y = sy;
+        shown_sx = ssx;
+        shown_sy = ssy;
+        ui_kuboli_set_gaze((int16_t)shown_x, (int16_t)shown_y, (int16_t)ssx, (int16_t)ssy);
+    }
 }
 
 const pet_state_t *ui_pet_state(void)

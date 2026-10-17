@@ -154,6 +154,7 @@ static void input_task(void *arg)
     gesture_shake_init(&shake, &cfg);
     bool was_pressed[BOARD_KEY_COUNT] = {0};
     uint32_t burst_max = 0;
+    uint8_t tilt_div = 0;
     for (;;) {
         for (int k = 0; k < BOARD_KEY_COUNT; k++) {
             bool p = board_key_pressed((board_key_t)k);
@@ -180,6 +181,11 @@ static void input_task(void *arg)
                 burst_max = 0;
             }
             bool shaken = gesture_shake_update(&shake, now_ms, dev);
+            if (s_game && ++tilt_div >= 5 && board_display_lock(20)) { /* 10 Hz */
+                tilt_div = 0;
+                ui_input_tilt(a.x_mg, a.y_mg, a.z_mg);
+                board_display_unlock();
+            }
             if (dev > burst_max) {
                 burst_max = dev;
             }

@@ -1,5 +1,6 @@
 /* Kuboli PC simulator (ADR 0016).
  *   kuboli_sim [--speed N]      SDL window; mouse = touch, keys: s shake, h hard shake,
+ *                               a / w / d tilt left / level / right,
  *                               + / - change the speed of the simulated clock (default 1x)
  *   kuboli_sim --scenes DIR     headless: renders reference scenes as PNG files into DIR */
 #define _POSIX_C_SOURCE 200809L
@@ -174,6 +175,20 @@ static int scenes(const char *dir)
     ui_debug_set_state(&s);
     run_for(1500);
     rc |= save(dir, "04-gross-zufrieden");
+    for (int i = 0; i < 30; i++) {
+        ui_input_tilt(-500, 860, 0); /* right side down */
+    }
+    run_for(200);
+    rc |= save(dir, "04b-gross-schaut-rechts");
+    for (int i = 0; i < 15; i++) {
+        ui_input_tilt(0, -1000, 0); /* upside down */
+    }
+    run_for(300);
+    rc |= save(dir, "04c-kopfstand");
+    for (int i = 0; i < 30; i++) {
+        ui_input_tilt(0, 1000, 0);
+    }
+    run_for(200);
 
     s = pet_with(15, 50, 80, 80, 80, false);
     ui_debug_set_state(&s);
@@ -233,6 +248,15 @@ static void key_cb(lv_event_t *e)
     case 'h':
         ui_input_shake(true);
         break;
+    case 'a': /* tilt left / level / right (lateral 0.5 g) */
+    case 'w':
+    case 'd': {
+        const int16_t x = lv_event_get_key(e) == 'a' ? 500 : lv_event_get_key(e) == 'd' ? -500 : 0;
+        for (int i = 0; i < 30; i++) {
+            ui_input_tilt(x, 860, 0);
+        }
+        break;
+    }
     case '+':
         g.utc_base = plat_now(NULL) - (int64_t)g.sim_ms * g.speed * 60 / 1000;
         g.speed *= 60;

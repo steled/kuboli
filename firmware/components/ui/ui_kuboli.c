@@ -16,6 +16,9 @@
 #define BOB_MS 1400
 #define BOB_SLEEP_MS 2400
 #define REACT_MS 1200
+#define GAZE_EYE_MAX 70    /* eyes move up to 7 % of the body size */
+#define GAZE_EYE_MAX_Y 50  /* and up to 5 % up or down */
+#define UPSIDE_SLIDE_PX 20 /* upside down: slides towards the (now lower) top edge */
 
 typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING } eyes_t;
 typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_t;
@@ -26,14 +29,20 @@ static struct {
     lv_obj_t *root, *halo, *body, *shine, *eye[2], *spark[2], *mouth, *mouth_o, *bubble,
         *bubble_icon;
     lv_obj_t *zzz;
-    lv_timer_t *blink, *react_end;
+    lv_timer_t *blink, *react_end, *glide;
     int32_t size;
+    int16_t gaze, gaze_y;     /* -1000 (left/up) .. 1000 (right/down) */
+    int16_t slide_x, slide_y; /* target slide, px */
+    int16_t pos_x, pos_y;     /* current slide, px */
+    bool upside;
     pet_mood_t mood;
     pet_stage_t stage;
     pet_need_t lowest;
     eyes_t eyes;
     bool reacting, initialized;
 } k;
+
+static void glide_cb(lv_timer_t *t);
 
 static void set_ty(void *obj, int32_t v)
 {
@@ -74,15 +83,18 @@ static void layout_eyes(eyes_t e)
     }
     for (int i = 0; i < 2; i++) {
         lv_obj_set_size(k.eye[i], w, h);
-        lv_obj_set_pos(k.eye[i], REL(s, i ? EYE_X_R : EYE_X_L) - w / 2, REL(s, EYE_Y) - h / 2);
+        const int32_t gx = REL(s, GAZE_EYE_MAX) * k.gaze / 1000;
+        const int32_t gy = REL(s, GAZE_EYE_MAX_Y) * k.gaze_y / 1000;
+        lv_obj_set_pos(k.eye[i], REL(s, i ? EYE_X_R : EYE_X_L) - w / 2 + gx,
+                       REL(s, EYE_Y) - h / 2 + gy);
         const bool ring = e == EYES_RING;
         lv_obj_set_style_bg_opa(k.eye[i], ring ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(k.eye[i], ring ? LV_MAX(3, w / 5) : 0, 0);
         /* sparkle only on open eyes */
         const int32_t sp = REL(s, 50);
         lv_obj_set_size(k.spark[i], sp, sp);
-        lv_obj_set_pos(k.spark[i], REL(s, i ? EYE_X_R : EYE_X_L) + REL(s, 25) - sp / 2,
-                       REL(s, EYE_Y) - REL(s, 35) - sp / 2);
+        lv_obj_set_pos(k.spark[i], REL(s, i ? EYE_X_R : EYE_X_L) + REL(s, 25) - sp / 2 + gx,
+                       REL(s, EYE_Y) - REL(s, 35) - sp / 2 + gy);
         if (e == EYES_OPEN) {
             lv_obj_remove_flag(k.spark[i], LV_OBJ_FLAG_HIDDEN);
         } else {
@@ -140,6 +152,14 @@ static void apply_face(void)
     lv_anim_delete(k.body, set_tx);
     lv_obj_set_style_translate_x(k.body, 0, 0);
     lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
+    if (k.upside && m != PET_MOOD_SLEEPING) { /* "whoa, upside down!" */
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_O);
+        anim(k.body, set_tx, -9, 9, 140, LV_ANIM_REPEAT_INFINITE, true, lv_anim_path_ease_in_out);
+        lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+        bob(false);
+        return;
+    }
     switch (m) {
     case PET_MOOD_HAPPY:
         layout_eyes(EYES_OPEN);
@@ -292,6 +312,8 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     k.blink = lv_timer_create(blink_cb, 3000, NULL);
     k.react_end = lv_timer_create(react_end_cb, REACT_MS, NULL);
     lv_timer_pause(k.react_end);
+    k.glide = lv_timer_create(glide_cb, 16, NULL);
+    lv_timer_pause(k.glide);
 
     k.stage = PET_STAGE_BABY;
     k.mood = PET_MOOD_CONTENT;
@@ -382,4 +404,65 @@ void ui_kuboli_set_blink(bool on)
     } else {
         lv_timer_pause(k.blink);
     }
+}
+
+/* Slides glide to their target every frame; tilt input only moves the target (10 Hz). */
+static int16_t glide(int16_t cur, int16_t target)
+{
+    const int16_t d = (int16_t)(target - cur);
+    if (d == 0) {
+        return cur;
+    }
+    const int16_t step = (int16_t)(d / 5);
+    return (int16_t)(cur + (step ? step : (d > 0 ? 1 : -1)));
+}
+
+static void place(void)
+{
+    const int16_t ty = k.upside ? -UPSIDE_SLIDE_PX : k.slide_y;
+    k.pos_x = glide(k.pos_x, k.slide_x);
+    k.pos_y = glide(k.pos_y, ty);
+    lv_obj_set_style_translate_x(k.root, k.pos_x, 0);
+    lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y);
+    if (k.pos_x == k.slide_x && k.pos_y == ty) {
+        lv_timer_pause(k.glide);
+    }
+}
+
+static void glide_cb(lv_timer_t *t)
+{
+    (void)t;
+    place();
+}
+
+static void start_glide(void)
+{
+    lv_timer_resume(k.glide);
+}
+
+void ui_kuboli_set_gaze(int16_t gaze, int16_t gaze_y, int16_t slide_x, int16_t slide_y)
+{
+    if (!k.initialized ||
+        (gaze == k.gaze && gaze_y == k.gaze_y && slide_x == k.slide_x && slide_y == k.slide_y)) {
+        return;
+    }
+    k.gaze = gaze;
+    k.gaze_y = gaze_y;
+    k.slide_x = slide_x;
+    k.slide_y = slide_y;
+    start_glide();
+    if (!k.reacting && !k.upside) {
+        layout_eyes(k.eyes); /* keeps the current eye shape, moves it */
+    }
+}
+
+void ui_kuboli_set_upside(bool upside)
+{
+    if (!k.initialized || upside == k.upside) {
+        return;
+    }
+    k.upside = upside;
+    k.reacting = false;
+    start_glide();
+    apply_face();
 }

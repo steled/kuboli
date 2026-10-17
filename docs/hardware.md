@@ -139,7 +139,7 @@ LVGL-Performance-Monitor (`LV_USE_PERF_MONITOR_LOG_MODE`), Hauptbildschirm mit a
 | zusätzlich `CONFIG_LV_DEF_REFR_PERIOD=16`, in Ruhe | 40–44 | ~15 ms | ~20 % |
 | dasselbe bei Bedienung (Knöpfe, Streicheln, Schütteln; 2 min, 394 Messwerte) | 31–49, Median 40 | meist ≤ 15 ms, max. 42 ms | ≤ 73 % |
 
-Der weiche Schatten (`shadow_width` 40 px) um den großen abgerundeten Körper kostet im Software-Renderer den Großteil der Zeit. Der Nutzer bewertet das Bild am Board als flüssig (2026-10-17).
+Der weiche Schatten (`shadow_width` 40 px) um den großen abgerundeten Körper kostet im Software-Renderer den Großteil der Zeit. **Zeichenpuffer seit 2026-10-17:** zwei Puffer in voller Bildschirmgröße (480 × 480 × 2 B = 450 KB je Puffer) im PSRAM, per DMA direkt an den QSPI-Bus (ESP32-S3: `SOC_PSRAM_DMA_CAPABLE`). Mit Streifen von 48 Zeilen sah man bei großen Bewegungen (Neigen, Kopfstand), wie Kuboli Streifen für Streifen neu gezeichnet wird; das TE-Signal fehlt (nur Testpad), eine Synchronisation mit dem Panel ist also nicht möglich. Zeichnen ins PSRAM dauert 15–46 ms pro Bild statt ~15 ms; der Nutzer bewertet das Ergebnis als flüssig [M]. Der Nutzer bewertet das Bild am Board als flüssig (2026-10-17).
 
 ## Offene Punkte
 - Einschalten nach dem RTC-Test: Das Board ging einmal erst an, als USB eingesteckt wurde (REG 20 = VBUS), obwohl PWR vorher mehrfach gedrückt wurde. Im Wiederholungstest schaltete PWR das Board zuverlässig ein (REG 20 = 0x01). Einmal beobachtet, nicht reproduziert; im Alltagstest (Phase 8) weiter beobachten.

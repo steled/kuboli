@@ -9,7 +9,9 @@
 
 #define LCD_SPI_HOST SPI2_HOST
 #define LCD_BITS_PER_PIXEL 16
-#define LVGL_BUF_LINES 48 /* two partial buffers of 480 x 48 px in internal DMA RAM */
+/* Two full-screen buffers in PSRAM (DMA capable on the S3): a moving object is rendered and sent
+ * in one piece instead of 48-line strips, which showed as visible redrawing (user, phase 6). */
+#define LVGL_BUF_LINES BOARD_LCD_V_RES
 /* Orientation for Kuboli (keys on top, USB at the bottom), determined on the board, see
  * docs/hardware.md. esp_lvgl_port writes MADCTL from these flags when the display is added, so
  * the 0x36 value of the init sequence is overwritten. */
@@ -111,7 +113,7 @@ esp_err_t board_display_init(lv_display_t **out)
         .rotation = {.swap_xy = LCD_SWAP_XY, .mirror_x = LCD_MIRROR_X, .mirror_y = LCD_MIRROR_Y},
         .rounder_cb = rounder_cb,
         .color_format = LV_COLOR_FORMAT_RGB565,
-        .flags = {.buff_dma = 1, .swap_bytes = 1},
+        .flags = {.buff_dma = 1, .buff_spiram = 1, .swap_bytes = 1},
     };
     lv_display_t *disp = lvgl_port_add_disp(&disp_cfg);
     if (!disp) {

@@ -55,6 +55,8 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
 /* Inputs from the platform. A key press (ui_input_activity) always wakes the screen; shaking
  * and touch wake it only while Kuboli is awake. */
 void ui_input_shake(bool hard);
+/* Accelerometer sample (board axes, mg) for "eyes follow the tilt"; call at ~10 Hz. */
+void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg);
 void ui_input_activity(void);
 
 /* Screen power: off after UI_SCREEN_TIMEOUT_MS (UI_SCREEN_TIMEOUT_ASLEEP_MS while Kuboli
