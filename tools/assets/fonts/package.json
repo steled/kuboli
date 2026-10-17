@@ -1,0 +1,8 @@
+{
+  "name": "kuboli-font-tools",
+  "private": true,
+  "description": "Pinned lv_font_conv for tools/assets/build_fonts.sh",
+  "dependencies": {
+    "lv_font_conv": "1.5.3"
+  }
+}

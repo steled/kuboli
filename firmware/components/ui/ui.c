@@ -1,4 +1,5 @@
 #include "ui.h"
+#include "ui_fonts.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -198,7 +199,7 @@ static void refresh(void)
     ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), pet_need_to_show(&u.s));
 }
 
-/* A short spoken line above Kuboli (ASCII only until the Latin-1 font, backlog #10). */
+/* A short spoken line above Kuboli; with an icon so children who cannot read get it too. */
 static void speech_hide_cb(lv_timer_t *t)
 {
     (void)t;
@@ -468,7 +469,7 @@ static void parents_info(char *buf, size_t len)
     }
     const int64_t now = now_utc();
     snprintf(buf + o, len - o,
-             "%sSatt %u%%  Energie %u%%  Spass %u%%  Sauber %u%%\nStimmung %s, %s, %d Tage%s",
+             "%sSatt %u%%  Energie %u%%  Spaß %u%%  Sauber %u%%\nStimmung %s, %s, %d Tage%s",
              o ? "\n" : "", pet_need_percent(&u.s, PET_NEED_SATIETY),
              pet_need_percent(&u.s, PET_NEED_ENERGY), pet_need_percent(&u.s, PET_NEED_FUN),
              pet_need_percent(&u.s, PET_NEED_HYGIENE), pet_mood_name(pet_mood(&u.s, now)),
@@ -620,7 +621,7 @@ static void build_speech(lv_obj_t *parent)
     lv_obj_set_style_transform_rotation(cross, 450, 0);
     lv_obj_center(cross);
     u.speech_label = lv_label_create(u.speech);
-    lv_obj_set_style_text_font(u.speech_label, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_font(u.speech_label, &kuboli_font_24, 0);
     lv_obj_set_style_text_color(u.speech_label, lv_color_hex(0xFFFFFF), 0);
     lv_obj_set_style_text_align(u.speech_label, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_opa(u.speech, LV_OPA_TRANSP, 0);

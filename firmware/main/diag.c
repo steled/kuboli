@@ -13,6 +13,7 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "ui_fonts.h"
 
 static const char *TAG = "diag";
 
@@ -40,11 +41,11 @@ static void diag_screen_create(void)
     lv_obj_remove_flag(corner, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_t *title = lv_label_create(scr);
     lv_label_set_text(title, "Kuboli Diagnose");
-    lv_obj_set_style_text_font(title, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_font(title, &kuboli_font_24, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xFFD24D), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 40);
     s_diag_label = lv_label_create(scr);
-    lv_obj_set_style_text_font(s_diag_label, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_font(s_diag_label, &kuboli_font_24, 0);
     lv_obj_set_style_text_color(s_diag_label, lv_color_white(), 0);
     lv_obj_align(s_diag_label, LV_ALIGN_TOP_LEFT, 60, 100);
     lv_label_set_text(s_diag_label, "...");
@@ -77,7 +78,7 @@ static void touch_test_create(void)
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_PRESSING, NULL);
     s_touch_label = lv_label_create(scr);
-    lv_obj_set_style_text_font(s_touch_label, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_font(s_touch_label, &kuboli_font_24, 0);
     lv_obj_set_style_text_color(s_touch_label, lv_color_hex(0x00FFFF), 0);
     lv_obj_align(s_touch_label, LV_ALIGN_BOTTOM_MID, 0, -40);
     lv_label_set_text(s_touch_label, "Touch: -");
@@ -148,7 +149,7 @@ void diag_run(bool touch_ok)
 
         char sd_line[48];
         if (sd_err == ESP_OK) {
-            snprintf(sd_line, sizeof(sd_line), "%llu MB, %u Eintraege",
+            snprintf(sd_line, sizeof(sd_line), "%llu MB, %u Einträge",
                      (unsigned long long)(sd.capacity_bytes / (1024 * 1024)),
                      (unsigned)sd.root_entries);
         } else {
@@ -158,11 +159,11 @@ void diag_run(bool touch_ok)
         snprintf(text, sizeof(text),
                  "Akku: %u mV  %u %%\nUSB: %s  Laden: %s\n"
                  "Zeit: %02u:%02u:%02u UTC%s\n"
-                 "Lage: x %d  y %d  z %d mg\nSchuetteln: %u\nTemp: %.1f C\n"
-                 "Tasten: BOOT %u  PWR %u  K3 %u\nLautstaerke: %d\nSD: %s",
+                 "Lage: x %d  y %d  z %d mg\nSchütteln: %u\nTemp: %.1f °C\n"
+                 "Tasten: BOOT %u  PWR %u  K3 %u\nLautstärke: %d\nSD: %s",
                  pmu.vbat_mv, pmu.battery_pct, pmu.vbus_good ? "ja" : "nein",
                  board_pmu_charge_name(pmu.charge), now.hour, now.minute, now.second,
-                 valid ? "" : " (ungueltig)", a.x_mg, a.y_mg, a.z_mg, (unsigned)g_shakes, a.temp_c,
+                 valid ? "" : " (ungültig)", a.x_mg, a.y_mg, a.z_mg, (unsigned)g_shakes, a.temp_c,
                  (unsigned)g_key_presses[BOARD_KEY_BOOT], (unsigned)g_key_presses[BOARD_KEY_PWR],
                  (unsigned)g_key_presses[BOARD_KEY_3], volume, sd_line);
         diag_screen_update(text);

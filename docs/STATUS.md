@@ -3,7 +3,7 @@
 Stand: 2026-10-16. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `pc-dev`) liest zuerst [CLAUDE.md](../CLAUDE.md), diese Datei und [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md).
 
 ## Wo wir stehen
-- **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0016, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).
+- **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0017, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).
 - **Phase 4 abgeschlossen** (2026-10-16), **Phase 5 abgeschlossen** (2026-10-17, Spielkern, [ADR 0015](adr/0015-spielkern-modell.md), [balancing.md](balancing.md)), **Phase 6 umgesetzt** (2026-10-17, Oberfläche, [ADR 0016](adr/0016-ui-architektur.md)), Abschluss und Freigabe von Phase 7 stehen aus. Die Werks-Firmware ist durch Kuboli ersetzt (Backup und Restore siehe [flash-restore.md](flash-restore.md)). LVGL 9.5 per [ADR 0012](adr/0012-lvgl-v9.md).
 - **`pc-dev` eingerichtet** (2026-10-16) nach [setup-wsl.md](setup-wsl.md): WSL Ubuntu 24.04 mit systemd, Docker, gh, pre-commit (Hook aktiv), usbipd-win. Abweichung: Repo liegt auf NTFS (`/mnt/c/Users/<user>/repositories/kuboli`, `~/repositories` ist ein Symlink dorthin), nicht im WSL-Dateisystem; funktioniert, ist aber langsamer.
 - **Erster lokaler Build grün** (`tools/build.sh` auf `pc-dev`): `kuboli.bin` 180.720 B (Budget 3 MB, App-Partition 4 MB), DIRAM 54.831 / 341.760 B (16 %), IRAM 16.384 / 16.384 B, Bootloader 20.464 B; Network-Gate OK; SBOM-Check 0 CVEs. Host-Tests grün.
@@ -23,9 +23,10 @@ Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Di
 - PC-Simulator `simulator/` (SDL-Fenster und kopflose Szenen als PNG), Bild-Pipeline `tools/assets/`, beides in der CI.
 - Board: 31–49 FPS bei Bedienung (Median 40), ~15 ms pro Bild, CPU ~20 % in Ruhe ([hardware.md](hardware.md)). App 861.456 B, DIRAM 146.111 B (42,8 %).
 - Simulator auf `pc-dev` bauen: `cmake -S simulator -B ~/kuboli-sim-build -G Ninja && cmake --build ~/kuboli-sim-build`; Szenen: `~/kuboli-sim-build/kuboli_sim --scenes DIR`. Icon-Pipeline: venv `~/.venvs/kuboli-assets` aus `tools/assets/requirements.txt`.
-- Offen: Schrift ohne Umlaute (LVGL-Montserrat enthält nur ASCII) – eine Schrift mit Latin-1 über die Asset-Pipeline ergänzen, bis dahin nur ASCII-Texte; Schwelle für „zu starkes Schütteln“ (3000 mg) vorläufig, Spielstand geht beim Neustart verloren (Phase 7).
+- Schrift mit Umlauten über `tools/assets/build_fonts.sh` (lv_font_conv im Docker-Container, [ADR 0017](adr/0017-schrift-pipeline.md)); nach neuen Schriftdateien den Simulator neu konfigurieren (`cmake -S simulator ...`), weil die Assets per Glob eingebunden sind.
+- Offen: Schwelle für „zu starkes Schütteln“ (3000 mg) vorläufig, Spielstand geht beim Neustart verloren (Phase 7).
 
-Erweiterungen von Phase 6 laufen (Stand in [backlog.md](backlog.md)): erledigt sind Zeitumstellung, Eltern-Menü, Neigung/Kopfstand, Streicheln/Kitzeln, Eigenleben mit Winken und sanftem Rufen, Spielpause (#7), Hand beim Winken und abwechselnde Begrüßungen (#15, #18); Reihenfolge laut Nutzer weiter: Umlaut-Schrift (#10), Füttern per Ziehen (#8), Waschen durch Rubbeln (#9). Danach Phasenabschluss und Freigabe von Phase 7.
+Erweiterungen von Phase 6 laufen (Stand in [backlog.md](backlog.md)): erledigt sind Zeitumstellung, Eltern-Menü, Neigung/Kopfstand, Streicheln/Kitzeln, Eigenleben mit Winken und sanftem Rufen, Spielpause (#7), Hand beim Winken und abwechselnde Begrüßungen (#15, #18), Umlaut-Schrift (#10); Reihenfolge laut Nutzer weiter: Füttern per Ziehen (#8), Waschen durch Rubbeln (#9). Danach Phasenabschluss und Freigabe von Phase 7.
 
 Offen: Renovate-Unterstützung für den IDF Component Manager klären; bis dahin IDF-Komponenten pro Phase manuell auf Updates prüfen.
 

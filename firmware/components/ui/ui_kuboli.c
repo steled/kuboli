@@ -1,6 +1,7 @@
 #include "ui_kuboli.h"
 
 #include "assets/ui_icons.h"
+#include "ui_fonts.h"
 #include "ui_theme.h"
 
 /* Geometry relative to the body size S, taken from branding/kuboli-symbol.svg (viewBox 240,
@@ -340,7 +341,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     k.zzz = lv_label_create(k.root);
     lv_label_set_text(k.zzz, "z Z");
     lv_obj_set_style_text_color(k.zzz, lv_color_hex(UI_COLOR_MUTED), 0);
-    lv_obj_set_style_text_font(k.zzz, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_font(k.zzz, &kuboli_font_24, 0);
     for (int i = 0; i < HEARTS; i++) {
         k.heart[i] = lv_image_create(k.root);
         lv_image_set_src(k.heart[i], &icon_heart_40);

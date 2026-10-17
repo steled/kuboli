@@ -126,6 +126,8 @@ jobs:
           python3 -m venv .venv-assets
           .venv-assets/bin/pip install --quiet -r tools/assets/requirements.txt
           .venv-assets/bin/python tools/assets/build_icons.py --check --lvgl sim-build/_deps/lvgl-src
+      # Font pipeline (ADR 0017): lv_font_conv in a pinned Node image must reproduce the fonts.
+      - run: bash tools/assets/build_fonts.sh sim-build/_deps/lvgl-src --check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: simulator-scenes, path: scenes/*.png }
 

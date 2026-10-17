@@ -12,8 +12,6 @@ CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 # No radio in the offline build (ADR 0007); Wi-Fi is simply never linked.
 # CONFIG_BT_ENABLED is not set
-# LVGL 9.5 (ADR 0012): larger font for the 480x480 diagnostic screen
-CONFIG_LV_FONT_MONTSERRAT_24=y
 # Skip LVGL examples and demos (not used, they triple the build time)
 # CONFIG_LV_BUILD_EXAMPLES is not set
 # CONFIG_LV_BUILD_DEMOS is not set

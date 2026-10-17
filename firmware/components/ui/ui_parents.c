@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 #include "timeutil.h"
+#include "ui_fonts.h"
 #include "ui_theme.h"
 
 #define YEAR_MIN 2026
@@ -186,13 +187,13 @@ static void admin_open(void)
         lv_obj_t *t = label(p.page3, "Admin");
         lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_SATIETY), 0);
         p.info_label = label(p.page3, "");
-        lv_obj_set_style_text_font(p.info_label, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_font(p.info_label, &kuboli_font_14, 0);
         lv_obj_t *r = row(p.page3, NULL);
         static const struct {
             const char *text;
             ui_admin_action_t a;
         } k_btn[] = {
-            {"Beduerf. 25 %", UI_ADMIN_NEEDS_LOW},
+            {"Bedürfn. 25 %", UI_ADMIN_NEEDS_LOW},
             {"+1 Stunde", UI_ADMIN_PLUS_HOUR},
             {"+1 Tag Alter", UI_ADMIN_PLUS_DAY},
         };
@@ -333,16 +334,16 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     lv_obj_set_style_bg_color(p.panel, lv_color_hex(UI_COLOR_BG), 0);
     lv_obj_set_style_bg_opa(p.panel, LV_OPA_COVER, 0);
     lv_obj_set_style_text_color(p.panel, lv_color_hex(TEXT_COLOR), 0);
-    lv_obj_set_style_text_font(p.panel, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_font(p.panel, &kuboli_font_24, 0);
     p.page1 = page(p.panel);
     p.page2 = page(p.panel);
     lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
 
     lv_obj_t *title = label(p.page1, "");
-    lv_label_set_text_fmt(title, "Eltern - Kuboli %d Tage, %s", (int)(pet->age_s / 86400),
+    lv_label_set_text_fmt(title, "Eltern – Kuboli %d Tage, %s", (int)(pet->age_s / 86400),
                           pet_stage(pet) == PET_STAGE_BABY    ? "Baby"
                           : pet_stage(pet) == PET_STAGE_CHILD ? "Kind"
-                                                              : "gross");
+                                                              : "groß");
     lv_obj_set_style_text_color(title, lv_color_hex(UI_COLOR_BODY_TOP), 0);
     lv_obj_add_flag(title, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(title, title_cb, LV_EVENT_CLICKED, NULL);
@@ -355,7 +356,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.hour = roller(r, s_hours, now.hour, 62);
     lv_obj_set_style_margin_left(p.hour, 8, 0);
     p.minute = roller(r, s_minutes, now.minute, 62);
-    lv_obj_t *hint = label(p.page1, "Tag . Monat . Jahr    Std : Min");
+    lv_obj_t *hint = label(p.page1, "Tag · Monat · Jahr    Std : Min");
     lv_obj_set_style_text_color(hint, lv_color_hex(UI_COLOR_MUTED), 0);
     r = row(p.page1, NULL);
     p.volume_label = label(r, "");
@@ -387,7 +388,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     off_h = off_h < -12 ? -12 : off_h > 14 ? 14 : off_h;
     p.offset = p.offset_row = roller(r, s_offsets, (uint32_t)(off_h + 12), 130);
     auto_dst_cb(NULL);
-    r = row(p.page2, "Nachtruhe von - bis");
+    r = row(p.page2, "Nachtruhe von – bis");
     p.ns_hour = roller(r, s_hours, current->night_start_min / 60, 76);
     p.ns_min = roller(r, s_quarters, current->night_start_min % 60 / 15, 76);
     p.ne_hour = roller(r, s_hours, current->night_end_min / 60, 76);
