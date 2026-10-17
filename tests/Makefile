@@ -10,7 +10,9 @@ SRCS := test_main.c test_pet.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_
 test: build/test_all
 	./build/test_all
 
-build/test_all: $(SRCS) test_common.h | build
+HDRS := $(wildcard $(COMP)/*/include/*.h $(COMP)/pet_core/*.h) test_common.h
+
+build/test_all: $(SRCS) $(HDRS) | build
 	$(CC) $(CFLAGS) $(SRCS) -o $@
 
 build:
@@ -34,5 +36,5 @@ SCENARIO ?= normal
 sim: build/pet_sim
 	./build/pet_sim $(SCENARIO)
 
-build/pet_sim: ../tools/pet_sim/pet_sim.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c | build
-	$(CC) $(CFLAGS) $^ -o $@
+build/pet_sim: ../tools/pet_sim/pet_sim.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c $(HDRS) | build
+	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@

@@ -98,7 +98,8 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
         s->asleep = 1;
         ev |= PET_EVENT_FELL_ASLEEP;
     } else if (!night && *was_night && s->asleep) {
-        s->asleep = 0; /* night rest is over */
+        s->asleep = 0; /* night rest is over: everyone wakes at its end */
+        s->put_to_bed = 0;
         ev |= PET_EVENT_WOKE_UP;
     }
     *was_night = night;
@@ -112,8 +113,8 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
         }
     }
 
-    if (s->asleep && !night && s->need[PET_NEED_ENERGY] >= PET_NEED_MAX) {
-        s->asleep = 0; /* nap finished */
+    if (s->asleep && !s->put_to_bed && !night && s->need[PET_NEED_ENERGY] >= PET_NEED_MAX) {
+        s->asleep = 0; /* exhaustion nap finished; a nap after "good night" lasts until woken */
         ev |= PET_EVENT_WOKE_UP;
     } else if (!s->asleep && s->need[PET_NEED_ENERGY] <= 0) {
         s->asleep = 1; /* exhausted */
@@ -170,6 +171,7 @@ uint32_t pet_advance(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
 static void wake_from_nap(pet_state_t *s)
 {
     s->asleep = 0;
+    s->put_to_bed = 0;
 }
 
 /* Comfort bonus: care for a sad Kuboli brings extra fun, at most once per cooldown. */
@@ -258,6 +260,7 @@ static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int
         return PET_RESULT_OK;
     case PET_ACTION_GOOD_NIGHT:
         s->asleep = 1;
+        s->put_to_bed = 1;
         return PET_RESULT_OK;
     case PET_ACTION_GOOD_MORNING:
         if (night) {

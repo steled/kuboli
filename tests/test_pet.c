@@ -225,22 +225,57 @@ static void test_nap_and_exhaustion(void)
 {
     pet_config_t c = pet_default_config();
     pet_state_t s;
+
+    /* "good night" during the day: sleeps until woken, even with full energy */
     new_pet(&s, &c, AT(14, 0));
-    s.need[PET_NEED_ENERGY] = PET_NEED_MAX + B->decay_asleep_per_min[PET_NEED_ENERGY] * 10;
     CHECK(pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, AT(14, 0)) == PET_RESULT_OK && s.asleep);
-    pet_advance(&s, &c, AT(14, 9));
-    CHECK(s.asleep);
-    CHECK(pet_advance(&s, &c, AT(14, 10)) & PET_EVENT_WOKE_UP); /* energy full: nap is over */
-    CHECK(!s.asleep);
+    CHECK(s.put_to_bed);
+    pet_advance(&s, &c, AT(18, 0));
+    CHECK(s.asleep && s.need[PET_NEED_ENERGY] == PET_NEED_MAX);
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_MORNING, AT(18, 0)) == PET_RESULT_OK);
+    CHECK(!s.asleep && !s.put_to_bed);
 
+    /* put to bed in the evening: sleeps through the night, wakes at 07:00 */
+    new_pet(&s, &c, AT(18, 0));
+    pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, AT(18, 0));
+    pet_advance(&s, &c, AT(23, 0));
+    CHECK(s.asleep);
+    CHECK(pet_advance(&s, &c, AT(7, 1) + DAY) & PET_EVENT_WOKE_UP);
+    CHECK(!s.asleep && !s.put_to_bed);
+
+    /* exhaustion during the day: wakes by itself when energy is full (refill takes ~8 h, so
+     * start in the morning to finish before the night rest) */
+    new_pet(&s, &c, AT(8, 0));
     s.need[PET_NEED_ENERGY] = B->decay_awake_per_min[PET_NEED_ENERGY];
-    CHECK(pet_advance(&s, &c, AT(14, 11)) & PET_EVENT_FELL_ASLEEP); /* exhausted */
+    CHECK(pet_advance(&s, &c, AT(8, 1)) & PET_EVENT_FELL_ASLEEP);
+    CHECK(s.asleep && !s.put_to_bed);
+    const int64_t full_min = PET_NEED_MAX / -B->decay_asleep_per_min[PET_NEED_ENERGY];
+    for (int64_t t = AT(8, 1); t <= AT(8, 1) + (full_min - 1) * MIN; t += 10 * MIN) {
+        pet_advance(&s, &c, t); /* steps below the 8 h offline cap, like a running device */
+    }
+    pet_advance(&s, &c, AT(8, 1) + (full_min - 1) * MIN);
     CHECK(s.asleep);
+    CHECK(pet_advance(&s, &c, AT(8, 1) + (full_min + 1) * MIN) & PET_EVENT_WOKE_UP);
 
-    /* shaking and good morning end a nap */
+    /* exhaustion at night: never wakes before 07:00, even with full energy */
+    new_pet(&s, &c, AT(18, 0));
+    s.need[PET_NEED_ENERGY] = 0;
+    pet_advance(&s, &c, AT(18, 1));
+    CHECK(s.asleep && !s.put_to_bed);
+    for (int64_t t = AT(18, 1); t <= AT(6, 59) + DAY; t += 10 * MIN) { /* running device */
+        pet_advance(&s, &c, t);
+    }
+    pet_advance(&s, &c, AT(6, 59) + DAY);
+    CHECK(s.asleep && s.need[PET_NEED_ENERGY] == PET_NEED_MAX);
+    CHECK(pet_advance(&s, &c, AT(7, 1) + DAY) & PET_EVENT_WOKE_UP);
+
+    /* shaking and good morning end a nap and clear "put to bed" */
+    new_pet(&s, &c, AT(14, 0));
+    pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, AT(14, 0));
     CHECK(pet_action(&s, &c, PET_ACTION_SHAKE, AT(14, 12)) == PET_RESULT_OK && !s.asleep);
-    s.asleep = 1;
-    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_MORNING, AT(14, 12)) == PET_RESULT_OK && !s.asleep);
+    CHECK(!s.put_to_bed);
+    pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, AT(14, 13));
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_MORNING, AT(14, 14)) == PET_RESULT_OK && !s.asleep);
 }
 
 static void test_stages(void)

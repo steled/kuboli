@@ -73,6 +73,7 @@ typedef struct {
     int64_t dizzy_until_utc;      /* 0 = not dizzy */
     int64_t comfort_ready_utc;    /* comfort bonus available from this time on */
     uint8_t asleep;               /* 1 while sleeping (night rest or nap) */
+    uint8_t put_to_bed;           /* 1 if sent to sleep by "good night": no wake on full energy */
 } pet_state_t;
 
 /* Settings (parents' menu later). Night window in local minutes since midnight; it may wrap

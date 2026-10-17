@@ -23,7 +23,12 @@ Ganzzahl-Modell mit Minutenschritten:
 - **Ortszeit:** Nur das Nachtruhe-Fenster braucht Ortszeit. Es wird über einen UTC-Offset in Minuten berechnet, der als Parameter übergeben wird. Sommerzeit kennt der Kern nicht, das regelt später die Einstellung (Eltern-Menü).
 - **Schlaf:**
   - Im Nachtruhe-Fenster schläft Kuboli immer.
-  - Tagsüber schläft es nach „Gute Nacht“ oder bei Energie 0. Es wacht auf, wenn die Energie voll ist, bei „Guten Morgen“ oder durch Schütteln.
+  - Tagsüber schläft es nach „Gute Nacht“ oder bei Energie 0. Geänderte Weckregel (Nutzer, 2026-10-17; vorher wachte Kuboli in jedem Fall bei voller Energie auf, bei vollem Blitz also schon nach einer Minute):
+
+    | Wie eingeschlafen | tagsüber | nachts / am Morgen |
+    |---|---|---|
+    | mit „Gute Nacht“ (Mond) | schläft, bis es geweckt wird (Mond oder Schütteln) | wacht um 07:00 auf |
+    | aus Erschöpfung | wacht bei 100 % Energie auf | wacht frühestens um 07:00 auf |
   - Nachts lehnt Kuboli Füttern, Spielen und Aufwecken ab. Streicheln geht leise.
 - **Stimmung** wird aus dem Zustand abgeleitet und nicht gespeichert. Priorität:
   1. verwirrt
@@ -50,7 +55,7 @@ Ganzzahl-Modell mit Minutenschritten:
 | Streicheln | Spaß +10 % | nie (nachts ohne Aufwecken) |
 | Schütteln | weckt aus dem Tagschlaf, Spaß +3 % | Nachtruhe (keine Wirkung) |
 | Starkes Schütteln | verwirrt für 10 s | – |
-| Gute Nacht | schläft ein | – |
+| Gute Nacht | schläft ein, bis es geweckt wird (tagsüber) bzw. bis 07:00 | – |
 | Guten Morgen | wacht auf | Nachtruhe |
 
 **Trost-Bonus** (Wunsch des Nutzers, 2026-10-17): Zuwendung (Füttern, Spielen, Waschen, Streicheln) für ein trauriges Kuboli gibt zusätzlich Spaß +20 %, höchstens einmal in 2 h. „Traurig“ bezieht sich dabei auf die Bedürfnisse, auch wenn Kuboli gerade schläft.
