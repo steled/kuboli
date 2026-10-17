@@ -88,6 +88,12 @@ static int64_t plat_now(void *ctx)
     return s_utc_at_boot + esp_timer_get_time() / 1000000;
 }
 
+static int16_t plat_utc_offset(void *ctx, int64_t utc)
+{
+    (void)ctx;
+    return timeutil_cet_offset_min(utc); /* Central European time with automatic summer time */
+}
+
 static void plat_brightness(void *ctx, uint8_t level)
 {
     (void)ctx;
@@ -221,9 +227,9 @@ void app_main(void)
         .set_brightness = plat_brightness,
         .set_display_on = plat_display_on,
         .play_sound = plat_sound,
+        .utc_offset_min = plat_utc_offset,
     };
     pet_config_t cfg = pet_default_config();
-    cfg.utc_offset_min = 120; /* CEST until the parents' menu can set it (ADR 0016) */
     if (board_display_lock(0)) {
         ui_init(&platform, &cfg, NULL); /* save game follows in phase 7 */
         board_display_unlock();

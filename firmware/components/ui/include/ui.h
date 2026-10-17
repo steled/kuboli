@@ -24,6 +24,8 @@ typedef struct {
     void (*set_display_on)(void *ctx, bool on);             /* panel power, optional (phase 8) */
     void (*play_sound)(void *ctx, ui_sound_t sound);        /* optional */
     void (*state_changed)(void *ctx, const pet_state_t *s); /* persistence hook (phase 7) */
+    int16_t (*utc_offset_min)(void *ctx, int64_t utc);      /* local time offset, e.g. CET/CEST;
+                                                                optional, else cfg's fixed value */
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000

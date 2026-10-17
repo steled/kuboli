@@ -118,6 +118,18 @@ static void test_timeutil(void)
         CHECK(c.weekday == k[i].wd);
         CHECK(timeutil_to_utc(&c) == k[i].utc);
     }
+    /* summer time switches at 01:00 UTC (SoZV § 2): 2026-03-29, 2026-10-25, 2027-03-28,
+     * 2027-10-31 */
+    static const int64_t k_switch[] = {1774746000LL, 1792890000LL, 1806195600LL, 1824944400LL};
+    for (size_t i = 0; i < 4; i++) {
+        const bool to_summer = i % 2 == 0;
+        CHECK(timeutil_cet_offset_min(k_switch[i] - 1) == (to_summer ? 60 : 120));
+        CHECK(timeutil_cet_offset_min(k_switch[i]) == (to_summer ? 120 : 60));
+    }
+    CHECK(timeutil_cet_offset_min(1792195200LL) == 120); /* 2026-10-17: summer time */
+    CHECK(timeutil_cet_offset_min(1798761600LL) == 60);  /* 2027-01-01: winter time */
+    CHECK(timeutil_cet_offset_min(0) == 60);
+
     /* round trip over ~150 years in odd steps */
     for (int64_t t = -86400LL * 365; t < 4102444800LL; t += 7777777) {
         timeutil_civil_t c = timeutil_from_utc(t);

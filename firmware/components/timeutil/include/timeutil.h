@@ -17,4 +17,9 @@ typedef struct {
 int64_t timeutil_to_utc(const timeutil_civil_t *c);
 timeutil_civil_t timeutil_from_utc(int64_t utc);
 
+/* Central European time incl. summer time: 60 (CET) or 120 (CEST) minutes ahead of UTC.
+ * Summer time runs from the last Sunday in March 02:00 CET to the last Sunday in October
+ * 03:00 CEST, i.e. both switches at 01:00 UTC (SoZV § 2, Directive 2000/84/EC). */
+int16_t timeutil_cet_offset_min(int64_t utc);
+
 #endif

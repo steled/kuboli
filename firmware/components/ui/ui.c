@@ -107,6 +107,9 @@ static void controls_show(bool show)
 static void refresh(void)
 {
     const int64_t now = now_utc();
+    if (u.p.utc_offset_min) { /* follows summer/winter time automatically */
+        u.cfg.utc_offset_min = u.p.utc_offset_min(u.p.ctx, now);
+    }
     const bool night = pet_is_night(&u.cfg, now);
     if (night != u.night || !u.brightness_set) {
         u.night = night;
@@ -389,6 +392,9 @@ void ui_init(const ui_platform_t *platform, const pet_config_t *cfg, const pet_s
 
     lv_timer_create(tick_cb, TICK_MS, NULL);
     lv_timer_create(shift_cb, PIXEL_SHIFT_MS, NULL);
+    if (u.p.utc_offset_min) {
+        u.cfg.utc_offset_min = u.p.utc_offset_min(u.p.ctx, now_utc());
+    }
     pet_advance(&u.s, &u.cfg, now_utc());
     refresh();
 }

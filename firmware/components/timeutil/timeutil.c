@@ -1,5 +1,7 @@
 #include "timeutil.h"
 
+#include <stdbool.h>
+
 static int64_t floor_div(int64_t a, int64_t b)
 {
     return a / b - ((a % b != 0) && ((a < 0) != (b < 0)));
@@ -41,4 +43,21 @@ timeutil_civil_t timeutil_from_utc(int64_t utc)
     const int64_t wd = (days + 4) % 7; /* 1970-01-01 was a Thursday */
     c.weekday = (uint8_t)(wd < 0 ? wd + 7 : wd);
     return c;
+}
+
+/* UTC of 01:00 on the last Sunday of the given month (March or October: 31 days). */
+static int64_t last_sunday_0100_utc(int32_t year, uint8_t month)
+{
+    timeutil_civil_t c = {.year = year, .month = month, .day = 31, .hour = 1};
+    const timeutil_civil_t d = timeutil_from_utc(timeutil_to_utc(&c));
+    c.day = (uint8_t)(31 - d.weekday);
+    return timeutil_to_utc(&c);
+}
+
+int16_t timeutil_cet_offset_min(int64_t utc)
+{
+    const int32_t year = timeutil_from_utc(utc).year;
+    const bool summer =
+        utc >= last_sunday_0100_utc(year, 3) && utc < last_sunday_0100_utc(year, 10);
+    return summer ? 120 : 60;
 }
