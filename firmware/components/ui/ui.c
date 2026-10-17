@@ -1,7 +1,9 @@
 #include "ui.h"
 
 #include "assets/ui_icons.h"
+#include "timeutil.h"
 #include "ui_kuboli.h"
+#include "ui_parents.h"
 #include "ui_theme.h"
 
 #define TICK_MS 1000
@@ -17,8 +19,9 @@ typedef enum { BTN_FEED = 0, BTN_PLAY, BTN_CLEAN, BTN_SLEEP, BTN_COUNT } btn_t;
 static struct {
     ui_platform_t p;
     pet_config_t cfg;
+    ui_settings_t settings;
     pet_state_t s;
-    lv_obj_t *root, *kuboli, *wake_layer, *reveal_layer, *parents, *btn_box;
+    lv_obj_t *root, *kuboli, *wake_layer, *reveal_layer, *btn_box;
     lv_obj_t *need_cell[PET_NEED_COUNT], *need_icon[PET_NEED_COUNT], *need_bar[PET_NEED_COUNT];
     bool need_pulsing[PET_NEED_COUNT], cell_visible[PET_NEED_COUNT];
     bool screen_on, night, brightness_set, controls_shown;
@@ -68,6 +71,20 @@ static void set_opa(void *obj, int32_t v)
     lv_obj_set_style_image_opa(obj, (lv_opa_t)v, 0);
 }
 
+static void update_offset(int64_t now)
+{
+    u.cfg.utc_offset_min =
+        u.settings.auto_dst ? timeutil_cet_offset_min(now) : u.settings.fixed_offset_min;
+}
+
+static void apply_settings(const ui_settings_t *st)
+{
+    u.settings = *st;
+    u.cfg.night_start_min = st->night_start_min;
+    u.cfg.night_end_min = st->night_end_min;
+    update_offset(now_utc());
+}
+
 static void fade(lv_obj_t *obj, bool in)
 {
     if (in) {
@@ -107,9 +124,7 @@ static void controls_show(bool show)
 static void refresh(void)
 {
     const int64_t now = now_utc();
-    if (u.p.utc_offset_min) { /* follows summer/winter time automatically */
-        u.cfg.utc_offset_min = u.p.utc_offset_min(u.p.ctx, now);
-    }
+    update_offset(now);
     const bool night = pet_is_night(&u.cfg, now);
     if (night != u.night || !u.brightness_set) {
         u.night = night;
@@ -231,40 +246,25 @@ static void reveal_cb(lv_event_t *e)
     controls_show(true);
 }
 
-static void parents_close_cb(lv_event_t *e)
+static void parents_done(bool saved, int64_t new_utc, const ui_settings_t *st)
 {
-    (void)e;
-    if (u.parents) {
-        lv_obj_delete(u.parents);
-        u.parents = NULL;
-    }
-}
-
-/* Placeholder (ADR 0016): settings follow in a later phase. */
-static void parents_open(void)
-{
-    if (u.parents) {
+    if (!saved) {
         return;
     }
-    u.parents = lv_obj_create(lv_layer_top());
-    lv_obj_set_size(u.parents, 400, 300);
-    lv_obj_center(u.parents);
-    lv_obj_set_style_bg_color(u.parents, lv_color_hex(UI_COLOR_PANEL), 0);
-    lv_obj_set_style_border_color(u.parents, lv_color_hex(UI_COLOR_LINE), 0);
-    lv_obj_set_style_text_color(u.parents, lv_color_hex(0xE8E8F0), 0);
-    lv_obj_set_style_text_font(u.parents, &lv_font_montserrat_24, 0);
-    lv_obj_t *l = lv_label_create(u.parents);
-    const pet_state_t *s = &u.s;
-    lv_label_set_text_fmt(l, "Eltern\n\nAlter: %d Tage\nPhase: %s\n(Einstellungen folgen)",
-                          (int)(s->age_s / 86400), pet_stage_name(pet_stage(s)));
-    lv_obj_align(l, LV_ALIGN_TOP_LEFT, 8, 8);
-    lv_obj_t *b = lv_button_create(u.parents);
-    lv_obj_set_size(b, 96, 64);
-    lv_obj_align(b, LV_ALIGN_BOTTOM_RIGHT, 0, 0);
-    lv_obj_add_event_cb(b, parents_close_cb, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *x = lv_label_create(b);
-    lv_label_set_text(x, LV_SYMBOL_CLOSE);
-    lv_obj_center(x);
+    if (u.p.set_utc) {
+        u.p.set_utc(u.p.ctx, new_utc);
+    }
+    apply_settings(st);
+    if (u.p.settings_changed) {
+        u.p.settings_changed(u.p.ctx, &u.settings);
+    }
+    pet_advance(&u.s, &u.cfg, now_utc()); /* a clock set backwards rebases the pet */
+    refresh();
+}
+
+static void parents_open(void)
+{
+    ui_parents_open(now_utc(), &u.settings, &u.s, parents_done);
 }
 
 static void hud_hold_cb(lv_event_t *e)
@@ -350,10 +350,13 @@ static void build_buttons(lv_obj_t *parent)
     }
 }
 
-void ui_init(const ui_platform_t *platform, const pet_config_t *cfg, const pet_state_t *initial)
+void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
+             const pet_state_t *initial)
 {
+    static const ui_settings_t k_default = UI_SETTINGS_DEFAULT;
     u.p = *platform;
-    u.cfg = *cfg;
+    u.cfg = pet_default_config();
+    apply_settings(settings ? settings : &k_default);
     if (initial) {
         u.s = *initial;
     } else {
@@ -392,9 +395,6 @@ void ui_init(const ui_platform_t *platform, const pet_config_t *cfg, const pet_s
 
     lv_timer_create(tick_cb, TICK_MS, NULL);
     lv_timer_create(shift_cb, PIXEL_SHIFT_MS, NULL);
-    if (u.p.utc_offset_min) {
-        u.cfg.utc_offset_min = u.p.utc_offset_min(u.p.ctx, now_utc());
-    }
     pet_advance(&u.s, &u.cfg, now_utc());
     refresh();
 }
@@ -462,4 +462,9 @@ void ui_debug_action(pet_action_t a)
 void ui_debug_blink(bool on)
 {
     ui_kuboli_set_blink(on);
+}
+
+void ui_debug_open_parents(void)
+{
+    parents_open();
 }

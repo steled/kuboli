@@ -63,7 +63,15 @@ static void plat_sound(void *ctx, ui_sound_t s)
     printf("sound: %s\n", s < UI_SOUND_COUNT ? names[s] : "?");
 }
 
+static void plat_set_utc(void *ctx, int64_t utc)
+{
+    (void)ctx;
+    g.utc_base = utc - (int64_t)g.sim_ms * g.speed / 1000;
+    printf("clock set to %lld\n", (long long)utc);
+}
+
 static const ui_platform_t k_platform = {
+    .set_utc = plat_set_utc,
     .now_utc = plat_now,
     .set_brightness = plat_brightness,
     .set_display_on = plat_display_on,
@@ -139,8 +147,12 @@ static int scenes(const char *dir)
     g.utc_base = SCENE_T0;
     lv_rand_set_seed(1); /* reproducible blink timing */
 
-    pet_config_t cfg = pet_default_config();
-    ui_init(&k_platform, &cfg, NULL);
+    /* scenes run in UTC (fixed offset 0) so their times are easy to read */
+    const ui_settings_t settings = {.auto_dst = false,
+                                    .fixed_offset_min = 0,
+                                    .night_start_min = 19 * 60 + 30,
+                                    .night_end_min = 7 * 60};
+    ui_init(&k_platform, &settings, NULL);
     ui_debug_blink(false); /* screenshots must not catch a blink */
     int rc = 0;
     pet_state_t s;
@@ -197,6 +209,11 @@ static int scenes(const char *dir)
     ui_input_activity();
     run_for(UI_SCREEN_TIMEOUT_MS + 1500);
     rc |= save(dir, "10-bildschirm-aus");
+
+    ui_input_activity();
+    ui_debug_open_parents();
+    run_for(500);
+    rc |= save(dir, "11-eltern-menue");
     return rc;
 }
 
@@ -246,8 +263,7 @@ static int interactive(void)
     lv_indev_t *kb = lv_sdl_keyboard_create();
     g.utc_base = (int64_t)time(NULL);
 
-    pet_config_t cfg = pet_default_config();
-    ui_init(&k_platform, &cfg, NULL);
+    ui_init(&k_platform, NULL, NULL); /* default settings: CET/CEST with summer time */
 
     lv_group_t *grp = lv_group_create();
     lv_obj_t *keys = lv_obj_create(lv_layer_sys());

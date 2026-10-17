@@ -17,6 +17,20 @@ typedef enum {
     UI_SOUND_COUNT
 } ui_sound_t;
 
+/* Parents' settings (ADR 0016). Kept in RAM until the save game exists (phase 7). */
+typedef struct {
+    bool auto_dst;            /* Central European time with automatic summer time */
+    int16_t fixed_offset_min; /* used when auto_dst is off */
+    uint16_t night_start_min; /* local minutes since midnight */
+    uint16_t night_end_min;
+} ui_settings_t;
+
+#define UI_SETTINGS_DEFAULT                                                                        \
+    {.auto_dst = true,                                                                             \
+     .fixed_offset_min = 60,                                                                       \
+     .night_start_min = 19 * 60 + 30,                                                              \
+     .night_end_min = 7 * 60}
+
 typedef struct {
     void *ctx;
     int64_t (*now_utc)(void *ctx);                          /* required */
@@ -24,8 +38,8 @@ typedef struct {
     void (*set_display_on)(void *ctx, bool on);             /* panel power, optional (phase 8) */
     void (*play_sound)(void *ctx, ui_sound_t sound);        /* optional */
     void (*state_changed)(void *ctx, const pet_state_t *s); /* persistence hook (phase 7) */
-    int16_t (*utc_offset_min)(void *ctx, int64_t utc);      /* local time offset, e.g. CET/CEST;
-                                                                optional, else cfg's fixed value */
+    void (*set_utc)(void *ctx, int64_t utc);                /* set the clock (parents' menu) */
+    void (*settings_changed)(void *ctx, const ui_settings_t *s); /* persistence (phase 7) */
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000
@@ -33,8 +47,10 @@ typedef struct {
 #define UI_BRIGHTNESS_DAY 255
 #define UI_BRIGHTNESS_NIGHT 51 /* 20 % during night rest */
 
-/* Builds the main screen on the default display. initial == NULL starts a new pet. */
-void ui_init(const ui_platform_t *platform, const pet_config_t *cfg, const pet_state_t *initial);
+/* Builds the main screen on the default display. settings == NULL uses UI_SETTINGS_DEFAULT,
+ * initial == NULL starts a new pet. */
+void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
+             const pet_state_t *initial);
 
 /* Inputs from the platform. A key press (ui_input_activity) always wakes the screen; shaking
  * and touch wake it only while Kuboli is awake. */
@@ -52,5 +68,6 @@ const pet_state_t *ui_pet_state(void);
 void ui_debug_set_state(const pet_state_t *s);
 void ui_debug_action(pet_action_t a);
 void ui_debug_blink(bool on);
+void ui_debug_open_parents(void);
 
 #endif

@@ -1,0 +1,246 @@
+#include "ui_parents.h"
+
+#include <stdio.h>
+
+#include "timeutil.h"
+#include "ui_theme.h"
+
+#define YEAR_MIN 2026
+#define YEAR_MAX 2099
+#define TEXT_COLOR 0xE8E8F0
+
+static struct {
+    lv_obj_t *panel;
+    lv_obj_t *day, *month, *year, *hour, *minute, *auto_dst, *offset, *offset_row;
+    lv_obj_t *ns_hour, *ns_min, *ne_hour, *ne_min;
+    ui_parents_done_cb_t done;
+    ui_settings_t settings;
+} p;
+
+/* Roller option strings: "a\nb\n..." */
+static char s_days[31 * 3], s_months[12 * 3], s_years[(YEAR_MAX - YEAR_MIN + 1) * 5];
+static char s_hours[24 * 3], s_minutes[60 * 3], s_quarters[4 * 3], s_offsets[27 * 4];
+
+static void fill(char *buf, size_t len, int from, int to, int step, const char *fmt)
+{
+    size_t o = 0;
+    for (int v = from; v <= to && o < len; v += step) {
+        o += (size_t)snprintf(buf + o, len - o, v == from ? fmt : "\n%02d", v);
+    }
+}
+
+static void build_options(void)
+{
+    if (s_days[0]) {
+        return;
+    }
+    fill(s_days, sizeof(s_days), 1, 31, 1, "%02d");
+    fill(s_months, sizeof(s_months), 1, 12, 1, "%02d");
+    size_t o = 0;
+    for (int y = YEAR_MIN; y <= YEAR_MAX; y++) {
+        o += (size_t)snprintf(s_years + o, sizeof(s_years) - o, y == YEAR_MIN ? "%d" : "\n%d", y);
+    }
+    fill(s_hours, sizeof(s_hours), 0, 23, 1, "%02d");
+    fill(s_minutes, sizeof(s_minutes), 0, 59, 1, "%02d");
+    fill(s_quarters, sizeof(s_quarters), 0, 45, 15, "%02d");
+    o = 0;
+    for (int h = -12; h <= 14; h++) {
+        o += (size_t)snprintf(s_offsets + o, sizeof(s_offsets) - o, h == -12 ? "%+d" : "\n%+d", h);
+    }
+}
+
+static lv_obj_t *label(lv_obj_t *parent, const char *text)
+{
+    lv_obj_t *l = lv_label_create(parent);
+    lv_label_set_text(l, text);
+    return l;
+}
+
+static lv_obj_t *row(lv_obj_t *parent, const char *title)
+{
+    lv_obj_t *r = lv_obj_create(parent);
+    lv_obj_remove_style_all(r);
+    lv_obj_remove_flag(r, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(r, LV_PCT(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(r, 8, 0);
+    lv_obj_set_style_pad_row(r, 4, 0);
+    lv_obj_t *t = label(r, title);
+    lv_obj_set_width(t, LV_PCT(100));
+    lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_MUTED), 0);
+    return r;
+}
+
+static lv_obj_t *roller(lv_obj_t *parent, const char *options, uint32_t selected, int32_t w)
+{
+    lv_obj_t *r = lv_roller_create(parent);
+    lv_roller_set_options(r, options, LV_ROLLER_MODE_NORMAL);
+    lv_roller_set_visible_row_count(r, 3);
+    lv_roller_set_selected(r, selected, LV_ANIM_OFF);
+    lv_obj_set_width(r, w);
+    lv_obj_set_style_bg_color(r, lv_color_hex(UI_COLOR_BG), 0);
+    lv_obj_set_style_text_color(r, lv_color_hex(TEXT_COLOR), 0);
+    lv_obj_set_style_border_color(r, lv_color_hex(UI_COLOR_LINE), 0);
+    lv_obj_set_style_bg_color(r, lv_color_hex(UI_COLOR_LINE), LV_PART_SELECTED);
+    lv_obj_set_style_text_color(r, lv_color_hex(UI_COLOR_BODY_TOP), LV_PART_SELECTED);
+    return r;
+}
+
+static int16_t offset_for(const ui_settings_t *s, int64_t utc)
+{
+    return s->auto_dst ? timeutil_cet_offset_min(utc) : s->fixed_offset_min;
+}
+
+static void auto_dst_cb(lv_event_t *e)
+{
+    (void)e;
+    if (lv_obj_has_state(p.auto_dst, LV_STATE_CHECKED)) {
+        lv_obj_add_flag(p.offset_row, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_remove_flag(p.offset_row, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+static void close_panel(void)
+{
+    if (p.panel) {
+        lv_obj_delete(p.panel);
+        p.panel = NULL;
+    }
+}
+
+static void cancel_cb(lv_event_t *e)
+{
+    (void)e;
+    ui_parents_done_cb_t done = p.done;
+    close_panel();
+    if (done) {
+        done(false, 0, NULL);
+    }
+}
+
+static void save_cb(lv_event_t *e)
+{
+    (void)e;
+    static const uint8_t k_mdays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    timeutil_civil_t c = {
+        .year = YEAR_MIN + (int32_t)lv_roller_get_selected(p.year),
+        .month = (uint8_t)(lv_roller_get_selected(p.month) + 1),
+        .day = (uint8_t)(lv_roller_get_selected(p.day) + 1),
+        .hour = (uint8_t)lv_roller_get_selected(p.hour),
+        .minute = (uint8_t)lv_roller_get_selected(p.minute),
+    };
+    const bool leap = (c.year % 4 == 0 && c.year % 100 != 0) || c.year % 400 == 0;
+    const uint8_t mdays = (uint8_t)(k_mdays[c.month - 1] + (c.month == 2 && leap));
+    if (c.day > mdays) {
+        c.day = mdays; /* e.g. 31.02. becomes 28./29.02. */
+    }
+    ui_settings_t s = p.settings;
+    s.auto_dst = lv_obj_has_state(p.auto_dst, LV_STATE_CHECKED);
+    s.fixed_offset_min = (int16_t)(((int32_t)lv_roller_get_selected(p.offset) - 12) * 60);
+    s.night_start_min =
+        (uint16_t)(lv_roller_get_selected(p.ns_hour) * 60 + lv_roller_get_selected(p.ns_min) * 15);
+    s.night_end_min =
+        (uint16_t)(lv_roller_get_selected(p.ne_hour) * 60 + lv_roller_get_selected(p.ne_min) * 15);
+
+    /* local -> UTC: the offset depends on the UTC time itself (summer time), so take the offset
+     * valid one standard offset earlier and check it once more */
+    const int64_t local = timeutil_to_utc(&c);
+    int64_t utc = local - (int64_t)offset_for(&s, local - 3600) * 60;
+    utc = local - (int64_t)offset_for(&s, utc) * 60;
+
+    ui_parents_done_cb_t done = p.done;
+    close_panel();
+    if (done) {
+        done(true, utc, &s);
+    }
+}
+
+static lv_obj_t *button(lv_obj_t *parent, const char *text, uint32_t color, lv_event_cb_t cb)
+{
+    lv_obj_t *b = lv_button_create(parent);
+    lv_obj_set_size(b, 150, 64);
+    lv_obj_set_style_bg_color(b, lv_color_hex(UI_COLOR_PANEL), 0);
+    lv_obj_set_style_border_color(b, lv_color_hex(color), 0);
+    lv_obj_set_style_border_width(b, 3, 0);
+    lv_obj_set_style_shadow_width(b, 0, 0);
+    lv_obj_add_event_cb(b, cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *l = label(b, text);
+    lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
+    lv_obj_center(l);
+    return b;
+}
+
+void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
+                     ui_parents_done_cb_t done)
+{
+    if (p.panel) {
+        return;
+    }
+    build_options();
+    p.done = done;
+    p.settings = *current;
+    const timeutil_civil_t now =
+        timeutil_from_utc(now_utc + (int64_t)offset_for(current, now_utc) * 60);
+
+    p.panel = lv_obj_create(lv_layer_top());
+    lv_obj_set_size(p.panel, LV_PCT(100), LV_PCT(100));
+    lv_obj_set_style_radius(p.panel, 0, 0);
+    lv_obj_set_style_border_width(p.panel, 0, 0);
+    lv_obj_set_style_bg_color(p.panel, lv_color_hex(UI_COLOR_BG), 0);
+    lv_obj_set_style_text_color(p.panel, lv_color_hex(TEXT_COLOR), 0);
+    lv_obj_set_style_text_font(p.panel, &lv_font_montserrat_24, 0);
+    /* keep clear of the rounded display corners */
+    lv_obj_set_style_pad_hor(p.panel, 48, 0);
+    lv_obj_set_style_pad_ver(p.panel, 40, 0);
+    lv_obj_set_style_pad_row(p.panel, 18, 0);
+    lv_obj_set_flex_flow(p.panel, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_scroll_dir(p.panel, LV_DIR_VER);
+
+    lv_obj_t *title = label(p.panel, "Eltern");
+    lv_obj_set_style_text_color(title, lv_color_hex(UI_COLOR_BODY_TOP), 0);
+    lv_label_set_text_fmt(label(p.panel, ""), "Kuboli: %d Tage, %s", (int)(pet->age_s / 86400),
+                          pet_stage(pet) == PET_STAGE_BABY    ? "Baby"
+                          : pet_stage(pet) == PET_STAGE_CHILD ? "Kind"
+                                                              : "gross");
+
+    lv_obj_t *r = row(p.panel, "Datum (Tag, Monat, Jahr)");
+    p.day = roller(r, s_days, now.day - 1, 80);
+    p.month = roller(r, s_months, now.month - 1, 80);
+    const int32_t y = now.year < YEAR_MIN ? YEAR_MIN : now.year > YEAR_MAX ? YEAR_MAX : now.year;
+    p.year = roller(r, s_years, (uint32_t)(y - YEAR_MIN), 110);
+
+    r = row(p.panel, "Uhrzeit (Stunde, Minute)");
+    p.hour = roller(r, s_hours, now.hour, 80);
+    p.minute = roller(r, s_minutes, now.minute, 80);
+
+    r = row(p.panel, "Sommerzeit automatisch (MEZ/MESZ)");
+    p.auto_dst = lv_switch_create(r);
+    lv_obj_set_size(p.auto_dst, 90, 48);
+    if (current->auto_dst) {
+        lv_obj_add_state(p.auto_dst, LV_STATE_CHECKED);
+    }
+    lv_obj_add_event_cb(p.auto_dst, auto_dst_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    p.offset_row = row(p.panel, "Zeitzone fest: Stunden zu UTC");
+    int32_t off_h = current->fixed_offset_min / 60;
+    off_h = off_h < -12 ? -12 : off_h > 14 ? 14 : off_h;
+    p.offset = roller(p.offset_row, s_offsets, (uint32_t)(off_h + 12), 90);
+    auto_dst_cb(NULL);
+
+    r = row(p.panel, "Nachtruhe ab (Stunde, Minute)");
+    p.ns_hour = roller(r, s_hours, current->night_start_min / 60, 80);
+    p.ns_min = roller(r, s_quarters, current->night_start_min % 60 / 15, 80);
+    r = row(p.panel, "Nachtruhe bis (Stunde, Minute)");
+    p.ne_hour = roller(r, s_hours, current->night_end_min / 60, 80);
+    p.ne_min = roller(r, s_quarters, current->night_end_min % 60 / 15, 80);
+
+    r = row(p.panel, "");
+    button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb);
+    button(r, "Speichern", UI_COLOR_FUN, save_cb);
+}
+
+bool ui_parents_is_open(void)
+{
+    return p.panel != NULL;
+}

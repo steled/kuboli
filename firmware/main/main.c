@@ -88,10 +88,22 @@ static int64_t plat_now(void *ctx)
     return s_utc_at_boot + esp_timer_get_time() / 1000000;
 }
 
-static int16_t plat_utc_offset(void *ctx, int64_t utc)
+/* Parents' menu: set the RTC and rebase the monotonic clock. */
+static void plat_set_utc(void *ctx, int64_t utc)
 {
     (void)ctx;
-    return timeutil_cet_offset_min(utc); /* Central European time with automatic summer time */
+    const timeutil_civil_t c = timeutil_from_utc(utc);
+    const board_rtc_time_t t = {.year = (uint16_t)c.year,
+                                .month = c.month,
+                                .day = c.day,
+                                .hour = c.hour,
+                                .minute = c.minute,
+                                .second = c.second,
+                                .weekday = c.weekday};
+    const esp_err_t err = board_rtc_set(&t);
+    s_utc_at_boot = utc - esp_timer_get_time() / 1000000;
+    ESP_LOGI(TAG, "clock set to %04u-%02u-%02u %02u:%02u UTC: %s", t.year, t.month, t.day, t.hour,
+             t.minute, esp_err_to_name(err));
 }
 
 static void plat_brightness(void *ctx, uint8_t level)
@@ -227,11 +239,10 @@ void app_main(void)
         .set_brightness = plat_brightness,
         .set_display_on = plat_display_on,
         .play_sound = plat_sound,
-        .utc_offset_min = plat_utc_offset,
+        .set_utc = plat_set_utc,
     };
-    pet_config_t cfg = pet_default_config();
     if (board_display_lock(0)) {
-        ui_init(&platform, &cfg, NULL); /* save game follows in phase 7 */
+        ui_init(&platform, NULL, NULL); /* settings and save game follow in phase 7 */
         board_display_unlock();
     }
     ESP_LOGI(TAG, "game started");

@@ -26,9 +26,11 @@ set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/components)
 file(GLOB UI_ASSETS ${FW}/ui/assets/*.c)
 add_executable(kuboli_sim
     main.c png_write.c
-    ${FW}/ui/ui.c ${FW}/ui/ui_kuboli.c ${UI_ASSETS}
+    ${FW}/ui/ui.c ${FW}/ui/ui_kuboli.c ${FW}/ui/ui_parents.c ${UI_ASSETS}
+    ${FW}/timeutil/timeutil.c
     ${FW}/pet_core/pet_core.c ${FW}/pet_core/pet_balance.c)
-target_include_directories(kuboli_sim PRIVATE ${FW}/ui ${FW}/ui/include ${FW}/pet_core/include)
+target_include_directories(kuboli_sim PRIVATE ${FW}/ui ${FW}/ui/include ${FW}/pet_core/include
+    ${FW}/timeutil/include)
 target_compile_definitions(kuboli_sim PRIVATE LV_LVGL_H_INCLUDE_SIMPLE)
 target_compile_options(kuboli_sim PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(kuboli_sim PRIVATE lvgl SDL2::SDL2 m)
