@@ -2,7 +2,7 @@
 
 Alle geplanten und vorgeschlagenen Erweiterungen mit Stand. Quelle sind die Gespräche mit dem Nutzer und seine lokale `IDEAS.md`, die nicht im Repo liegt (CLAUDE.md Regel 10). Der Phasenplan steht in [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md), der aktuelle Stand in [STATUS.md](STATUS.md).
 
-Stand: 2026-10-17.
+Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 
 ## Erweiterungen von Phase 6 (vom Nutzer freigegeben)
 | # | Erweiterung | Stand | Verweis |
@@ -27,6 +27,12 @@ Stand: 2026-10-17.
 | Themes für Kubolis Aussehen in einem Kinder-Menü, Wechsel nur eingeschränkt (z. B. mit Sternen freischalten, höchstens 1 × am Tag) | Idee des Nutzers |
 | Hamster-Look | als Theme, nicht als Änderung des Grunddesigns (Logo ist ein Würfel) |
 | Minispiel beim Spielen (z. B. Sterne fangen) | vom Nutzer zurückgestellt |
+
+## Dokumentation (Ideen des Nutzers, 2026-10-17)
+| Idee | Notiz |
+|---|---|
+| Begleittext zum Vorlesen: Eltern stellen ihren Kindern Kuboli vor (wer es ist, was es kann, wie man es pflegt, Schlafen und Nachtruhe) | kindgerecht, ohne Technik; passt zur Bedienungsanleitung in Phase 12, kann aber auch vorher entstehen |
+| README.md aufpeppen (Bilder aus dem Simulator, kurze Feature-Übersicht, Bedienung) | Simulator-Szenen liefern reproduzierbare Screenshots |
 
 ## Spätere Phasen
 | Idee | Phase | Notiz |
