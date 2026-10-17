@@ -318,7 +318,6 @@ static void tick_cb(lv_timer_t *t)
      * while asleep; the screen stays as it is, Kuboli greets when it is next switched on */
     if (((ev & PET_EVENT_NEED_LOW) || u.call_test) && !u.s.asleep && !pet_is_night(&u.cfg, now) &&
         (!u.called_once || now - u.last_call_utc >= CALL_MIN_S)) {
-        u.call_test = false;
         u.called_once = true;
         u.last_call_utc = now;
         sound(UI_SOUND_CALL);
@@ -328,6 +327,7 @@ static void tick_cb(lv_timer_t *t)
             u.greet_pending = true;
         }
     }
+    u.call_test = false; /* a test call blocked by sleep or night is dropped, not kept for later */
     refresh();
     /* the parents' and admin menus keep the screen on (user, 2026-10-17) */
     const uint32_t idle = ui_parents_is_open() ? 0 : lv_display_get_inactive_time(NULL);
