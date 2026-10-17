@@ -16,6 +16,9 @@
 #define BOB_MS 1400
 #define BOB_SLEEP_MS 2400
 #define REACT_MS 1200
+#define HEARTS 3
+#define HEART_RISE_PX 80
+#define HEART_MS 900
 #define GAZE_EYE_MAX 70    /* eyes move up to 7 % of the body size */
 #define GAZE_EYE_MAX_Y 50  /* and up to 5 % up or down */
 #define UPSIDE_SLIDE_PX 20 /* upside down: slides towards the (now lower) top edge */
@@ -28,7 +31,7 @@ static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
 static struct {
     lv_obj_t *root, *halo, *body, *shine, *eye[2], *spark[2], *mouth, *mouth_o, *bubble,
         *bubble_icon;
-    lv_obj_t *zzz;
+    lv_obj_t *zzz, *heart[HEARTS];
     lv_timer_t *blink, *react_end, *glide;
     int32_t size;
     int16_t gaze, gaze_y;     /* -1000 (left/up) .. 1000 (right/down) */
@@ -43,6 +46,7 @@ static struct {
 } k;
 
 static void glide_cb(lv_timer_t *t);
+static void hearts(void);
 
 static void set_ty(void *obj, int32_t v)
 {
@@ -308,6 +312,13 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_label_set_text(k.zzz, "z Z");
     lv_obj_set_style_text_color(k.zzz, lv_color_hex(UI_COLOR_MUTED), 0);
     lv_obj_set_style_text_font(k.zzz, &lv_font_montserrat_24, 0);
+    for (int i = 0; i < HEARTS; i++) {
+        k.heart[i] = lv_image_create(k.root);
+        lv_image_set_src(k.heart[i], &icon_heart_40);
+        lv_obj_set_style_image_recolor(k.heart[i], lv_color_hex(UI_COLOR_HEART), 0);
+        lv_obj_set_style_image_recolor_opa(k.heart[i], LV_OPA_COVER, 0);
+        lv_obj_add_flag(k.heart[i], LV_OBJ_FLAG_HIDDEN);
+    }
 
     k.blink = lv_timer_create(blink_cb, 3000, NULL);
     k.react_end = lv_timer_create(react_end_cb, REACT_MS, NULL);
@@ -376,6 +387,18 @@ void ui_kuboli_react(ui_react_t r)
         layout_eyes(EYES_CLOSED);
         layout_mouth(MOUTH_BIG);
         anim(k.body, set_ty, 0, 6, 300, 1, true, lv_anim_path_ease_in_out);
+        break;
+    case UI_REACT_STROKE:
+        layout_eyes(EYES_CLOSED);
+        layout_mouth(MOUTH_BIG);
+        anim(k.body, set_ty, 0, 5, 260, 2, true, lv_anim_path_ease_in_out);
+        hearts();
+        break;
+    case UI_REACT_TICKLE:
+        layout_eyes(EYES_CLOSED);
+        layout_mouth(MOUTH_O);
+        anim(k.body, set_tx, -12, 12, 70, 6, true, lv_anim_path_ease_in_out);
+        anim(k.body, set_ty, 0, -8, 140, 3, true, lv_anim_path_ease_out);
         break;
     case UI_REACT_WAKE:
         layout_eyes(EYES_OPEN);
@@ -465,4 +488,42 @@ void ui_kuboli_set_upside(bool upside)
     k.reacting = false;
     start_glide();
     apply_face();
+}
+
+static void heart_opa(void *obj, int32_t v)
+{
+    lv_obj_set_style_image_opa(obj, (lv_opa_t)v, 0);
+}
+
+static void heart_done(lv_anim_t *a)
+{
+    lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* Three hearts rise from Kuboli's head and fade out. */
+static void hearts(void)
+{
+    static const int8_t k_dx[HEARTS] = {-40, 10, 55};
+    for (int i = 0; i < HEARTS; i++) {
+        lv_obj_t *h = k.heart[i];
+        lv_anim_delete(h, NULL);
+        lv_obj_align_to(h, k.body, LV_ALIGN_OUT_TOP_MID, k_dx[i], 20);
+        lv_obj_set_style_translate_y(h, 0, 0);
+        heart_opa(h, LV_OPA_COVER);
+        lv_obj_remove_flag(h, LV_OBJ_FLAG_HIDDEN);
+        lv_anim_t a;
+        lv_anim_init(&a);
+        lv_anim_set_var(&a, h);
+        lv_anim_set_delay(&a, (uint32_t)i * 150);
+        lv_anim_set_duration(&a, HEART_MS);
+        lv_anim_set_exec_cb(&a, set_ty);
+        lv_anim_set_values(&a, 0, -HEART_RISE_PX);
+        lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+        lv_anim_start(&a);
+        lv_anim_set_exec_cb(&a, heart_opa);
+        lv_anim_set_values(&a, LV_OPA_COVER, LV_OPA_TRANSP);
+        lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
+        lv_anim_set_completed_cb(&a, heart_done);
+        lv_anim_start(&a);
+    }
 }

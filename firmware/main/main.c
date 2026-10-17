@@ -134,6 +134,7 @@ static void sound_task(void *arg)
         [UI_SOUND_OK] = {{660, 880, 0}, {70, 110, 0}},
         [UI_SOUND_NO] = {{330, 262, 0}, {120, 180, 0}},
         [UI_SOUND_HAPPY] = {{880, 1109, 1319}, {70, 70, 120}},
+        [UI_SOUND_GIGGLE] = {{1175, 1397, 1175}, {50, 50, 70}},
     };
     ui_sound_t s;
     for (;;) {

@@ -11,6 +11,8 @@ LV_IMAGE_DECLARE(icon_bolt_40);
 LV_IMAGE_DECLARE(icon_bolt_64);
 LV_IMAGE_DECLARE(icon_drop_40);
 LV_IMAGE_DECLARE(icon_drop_64);
+LV_IMAGE_DECLARE(icon_heart_40);
+LV_IMAGE_DECLARE(icon_heart_64);
 LV_IMAGE_DECLARE(icon_moon_40);
 LV_IMAGE_DECLARE(icon_moon_64);
 LV_IMAGE_DECLARE(icon_soap_40);

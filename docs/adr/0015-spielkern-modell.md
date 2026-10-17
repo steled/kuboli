@@ -52,7 +52,7 @@ Ganzzahl-Modell mit Minutenschritten:
 | Füttern | Sättigung +50 %, Sauberkeit −3 % | Sättigung ≥ 90 % (satt), Nachtruhe |
 | Spielen | Spaß +40 %, Energie −5 %, Sättigung −5 % | Energie < 10 % (zu müde), Nachtruhe |
 | Waschen | Sauberkeit = 100 % | Nachtruhe |
-| Streicheln | Spaß +10 % | nie (nachts ohne Aufwecken) |
+| Streicheln | Spaß +10 %, aber nie über 50 % (Nutzer, 2026-10-17: Streicheln macht zufrieden, Spielen macht fröhlich; gilt auch für den Trost-Bonus beim Streicheln). Die UI zählt Streicheln höchstens alle 3 s. | nie (nachts ohne Aufwecken) |
 | Schütteln | weckt aus dem Tagschlaf, Spaß +3 % | Nachtruhe (keine Wirkung) |
 | Starkes Schütteln | verwirrt für 10 s | – |
 | Gute Nacht | schläft ein, bis es geweckt wird (tagsüber) bzw. bis 07:00 | – |

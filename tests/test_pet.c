@@ -370,6 +370,34 @@ static void test_actions(void)
     CHECK(pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, noon) == PET_RESULT_OK && s.asleep);
 }
 
+static void test_pet_fun_cap(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    const int64_t noon = AT(12, 0);
+    new_pet(&s, &c, noon);
+    s.comfort_ready_utc = INT64_MAX;
+    s.need[PET_NEED_FUN] = B->pet_fun_cap - B->pet_fun / 2;
+    pet_action(&s, &c, PET_ACTION_PET, noon);
+    CHECK(s.need[PET_NEED_FUN] == B->pet_fun_cap); /* stops at the cap */
+    pet_action(&s, &c, PET_ACTION_PET, noon);
+    CHECK(s.need[PET_NEED_FUN] == B->pet_fun_cap);
+    s.need[PET_NEED_FUN] = B->pet_fun_cap + 1000; /* above the cap (from playing): unchanged */
+    pet_action(&s, &c, PET_ACTION_PET, noon);
+    CHECK(s.need[PET_NEED_FUN] == B->pet_fun_cap + 1000);
+    s.need[PET_NEED_FUN] = B->pet_fun_cap; /* playing still fills beyond the cap */
+    s.need[PET_NEED_ENERGY] = PET_NEED_MAX;
+    pet_action(&s, &c, PET_ACTION_PLAY, noon);
+    CHECK(s.need[PET_NEED_FUN] == B->pet_fun_cap + B->play_fun);
+
+    /* the comfort bonus of a stroke is capped as well */
+    new_pet(&s, &c, noon);
+    s.need[PET_NEED_FUN] = B->very_low_threshold - 1; /* sad */
+    s.need[PET_NEED_SATIETY] = B->pet_fun_cap;
+    pet_action(&s, &c, PET_ACTION_PET, noon);
+    CHECK(s.need[PET_NEED_FUN] <= B->pet_fun_cap);
+}
+
 static void test_comfort_bonus(void)
 {
     pet_config_t c = pet_default_config();
@@ -463,6 +491,7 @@ static void test_balance_table(void)
     CHECK(B->stage_start_s[PET_STAGE_BABY] == 0);
     CHECK(B->stage_start_s[PET_STAGE_CHILD] < B->stage_start_s[PET_STAGE_ADULT]);
     CHECK(B->feed_full_at <= PET_NEED_MAX && B->play_min_energy > 0);
+    CHECK(B->pet_fun_cap > B->low_threshold && B->pet_fun_cap < B->happy_threshold);
 }
 
 void test_pet(void)
@@ -478,6 +507,7 @@ void test_pet(void)
     test_stages();
     test_actions();
     test_comfort_bonus();
+    test_pet_fun_cap();
     test_moods();
     test_balance_table();
 }

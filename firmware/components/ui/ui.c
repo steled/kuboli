@@ -13,6 +13,10 @@
 #define BTN_STEP 102
 #define CONTROLS_HIDE_MS 8000 /* buttons and bars fade out without touch (ADR 0016) */
 #define FADE_MS 300
+#define STROKE_PATH_PX 50 /* a press that travels this far over Kuboli is a stroke */
+#define TICKLE_TAPS 3     /* this many taps ... */
+#define TICKLE_GAP_MS 400 /* ... each within this time of the previous one: tickling */
+#define PET_MIN_MS 3000   /* the game core counts stroking at most every 3 s */
 /* Board +X points to the screen's right (to be confirmed on the board, docs/hardware.md);
  * flip to -1 if the eyes look uphill. */
 #define TILT_SIGN_X 1
@@ -39,7 +43,10 @@ static struct {
     bool need_pulsing[PET_NEED_COUNT], cell_visible[PET_NEED_COUNT];
     bool screen_on, night, brightness_set, controls_shown;
     uint8_t shift;
-    uint32_t hold_start;
+    uint32_t hold_start, last_pet, last_tap;
+    int32_t stroke_path;
+    uint8_t taps;
+    bool pet_counted;
 } u;
 
 static int64_t now_utc(void)
@@ -214,10 +221,49 @@ static void btn_cb(lv_event_t *e)
     }
 }
 
+/* Stroking and tickling: the animation always plays, the game core counts it at most every
+ * PET_MIN_MS so that endless stroking cannot fill the fun bar (ADR 0016). */
+static void pet_gesture(ui_react_t r, ui_sound_t snd)
+{
+    if (!u.pet_counted || lv_tick_elaps(u.last_pet) >= PET_MIN_MS) {
+        u.pet_counted = true;
+        u.last_pet = lv_tick_get();
+        const int64_t now = now_utc();
+        pet_advance(&u.s, &u.cfg, now);
+        pet_action(&u.s, &u.cfg, PET_ACTION_PET, now);
+        saved();
+    }
+    if (!u.s.asleep) { /* a sleeping Kuboli is stroked silently and keeps sleeping */
+        ui_kuboli_react(r);
+    }
+    sound(snd);
+    refresh();
+}
+
 static void kuboli_cb(lv_event_t *e)
 {
-    (void)e;
-    do_action(PET_ACTION_PET);
+    const lv_event_code_t code = lv_event_get_code(e);
+    if (code == LV_EVENT_PRESSED) {
+        u.stroke_path = 0;
+    } else if (code == LV_EVENT_PRESSING) {
+        lv_point_t v;
+        lv_indev_get_vect(lv_indev_active(), &v);
+        u.stroke_path += LV_ABS(v.x) + LV_ABS(v.y);
+    } else if (code == LV_EVENT_RELEASED) {
+        if (u.stroke_path >= STROKE_PATH_PX) {
+            u.taps = 0;
+            pet_gesture(UI_REACT_STROKE, UI_SOUND_HAPPY);
+            return;
+        }
+        u.taps = lv_tick_elaps(u.last_tap) <= TICKLE_GAP_MS ? (uint8_t)(u.taps + 1) : 1;
+        u.last_tap = lv_tick_get();
+        if (u.taps >= TICKLE_TAPS && !u.s.asleep) {
+            u.taps = 0;
+            pet_gesture(UI_REACT_TICKLE, UI_SOUND_GIGGLE);
+        } else {
+            pet_gesture(UI_REACT_PET, UI_SOUND_HAPPY);
+        }
+    }
 }
 
 static void tick_cb(lv_timer_t *t)
@@ -398,7 +444,9 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     build_hud(u.root);
     u.kuboli = ui_kuboli_create(u.root);
     lv_obj_align(u.kuboli, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSING, NULL);
+    lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_RELEASED, NULL);
     build_buttons(u.root);
 
     u.reveal_layer = lv_obj_create(scr); /* above root: catches the tap that shows the controls */
@@ -565,4 +613,9 @@ void ui_debug_blink(bool on)
 void ui_debug_open_parents(void)
 {
     parents_open();
+}
+
+void ui_debug_react_stroke(void)
+{
+    pet_gesture(UI_REACT_STROKE, UI_SOUND_HAPPY);
 }

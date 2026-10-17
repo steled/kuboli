@@ -15,5 +15,6 @@
 #define UI_COLOR_ENERGY 0xFFD84A  /* bolt */
 #define UI_COLOR_FUN 0x7FD36B     /* star */
 #define UI_COLOR_HYGIENE 0x5AB8FF /* drop */
+#define UI_COLOR_HEART 0xFF6B8A   /* stroking */
 
 #endif

@@ -204,9 +204,18 @@ pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a,
     awake.asleep = 0;
     awake.dizzy_until_utc = 0;
     const bool was_sad = pet_mood(&awake, now_utc) == PET_MOOD_SAD;
+    const int32_t fun_before = s->need[PET_NEED_FUN];
     pet_result_t r = apply_action(s, pet_is_night(cfg, now_utc), a, now_utc);
     if (r == PET_RESULT_OK && is_care(a)) {
         comfort(s, was_sad, now_utc);
+    }
+    /* stroking (incl. its comfort bonus) fills fun only up to pet_fun_cap; above, only play */
+    if (r == PET_RESULT_OK && a == PET_ACTION_PET) {
+        const int32_t cap =
+            fun_before > k_pet_balance.pet_fun_cap ? fun_before : k_pet_balance.pet_fun_cap;
+        if (s->need[PET_NEED_FUN] > cap) {
+            s->need[PET_NEED_FUN] = cap;
+        }
     }
     return r;
 }

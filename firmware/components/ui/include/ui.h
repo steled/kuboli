@@ -14,6 +14,7 @@ typedef enum {
     UI_SOUND_OK = 0, /* action accepted */
     UI_SOUND_NO,     /* action declined (full, too tired, night) */
     UI_SOUND_HAPPY,  /* stroked, comforted */
+    UI_SOUND_GIGGLE, /* tickled */
     UI_SOUND_COUNT
 } ui_sound_t;
 
@@ -71,5 +72,6 @@ void ui_debug_set_state(const pet_state_t *s);
 void ui_debug_action(pet_action_t a);
 void ui_debug_blink(bool on);
 void ui_debug_open_parents(void);
+void ui_debug_react_stroke(void);
 
 #endif

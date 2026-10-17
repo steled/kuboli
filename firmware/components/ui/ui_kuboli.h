@@ -13,6 +13,8 @@ typedef enum {
     UI_REACT_PET,
     UI_REACT_NO, /* shakes its "head" */
     UI_REACT_WAKE,
+    UI_REACT_STROKE, /* swiped over: content, hearts rise */
+    UI_REACT_TICKLE, /* tapped quickly: giggles and wriggles */
 } ui_react_t;
 
 lv_obj_t *ui_kuboli_create(lv_obj_t *parent);
