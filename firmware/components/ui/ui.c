@@ -53,7 +53,7 @@ static struct {
     uint32_t hold_start, last_pet, last_tap;
     int32_t stroke_path;
     uint8_t taps;
-    bool pet_counted, greet_pending, called_once;
+    bool pet_counted, greet_pending, called_once, call_test;
     int64_t last_call_utc;
     uint32_t last_greet_sound;
 } u;
@@ -316,8 +316,9 @@ static void tick_cb(lv_timer_t *t)
     }
     /* gentle call: one soft sound when a need runs low, at most every 2 h, never at night or
      * while asleep; the screen stays as it is, Kuboli greets when it is next switched on */
-    if ((ev & PET_EVENT_NEED_LOW) && !u.s.asleep && !pet_is_night(&u.cfg, now) &&
+    if (((ev & PET_EVENT_NEED_LOW) || u.call_test) && !u.s.asleep && !pet_is_night(&u.cfg, now) &&
         (!u.called_once || now - u.last_call_utc >= CALL_MIN_S)) {
+        u.call_test = false;
         u.called_once = true;
         u.last_call_utc = now;
         sound(UI_SOUND_CALL);
@@ -385,11 +386,10 @@ static void parents_admin(ui_admin_action_t a)
     switch (a) {
     case UI_ADMIN_NEEDS_LOW:
         for (int n = 0; n < PET_NEED_COUNT; n++) {
-            u.s.need[n] = PET_NEED_MAX / 4;
+            u.s.need[n] = PET_NEED_MAX / 4; /* all low at once: every symbol pulses right away */
         }
-        /* satiety just above 30 %: crosses the low threshold within ~1 min (triggers the call) */
-        u.s.need[PET_NEED_SATIETY] = PET_NEED_MAX * 30 / 100 + 200;
         u.called_once = false;
+        u.call_test = true; /* no threshold crossing happens, so fire the call on the next tick */
         break;
     case UI_ADMIN_PLUS_HOUR:
         u.s.last_utc -= 3600; /* the next advance lets one hour pass */

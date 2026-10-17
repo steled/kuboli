@@ -41,6 +41,7 @@ Werkzeuge auf `pc-dev`: Flashen mit `~/.venvs/esptool/bin/esptool --chip esp32s3
 - Code MIT, Assets CC BY 4.0, Commits als `steled <34886888+steled@users.noreply.github.com>`, Trailer `Co-Authored-By: Claude …`.
 - CI: [ci.yml](../.github/workflows/ci.yml) mit Änderungsfilter, Renovate statt Dependabot (Secret `RENOVATE_TOKEN` gesetzt). Branch-Schutz erst mit Teams-Plan oder öffentlichem Repo wirksam.
 - Private Vulnerability Reporting vermutlich erst bei öffentlichem Repo verfügbar ([SECURITY.md](../SECURITY.md)).
+- Vor dem Öffentlich-Stellen des Repos den `IDEAS.md`-Hook entfernen (`.claude/settings.json`, `tools/claude-hooks/`; Wunsch des Nutzers, [backlog.md](backlog.md) #17).
 - Markenregister-Prüfung bewusst zurückgestellt.
 - Ideen des Nutzers und alle geplanten Erweiterungen: [backlog.md](backlog.md). Die Quelle `IDEAS.md` liegt lokal (nicht im Repo) und wird regelmäßig gelesen (CLAUDE.md Regel 10).
 - Raspberry Pi vorhanden (Access Point für den Traffic-Test, Phase 3/11).
