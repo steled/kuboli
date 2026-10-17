@@ -10,7 +10,7 @@
 #define TEXT_COLOR 0xE8E8F0
 
 static struct {
-    lv_obj_t *panel;
+    lv_obj_t *panel, *page1, *page2;
     lv_obj_t *day, *month, *year, *hour, *minute, *auto_dst, *offset, *offset_row;
     lv_obj_t *ns_hour, *ns_min, *ne_hour, *ne_min;
     ui_parents_done_cb_t done;
@@ -19,7 +19,7 @@ static struct {
 
 /* Roller option strings: "a\nb\n..." */
 static char s_days[31 * 3], s_months[12 * 3], s_years[(YEAR_MAX - YEAR_MIN + 1) * 5];
-static char s_hours[24 * 3], s_minutes[60 * 3], s_quarters[4 * 3], s_offsets[27 * 4];
+static char s_hours[24 * 3], s_minutes[60 * 3], s_quarters[4 * 3], s_offsets[27 * 7];
 
 static void fill(char *buf, size_t len, int from, int to, int step, const char *fmt)
 {
@@ -45,7 +45,8 @@ static void build_options(void)
     fill(s_quarters, sizeof(s_quarters), 0, 45, 15, "%02d");
     o = 0;
     for (int h = -12; h <= 14; h++) {
-        o += (size_t)snprintf(s_offsets + o, sizeof(s_offsets) - o, h == -12 ? "%+d" : "\n%+d", h);
+        o += (size_t)snprintf(s_offsets + o, sizeof(s_offsets) - o,
+                              h == -12 ? "UTC%+d" : "\nUTC%+d", h);
     }
 }
 
@@ -54,6 +55,34 @@ static lv_obj_t *label(lv_obj_t *parent, const char *text)
     lv_obj_t *l = lv_label_create(parent);
     lv_label_set_text(l, text);
     return l;
+}
+
+static lv_obj_t *page(lv_obj_t *parent)
+{
+    lv_obj_t *pg = lv_obj_create(parent);
+    lv_obj_remove_style_all(pg);
+    lv_obj_remove_flag(pg, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(pg, LV_PCT(100), LV_PCT(100));
+    /* keep clear of the rounded display corners */
+    lv_obj_set_style_pad_hor(pg, 48, 0);
+    lv_obj_set_style_pad_ver(pg, 32, 0);
+    lv_obj_set_style_pad_row(pg, 14, 0);
+    lv_obj_set_flex_flow(pg, LV_FLEX_FLOW_COLUMN);
+    return pg;
+}
+
+static void next_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_obj_add_flag(p.page1, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void back_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(p.page1, LV_OBJ_FLAG_HIDDEN);
 }
 
 static lv_obj_t *row(lv_obj_t *parent, const char *title)
@@ -66,9 +95,11 @@ static lv_obj_t *row(lv_obj_t *parent, const char *title)
     lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(r, 8, 0);
     lv_obj_set_style_pad_row(r, 4, 0);
-    lv_obj_t *t = label(r, title);
-    lv_obj_set_width(t, LV_PCT(100));
-    lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_MUTED), 0);
+    if (title) {
+        lv_obj_t *t = label(r, title);
+        lv_obj_set_width(t, LV_PCT(100));
+        lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_MUTED), 0);
+    }
     return r;
 }
 
@@ -184,59 +215,59 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     const timeutil_civil_t now =
         timeutil_from_utc(now_utc + (int64_t)offset_for(current, now_utc) * 60);
 
+    /* Two pages that fit without scrolling: scrolling redraws the whole screen every frame,
+     * which stutters on the board (user test, 2026-10-17). */
     p.panel = lv_obj_create(lv_layer_top());
+    lv_obj_remove_style_all(p.panel);
+    lv_obj_remove_flag(p.panel, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_set_size(p.panel, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_style_radius(p.panel, 0, 0);
-    lv_obj_set_style_border_width(p.panel, 0, 0);
     lv_obj_set_style_bg_color(p.panel, lv_color_hex(UI_COLOR_BG), 0);
+    lv_obj_set_style_bg_opa(p.panel, LV_OPA_COVER, 0);
     lv_obj_set_style_text_color(p.panel, lv_color_hex(TEXT_COLOR), 0);
     lv_obj_set_style_text_font(p.panel, &lv_font_montserrat_24, 0);
-    /* keep clear of the rounded display corners */
-    lv_obj_set_style_pad_hor(p.panel, 48, 0);
-    lv_obj_set_style_pad_ver(p.panel, 40, 0);
-    lv_obj_set_style_pad_row(p.panel, 18, 0);
-    lv_obj_set_flex_flow(p.panel, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_scroll_dir(p.panel, LV_DIR_VER);
+    p.page1 = page(p.panel);
+    p.page2 = page(p.panel);
+    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
 
-    lv_obj_t *title = label(p.panel, "Eltern");
-    lv_obj_set_style_text_color(title, lv_color_hex(UI_COLOR_BODY_TOP), 0);
-    lv_label_set_text_fmt(label(p.panel, ""), "Kuboli: %d Tage, %s", (int)(pet->age_s / 86400),
+    lv_obj_t *title = label(p.page1, "");
+    lv_label_set_text_fmt(title, "Eltern - Kuboli %d Tage, %s", (int)(pet->age_s / 86400),
                           pet_stage(pet) == PET_STAGE_BABY    ? "Baby"
                           : pet_stage(pet) == PET_STAGE_CHILD ? "Kind"
                                                               : "gross");
-
-    lv_obj_t *r = row(p.panel, "Datum (Tag, Monat, Jahr)");
-    p.day = roller(r, s_days, now.day - 1, 80);
-    p.month = roller(r, s_months, now.month - 1, 80);
+    lv_obj_set_style_text_color(title, lv_color_hex(UI_COLOR_BODY_TOP), 0);
+    /* one row: day, month, year | hour, minute (fits 384 px between the corner margins) */
+    lv_obj_t *r = row(p.page1, "Datum und Uhrzeit");
+    p.day = roller(r, s_days, now.day - 1, 62);
+    p.month = roller(r, s_months, now.month - 1, 62);
     const int32_t y = now.year < YEAR_MIN ? YEAR_MIN : now.year > YEAR_MAX ? YEAR_MAX : now.year;
-    p.year = roller(r, s_years, (uint32_t)(y - YEAR_MIN), 110);
+    p.year = roller(r, s_years, (uint32_t)(y - YEAR_MIN), 92);
+    p.hour = roller(r, s_hours, now.hour, 62);
+    lv_obj_set_style_margin_left(p.hour, 8, 0);
+    p.minute = roller(r, s_minutes, now.minute, 62);
+    lv_obj_t *hint = label(p.page1, "Tag . Monat . Jahr    Std : Min");
+    lv_obj_set_style_text_color(hint, lv_color_hex(UI_COLOR_MUTED), 0);
+    r = row(p.page1, NULL);
+    button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb);
+    button(r, "Weiter", UI_COLOR_HYGIENE, next_cb);
 
-    r = row(p.panel, "Uhrzeit (Stunde, Minute)");
-    p.hour = roller(r, s_hours, now.hour, 80);
-    p.minute = roller(r, s_minutes, now.minute, 80);
-
-    r = row(p.panel, "Sommerzeit automatisch (MEZ/MESZ)");
+    r = row(p.page2, "Sommerzeit automatisch");
     p.auto_dst = lv_switch_create(r);
     lv_obj_set_size(p.auto_dst, 90, 48);
     if (current->auto_dst) {
         lv_obj_add_state(p.auto_dst, LV_STATE_CHECKED);
     }
     lv_obj_add_event_cb(p.auto_dst, auto_dst_cb, LV_EVENT_VALUE_CHANGED, NULL);
-    p.offset_row = row(p.panel, "Zeitzone fest: Stunden zu UTC");
     int32_t off_h = current->fixed_offset_min / 60;
     off_h = off_h < -12 ? -12 : off_h > 14 ? 14 : off_h;
-    p.offset = roller(p.offset_row, s_offsets, (uint32_t)(off_h + 12), 90);
+    p.offset = p.offset_row = roller(r, s_offsets, (uint32_t)(off_h + 12), 130);
     auto_dst_cb(NULL);
-
-    r = row(p.panel, "Nachtruhe ab (Stunde, Minute)");
-    p.ns_hour = roller(r, s_hours, current->night_start_min / 60, 80);
-    p.ns_min = roller(r, s_quarters, current->night_start_min % 60 / 15, 80);
-    r = row(p.panel, "Nachtruhe bis (Stunde, Minute)");
-    p.ne_hour = roller(r, s_hours, current->night_end_min / 60, 80);
-    p.ne_min = roller(r, s_quarters, current->night_end_min % 60 / 15, 80);
-
-    r = row(p.panel, "");
-    button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb);
+    r = row(p.page2, "Nachtruhe von - bis");
+    p.ns_hour = roller(r, s_hours, current->night_start_min / 60, 76);
+    p.ns_min = roller(r, s_quarters, current->night_start_min % 60 / 15, 76);
+    p.ne_hour = roller(r, s_hours, current->night_end_min / 60, 76);
+    p.ne_min = roller(r, s_quarters, current->night_end_min % 60 / 15, 76);
+    r = row(p.page2, NULL);
+    button(r, LV_SYMBOL_LEFT " Uhr", UI_COLOR_MUTED, back_cb);
     button(r, "Speichern", UI_COLOR_FUN, save_cb);
 }
 

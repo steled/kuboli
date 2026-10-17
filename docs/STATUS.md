@@ -23,7 +23,7 @@ Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Di
 - PC-Simulator `simulator/` (SDL-Fenster und kopflose Szenen als PNG), Bild-Pipeline `tools/assets/`, beides in der CI.
 - Board: 31–49 FPS bei Bedienung (Median 40), ~15 ms pro Bild, CPU ~20 % in Ruhe ([hardware.md](hardware.md)). App 861.456 B, DIRAM 146.111 B (42,8 %).
 - Simulator auf `pc-dev` bauen: `cmake -S simulator -B ~/kuboli-sim-build -G Ninja && cmake --build ~/kuboli-sim-build`; Szenen: `~/kuboli-sim-build/kuboli_sim --scenes DIR`. Icon-Pipeline: venv `~/.venvs/kuboli-assets` aus `tools/assets/requirements.txt`.
-- Offen: Eltern-Menü nur als Platzhalter (Uhrzeit, UTC-Offset, Nachtruhe einstellbar machen), Schwelle für „zu starkes Schütteln“ (3000 mg) vorläufig, Spielstand geht beim Neustart verloren (Phase 7).
+- Offen: Schrift ohne Umlaute (LVGL-Montserrat enthält nur ASCII) – eine Schrift mit Latin-1 über die Asset-Pipeline ergänzen, bis dahin nur ASCII-Texte; Schwelle für „zu starkes Schütteln“ (3000 mg) vorläufig, Spielstand geht beim Neustart verloren (Phase 7).
 
 Nächster Schritt: Phase 7 (Persistenz und Robustheit) nach Freigabe.
 

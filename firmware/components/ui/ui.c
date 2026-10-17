@@ -248,6 +248,7 @@ static void reveal_cb(lv_event_t *e)
 
 static void parents_done(bool saved, int64_t new_utc, const ui_settings_t *st)
 {
+    lv_obj_remove_flag(u.root, LV_OBJ_FLAG_HIDDEN);
     if (!saved) {
         return;
     }
@@ -264,6 +265,7 @@ static void parents_done(bool saved, int64_t new_utc, const ui_settings_t *st)
 
 static void parents_open(void)
 {
+    lv_obj_add_flag(u.root, LV_OBJ_FLAG_HIDDEN); /* nothing animates under the menu */
     ui_parents_open(now_utc(), &u.settings, &u.s, parents_done);
 }
 

@@ -213,7 +213,12 @@ static int scenes(const char *dir)
     ui_input_activity();
     ui_debug_open_parents();
     run_for(500);
-    rc |= save(dir, "11-eltern-menue");
+    rc |= save(dir, "11-eltern-uhr");
+    lv_obj_t *page1 = lv_obj_get_child(lv_obj_get_child(lv_layer_top(), -1), 0);
+    lv_obj_t *next = lv_obj_get_child(lv_obj_get_child(page1, -1), -1);
+    lv_obj_send_event(next, LV_EVENT_CLICKED, NULL);
+    run_for(300);
+    rc |= save(dir, "12-eltern-nachtruhe");
     return rc;
 }
 
