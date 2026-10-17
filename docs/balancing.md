@@ -17,6 +17,7 @@ Annahmen der Simulation:
   - 14:00 Schütteln, 14:05 Spielen
   - 16:30 Füttern, 17:00 Spielen
   - 18:30 Füttern, 18:35 Waschen, 19:15 Gute Nacht
+- **Reaktion des Kindes:** Ist Kuboli bei einem geplanten Kontakt unter 40 % satt, füttert das Kind zusätzlich (Spalte „Extra-Mahlzeit“).
 - „Abgelehnt“ zählt Aktionen, die Kuboli ablehnt (satt, zu müde, Nachtruhe).
 
 Stand 2026-10-17:
@@ -25,15 +26,15 @@ Stand 2026-10-17:
 
 Stunden pro Stimmung (nur wenn das Geraet an ist) und Tiefstwerte der Beduerfnisse in %.
 
-| Tag | froehlich | zufrieden | hungrig | muede | gelangweilt | schmutzig | traurig | schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mo | 3.1 | 8.7 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 49 | 46 | 0 |
-| Di | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 |
-| Mi | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 |
-| Do | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 |
-| Fr | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 |
-| Sa | 2.2 | 10.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 40 | 31 | 73 | 47 | 0 |
-| So | 3.0 | 9.2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 43 | 31 | 73 | 47 | 0 |
+| Tag | froehlich | zufrieden | hungrig | muede | gelangweilt | schmutzig | traurig | schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt | Extra-Mahlzeit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mo | 3.1 | 8.7 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Di | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Mi | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Do | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Fr | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Sa | 2.2 | 10.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 40 | 31 | 73 | 47 | 0 | 0 |
+| So | 3.0 | 9.2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 43 | 31 | 73 | 47 | 0 | 0 |
 
 Ende: Phase Kind, Alter 7.2 Tage, Stimmung schlaeft.
 
@@ -41,15 +42,15 @@ Ende: Phase Kind, Alter 7.2 Tage, Stimmung schlaeft.
 
 Stunden pro Stimmung (nur wenn das Geraet an ist) und Tiefstwerte der Beduerfnisse in %.
 
-| Tag | froehlich | zufrieden | hungrig | muede | gelangweilt | schmutzig | traurig | schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mo | 3.1 | 8.7 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 49 | 46 | 0 |
-| Di | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 |
-| Mi | 0.0 | 2.2 | 2.0 | 0.0 | 0.0 | 0.0 | 8.3 | 11.5 | 0 | 50 | 0 | 28 | 0 |
-| Do | 0.0 | 2.0 | 0.5 | 0.0 | 0.1 | 0.0 | 9.6 | 11.8 | 0 | 36 | 0 | 17 | 0 |
-| Fr | 0.4 | 7.2 | 3.6 | 0.0 | 0.0 | 0.0 | 1.0 | 11.8 | 0 | 36 | 32 | 46 | 0 |
-| Sa | 0.1 | 8.6 | 3.6 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 13 | 31 | 73 | 47 | 0 |
-| So | 2.6 | 9.6 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 43 | 31 | 73 | 47 | 0 |
+| Tag | froehlich | zufrieden | hungrig | muede | gelangweilt | schmutzig | traurig | schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt | Extra-Mahlzeit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mo | 3.1 | 8.7 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Di | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Mi | 0.0 | 2.2 | 2.0 | 0.0 | 0.0 | 0.0 | 8.3 | 11.5 | 0 | 50 | 0 | 28 | 0 | 0 |
+| Do | 0.0 | 4.7 | 1.0 | 0.0 | 2.0 | 0.0 | 4.5 | 11.8 | 0 | 36 | 0 | 17 | 0 | 1 |
+| Fr | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Sa | 2.2 | 10.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 40 | 31 | 73 | 47 | 0 | 0 |
+| So | 3.0 | 9.2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 43 | 31 | 73 | 47 | 0 | 0 |
 
 Ende: Phase Kind, Alter 7.2 Tage, Stimmung schlaeft.
 
@@ -57,20 +58,20 @@ Ende: Phase Kind, Alter 7.2 Tage, Stimmung schlaeft.
 
 Stunden pro Stimmung (nur wenn das Geraet an ist) und Tiefstwerte der Beduerfnisse in %.
 
-| Tag | froehlich | zufrieden | hungrig | muede | gelangweilt | schmutzig | traurig | schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mo | 3.1 | 8.7 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 49 | 46 | 0 |
-| Di | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 |
-| Mi | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 |
-| Do | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 |
-| Fr | 3.0 | 8.6 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 7.0 | 27 | 42 | 50 | 46 | 0 |
-| Sa | aus | | | | | | | | | | | | |
-| So | aus | | | | | | | | | | | | |
-| Mo+1 | 1.3 | 10.5 | 0.3 | 0.0 | 0.1 | 0.0 | 0.0 | 4.8 | 27 | 36 | 29 | 46 | 0 |
+| Tag | froehlich | zufrieden | hungrig | muede | gelangweilt | schmutzig | traurig | schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt | Extra-Mahlzeit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mo | 3.1 | 8.7 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Di | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Mi | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Do | 3.0 | 8.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 27 | 36 | 50 | 46 | 0 | 0 |
+| Fr | 3.0 | 8.6 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 7.0 | 27 | 42 | 50 | 46 | 0 | 0 |
+| Sa | aus | | | | | | | | | | | | | |
+| So | aus | | | | | | | | | | | | | |
+| Mo+1 | 1.9 | 9.9 | 0.3 | 0.0 | 0.0 | 0.0 | 0.0 | 4.8 | 27 | 36 | 34 | 46 | 0 | 0 |
 
 Ende: Phase Kind, Alter 6.7 Tage, Stimmung schlaeft.
 
 ## Bewertung
 - **Normale Pflege:** Kuboli ist über den Tag überwiegend zufrieden, etwa 3 h fröhlich und nie traurig. Vor dem Mittagessen ist es kurz hungrig (0,3 h), abends müde genug fürs Bett (Energie-Tiefstwert 31–36 %).
-- **Ein vergessener Tag:** Am Mittwoch ist Kuboli 8 h traurig. Am Donnerstag bleibt es trotz normaler Pflege noch vormittags traurig (9,6 h), weil Spaß von 0 nur durch Streicheln (+5 %) bis zum Spielen am Mittag steigt. Ab Freitag ist alles wieder normal. Offen: Soll die Erholung schneller gehen? Siehe Phasenbericht.
+- **Ein vergessener Tag:** Am Mittwoch ist Kuboli 8,3 h traurig. Am Donnerstag ist es nur noch 09:15–13:15 traurig, also während das Kind in Kita oder Schule ist. Nach der Rückkehr reichen eine Extra-Mahlzeit und Spielen, ab Freitag ist alles normal. Möglich machen das der Trost-Bonus (Spaß +20 % bei Zuwendung für ein trauriges Kuboli, höchstens alle 2 h) und das stärkere Streicheln (+10 %).
 - **Gerät übers Wochenende aus:** Durch die 8-h-Obergrenze wacht Kuboli am Montag normal auf, ohne Traurigkeit. Das Alter wächst pro Ausschalten um höchstens 24 h, Kuboli wird also 1,5 Tage „später“ groß.

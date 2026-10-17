@@ -19,6 +19,8 @@ typedef struct {
     int32_t feed_satiety, feed_hygiene, feed_full_at;
     int32_t play_fun, play_energy, play_satiety, play_min_energy;
     int32_t pet_fun;
+    int32_t comfort_fun;        /* extra fun when a sad Kuboli gets care */
+    int64_t comfort_cooldown_s; /* at most once per this interval */
     int32_t shake_fun;
 } pet_balance_t;
 

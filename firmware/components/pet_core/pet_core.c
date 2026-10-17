@@ -172,13 +172,46 @@ static void wake_from_nap(pet_state_t *s)
     s->asleep = 0;
 }
 
-pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a, int64_t now_utc)
+/* Comfort bonus: care for a sad Kuboli brings extra fun, at most once per cooldown. */
+static void comfort(pet_state_t *s, bool was_sad, int64_t now_utc)
 {
     const pet_balance_t *b = &k_pet_balance;
+    if (!was_sad || now_utc < s->comfort_ready_utc) {
+        return;
+    }
+    add_need(s, PET_NEED_FUN, b->comfort_fun);
+    s->comfort_ready_utc =
+        now_utc > INT64_MAX - b->comfort_cooldown_s ? INT64_MAX : now_utc + b->comfort_cooldown_s;
+}
+
+static bool is_care(pet_action_t a)
+{
+    return a == PET_ACTION_FEED || a == PET_ACTION_PLAY || a == PET_ACTION_CLEAN ||
+           a == PET_ACTION_PET;
+}
+
+static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int64_t now_utc);
+
+pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a, int64_t now_utc)
+{
     if (!s || !cfg || a >= PET_ACTION_COUNT) {
         return PET_RESULT_INVALID;
     }
-    const bool night = pet_is_night(cfg, now_utc);
+    /* sad in the "awake" sense: needs, not the sleeping or dizzy display state */
+    pet_state_t awake = *s;
+    awake.asleep = 0;
+    awake.dizzy_until_utc = 0;
+    const bool was_sad = pet_mood(&awake, now_utc) == PET_MOOD_SAD;
+    pet_result_t r = apply_action(s, pet_is_night(cfg, now_utc), a, now_utc);
+    if (r == PET_RESULT_OK && is_care(a)) {
+        comfort(s, was_sad, now_utc);
+    }
+    return r;
+}
+
+static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int64_t now_utc)
+{
+    const pet_balance_t *b = &k_pet_balance;
     switch (a) {
     case PET_ACTION_FEED:
         if (night) {

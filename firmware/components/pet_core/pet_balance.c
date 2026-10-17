@@ -36,6 +36,8 @@ const pet_balance_t k_pet_balance = {
     .play_energy = PCT(5),
     .play_satiety = PCT(5),
     .play_min_energy = PCT(10),
-    .pet_fun = PCT(5),
+    .pet_fun = PCT(10),
+    .comfort_fun = PCT(20),
+    .comfort_cooldown_s = HOURS(2),
     .shake_fun = PCT(3),
 };

@@ -274,6 +274,7 @@ static void test_actions(void)
     pet_state_t s;
     const int64_t noon = AT(12, 0), night = AT(23, 0);
     new_pet(&s, &c, noon);
+    s.comfort_ready_utc = INT64_MAX; /* comfort bonus is tested separately */
 
     /* feed */
     CHECK(pet_action(&s, &c, PET_ACTION_FEED, noon) == PET_RESULT_FULL);
@@ -332,6 +333,53 @@ static void test_actions(void)
     /* good night always works */
     s.asleep = 0;
     CHECK(pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, noon) == PET_RESULT_OK && s.asleep);
+}
+
+static void test_comfort_bonus(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    const int64_t noon = AT(12, 0);
+
+    /* sad (fun very low): first care brings the bonus, the next one within 2 h does not */
+    new_pet(&s, &c, noon);
+    s.need[PET_NEED_FUN] = 0;
+    CHECK(pet_action(&s, &c, PET_ACTION_PET, noon) == PET_RESULT_OK);
+    CHECK(s.need[PET_NEED_FUN] == B->pet_fun + B->comfort_fun);
+    CHECK(s.comfort_ready_utc == noon + B->comfort_cooldown_s);
+    s.need[PET_NEED_FUN] = 0;
+    pet_action(&s, &c, PET_ACTION_PET, noon + B->comfort_cooldown_s - 1);
+    CHECK(s.need[PET_NEED_FUN] == B->pet_fun);
+    s.need[PET_NEED_FUN] = 0;
+    pet_action(&s, &c, PET_ACTION_PET, noon + B->comfort_cooldown_s);
+    CHECK(s.need[PET_NEED_FUN] == B->pet_fun + B->comfort_fun);
+
+    /* not sad: no bonus, cooldown untouched */
+    new_pet(&s, &c, noon);
+    s.need[PET_NEED_SATIETY] = B->low_threshold - 1; /* only hungry */
+    pet_action(&s, &c, PET_ACTION_FEED, noon);
+    CHECK(s.need[PET_NEED_FUN] == PET_NEED_MAX && s.comfort_ready_utc == 0);
+
+    /* declined actions and non-care actions give no bonus */
+    new_pet(&s, &c, noon);
+    s.need[PET_NEED_FUN] = 0;
+    s.need[PET_NEED_ENERGY] = 0;
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, noon) == PET_RESULT_TOO_TIRED);
+    CHECK(pet_action(&s, &c, PET_ACTION_SHAKE, noon) == PET_RESULT_OK);
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, noon) == PET_RESULT_OK);
+    CHECK(s.need[PET_NEED_FUN] == B->shake_fun && s.comfort_ready_utc == 0);
+
+    /* sad while asleep counts (sadness is about the needs); stroking does not wake */
+    s.asleep = 1;
+    s.need[PET_NEED_FUN] = 0;
+    pet_action(&s, &c, PET_ACTION_PET, noon);
+    CHECK(s.asleep && s.need[PET_NEED_FUN] == B->pet_fun + B->comfort_fun);
+
+    /* cooldown saturates at the int64 limit */
+    new_pet(&s, &c, noon);
+    s.need[PET_NEED_FUN] = 0;
+    pet_action(&s, &c, PET_ACTION_PET, INT64_MAX - 1);
+    CHECK(s.comfort_ready_utc == INT64_MAX);
 }
 
 static void test_moods(void)
@@ -394,6 +442,7 @@ void test_pet(void)
     test_nap_and_exhaustion();
     test_stages();
     test_actions();
+    test_comfort_bonus();
     test_moods();
     test_balance_table();
 }

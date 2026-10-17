@@ -71,6 +71,7 @@ typedef struct {
     int64_t last_utc;             /* time up to which the state is computed */
     int64_t age_s;                /* accumulated age in seconds */
     int64_t dizzy_until_utc;      /* 0 = not dizzy */
+    int64_t comfort_ready_utc;    /* comfort bonus available from this time on */
     uint8_t asleep;               /* 1 while sleeping (night rest or nap) */
 } pet_state_t;
 

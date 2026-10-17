@@ -13,6 +13,7 @@
 #define UTC_OFFSET_MIN 120
 #define WEEK_START_UTC (1792368000LL - UTC_OFFSET_MIN * MIN) /* 2026-10-19 00:00 local */
 #define STEP (15 * MIN)
+#define REACT_HUNGRY_PCT 40 /* child feeds once more below this satiety */
 
 typedef enum { SC_NORMAL, SC_FORGOTTEN, SC_WEEKEND_OFF } scenario_t;
 
@@ -63,6 +64,7 @@ typedef struct {
     long mood_minutes[PET_MOOD_COUNT];
     int min_need[PET_NEED_COUNT];
     int declined;
+    int extra_meals;
 } day_stats_t;
 
 int main(int argc, char **argv)
@@ -117,6 +119,12 @@ int main(int argc, char **argv)
                         if (pet_action(&s, &cfg, plan[i].a, t) != PET_RESULT_OK) {
                             days[day].declined++;
                         }
+                        /* the child reacts: a hungry Kuboli gets an extra meal */
+                        if (plan[i].a != PET_ACTION_FEED &&
+                            pet_need_percent(&s, PET_NEED_SATIETY) < REACT_HUNGRY_PCT &&
+                            pet_action(&s, &cfg, PET_ACTION_FEED, t) == PET_RESULT_OK) {
+                            days[day].extra_meals++;
+                        }
                     }
                 }
             }
@@ -147,15 +155,16 @@ int main(int argc, char **argv)
     printf("Stunden pro Stimmung (nur wenn das Geraet an ist) und Tiefstwerte der Beduerfnisse in "
            "%%.\n\n");
     printf("| Tag | froehlich | zufrieden | hungrig | muede | gelangweilt | schmutzig | traurig | "
-           "schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt |\n");
-    printf("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+           "schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt | "
+           "Extra-Mahlzeit |\n");
+    printf("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
     for (int d = 0; d < total_days; d++) {
         long on_minutes = 0;
         for (int m = 0; m < PET_MOOD_COUNT; m++) {
             on_minutes += days[d].mood_minutes[m];
         }
         if (on_minutes == 0) {
-            printf("| %s | aus | | | | | | | | | | | | |\n", k_day_name[d % 7]);
+            printf("| %s | aus | | | | | | | | | | | | | |\n", k_day_name[d % 7]);
             continue;
         }
         printf("| %s |", d < 7 ? k_day_name[d] : "Mo+1");
@@ -165,7 +174,7 @@ int main(int argc, char **argv)
         for (int n = 0; n < PET_NEED_COUNT; n++) {
             printf(" %d |", days[d].min_need[n]);
         }
-        printf(" %d |\n", days[d].declined);
+        printf(" %d | %d |\n", days[d].declined, days[d].extra_meals);
     }
     printf("\nEnde: Phase %s, Alter %.1f Tage, Stimmung %s.\n", k_stage_de[pet_stage(&s)],
            s.age_s / (double)DAY, k_mood_de[pet_mood(&s, WEEK_START_UTC + total_days * DAY)]);

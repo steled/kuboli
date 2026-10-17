@@ -1,6 +1,6 @@
 # ADR 0015: Zustandsmodell des Spielkerns
 
-Status: vorgeschlagen (2026-10-17; Rahmen vom Nutzer entschieden, Zahlen vorläufig bis zur Auswertung der Simulation)
+Status: akzeptiert (2026-10-17; Rahmen und Zahlen vom Nutzer bestätigt)
 
 ## Kontext
 Phase 5 verlangt ein plattformunabhängiges, deterministisches Zustandsmodell mit Bedürfnissen, Lebensphasen, Stimmungen und Ereignissen. Die Zeit wird von außen in UTC übergeben. Rahmen: sanfter Härtegrad mit höchstens 8 h Offline-Verfall ([ADR 0003](0003-haertegrad-sanft.md)), Kinder ab 5 ([ADR 0004](0004-zielgruppe-kinder.md)), Interaktionen laut Projekt-Prompt (Füttern, Spielen, Streicheln, Schütteln, später „Gute Nacht“/„Guten Morgen“) und die Idee des Nutzers, dass starkes Schütteln Kuboli kurz verwirrt.
@@ -47,11 +47,13 @@ Ganzzahl-Modell mit Minutenschritten:
 | Füttern | Sättigung +50 %, Sauberkeit −3 % | Sättigung ≥ 90 % (satt), Nachtruhe |
 | Spielen | Spaß +40 %, Energie −5 %, Sättigung −5 % | Energie < 10 % (zu müde), Nachtruhe |
 | Waschen | Sauberkeit = 100 % | Nachtruhe |
-| Streicheln | Spaß +5 % | nie (nachts ohne Aufwecken) |
+| Streicheln | Spaß +10 % | nie (nachts ohne Aufwecken) |
 | Schütteln | weckt aus dem Tagschlaf, Spaß +3 % | Nachtruhe (keine Wirkung) |
 | Starkes Schütteln | verwirrt für 10 s | – |
 | Gute Nacht | schläft ein | – |
 | Guten Morgen | wacht auf | Nachtruhe |
+
+**Trost-Bonus** (Wunsch des Nutzers, 2026-10-17): Zuwendung (Füttern, Spielen, Waschen, Streicheln) für ein trauriges Kuboli gibt zusätzlich Spaß +20 %, höchstens einmal in 2 h. „Traurig“ bezieht sich dabei auf die Bedürfnisse, auch wenn Kuboli gerade schläft.
 
 ## Konsequenzen
 - Die Zahlen sind mit der Wochensimulation (`tools/pet_sim`, Ergebnisse in [balancing.md](../balancing.md)) abgestimmt. Die ersten Startwerte (Sättigung −12 %/h bei Füttern +35 %, Spaß −9 %/h bei Spielen +30 %, Energie −6 %/h bei Spielen −8 %) ließen Kuboli trotz normaler Pflege 6–9 h am Tag traurig werden und wurden deshalb angepasst. Änderungen betreffen nur die Balancing-Tabelle.
