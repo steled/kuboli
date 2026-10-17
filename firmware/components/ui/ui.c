@@ -20,7 +20,8 @@
 #define SPEECH_MS 3500   /* how long a spoken line stays */
 #define SPEECH_Y 14      /* over the need bar: Kuboli and its bubble stay free */
 #define DRAG_START_PX 24 /* a press on the apple that travels this far becomes a drag */
-#define DRAG_LIFT_PX 40  /* the dragged apple floats above the finger, so it stays visible */
+#define DRAG_LIFT_PX 85  /* the dragged apple floats above the finger, so it stays visible */
+#define DRAG_SCALE 448   /* 1.75 x the 64 px icon: big enough to see next to a finger (user) */
 #define DRAG_INSET_PX 40 /* drop zone: Kuboli's touch area, a bit smaller */
 #define DRAG_BACK_MS 250
 #define STROKE_PATH_PX 50 /* a press that travels this far over Kuboli is a stroke */
@@ -304,7 +305,7 @@ static void feed_drag_end(lv_obj_t *btn, const lv_point_t *p, bool released)
 {
     u.dragging = false;
     u.drag_done = true; /* the CLICKED that follows must not feed a second time */
-    lv_obj_set_style_opa(btn, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(lv_obj_get_child(btn, 0), LV_OBJ_FLAG_HIDDEN);
     ui_kuboli_set_expect(false);
     if (released && over_kuboli(p)) {
         lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN); /* eaten */
@@ -344,7 +345,7 @@ static void feed_drag_cb(lv_event_t *e)
         const int32_t moved = LV_ABS(p.x - u.drag_start.x) + LV_ABS(p.y - u.drag_start.y);
         if (!u.dragging && moved >= DRAG_START_PX) {
             u.dragging = true;
-            lv_obj_set_style_opa(btn, LV_OPA_40, 0); /* the button "lends" its apple */
+            lv_obj_add_flag(lv_obj_get_child(btn, 0), LV_OBJ_FLAG_HIDDEN); /* lends its apple */
             lv_obj_remove_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
         }
         if (u.dragging) {
@@ -769,6 +770,7 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_image_set_src(u.drag_icon, &icon_apple_64);
     lv_obj_set_style_image_recolor(u.drag_icon, lv_color_hex(UI_COLOR_SATIETY), 0);
     lv_obj_set_style_image_recolor_opa(u.drag_icon, LV_OPA_COVER, 0);
+    lv_image_set_scale(u.drag_icon, DRAG_SCALE); /* scaled around its centre */
     lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(u.drag_icon, LV_OBJ_FLAG_CLICKABLE);
 
