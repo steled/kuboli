@@ -34,6 +34,21 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | Hamster-Look | als Theme, nicht als Änderung des Grunddesigns (Logo ist ein Würfel) |
 | Minispiel beim Spielen (z. B. Sterne fangen) | vom Nutzer zurückgestellt |
 
+## Zum Schluss: SBOM und Renovate (Wunsch des Nutzers, 2026-10-18)
+Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht. Bestandsaufnahme (Stand 2026-10-18):
+| Abhängigkeit | SBOM | Renovate |
+|---|---|---|
+| ESP-IDF, Toolchain, IDF-Komponenten (LVGL, esp_lvgl_port, Treiber) | ✔ `esp-idf-sbom` → `firmware/build/kuboli.spdx` | ✘ kein Manager für `idf_component.yml` (eigener Datenquelle-Eintrag für die ESP Component Registry prüfen) |
+| ESP-IDF-Image (`tools/idf-image.env`), `esp-idf-sbom` | – | ✔ eigene Regex-Manager |
+| GitHub Actions, pre-commit-Hooks | – | ✔ |
+| Schriften Montserrat/Font Awesome (in der Firmware) | ✘ | – (kommen mit LVGL) |
+| Übernommener Waveshare-BSP-Code | ✘ | – |
+| Node-Image in `tools/assets/build_fonts.sh` | – | ✘ |
+| `lv_font_conv` (`tools/assets/fonts/package.json`) | – | vermutlich ✔ (npm), prüfen |
+| Python-Pakete `tools/assets/requirements.txt` | – | vermutlich ✔ (pip_requirements), prüfen |
+| LVGL-Archiv im Simulator (`simulator/CMakeLists.txt`, URL + SHA-256) | – | ✘, muss zur Firmware-Version passen |
+| `pre-commit==3.6.2` in der CI, apt-Pakete der CI (ungepinnt) | – | ✘ |
+
 ## Dokumentation (Ideen des Nutzers, 2026-10-17)
 | Idee | Notiz |
 |---|---|
