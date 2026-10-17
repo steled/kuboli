@@ -25,6 +25,8 @@ static struct {
     uint32_t speed;     /* simulated seconds per real second (interactive) */
     uint8_t brightness; /* last value the UI asked for */
     bool display_on;
+    lv_point_t finger; /* virtual touch for headless scenes */
+    bool finger_down;
 } g = {.speed = 1, .brightness = 255, .display_on = true};
 
 static uint32_t mono_ms(void)
@@ -147,12 +149,39 @@ static void at(int64_t utc)
     g.utc_base = utc - (int64_t)g.sim_ms / 1000;
 }
 
+static void finger_read(lv_indev_t *indev, lv_indev_data_t *data)
+{
+    (void)indev;
+    data->point = g.finger;
+    data->state = g.finger_down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+}
+
+/* Drags the virtual finger from a to b in steps, like a child pulling something across. */
+static void drag(lv_point_t a, lv_point_t b, uint32_t ms, bool release)
+{
+    g.finger = a;
+    g.finger_down = true;
+    run_for(60);
+    for (uint32_t t = 0; t <= ms; t += 20) {
+        g.finger.x = a.x + (b.x - a.x) * (int32_t)t / (int32_t)ms;
+        g.finger.y = a.y + (b.y - a.y) * (int32_t)t / (int32_t)ms;
+        run_for(20);
+    }
+    if (release) {
+        g.finger_down = false;
+        run_for(40);
+    }
+}
+
 static int scenes(const char *dir)
 {
     lv_tick_set_cb(tick_headless);
     lv_display_t *d = lv_display_create(W, H);
     lv_display_set_buffers(d, fb, NULL, sizeof(fb), LV_DISPLAY_RENDER_MODE_DIRECT);
     lv_display_set_flush_cb(d, flush_cb);
+    lv_indev_t *finger = lv_indev_create();
+    lv_indev_set_type(finger, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_read_cb(finger, finger_read);
     g.utc_base = SCENE_T0;
     lv_rand_set_seed(1); /* reproducible blink timing */
 
@@ -227,6 +256,28 @@ static int scenes(const char *dir)
     ui_debug_action(PET_ACTION_FEED);
     run_for(250);
     rc |= save(dir, "05-gross-frisst");
+    s = pet_with(15, 50, 80, 80, 80, false); /* feeding by dragging (backlog #8) */
+    ui_debug_set_state(&s);
+    ui_input_activity(); /* buttons shown, as after a first touch */
+    run_for(1500);
+    drag((lv_point_t){87, 410}, (lv_point_t){240, 250}, 600, false);
+    rc |= save(dir, "05b-apfel-ziehen");
+    g.finger_down = false;
+    run_for(250);
+    rc |= save(dir, "05c-apfel-gefressen");
+    if (ui_pet_state()->need[PET_NEED_SATIETY] <= 50 * 1000) {
+        fprintf(stderr, "dragging the apple to Kuboli did not feed it\n");
+        rc = 1;
+    }
+    s = pet_with(15, 50, 80, 80, 80, false); /* let go beside Kuboli: nothing is eaten */
+    ui_debug_set_state(&s);
+    run_for(1500);
+    drag((lv_point_t){87, 410}, (lv_point_t){430, 120}, 400, true);
+    run_for(400);
+    if (ui_pet_state()->need[PET_NEED_SATIETY] != 50 * 1000) {
+        fprintf(stderr, "an apple dropped beside Kuboli fed it\n");
+        rc = 1;
+    }
 
     run_for(1500);
     ui_debug_action(PET_ACTION_PLAY);

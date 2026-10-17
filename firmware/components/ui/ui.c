@@ -17,8 +17,12 @@
 #define BTN_STEP 102
 #define CONTROLS_HIDE_MS 8000 /* buttons and bars fade out without touch (ADR 0016) */
 #define FADE_MS 300
-#define SPEECH_MS 3500    /* how long a spoken line stays */
-#define SPEECH_Y 14       /* over the need bar: Kuboli and its bubble stay free */
+#define SPEECH_MS 3500   /* how long a spoken line stays */
+#define SPEECH_Y 14      /* over the need bar: Kuboli and its bubble stay free */
+#define DRAG_START_PX 24 /* a press on the apple that travels this far becomes a drag */
+#define DRAG_LIFT_PX 40  /* the dragged apple floats above the finger, so it stays visible */
+#define DRAG_INSET_PX 40 /* drop zone: Kuboli's touch area, a bit smaller */
+#define DRAG_BACK_MS 250
 #define STROKE_PATH_PX 50 /* a press that travels this far over Kuboli is a stroke */
 #define TICKLE_TAPS 3     /* this many taps ... */
 #define TICKLE_GAP_MS 400 /* ... each within this time of the previous one: tickling */
@@ -50,6 +54,9 @@ static struct {
     pet_state_t s;
     lv_obj_t *root, *kuboli, *wake_layer, *reveal_layer, *btn_box, *btn[BTN_COUNT];
     lv_obj_t *speech, *speech_label, *speech_icon;
+    lv_obj_t *drag_icon; /* the apple that follows the finger (feeding by dragging) */
+    lv_point_t drag_start;
+    bool dragging, drag_done;
     lv_timer_t *speech_timer;
     bool play_resting;
     lv_obj_t *need_cell[PET_NEED_COUNT], *need_icon[PET_NEED_COUNT], *need_bar[PET_NEED_COUNT];
@@ -261,10 +268,102 @@ static void do_action(pet_action_t a)
     refresh();
 }
 
+/* Feeding by dragging (backlog #8): the apple button can be pulled over to Kuboli, who opens
+ * its mouth when the apple comes close and eats it when it is let go there. Let go elsewhere,
+ * the apple flies back. A plain tap still feeds. */
+static bool over_kuboli(const lv_point_t *p)
+{
+    lv_area_t a;
+    lv_obj_get_coords(u.kuboli, &a);
+    lv_area_increase(&a, -DRAG_INSET_PX, -DRAG_INSET_PX);
+    return p->x >= a.x1 && p->x <= a.x2 && p->y >= a.y1 && p->y <= a.y2;
+}
+
+static void drag_place(const lv_point_t *p)
+{
+    const int32_t half = lv_obj_get_width(u.drag_icon) / 2;
+    lv_obj_set_pos(u.drag_icon, p->x - half, p->y - half - DRAG_LIFT_PX); /* above the finger */
+}
+
+static void drag_back_x(void *obj, int32_t v)
+{
+    lv_obj_set_x(obj, v);
+}
+
+static void drag_back_y(void *obj, int32_t v)
+{
+    lv_obj_set_y(obj, v);
+}
+
+static void drag_back_done(lv_anim_t *a)
+{
+    lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void feed_drag_end(lv_obj_t *btn, const lv_point_t *p, bool released)
+{
+    u.dragging = false;
+    u.drag_done = true; /* the CLICKED that follows must not feed a second time */
+    lv_obj_set_style_opa(btn, LV_OPA_COVER, 0);
+    ui_kuboli_set_expect(false);
+    if (released && over_kuboli(p)) {
+        lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN); /* eaten */
+        do_action(PET_ACTION_FEED);
+        return;
+    }
+    lv_area_t b; /* fly back to the button */
+    lv_obj_get_coords(btn, &b);
+    const int32_t half = lv_obj_get_width(u.drag_icon) / 2;
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, u.drag_icon);
+    lv_anim_set_duration(&a, DRAG_BACK_MS);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+    lv_anim_set_exec_cb(&a, drag_back_x);
+    lv_anim_set_values(&a, lv_obj_get_x(u.drag_icon), (b.x1 + b.x2) / 2 - half);
+    lv_anim_start(&a);
+    lv_anim_set_exec_cb(&a, drag_back_y);
+    lv_anim_set_values(&a, lv_obj_get_y(u.drag_icon), (b.y1 + b.y2) / 2 - half);
+    lv_anim_set_completed_cb(&a, drag_back_done);
+    lv_anim_start(&a);
+}
+
+static void feed_drag_cb(lv_event_t *e)
+{
+    const lv_event_code_t code = lv_event_get_code(e);
+    lv_obj_t *btn = lv_event_get_target(e);
+    lv_point_t p;
+    lv_indev_get_point(lv_indev_active(), &p);
+    if (code == LV_EVENT_PRESSED) {
+        u.drag_start = p;
+        u.dragging = false;
+        u.drag_done = false;
+        lv_anim_delete(u.drag_icon, NULL);
+        lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
+    } else if (code == LV_EVENT_PRESSING) {
+        const int32_t moved = LV_ABS(p.x - u.drag_start.x) + LV_ABS(p.y - u.drag_start.y);
+        if (!u.dragging && moved >= DRAG_START_PX) {
+            u.dragging = true;
+            lv_obj_set_style_opa(btn, LV_OPA_40, 0); /* the button "lends" its apple */
+            lv_obj_remove_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
+        }
+        if (u.dragging) {
+            drag_place(&p);
+            ui_kuboli_set_expect(over_kuboli(&p));
+        }
+    } else if (u.dragging) { /* RELEASED or PRESS_LOST */
+        feed_drag_end(btn, &p, code == LV_EVENT_RELEASED);
+    }
+}
+
 static void btn_cb(lv_event_t *e)
 {
     switch ((btn_t)(uintptr_t)lv_event_get_user_data(e)) {
     case BTN_FEED:
+        if (u.drag_done) {
+            u.drag_done = false; /* already handled by the drag */
+            break;
+        }
         do_action(PET_ACTION_FEED);
         break;
     case BTN_PLAY:
@@ -577,6 +676,12 @@ static void build_buttons(lv_obj_t *parent)
         lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COLOR_LINE), LV_STATE_PRESSED);
         lv_obj_set_style_translate_y(btn, 3, LV_STATE_PRESSED);
         lv_obj_add_event_cb(btn, btn_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)b);
+        if (b == BTN_FEED) {
+            lv_obj_add_event_cb(btn, feed_drag_cb, LV_EVENT_PRESSED, NULL);
+            lv_obj_add_event_cb(btn, feed_drag_cb, LV_EVENT_PRESSING, NULL);
+            lv_obj_add_event_cb(btn, feed_drag_cb, LV_EVENT_RELEASED, NULL);
+            lv_obj_add_event_cb(btn, feed_drag_cb, LV_EVENT_PRESS_LOST, NULL);
+        }
         lv_obj_t *img = lv_image_create(btn);
         lv_image_set_src(img, k_icon[b]);
         lv_obj_set_style_image_recolor(img, lv_color_hex(k_color[b]), 0);
@@ -660,6 +765,12 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_RELEASED, NULL);
     build_buttons(u.root);
     build_speech(u.root);
+    u.drag_icon = lv_image_create(u.root); /* above Kuboli and the buttons */
+    lv_image_set_src(u.drag_icon, &icon_apple_64);
+    lv_obj_set_style_image_recolor(u.drag_icon, lv_color_hex(UI_COLOR_SATIETY), 0);
+    lv_obj_set_style_image_recolor_opa(u.drag_icon, LV_OPA_COVER, 0);
+    lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(u.drag_icon, LV_OBJ_FLAG_CLICKABLE);
 
     u.reveal_layer = lv_obj_create(scr); /* above root: catches the tap that shows the controls */
     lv_obj_remove_style_all(u.reveal_layer);

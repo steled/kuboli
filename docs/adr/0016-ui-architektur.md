@@ -34,7 +34,7 @@ Vom Nutzer am 2026-10-17 entschieden:
   - Bildschirm-Aus und Wecken laufen über `ui_set_screen_on()` und einen Inaktivitäts-Timer in `ui`. Phase 8 setzt hier an, zum Beispiel mit Light-Sleep.
 - **Simulator** in `simulator/`:
   - CMake-Projekt für den Host mit LVGL 9.5.0 aus dem Git-Tag `v9.5.0`, festgelegt auf den Commit-Hash.
-  - Zwei Modi: ein **SDL-Fenster** für die Entwicklung und ein **kopfloser Modus**, der festgelegte Szenen als Bilddateien rendert. Letzterer liefert reproduzierbare Screenshots, auch in der CI.
+  - Zwei Modi: ein **SDL-Fenster** für die Entwicklung und ein **kopfloser Modus**, der festgelegte Szenen als Bilddateien rendert. Letzterer liefert reproduzierbare Screenshots, auch in der CI. Ein virtueller Finger spielt dort auch Gesten nach (z. B. Apfel zu Kuboli ziehen); die Szenen prüfen das Ergebnis im Spielkern und schlagen in der CI fehl, wenn es nicht stimmt.
 - **Bild-Pipeline** für Symbole:
   - SVG in `assets/icons/` wird mit `tools/assets/build_icons.py` gerendert, in einer venv mit festgelegten Versionen von `cairosvg`, `pypng` und `lz4`.
   - LVGLs eigener Konverter `scripts/LVGLImage.py` aus LVGL 9.5.0 macht daraus C-Arrays in `components/ui/assets/`.

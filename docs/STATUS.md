@@ -26,7 +26,7 @@ Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Di
 - Schrift mit Umlauten über `tools/assets/build_fonts.sh` (lv_font_conv im Docker-Container, [ADR 0017](adr/0017-schrift-pipeline.md)); nach neuen Schriftdateien den Simulator neu konfigurieren (`cmake -S simulator ...`), weil die Assets per Glob eingebunden sind.
 - Offen: Schwelle für „zu starkes Schütteln“ (3000 mg) vorläufig, Spielstand geht beim Neustart verloren (Phase 7).
 
-Erweiterungen von Phase 6 laufen (Stand in [backlog.md](backlog.md)): erledigt sind Zeitumstellung, Eltern-Menü, Neigung/Kopfstand, Streicheln/Kitzeln, Eigenleben mit Winken und sanftem Rufen, Spielpause (#7), Hand beim Winken und abwechselnde Begrüßungen (#15, #18), Umlaut-Schrift (#10); Reihenfolge laut Nutzer weiter: Füttern per Ziehen (#8), Waschen durch Rubbeln (#9). Danach Phasenabschluss und Freigabe von Phase 7.
+Erweiterungen von Phase 6 laufen (Stand in [backlog.md](backlog.md)): erledigt sind Zeitumstellung, Eltern-Menü, Neigung/Kopfstand, Streicheln/Kitzeln, Eigenleben mit Winken und sanftem Rufen, Spielpause (#7), Hand beim Winken und abwechselnde Begrüßungen (#15, #18), Umlaut-Schrift (#10), Füttern per Ziehen (#8); als Letztes Waschen durch Rubbeln (#9). Danach Phasenabschluss und Freigabe von Phase 7.
 
 Offen: Renovate-Unterstützung für den IDF Component Manager klären; bis dahin IDF-Komponenten pro Phase manuell auf Updates prüfen.
 

@@ -44,6 +44,7 @@ static struct {
     int16_t slide_x, slide_y; /* target slide, px */
     int16_t pos_x, pos_y;     /* current slide, px */
     bool upside;
+    bool expect;      /* food is being dragged close: mouth wide open */
     bool arm_swing;   /* waving (side to side) or cheering (arms up, small bounce) */
     uint8_t greeting; /* last greeting variant, so the next one differs */
     pet_mood_t mood;
@@ -171,6 +172,15 @@ static void apply_face(void)
         layout_mouth(MOUTH_O);
         anim(k.body, set_tx, -9, 9, 140, LV_ANIM_REPEAT_INFINITE, true, lv_anim_path_ease_in_out);
         lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+        bob(false);
+        return;
+    }
+    if (k.expect && m != PET_MOOD_SLEEPING) { /* "yum, here it comes" */
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_O);
+        lv_obj_set_size(k.mouth_o, REL(k.size, 150), REL(k.size, 160)); /* wide open */
+        lv_obj_set_pos(k.mouth_o, k.size / 2 - REL(k.size, 75),
+                       REL(k.size, MOUTH_Y) - REL(k.size, 80));
         bob(false);
         return;
     }
@@ -580,6 +590,17 @@ void ui_kuboli_set_upside(bool upside)
     k.reacting = false;
     start_glide();
     apply_face();
+}
+
+void ui_kuboli_set_expect(bool expect)
+{
+    if (!k.initialized || expect == k.expect) {
+        return;
+    }
+    k.expect = expect;
+    if (!k.reacting) {
+        apply_face();
+    }
 }
 
 static void heart_opa(void *obj, int32_t v)

@@ -34,6 +34,8 @@ bool ui_kuboli_busy(void);
 void ui_kuboli_set_gaze(int16_t gaze, int16_t gaze_y, int16_t slide_x, int16_t slide_y);
 /* Upside-down pose (wide eyes, "oh" mouth, wriggling) while the device is held upside down. */
 void ui_kuboli_set_upside(bool upside);
+/* Food dragged close to Kuboli (feeding by dragging, backlog #8): opens its mouth. */
+void ui_kuboli_set_expect(bool expect);
 /* Blinking on/off (off for reproducible simulator screenshots). */
 void ui_kuboli_set_blink(bool on);
 
