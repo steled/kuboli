@@ -129,6 +129,18 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 | 2026-10-16 | Fuel Gauge nach Ladezeit | 99 % bei 4.095 mV (zuvor 94 % bei 4.094 mV): Prozentwert springt bei gleicher Spannung | [M] `board_pmu_read()` |
 | 2026-10-16 | AXP2101 bei USB-Versorgung | VBUS gut, Akku erkannt, 4.093–4.095 mV, Fuel Gauge 94 %, Ladephase CV | [M] `board_pmu_read()` |
 
+## Bildwiederholrate (Phase 6)
+LVGL-Performance-Monitor (`LV_USE_PERF_MONITOR_LOG_MODE`), Hauptbildschirm mit animiertem Kuboli [M]:
+
+| Stand | FPS | Zeichnen pro Bild | CPU |
+|---|---|---|---|
+| erster Stand (weicher Schatten, `-Os`, 160 MHz, 33-ms-Takt) | 10–22 | ~70 ms | 30–80 % |
+| Schatten durch flachen Schein ersetzt, `-O2`, 240 MHz | 20–26 (begrenzt durch 33-ms-Takt) | ~15 ms | ~20 % |
+| zusätzlich `CONFIG_LV_DEF_REFR_PERIOD=16`, in Ruhe | 40–44 | ~15 ms | ~20 % |
+| dasselbe bei Bedienung (Knöpfe, Streicheln, Schütteln; 2 min, 394 Messwerte) | 31–49, Median 40 | meist ≤ 15 ms, max. 42 ms | ≤ 73 % |
+
+Der weiche Schatten (`shadow_width` 40 px) um den großen abgerundeten Körper kostet im Software-Renderer den Großteil der Zeit. Der Nutzer bewertet das Bild am Board als flüssig (2026-10-17).
+
 ## Offene Punkte
 - Einschalten nach dem RTC-Test: Das Board ging einmal erst an, als USB eingesteckt wurde (REG 20 = VBUS), obwohl PWR vorher mehrfach gedrückt wurde. Im Wiederholungstest schaltete PWR das Board zuverlässig ein (REG 20 = 0x01). Einmal beobachtet, nicht reproduziert; im Alltagstest (Phase 8) weiter beobachten.
 - Fuel-Gauge-Prozentwert springt (94 % → 99 % bei gleicher Spannung); für die Akkuanzeige in Phase 8 bewerten.

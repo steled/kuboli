@@ -3,8 +3,8 @@
 Stand: 2026-10-16. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `pc-dev`) liest zuerst [CLAUDE.md](../CLAUDE.md), diese Datei und [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md).
 
 ## Wo wir stehen
-- **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0014, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).
-- **Phase 4 abgeschlossen** (2026-10-16), Freigabe von Phase 5 steht aus. Die Werks-Firmware ist durch Kuboli ersetzt (Backup und Restore siehe [flash-restore.md](flash-restore.md)). LVGL 9.5 per [ADR 0012](adr/0012-lvgl-v9.md).
+- **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0016, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).
+- **Phase 4 abgeschlossen** (2026-10-16), **Phase 5 abgeschlossen** (2026-10-17, Spielkern, [ADR 0015](adr/0015-spielkern-modell.md), [balancing.md](balancing.md)), **Phase 6 umgesetzt** (2026-10-17, Oberfläche, [ADR 0016](adr/0016-ui-architektur.md)), Abschluss und Freigabe von Phase 7 stehen aus. Die Werks-Firmware ist durch Kuboli ersetzt (Backup und Restore siehe [flash-restore.md](flash-restore.md)). LVGL 9.5 per [ADR 0012](adr/0012-lvgl-v9.md).
 - **`pc-dev` eingerichtet** (2026-10-16) nach [setup-wsl.md](setup-wsl.md): WSL Ubuntu 24.04 mit systemd, Docker, gh, pre-commit (Hook aktiv), usbipd-win. Abweichung: Repo liegt auf NTFS (`/mnt/c/Users/<user>/repositories/kuboli`, `~/repositories` ist ein Symlink dorthin), nicht im WSL-Dateisystem; funktioniert, ist aber langsamer.
 - **Erster lokaler Build grün** (`tools/build.sh` auf `pc-dev`): `kuboli.bin` 180.720 B (Budget 3 MB, App-Partition 4 MB), DIRAM 54.831 / 341.760 B (16 %), IRAM 16.384 / 16.384 B, Bootloader 20.464 B; Network-Gate OK; SBOM-Check 0 CVEs. Host-Tests grün.
 - **Board erreichbar** über usbipd (BUSID 2-5, `303a:1001`, Windows COMx, WSL `/dev/ttyACM0`). `esptool` v5.4.0 in `~/.venvs/esptool` (außerhalb des Repos). `flash-id` (nur lesend): ESP32-S3 (QFN56) rev v0.2, Embedded PSRAM 8 MB (AP_3v3), Flash 16 MB (Hersteller-ID 0x20, Device 0x4018), Flash-Typ laut eFuse quad, 3,3 V, Quarz 40 MHz, USB-Serial/JTAG. Noch nicht in `docs/hardware.md` übernommen (Quellenabgleich offen).
@@ -18,7 +18,14 @@ Fertig in `firmware/components/board/` (Messwerte in [hardware.md](hardware.md))
 
 Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Display-Ecken (Phase 6), Schalldruckmessung, Akkustecker GH1.25 oder MX1.25 prüfen, Fuel-Gauge-Sprünge und Einschaltverhalten beobachten (Phase 8), Gangabweichung der RTC (Langzeittest), CPU-Takt 160 MHz und Flash im DIO-Modus bewerten, freien Heap zur Laufzeit messen, LVGL-Puffer ins PSRAM prüfen (Phase 6).
 
-Nächster Schritt: Phase 5 (Spielkern `pet_core`) nach Freigabe.
+## Phase 6 (umgesetzt)
+- `components/ui`: animierter Kuboli aus Formen, Bedürfnis-Symbole mit Füllstand, vier Aktionsknöpfe, Denkblase, Ausblenden bei Ruhe, Weckregel (schläft Kuboli, weckt nur eine Taste), Bildschirm-Aus 30 s bzw. 10 s im Schlaf, Nachtdimmung, Pixel-Shift. Diagnosemodus: KEY3 beim Start halten.
+- PC-Simulator `simulator/` (SDL-Fenster und kopflose Szenen als PNG), Bild-Pipeline `tools/assets/`, beides in der CI.
+- Board: 31–49 FPS bei Bedienung (Median 40), ~15 ms pro Bild, CPU ~20 % in Ruhe ([hardware.md](hardware.md)). App 861.456 B, DIRAM 146.111 B (42,8 %).
+- Simulator auf `pc-dev` bauen: `cmake -S simulator -B ~/kuboli-sim-build -G Ninja && cmake --build ~/kuboli-sim-build`; Szenen: `~/kuboli-sim-build/kuboli_sim --scenes DIR`. Icon-Pipeline: venv `~/.venvs/kuboli-assets` aus `tools/assets/requirements.txt`.
+- Offen: Eltern-Menü nur als Platzhalter (Uhrzeit, UTC-Offset, Nachtruhe einstellbar machen), Schwelle für „zu starkes Schütteln“ (3000 mg) vorläufig, Spielstand geht beim Neustart verloren (Phase 7).
+
+Nächster Schritt: Phase 7 (Persistenz und Robustheit) nach Freigabe.
 
 Offen: Renovate-Unterstützung für den IDF Component Manager klären; bis dahin IDF-Komponenten pro Phase manuell auf Updates prüfen.
 
