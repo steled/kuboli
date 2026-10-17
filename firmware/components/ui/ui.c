@@ -21,7 +21,6 @@
 #define SPEECH_Y 14      /* over the need bar: Kuboli and its bubble stay free */
 #define DRAG_START_PX 24 /* a press on the apple that travels this far becomes a drag */
 #define DRAG_LIFT_PX 85  /* the dragged apple floats above the finger, so it stays visible */
-#define DRAG_SCALE 448   /* 1.75 x the 64 px icon: big enough to see next to a finger (user) */
 #define DRAG_INSET_PX 40 /* drop zone: Kuboli's touch area, a bit smaller */
 #define DRAG_BACK_MS 250
 #define RUB_PATH_PX 900 /* soap rubbed this far over Kuboli washes it (a few strokes) */
@@ -451,7 +450,7 @@ static void tool_drag_cb(lv_event_t *e)
         if (!u.dragging && moved >= DRAG_START_PX) {
             const bool feed = u.drag_btn == BTN_FEED;
             u.dragging = true;
-            lv_image_set_src(u.drag_icon, feed ? &icon_apple_64 : &icon_soap_64);
+            lv_image_set_src(u.drag_icon, feed ? &icon_apple_112 : &icon_soap_112); /* big (user) */
             lv_obj_set_style_image_recolor(
                 u.drag_icon, lv_color_hex(feed ? UI_COLOR_SATIETY : UI_COLOR_HYGIENE), 0);
             lv_obj_add_flag(lv_obj_get_child(btn, 0), LV_OBJ_FLAG_HIDDEN); /* lends its item */
@@ -648,14 +647,14 @@ static void reveal_cb(lv_event_t *e)
     controls_show(true);
 }
 
-static void parents_done(bool saved, int64_t new_utc, const ui_settings_t *st)
+static void parents_done(bool saved, bool clock_set, int64_t new_utc, const ui_settings_t *st)
 {
     lv_obj_remove_flag(u.root, LV_OBJ_FLAG_HIDDEN);
     if (!saved) {
         apply_settings(&u.settings); /* undo a volume preview */
         return;
     }
-    if (u.p.set_utc) {
+    if (clock_set && u.p.set_utc) { /* unchanged rollers leave the running clock alone */
         u.p.set_utc(u.p.ctx, new_utc);
     }
     apply_settings(st);
@@ -908,9 +907,8 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
         lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
     }
     u.drag_icon = lv_image_create(u.root); /* above Kuboli and the buttons */
-    lv_image_set_src(u.drag_icon, &icon_apple_64);
+    lv_image_set_src(u.drag_icon, &icon_apple_112);
     lv_obj_set_style_image_recolor_opa(u.drag_icon, LV_OPA_COVER, 0);
-    lv_image_set_scale(u.drag_icon, DRAG_SCALE); /* scaled around its centre */
     lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(u.drag_icon, LV_OBJ_FLAG_CLICKABLE);
 

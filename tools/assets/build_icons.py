@@ -19,6 +19,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "assets" / "icons"
 OUT = ROOT / "firmware" / "components" / "ui" / "assets"
 SIZES = (40, 64)  # needs bar / thought bubble, action buttons
+# dragged items (feed and wash by dragging): drawn at this size instead of scaling at run time,
+# which cost ~10 ms per frame in the software renderer (measured 2026-10-18)
+EXTRA_SIZES = {"apple": (112,), "soap": (112,)}
 
 
 def build(lvgl: pathlib.Path, out: pathlib.Path) -> list[str]:
@@ -29,7 +32,7 @@ def build(lvgl: pathlib.Path, out: pathlib.Path) -> list[str]:
     names = []
     with tempfile.TemporaryDirectory() as tmp:
         for svg in sorted(SRC.glob("*.svg")):
-            for size in SIZES:
+            for size in SIZES + EXTRA_SIZES.get(svg.stem, ()):
                 name = f"icon_{svg.stem}_{size}"
                 png = pathlib.Path(tmp) / f"{name}.png"
                 cairosvg.svg2png(url=str(svg), write_to=str(png), output_width=size,

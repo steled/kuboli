@@ -11,7 +11,10 @@
 /* Parents' menu (ADR 0004, ADR 0016): clock, summer time, night rest. Opened by a 3 s hold.
  * Shows the local time (UTC + current offset) and returns the new UTC time and settings. */
 
-typedef void (*ui_parents_done_cb_t)(bool saved, int64_t new_utc, const ui_settings_t *s);
+/* clock_set: the date/time rollers were changed; only then new_utc is meant to set the clock
+ * (saving unchanged rollers must not set the clock back to the time the menu was opened). */
+typedef void (*ui_parents_done_cb_t)(bool saved, bool clock_set, int64_t new_utc,
+                                     const ui_settings_t *s);
 /* Admin page (developer tools, docs/backlog.md): reached by tapping the title 5 times. */
 typedef enum {
     UI_ADMIN_NEEDS_LOW = 0, /* all needs ~25 %, satiety just above the low threshold */

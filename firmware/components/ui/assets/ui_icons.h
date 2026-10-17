@@ -5,6 +5,7 @@
 
 LV_IMAGE_DECLARE(icon_apple_40);
 LV_IMAGE_DECLARE(icon_apple_64);
+LV_IMAGE_DECLARE(icon_apple_112);
 LV_IMAGE_DECLARE(icon_ball_40);
 LV_IMAGE_DECLARE(icon_ball_64);
 LV_IMAGE_DECLARE(icon_bolt_40);
@@ -17,5 +18,6 @@ LV_IMAGE_DECLARE(icon_moon_40);
 LV_IMAGE_DECLARE(icon_moon_64);
 LV_IMAGE_DECLARE(icon_soap_40);
 LV_IMAGE_DECLARE(icon_soap_64);
+LV_IMAGE_DECLARE(icon_soap_112);
 LV_IMAGE_DECLARE(icon_star_40);
 LV_IMAGE_DECLARE(icon_star_64);

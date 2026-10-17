@@ -60,6 +60,7 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 ## Spätere Phasen
 | Idee | Phase | Notiz |
 |---|---|---|
+| Bei ausgeschaltetem Bildschirm nicht weiterzeichnen: LVGL rendert die Animationen (z. B. pulsierende Symbole knapper Bedürfnisse) weiter, gemessen 30 FPS bei ~36 % CPU mit Bildschirm aus (2026-10-18) | 8 | Rendering pausieren (z. B. LVGL-Timer/Refresh anhalten), Spielkern-Takt weiterlaufen lassen |
 | Laden nur bis ca. 80 % (Akkuschutz) | 8 | AXP2101 REG 0x64 kann 4,0/4,1 V ([hardware.md](hardware.md)) |
 | Eigene kindgerechte Klänge statt Pieptöne | 9 | Pegel ≤ −12 dBFS (ADR 0014) |
 | „Good morning“ / „Good night“ per Mikrofon (englisch, weil einfacher), Mikrofon nur auf Tastendruck 5–10 s | 13 | wirkt wie der Mond-Knopf (Schlafregel ADR 0015) |

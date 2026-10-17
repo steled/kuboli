@@ -23,6 +23,7 @@ static struct {
     uint8_t title_taps;
     uint32_t last_title_tap;
     ui_settings_t settings;
+    uint32_t opened[5]; /* roller positions (day, month, year, hour, minute) when opened */
 } p;
 
 /* Roller option strings: "a\nb\n..." */
@@ -250,7 +251,7 @@ static void cancel_cb(lv_event_t *e)
     ui_parents_done_cb_t done = p.done;
     close_panel();
     if (done) {
-        done(false, 0, NULL);
+        done(false, false, 0, NULL);
     }
 }
 
@@ -285,10 +286,15 @@ static void save_cb(lv_event_t *e)
     int64_t utc = local - (int64_t)offset_for(&s, local - 3600) * 60;
     utc = local - (int64_t)offset_for(&s, utc) * 60;
 
+    lv_obj_t *const time_rollers[5] = {p.day, p.month, p.year, p.hour, p.minute};
+    bool clock_set = false;
+    for (int i = 0; i < 5; i++) {
+        clock_set |= lv_roller_get_selected(time_rollers[i]) != p.opened[i];
+    }
     ui_parents_done_cb_t done = p.done;
     close_panel();
     if (done) {
-        done(true, utc, &s);
+        done(true, clock_set, utc, &s);
     }
 }
 
@@ -356,6 +362,10 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.hour = roller(r, s_hours, now.hour, 62);
     lv_obj_set_style_margin_left(p.hour, 8, 0);
     p.minute = roller(r, s_minutes, now.minute, 62);
+    lv_obj_t *const time_rollers[5] = {p.day, p.month, p.year, p.hour, p.minute};
+    for (int i = 0; i < 5; i++) {
+        p.opened[i] = lv_roller_get_selected(time_rollers[i]);
+    }
     lv_obj_t *hint = label(p.page1, "Tag · Monat · Jahr    Std : Min");
     lv_obj_set_style_text_color(hint, lv_color_hex(UI_COLOR_MUTED), 0);
     r = row(p.page1, NULL);
