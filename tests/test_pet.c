@@ -509,6 +509,36 @@ static void test_play_rest(void)
     CHECK(!pet_play_resting(&s, t0 - 3600));
 }
 
+static void test_wash_partial(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    const int64_t noon = AT(12, 0);
+    new_pet(&s, &c, noon);
+    s.comfort_ready_utc = INT64_MAX;
+    s.need[PET_NEED_HYGIENE] = 20000;
+    CHECK(pet_wash(&s, &c, 30000, noon) == PET_RESULT_OK);
+    CHECK(s.need[PET_NEED_HYGIENE] == 50000); /* rubbed a bit: the progress is kept */
+    CHECK(pet_wash(&s, &c, 0, noon) == PET_RESULT_OK && s.need[PET_NEED_HYGIENE] == 50000);
+    CHECK(pet_wash(&s, &c, -5, noon) == PET_RESULT_OK && s.need[PET_NEED_HYGIENE] == 50000);
+    CHECK(pet_wash(&s, &c, PET_NEED_MAX, noon) == PET_RESULT_OK);
+    CHECK(s.need[PET_NEED_HYGIENE] == PET_NEED_MAX); /* clamped */
+    s.need[PET_NEED_HYGIENE] = 20000;
+    CHECK(pet_wash(&s, &c, 30000, AT(23, 0)) == PET_RESULT_NIGHT);
+    CHECK(s.need[PET_NEED_HYGIENE] == 20000);
+    CHECK(pet_wash(NULL, &c, 1, noon) == PET_RESULT_INVALID);
+    s.asleep = 1; /* a nap ends like with a full wash */
+    CHECK(pet_wash(&s, &c, 1000, noon) == PET_RESULT_OK && !s.asleep);
+    /* comfort bonus as for any care */
+    new_pet(&s, &c, noon);
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s.need[n] = 5000;
+    }
+    s.comfort_ready_utc = 0;
+    CHECK(pet_wash(&s, &c, 1000, noon) == PET_RESULT_OK);
+    CHECK(s.need[PET_NEED_FUN] == 5000 + B->comfort_fun);
+}
+
 static void test_moods(void)
 {
     pet_config_t c = pet_default_config();
@@ -574,6 +604,7 @@ void test_pet(void)
     test_pet_fun_cap();
     test_need_to_show();
     test_play_rest();
+    test_wash_partial();
     test_moods();
     test_balance_table();
 }

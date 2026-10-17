@@ -23,7 +23,7 @@
 #define DRAG_LIFT_PX 85  /* the dragged apple floats above the finger, so it stays visible */
 #define DRAG_INSET_PX 40 /* drop zone: Kuboli's touch area, a bit smaller */
 #define DRAG_BACK_MS 250
-#define RUB_PATH_PX 900 /* soap rubbed this far over Kuboli washes it (a few strokes) */
+#define RUB_PATH_PX 900 /* rubbing this far washes 0 % to 100 %; partial rubbing counts */
 #define BUBBLES 8
 #define BUBBLE_EVERY_PX 60
 #define BUBBLE_MS 700
@@ -66,7 +66,8 @@ static struct {
     lv_obj_t *bubble[BUBBLES];
     lv_point_t drag_start, drag_last;
     btn_t drag_btn;
-    int32_t rub_path; /* px rubbed over Kuboli with the soap */
+    int32_t rub_path;  /* px rubbed over Kuboli with the soap */
+    int32_t wash_from; /* hygiene when the soap was picked up */
     uint8_t next_bubble;
     bool dragging, drag_done;
     lv_timer_t *speech_timer;
@@ -180,11 +181,10 @@ static void controls_show(bool show)
 }
 
 /* Dirt shown on Kuboli: none at or above DIRT_FROM_PCT hygiene, darker below. */
-static lv_opa_t dirt_level(void)
+static lv_opa_t dirt_for(int32_t h)
 {
     const int32_t from = PET_NEED_MAX * DIRT_FROM_PCT / 100,
                   full = PET_NEED_MAX * DIRT_FULL_PCT / 100;
-    const int32_t h = u.s.need[PET_NEED_HYGIENE];
     if (h >= from) {
         return 0;
     }
@@ -230,7 +230,7 @@ static void refresh(void)
         lv_obj_set_style_opa(u.btn[BTN_PLAY], resting ? LV_OPA_40 : LV_OPA_COVER, 0);
     }
     if (!u.dragging) { /* while the soap rubs, the dirt fades with the rubbing */
-        ui_kuboli_set_dirt(dirt_level());
+        ui_kuboli_set_dirt(dirt_for(u.s.need[PET_NEED_HYGIENE]));
     }
     update_cells();
     ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), pet_need_to_show(&u.s));
@@ -398,6 +398,12 @@ static void drag_fly_back(lv_obj_t *btn)
     lv_anim_start(&a);
 }
 
+/* Hygiene gained by the rubbing so far: RUB_PATH_PX of rubbing wash from 0 % to 100 %. */
+static int32_t rub_gain(void)
+{
+    return (int32_t)((int64_t)u.rub_path * PET_NEED_MAX / RUB_PATH_PX);
+}
+
 /* Ends the drag; the item is used (eaten, washed) or flies back to its button. */
 static void drag_end(lv_obj_t *btn, bool used)
 {
@@ -410,7 +416,19 @@ static void drag_end(lv_obj_t *btn, bool used)
         do_action(u.drag_btn == BTN_FEED ? PET_ACTION_FEED : PET_ACTION_CLEAN);
     } else {
         drag_fly_back(btn);
-        ui_kuboli_set_dirt(dirt_level()); /* not washed: the dirt is back */
+        if (u.drag_btn == BTN_CLEAN && u.rub_path > 0) { /* rubbed a bit: keep the progress */
+            const int64_t now = now_utc();
+            pet_advance(&u.s, &u.cfg, now);
+            if (pet_wash(&u.s, &u.cfg, rub_gain(), now) == PET_RESULT_OK) {
+                ui_kuboli_react(UI_REACT_WASH);
+                sound(UI_SOUND_OK);
+            } else {
+                ui_kuboli_react(UI_REACT_NO);
+                sound(UI_SOUND_NO);
+            }
+            saved();
+        }
+        refresh();
     }
 }
 
@@ -422,8 +440,7 @@ static void rub(const lv_point_t *p)
         const lv_point_t c = drag_icon_centre(p);
         bubble_at(&c);
     }
-    const int32_t left = RUB_PATH_PX - LV_MIN(u.rub_path, RUB_PATH_PX); /* dirt fades */
-    ui_kuboli_set_dirt((lv_opa_t)(dirt_level() * left / RUB_PATH_PX));
+    ui_kuboli_set_dirt(dirt_for(u.wash_from + rub_gain())); /* the dirt fades while rubbing */
 }
 
 static void tool_drag_cb(lv_event_t *e)
@@ -438,6 +455,7 @@ static void tool_drag_cb(lv_event_t *e)
         u.dragging = false;
         u.drag_done = false;
         u.rub_path = 0;
+        u.wash_from = u.s.need[PET_NEED_HYGIENE];
         lv_anim_delete(u.drag_icon, NULL);
         lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
         return;
@@ -466,7 +484,7 @@ static void tool_drag_cb(lv_event_t *e)
                 if (over) {
                     rub(&p);
                 }
-                if (u.rub_path >= RUB_PATH_PX) {
+                if (u.wash_from + rub_gain() >= PET_NEED_MAX) {
                     drag_end(btn, true); /* clean: no need to let go */
                 }
             }

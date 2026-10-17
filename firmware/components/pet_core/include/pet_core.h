@@ -101,6 +101,11 @@ uint32_t pet_advance(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
 /* Applies a user action at now_utc. Call pet_advance() with the same time first. */
 pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a, int64_t now_utc);
 
+/* Partial wash (rubbing with the soap, backlog #9): adds amount (0..PET_NEED_MAX) to hygiene.
+ * Same rules as PET_ACTION_CLEAN (declined at night, wakes a napping Kuboli, comfort bonus);
+ * amount <= 0 changes nothing. Call pet_advance() with the same time first. */
+pet_result_t pet_wash(pet_state_t *s, const pet_config_t *cfg, int32_t amount, int64_t now_utc);
+
 pet_mood_t pet_mood(const pet_state_t *s, int64_t now_utc);
 pet_stage_t pet_stage(const pet_state_t *s);
 bool pet_is_night(const pet_config_t *cfg, int64_t utc);

@@ -215,16 +215,39 @@ static void count_play(pet_state_t *s, int64_t now_utc)
     }
 }
 
+static bool sad_awake(const pet_state_t *s, int64_t now_utc)
+{
+    /* sad in the "awake" sense: needs, not the sleeping or dizzy display state */
+    pet_state_t awake = *s;
+    awake.asleep = 0;
+    awake.dizzy_until_utc = 0;
+    return pet_mood(&awake, now_utc) == PET_MOOD_SAD;
+}
+
+pet_result_t pet_wash(pet_state_t *s, const pet_config_t *cfg, int32_t amount, int64_t now_utc)
+{
+    if (!s || !cfg) {
+        return PET_RESULT_INVALID;
+    }
+    if (pet_is_night(cfg, now_utc)) {
+        return PET_RESULT_NIGHT;
+    }
+    if (amount <= 0) {
+        return PET_RESULT_OK;
+    }
+    const bool was_sad = sad_awake(s, now_utc);
+    wake_from_nap(s);
+    add_need(s, PET_NEED_HYGIENE, amount);
+    comfort(s, was_sad, now_utc);
+    return PET_RESULT_OK;
+}
+
 pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a, int64_t now_utc)
 {
     if (!s || !cfg || a >= PET_ACTION_COUNT) {
         return PET_RESULT_INVALID;
     }
-    /* sad in the "awake" sense: needs, not the sleeping or dizzy display state */
-    pet_state_t awake = *s;
-    awake.asleep = 0;
-    awake.dizzy_until_utc = 0;
-    const bool was_sad = pet_mood(&awake, now_utc) == PET_MOOD_SAD;
+    const bool was_sad = sad_awake(s, now_utc);
     const int32_t fun_before = s->need[PET_NEED_FUN];
     pet_result_t r = apply_action(s, pet_is_night(cfg, now_utc), a, now_utc);
     if (r == PET_RESULT_OK && is_care(a)) {

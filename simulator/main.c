@@ -302,6 +302,21 @@ static int scenes(const char *dir)
         fprintf(stderr, "rubbing Kuboli with the soap did not wash it\n");
         rc = 1;
     }
+    s = pet_with(15, 80, 80, 80, 15, false); /* rubbed a little: the progress is kept */
+    ui_debug_set_state(&s);
+    run_for(1500);
+    drag((lv_point_t){291, 410}, (lv_point_t){200, 300}, 500, false);
+    move_to((lv_point_t){290, 290}, 200);
+    move_to((lv_point_t){200, 300}, 200);
+    g.finger_down = false;
+    run_for(400);
+    {
+        const int32_t h = ui_pet_state()->need[PET_NEED_HYGIENE];
+        if (h <= 15 * 1000 || h >= PET_NEED_MAX) {
+            fprintf(stderr, "partial rubbing did not keep its progress (hygiene %d)\n", (int)h);
+            rc = 1;
+        }
+    }
     s = pet_with(15, 50, 80, 80, 80, false); /* let go beside Kuboli: nothing is eaten */
     ui_debug_set_state(&s);
     run_for(1500);

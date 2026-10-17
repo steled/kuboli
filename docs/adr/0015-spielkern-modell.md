@@ -59,6 +59,8 @@ Ganzzahl-Modell mit Minutenschritten:
 | Gute Nacht | schläft ein, bis es geweckt wird (tagsüber) bzw. bis 07:00 | – |
 | Guten Morgen | wacht auf | Nachtruhe |
 
+**Teilweises Waschen** (`pet_wash()`, backlog #9): Rubbeln mit der Seife wäscht anteilig; die UI übergibt den Zuwachs an Sauberkeit. Es gelten die Regeln von Waschen (nachts abgelehnt, beendet ein Nickerchen, Trost-Bonus).
+
 **Spielpause** (Idee des Nutzers, 2026-10-17: Kinder sollen nicht zu lange vor Kuboli sitzen): Das vierte Spielen innerhalb von 30 min wird noch angenommen, danach lehnt Kuboli 45 min lang Spielen ab (Ergebnis `PET_RESULT_RESTING`, der Nutzer wollte mindestens 30 min). Füttern, Waschen und Streicheln gehen weiter. Das Zeitfenster beginnt mit dem ersten Spielen; geht die Uhr zurück, beginnt ein neues Fenster. Zustand: `play_window_utc`, `play_count`, `play_rest_until_utc`.
 
 **Trost-Bonus** (Wunsch des Nutzers, 2026-10-17): Zuwendung (Füttern, Spielen, Waschen, Streicheln) für ein trauriges Kuboli gibt zusätzlich Spaß +20 %, höchstens einmal in 2 h. „Traurig“ bezieht sich dabei auf die Bedürfnisse, auch wenn Kuboli gerade schläft.
