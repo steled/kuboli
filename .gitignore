@@ -9,3 +9,7 @@ managed_components/
 # secrets / local config
 *.local
 *.secret
+
+# local notes and Claude Code personal settings
+IDEAS.md
+.claude/settings.local.json
