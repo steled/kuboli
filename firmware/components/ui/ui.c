@@ -23,7 +23,7 @@
 #define DRAG_LIFT_PX 85  /* the dragged apple floats above the finger, so it stays visible */
 #define DRAG_INSET_PX 40 /* drop zone: Kuboli's touch area, a bit smaller */
 #define DRAG_BACK_MS 250
-#define RUB_PATH_PX 900 /* rubbing this far washes 0 % to 100 %; partial rubbing counts */
+#define RUB_PATH_PX 2000 /* rubbing this far washes 0 % to 100 % (user: 900 felt too quick) */
 #define BUBBLES 8
 #define BUBBLE_EVERY_PX 60
 #define BUBBLE_MS 700

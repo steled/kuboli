@@ -15,7 +15,7 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | 6 | Sanftes Rufen nach Aufmerksamkeit: höchstens alle 2 h, nie nachts, ein leiser Ton (3/4 der eingestellten Lautstärke), Bildschirm bleibt aus, Begrüßung beim nächsten Einschalten | ✔ 2026-10-17 | `UI_SOUND_CALL` |
 | 7 | Ausruhen nach zu viel Spielen: nach 4 × Spielen in 30 min lehnt Kuboli 45 min lang Spielen ab (Füttern, Waschen, Streicheln gehen weiter) | ✔ 2026-10-17, Idee des Nutzers | Spielkern `pet_play_resting()`, UI: Gähnen, Sprechblase „Ich muss mich ausruhen.“ mit durchgestrichenem Ball (für Kinder, die noch nicht lesen), müder absteigender Ton, Ball-Knopf blass ([ADR 0015](adr/0015-spielkern-modell.md)) |
 | 8 | Füttern per Ziehen (Apfel zu Kuboli ziehen) | ✔ 2026-10-18: Apfel folgt dem Finger (1,75-fach vergrößert und über dem Finger, damit er sichtbar bleibt; Hinweis des Nutzers), der Knopf zeigt solange nur den leeren Ring, Kuboli reißt den Mund auf, frisst beim Loslassen über ihm; daneben fliegt der Apfel zurück; Tippen füttert weiter | `feed_drag_cb()`, Szenen 05b/05c mit Prüfung im Simulator |
-| 9 | Waschen durch Rubbeln (Schmutzflecken wegwischen, Seifenblasen) | ✔ 2026-10-18: Schmutzflecken ab Sauberkeit < 50 %, ab 10 % voll deckend (Nutzer: Schmutz muss deutlich sichtbar sein); Seife zu Kuboli ziehen und rubbeln: Blasen steigen auf, Flecken verblassen, Kuboli genießt mit geschlossenen Augen; 900 px Wischweg waschen von 0 % auf 100 %, ganz sauber endet von selbst; beim Loslassen zählt das bisher Gerubbelte (Nutzer: Zwischenstand behalten, `pet_wash()`); Tippen wäscht weiter | `tool_drag_cb()`, `ui_kuboli_set_dirt()`, Szenen 05d–05f mit Prüfung |
+| 9 | Waschen durch Rubbeln (Schmutzflecken wegwischen, Seifenblasen) | ✔ 2026-10-18: Schmutzflecken ab Sauberkeit < 50 %, ab 10 % voll deckend (Nutzer: Schmutz muss deutlich sichtbar sein); Seife zu Kuboli ziehen und rubbeln: Blasen steigen auf, Flecken verblassen, Kuboli genießt mit geschlossenen Augen; 2000 px Wischweg waschen von 0 % auf 100 % (900 px fühlten sich zu schnell an, Nutzer), ganz sauber endet von selbst; beim Loslassen zählt das bisher Gerubbelte (Nutzer: Zwischenstand behalten, `pet_wash()`); Tippen wäscht weiter | `tool_drag_cb()`, `ui_kuboli_set_dirt()`, Szenen 05d–05f mit Prüfung |
 | 10 | Schrift mit Umlauten (Latin-1) über die Asset-Pipeline | ✔ 2026-10-18 | Montserrat 14/24 mit Latin-1 und LVGL-Symbolen, `tools/assets/build_fonts.sh` ([ADR 0017](adr/0017-schrift-pipeline.md)) |
 | 11 | Admin-Seite (5 × auf die Überschrift des Eltern-Menüs tippen): Info (Firmware, Akku, Speicher, Bedürfnisse, Stimmung), Bedürfnisse 25 % (alle sofort knapp, löst das sanfte Rufen direkt aus), +1 Stunde, +1 Tag Alter | ✔ 2026-10-17, Wunsch des Nutzers | **vor dem Release entscheiden**, ob die Werkzeuge bleiben |
 | 12 | Begrüßung beim Aufnehmen repariert: Erkennung bleibt nach 20 s Ruhe scharf, bis eine klare Bewegung (> 150 mg) kommt | ✔ 2026-10-17 | `input_task` |
@@ -34,6 +34,12 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | Themes für Kubolis Aussehen in einem Kinder-Menü, Wechsel nur eingeschränkt (z. B. mit Sternen freischalten, höchstens 1 × am Tag) | Idee des Nutzers |
 | Hamster-Look | als Theme, nicht als Änderung des Grunddesigns (Logo ist ein Würfel) |
 | Minispiel beim Spielen (z. B. Sterne fangen) | vom Nutzer zurückgestellt |
+
+## Offene Frage: Urheber-Nachweis (Idee des Nutzers, 2026-10-18)
+Eine nicht dokumentierte, nur für uns auflösbare Signatur im Code, die die Urheberschaft belegt. Vor der Umsetzung als ADR klären:
+- Ein geheimer Schlüssel darf nie ins Repo (CLAUDE.md Regel 7). Möglich wäre z. B. ein HMAC über Projektdaten mit einem Schlüssel außerhalb des Repos, oder signierte Commits/Tags und Releases.
+- In einem öffentlichen Open-Source-Repo ist „versteckt“ nur bedingt möglich: Der Quelltext ist lesbar; nachweisbar ist vor allem, wer den Schlüssel besitzt.
+- Rechtlich zählen vor allem Copyright-Hinweise, Lizenz und die Git-Historie.
 
 ## Zum Schluss: SBOM und Renovate (Wunsch des Nutzers, 2026-10-18)
 Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht. Bestandsaufnahme (Stand 2026-10-18):
@@ -61,6 +67,7 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 | Idee | Phase | Notiz |
 |---|---|---|
 | Bei ausgeschaltetem Bildschirm nicht weiterzeichnen: LVGL rendert die Animationen (z. B. pulsierende Symbole knapper Bedürfnisse) weiter, gemessen 30 FPS bei ~36 % CPU mit Bildschirm aus (2026-10-18) | 8 | Rendering pausieren (z. B. LVGL-Timer/Refresh anhalten), Spielkern-Takt weiterlaufen lassen |
+| Akku-Hinweis: Kuboli zeigt kindgerecht, dass es aufgeladen werden muss, und wann es wieder vom Strom darf | 8 | Idee des Nutzers (2026-10-18); passt zu Fuel-Gauge und Ladeschluss |
 | Laden nur bis ca. 80 % (Akkuschutz) | 8 | AXP2101 REG 0x64 kann 4,0/4,1 V ([hardware.md](hardware.md)) |
 | Eigene kindgerechte Klänge statt Pieptöne | 9 | Pegel ≤ −12 dBFS (ADR 0014) |
 | „Good morning“ / „Good night“ per Mikrofon (englisch, weil einfacher), Mikrofon nur auf Tastendruck 5–10 s | 13 | wirkt wie der Mond-Knopf (Schlafregel ADR 0015) |
