@@ -17,6 +17,10 @@
 #define TICKLE_TAPS 3     /* this many taps ... */
 #define TICKLE_GAP_MS 400 /* ... each within this time of the previous one: tickling */
 #define PET_MIN_MS 3000   /* the game core counts stroking at most every 3 s */
+#define IDLE_MIN_MS 8000  /* idle actions (look, hop, yawn, wiggle) every 8..20 s */
+#define IDLE_MAX_MS 20000
+#define CALL_MIN_S 7200 /* a soft call for attention at most every 2 h */
+#define GREET_SOUND_MS 60000
 /* Board +X points to the screen's right (to be confirmed on the board, docs/hardware.md);
  * flip to -1 if the eyes look uphill. */
 #define TILT_SIGN_X 1
@@ -46,7 +50,9 @@ static struct {
     uint32_t hold_start, last_pet, last_tap;
     int32_t stroke_path;
     uint8_t taps;
-    bool pet_counted;
+    bool pet_counted, greet_pending, called_once;
+    int64_t last_call_utc;
+    uint32_t last_greet_sound;
 } u;
 
 static int64_t now_utc(void)
@@ -266,11 +272,65 @@ static void kuboli_cb(lv_event_t *e)
     }
 }
 
+static void greet(void)
+{
+    ui_kuboli_react(UI_REACT_GREET);
+    if (lv_tick_elaps(u.last_greet_sound) >= GREET_SOUND_MS || !u.last_greet_sound) {
+        u.last_greet_sound = lv_tick_get();
+        sound(UI_SOUND_HAPPY);
+    }
+}
+
+/* Idle life (backlog #5): small actions while Kuboli is awake and visible. Yawning is more
+ * likely in the evening (90 min before the night rest) or with little energy. */
+static void idle_cb(lv_timer_t *t)
+{
+    lv_timer_set_period(t, lv_rand(IDLE_MIN_MS, IDLE_MAX_MS));
+    if (!u.screen_on || u.s.asleep || ui_parents_is_open() || ui_kuboli_busy()) {
+        return;
+    }
+    const pet_mood_t mood = pet_mood(&u.s, now_utc());
+    if (mood == PET_MOOD_SAD || mood == PET_MOOD_DIZZY) {
+        return;
+    }
+    const int64_t local = now_utc() + (int64_t)u.cfg.utc_offset_min * 60;
+    const int32_t min_of_day = (int32_t)(((local % 86400) + 86400) % 86400 / 60);
+    const int32_t to_night = ((int32_t)u.cfg.night_start_min - min_of_day + 1440) % 1440;
+    const bool sleepy = to_night <= 90 || pet_need_percent(&u.s, PET_NEED_ENERGY) < 40;
+    const uint32_t r = lv_rand(0, 99);
+    if (sleepy && r < 50) {
+        ui_kuboli_react(UI_REACT_YAWN);
+    } else if (r < 45) {
+        ui_kuboli_react(UI_REACT_LOOK);
+    } else if (r < 70) {
+        ui_kuboli_react(UI_REACT_HOP);
+    } else if (r < 88) {
+        ui_kuboli_react(UI_REACT_WIGGLE);
+    } else {
+        ui_kuboli_react(UI_REACT_YAWN);
+    }
+}
+
 static void tick_cb(lv_timer_t *t)
 {
     (void)t;
-    if (pet_advance(&u.s, &u.cfg, now_utc()) != 0) {
+    const int64_t now = now_utc();
+    const uint32_t ev = pet_advance(&u.s, &u.cfg, now);
+    if (ev != 0) {
         saved();
+    }
+    /* gentle call: one soft sound when a need runs low, at most every 2 h, never at night or
+     * while asleep; the screen stays as it is, Kuboli greets when it is next switched on */
+    if ((ev & PET_EVENT_NEED_LOW) && !u.s.asleep && !pet_is_night(&u.cfg, now) &&
+        (!u.called_once || now - u.last_call_utc >= CALL_MIN_S)) {
+        u.called_once = true;
+        u.last_call_utc = now;
+        sound(UI_SOUND_CALL);
+        if (u.screen_on) {
+            ui_kuboli_react(UI_REACT_GREET);
+        } else {
+            u.greet_pending = true;
+        }
     }
     refresh();
     const uint32_t idle = lv_display_get_inactive_time(NULL);
@@ -462,6 +522,7 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_add_event_cb(u.wake_layer, wake_cb, LV_EVENT_PRESSED, NULL);
 
     lv_timer_create(tick_cb, TICK_MS, NULL);
+    lv_timer_create(idle_cb, IDLE_MIN_MS, NULL);
     lv_timer_create(shift_cb, PIXEL_SHIFT_MS, NULL);
     pet_advance(&u.s, &u.cfg, now_utc());
     refresh();
@@ -477,6 +538,10 @@ void ui_set_screen_on(bool on)
         lv_obj_add_flag(u.wake_layer, LV_OBJ_FLAG_HIDDEN);
         lv_display_trigger_activity(NULL);
         controls_show(true);
+        if (u.greet_pending && !u.s.asleep) {
+            u.greet_pending = false;
+            ui_kuboli_react(UI_REACT_GREET);
+        }
     } else {
         lv_obj_remove_flag(u.wake_layer, LV_OBJ_FLAG_HIDDEN); /* next touch only wakes */
     }
@@ -589,6 +654,19 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
     }
 }
 
+void ui_input_pickup(void)
+{
+    if (u.s.asleep) {
+        return; /* a sleeping Kuboli is woken by a key only */
+    }
+    const bool was_off = !u.screen_on;
+    ui_input_activity();
+    u.greet_pending = false;
+    if (was_off && !ui_kuboli_busy()) {
+        greet();
+    }
+}
+
 const pet_state_t *ui_pet_state(void)
 {
     return &u.s;
@@ -618,4 +696,9 @@ void ui_debug_open_parents(void)
 void ui_debug_react_stroke(void)
 {
     pet_gesture(UI_REACT_STROKE, UI_SOUND_HAPPY);
+}
+
+void ui_debug_react(int which)
+{
+    ui_kuboli_react(which == UI_DEBUG_REACT_GREET ? UI_REACT_GREET : UI_REACT_YAWN);
 }

@@ -15,12 +15,19 @@ typedef enum {
     UI_REACT_WAKE,
     UI_REACT_STROKE, /* swiped over: content, hearts rise */
     UI_REACT_TICKLE, /* tapped quickly: giggles and wriggles */
+    UI_REACT_LOOK,   /* idle: looks left, then right */
+    UI_REACT_HOP,    /* idle: two little hops */
+    UI_REACT_YAWN,   /* idle: yawns (evening, low energy) */
+    UI_REACT_WIGGLE, /* idle: wiggles a little */
+    UI_REACT_GREET,  /* picked up / screen on after calling: hops and beams */
 } ui_react_t;
 
 lv_obj_t *ui_kuboli_create(lv_obj_t *parent);
 /* Applies face, size and thought bubble; cheap if nothing changed. */
 void ui_kuboli_update(pet_mood_t mood, pet_stage_t stage, pet_need_t lowest_need);
 void ui_kuboli_react(ui_react_t r);
+/* true while a reaction plays (idle actions wait for it) */
+bool ui_kuboli_busy(void);
 /* Where Kuboli looks: x -1000 (left) .. 1000 (right), y -1000 (up) .. 1000 (down), and how far
  * it slides (px) towards the low side. */
 void ui_kuboli_set_gaze(int16_t gaze, int16_t gaze_y, int16_t slide_x, int16_t slide_y);

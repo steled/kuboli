@@ -60,7 +60,7 @@ static void plat_display_on(void *ctx, bool on)
 static void plat_sound(void *ctx, ui_sound_t s)
 {
     (void)ctx;
-    static const char *const names[UI_SOUND_COUNT] = {"ok", "no", "happy", "giggle"};
+    static const char *const names[UI_SOUND_COUNT] = {"ok", "no", "happy", "giggle", "call"};
     printf("sound: %s\n", s < UI_SOUND_COUNT ? names[s] : "?");
 }
 
@@ -192,6 +192,14 @@ static int scenes(const char *dir)
     ui_debug_react_stroke();
     run_for(400);
     rc |= save(dir, "04d-gestreichelt");
+    run_for(1500);
+    ui_debug_react(UI_DEBUG_REACT_YAWN);
+    run_for(700);
+    rc |= save(dir, "04e-gaehnt");
+    run_for(1500);
+    ui_debug_react(UI_DEBUG_REACT_GREET);
+    run_for(450);
+    rc |= save(dir, "04f-winkt");
     for (int i = 0; i < 30; i++) {
         ui_input_tilt(0, 1000, 0);
     }

@@ -19,6 +19,7 @@
 #define HEARTS 3
 #define HEART_RISE_PX 80
 #define HEART_MS 900
+#define WAVE_MS 1600
 #define GAZE_EYE_MAX 70    /* eyes move up to 7 % of the body size */
 #define GAZE_EYE_MAX_Y 50  /* and up to 5 % up or down */
 #define UPSIDE_SLIDE_PX 20 /* upside down: slides towards the (now lower) top edge */
@@ -29,12 +30,13 @@ typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_
 static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
 
 static struct {
-    lv_obj_t *root, *halo, *body, *shine, *eye[2], *spark[2], *mouth, *mouth_o, *bubble,
+    lv_obj_t *root, *halo, *arm, *body, *shine, *eye[2], *spark[2], *mouth, *mouth_o, *bubble,
         *bubble_icon;
     lv_obj_t *zzz, *heart[HEARTS];
     lv_timer_t *blink, *react_end, *glide;
     int32_t size;
     int16_t gaze, gaze_y;     /* -1000 (left/up) .. 1000 (right/down) */
+    int16_t look;             /* idle glance, added to gaze */
     int16_t slide_x, slide_y; /* target slide, px */
     int16_t pos_x, pos_y;     /* current slide, px */
     bool upside;
@@ -47,6 +49,7 @@ static struct {
 
 static void glide_cb(lv_timer_t *t);
 static void hearts(void);
+static void wave(void);
 
 static void set_ty(void *obj, int32_t v)
 {
@@ -87,7 +90,8 @@ static void layout_eyes(eyes_t e)
     }
     for (int i = 0; i < 2; i++) {
         lv_obj_set_size(k.eye[i], w, h);
-        const int32_t gx = REL(s, GAZE_EYE_MAX) * k.gaze / 1000;
+        const int32_t g = LV_CLAMP(-1000, (int32_t)k.gaze + k.look, 1000);
+        const int32_t gx = REL(s, GAZE_EYE_MAX) * g / 1000;
         const int32_t gy = REL(s, GAZE_EYE_MAX_Y) * k.gaze_y / 1000;
         lv_obj_set_pos(k.eye[i], REL(s, i ? EYE_X_R : EYE_X_L) - w / 2 + gx,
                        REL(s, EYE_Y) - h / 2 + gy);
@@ -276,6 +280,10 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
      * ~70 ms per frame in the software renderer on the ESP32-S3 (measured, docs/hardware.md). */
     k.halo = plain(k.root, UI_COLOR_BODY_BOTTOM);
     lv_obj_set_style_bg_opa(k.halo, 38, 0);
+    /* temporary arm for waving (user idea), behind the body until it is needed */
+    k.arm = plain(k.root, UI_COLOR_BODY_BOTTOM);
+    lv_obj_set_style_radius(k.arm, LV_RADIUS_CIRCLE, 0);
+    lv_obj_add_flag(k.arm, LV_OBJ_FLAG_HIDDEN);
     k.body = plain(k.root, UI_COLOR_BODY_TOP);
     lv_obj_set_style_bg_grad_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
     lv_obj_set_style_bg_grad_dir(k.body, LV_GRAD_DIR_VER, 0);
@@ -355,12 +363,40 @@ void ui_kuboli_update(pet_mood_t mood, pet_stage_t stage, pet_need_t lowest_need
     }
 }
 
+/* glance timeline over 1800 ms: left, hold, right, hold, back to the middle */
+static void look_cb(void *obj, int32_t t)
+{
+    (void)obj;
+    int32_t v;
+    if (t < 300) {
+        v = -800 * t / 300;
+    } else if (t < 800) {
+        v = -800;
+    } else if (t < 1200) {
+        v = -800 + 1600 * (t - 800) / 400;
+    } else if (t < 1500) {
+        v = 800;
+    } else {
+        v = 800 - 800 * (t - 1500) / 300;
+    }
+    k.look = (int16_t)v;
+    layout_eyes(k.eyes);
+}
+
+bool ui_kuboli_busy(void)
+{
+    return k.reacting || k.upside;
+}
+
 void ui_kuboli_react(ui_react_t r)
 {
     if (!k.initialized) {
         return;
     }
     k.reacting = true;
+    uint32_t duration = REACT_MS;
+    lv_anim_delete(k.root, look_cb);
+    k.look = 0;
     lv_anim_delete(k.body, set_tx);
     lv_anim_delete(k.body, set_ty);
     lv_obj_set_style_translate_x(k.body, 0, 0);
@@ -405,6 +441,37 @@ void ui_kuboli_react(ui_react_t r)
         layout_mouth(MOUTH_O);
         anim(k.body, set_ty, 0, -20, 200, 1, true, lv_anim_path_ease_out);
         break;
+    case UI_REACT_LOOK:
+        layout_eyes(EYES_OPEN);
+        layout_mouth(k.mood == PET_MOOD_HAPPY ? MOUTH_BIG : MOUTH_SMILE);
+        anim(k.root, look_cb, 0, 1800, 1800, 1, false, lv_anim_path_linear);
+        duration = 1900;
+        break;
+    case UI_REACT_HOP:
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_BIG);
+        anim(k.body, set_ty, 0, -22, 180, 2, true, lv_anim_path_ease_out);
+        break;
+    case UI_REACT_YAWN:
+        layout_eyes(EYES_HALF);
+        layout_mouth(MOUTH_O);
+        lv_obj_set_size(k.mouth_o, REL(k.size, 170), REL(k.size, 190)); /* wide open */
+        lv_obj_set_pos(k.mouth_o, k.size / 2 - REL(k.size, 85),
+                       REL(k.size, MOUTH_Y) - REL(k.size, 95));
+        anim(k.body, set_ty, 0, 4, 800, 1, true, lv_anim_path_ease_in_out);
+        duration = 1700;
+        break;
+    case UI_REACT_WIGGLE:
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_SMILE);
+        anim(k.body, set_tx, -6, 6, 160, 3, true, lv_anim_path_ease_in_out);
+        break;
+    case UI_REACT_GREET:
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_BIG);
+        wave();
+        duration = WAVE_MS + 100;
+        break;
     case UI_REACT_NO:
     default:
         layout_eyes(k.mood == PET_MOOD_SLEEPING ? EYES_CLOSED : EYES_HALF);
@@ -412,7 +479,7 @@ void ui_kuboli_react(ui_react_t r)
         anim(k.body, set_tx, -10, 10, 90, 3, true, lv_anim_path_ease_in_out);
         break;
     }
-    lv_timer_set_period(k.react_end, REACT_MS);
+    lv_timer_set_period(k.react_end, duration);
     lv_timer_reset(k.react_end);
     lv_timer_resume(k.react_end);
 }
@@ -526,4 +593,48 @@ static void hearts(void)
         lv_anim_set_completed_cb(&a, heart_done);
         lv_anim_start(&a);
     }
+}
+
+/* Waving timeline over WAVE_MS: the arm rises from behind the body's right side, waves three
+ * times and goes back down. */
+static void arm_cb(void *obj, int32_t t)
+{
+    const int32_t sz = k.size, rise = REL(sz, 420), swing = REL(sz, 70);
+    int32_t y, x = 0;
+    if (t < 300) {
+        y = rise - rise * t / 300;
+    } else if (t < WAVE_MS - 300) {
+        y = 0;
+        const int32_t p = (t - 300) % 333; /* three swings */
+        x = p < 166 ? swing * p / 166 - swing / 2 : swing / 2 - swing * (p - 166) / 167;
+    } else {
+        y = rise * (t - (WAVE_MS - 300)) / 300;
+    }
+    lv_obj_set_style_translate_y(obj, y, 0);
+    lv_obj_set_style_translate_x(obj, x, 0);
+}
+
+static void arm_done(lv_anim_t *a)
+{
+    lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void wave(void)
+{
+    const int32_t sz = k.size, w = REL(sz, 170), h = REL(sz, 420);
+    lv_anim_delete(k.arm, arm_cb);
+    lv_obj_set_size(k.arm, w, h);
+    /* upper right of the body, raised; arm_cb lowers it behind the body at start and end */
+    lv_obj_set_pos(k.arm, 60 + sz - w / 2, 70 - h / 5);
+    arm_cb(k.arm, 0);
+    lv_obj_remove_flag(k.arm, LV_OBJ_FLAG_HIDDEN);
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, k.arm);
+    lv_anim_set_exec_cb(&a, arm_cb);
+    lv_anim_set_values(&a, 0, WAVE_MS);
+    lv_anim_set_duration(&a, WAVE_MS);
+    lv_anim_set_path_cb(&a, lv_anim_path_linear);
+    lv_anim_set_completed_cb(&a, arm_done);
+    lv_anim_start(&a);
 }

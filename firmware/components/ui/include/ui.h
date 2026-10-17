@@ -15,6 +15,7 @@ typedef enum {
     UI_SOUND_NO,     /* action declined (full, too tired, night) */
     UI_SOUND_HAPPY,  /* stroked, comforted */
     UI_SOUND_GIGGLE, /* tickled */
+    UI_SOUND_CALL,   /* soft call when a need runs low (at most every 2 h, never at night) */
     UI_SOUND_COUNT
 } ui_sound_t;
 
@@ -56,6 +57,8 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
 /* Inputs from the platform. A key press (ui_input_activity) always wakes the screen; shaking
  * and touch wake it only while Kuboli is awake. */
 void ui_input_shake(bool hard);
+/* The device was picked up after lying still: wakes the screen and Kuboli greets (only awake). */
+void ui_input_pickup(void);
 /* Accelerometer sample (board axes, mg) for "eyes follow the tilt"; call at ~10 Hz. */
 void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg);
 void ui_input_activity(void);
@@ -73,5 +76,8 @@ void ui_debug_action(pet_action_t a);
 void ui_debug_blink(bool on);
 void ui_debug_open_parents(void);
 void ui_debug_react_stroke(void);
+#define UI_DEBUG_REACT_YAWN 0
+#define UI_DEBUG_REACT_GREET 1
+void ui_debug_react(int which);
 
 #endif

@@ -11,9 +11,9 @@ Stand: 2026-10-17.
 | 2 | Eltern-Menü: Datum, Uhrzeit, Sommerzeit, Nachtruhe | ✔ 2026-10-17 (Einstellungen bis Phase 7 nur im RAM) | `ui_parents.c` |
 | 3 | Augen folgen der Neigung, Kuboli rutscht mit, Kopfstand-Reaktion | ✔ 2026-10-17 | `ui_input_tilt()` |
 | 4 | Streicheln (Wischen, Herzchen) und Kitzeln (3 schnelle Tipps) | ✔ 2026-10-17 | Streicheln füllt Spaß höchstens bis 50 % ([ADR 0015](adr/0015-spielkern-modell.md)) |
-| 5 | Eigenleben: umschauen, gähnen, hüpfen, winken beim Aufnehmen | offen, als Nächstes | – |
-| 6 | Sanftes Rufen nach Aufmerksamkeit: höchstens alle 2 h, nie nachts, ein leiser Ton, Bildschirm bleibt aus | offen | – |
-| 7 | Ausruhen nach zu viel Spielen: nach 4 × Spielen in 30 min lehnt Kuboli 45 min lang Spielen ab (Füttern, Waschen, Streicheln gehen weiter) | offen | Idee des Nutzers |
+| 5 | Eigenleben: umschauen, gähnen (abends, wenig Energie), hüpfen, zappeln; Begrüßung mit winkendem Arm beim Aufnehmen (nach ≥ 20 s Liegen) | ✔ 2026-10-17, Arm auf Idee des Nutzers | `idle_cb`, `ui_input_pickup()` |
+| 6 | Sanftes Rufen nach Aufmerksamkeit: höchstens alle 2 h, nie nachts, ein leiser Ton (Lautstärke 70), Bildschirm bleibt aus, Begrüßung beim nächsten Einschalten | ✔ 2026-10-17 | `UI_SOUND_CALL` |
+| 7 | Ausruhen nach zu viel Spielen: nach 4 × Spielen in 30 min lehnt Kuboli 45 min lang Spielen ab (Füttern, Waschen, Streicheln gehen weiter) | offen, als Nächstes | Idee des Nutzers |
 | 8 | Füttern per Ziehen (Apfel zu Kuboli ziehen) | offen | – |
 | 9 | Waschen durch Rubbeln (Schmutzflecken wegwischen, Seifenblasen) | offen | – |
 | 10 | Schrift mit Umlauten (Latin-1) über die Asset-Pipeline | offen | bis dahin nur ASCII-Texte |

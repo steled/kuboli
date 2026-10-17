@@ -24,6 +24,10 @@ static const char *TAG = "kuboli";
 
 #define INPUT_PERIOD_MS 20 /* 50 Hz, as in the recordings used to tune gesture_shake */
 #define HARD_SHAKE_MG 3000 /* burst peak above this counts as "too hard" (provisional) */
+#define CALL_VOLUME 70     /* soft call for attention (default volume is 90) */
+#define REST_DEV_MG 60     /* |a| within 1 g +- this counts as lying still */
+#define REST_MIN_MS 20000  /* still for this long, then ... */
+#define PICKUP_DEV_MG 250  /* ... a movement above this is "picked up" */
 
 volatile uint32_t g_shakes;
 volatile uint32_t g_key_presses[BOARD_KEY_COUNT];
@@ -135,12 +139,19 @@ static void sound_task(void *arg)
         [UI_SOUND_NO] = {{330, 262, 0}, {120, 180, 0}},
         [UI_SOUND_HAPPY] = {{880, 1109, 1319}, {70, 70, 120}},
         [UI_SOUND_GIGGLE] = {{1175, 1397, 1175}, {50, 50, 70}},
+        [UI_SOUND_CALL] = {{784, 659, 0}, {120, 160, 0}},
     };
     ui_sound_t s;
     for (;;) {
         if (xQueueReceive(s_sounds, &s, portMAX_DELAY) == pdTRUE && s < UI_SOUND_COUNT) {
+            if (s == UI_SOUND_CALL) {
+                board_audio_set_volume(CALL_VOLUME); /* the call is deliberately soft */
+            }
             for (int i = 0; i < 3 && k_tunes[s].f[i]; i++) {
                 board_audio_tone(k_tunes[s].f[i], k_tunes[s].ms[i]);
+            }
+            if (s == UI_SOUND_CALL) {
+                board_audio_set_volume(BOARD_AUDIO_DEFAULT_VOLUME);
             }
         }
     }
@@ -156,6 +167,7 @@ static void input_task(void *arg)
     bool was_pressed[BOARD_KEY_COUNT] = {0};
     uint32_t burst_max = 0;
     uint8_t tilt_div = 0;
+    uint32_t still_since = (uint32_t)(esp_timer_get_time() / 1000);
     for (;;) {
         for (int k = 0; k < BOARD_KEY_COUNT; k++) {
             bool p = board_key_pressed((board_key_t)k);
@@ -177,6 +189,16 @@ static void input_task(void *arg)
             uint32_t dev = (uint32_t)fabsf(mag - 1000.0f);
             if (dev > g_max_dev_mg) {
                 g_max_dev_mg = dev;
+            }
+            /* picked up after lying still: Kuboli greets */
+            if (dev > PICKUP_DEV_MG && now_ms - still_since >= REST_MIN_MS) {
+                if (s_game && board_display_lock(100)) {
+                    ui_input_pickup();
+                    board_display_unlock();
+                }
+                still_since = now_ms;
+            } else if (dev >= REST_DEV_MG) {
+                still_since = now_ms; /* any movement restarts the still time */
             }
             if (!shake.active) {
                 burst_max = 0;
