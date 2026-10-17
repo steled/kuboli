@@ -5,6 +5,7 @@
 #include "pet_core.h"
 #include "storage.h"
 #include "test_common.h"
+#include "timeutil.h"
 
 int failures;
 
@@ -95,12 +96,42 @@ static void test_shake(void)
     CHECK(gesture_shake_update(&s, 300, 900));
 }
 
+static void test_timeutil(void)
+{
+    static const struct {
+        int64_t utc;
+        int32_t y;
+        uint8_t mo, d, h, mi, s, wd;
+    } k[] = {
+        {0, 1970, 1, 1, 0, 0, 0, 4},
+        {946684800, 2000, 1, 1, 0, 0, 0, 6},
+        {951782400, 2000, 2, 29, 0, 0, 0, 2},   /* leap day */
+        {1792195200, 2026, 10, 17, 0, 0, 0, 6}, /* pet_core tests' T0 */
+        {1792368000 + 8 * 3600 + 61, 2026, 10, 19, 8, 1, 1, 1},
+        {4102444799LL, 2099, 12, 31, 23, 59, 59, 4}, /* PCF85063 range end */
+        {-1, 1969, 12, 31, 23, 59, 59, 3},
+    };
+    for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); i++) {
+        timeutil_civil_t c = timeutil_from_utc(k[i].utc);
+        CHECK(c.year == k[i].y && c.month == k[i].mo && c.day == k[i].d);
+        CHECK(c.hour == k[i].h && c.minute == k[i].mi && c.second == k[i].s);
+        CHECK(c.weekday == k[i].wd);
+        CHECK(timeutil_to_utc(&c) == k[i].utc);
+    }
+    /* round trip over ~150 years in odd steps */
+    for (int64_t t = -86400LL * 365; t < 4102444800LL; t += 7777777) {
+        timeutil_civil_t c = timeutil_from_utc(t);
+        CHECK(timeutil_to_utc(&c) == t);
+    }
+}
+
 int main(void)
 {
     test_offline_clamp();
     test_crc32();
     test_shake();
     test_pet();
+    test_timeutil();
     if (failures) {
         printf("%d check(s) failed\n", failures);
         return 1;
