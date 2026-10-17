@@ -48,6 +48,7 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | Eigene kindgerechte Klänge statt Pieptöne | 9 | Pegel ≤ −12 dBFS (ADR 0014) |
 | „Good morning“ / „Good night“ per Mikrofon (englisch, weil einfacher), Mikrofon nur auf Tastendruck 5–10 s | 13 | wirkt wie der Mond-Knopf (Schlafregel ADR 0015) |
 | Antwort mit kindlicher Stimme („Gute Nacht“ müde, „Guten Morgen“ fröhlich) | 9/13 | Stimme braucht saubere Quelle (eigene Aufnahme oder lizenziertes lokales TTS) |
+| Englische Variante (Texte umschaltbar, Schrift mit den nötigen Zeichen) | später | Idee des Nutzers (2026-10-18); Texte dafür an einer Stelle sammeln, Schrift-Pipeline ([ADR 0017](adr/0017-schrift-pipeline.md)) kann weitere Zeichen erzeugen |
 | Zwei Kuboli über ein gemeinsames WLAN verbinden | 10 (entfällt vorerst) | widerspricht ADR 0007 (kein Netzwerk), bräuchte eigene Entscheidung |
 
 ## Erledigte Ideen
