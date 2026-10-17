@@ -16,6 +16,6 @@ Wiedergabe läuft über den ES8311 (I²C 0x18, I²S MCLK 42, BCLK 9, LRCK 45, DO
 
 ## Konsequenzen
 - I²S und ES8311 werden in `board_audio` gekapselt. Die ES8311-Parameter folgen der Waveshare-BSP (Slave-Modus, externer MCLK, PA nicht invertiert). Abweichend davon setzen wir `pa_voltage` auf 3,3 V, weil der NS4150B laut Schaltplan an VCC3V3 hängt (BSP: 5,0 V).
-- **Kinderschutz:** Die Lautstärke wird in `board_audio` nach oben begrenzt (am Gerät festgelegt: Standard 90, Obergrenze 100 bei Klängen mit höchstens −12 dBFS, siehe [hardware.md](../hardware.md)).
+- **Kinderschutz:** Die Lautstärke wird in `board_audio` nach oben begrenzt (am Gerät festgelegt: Obergrenze 100 bei Klängen mit höchstens −12 dBFS, siehe [hardware.md](../hardware.md)). Die Lautstärke ist seit 2026-10-17 im Eltern-Menü einstellbar (0 = stumm bis 100), Standard 60, weil 90 dem Nutzer im Alltag zu laut war.
 - Zunächst wird nur der I²S-Sendekanal eingerichtet. Für das Mikrofon (ES7210, Phase 13) wird `board_audio` um den Empfangskanal erweitert.
 - Eintrag in `THIRD_PARTY_NOTICES.md`.
