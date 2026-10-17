@@ -68,7 +68,9 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cppcheck
       - run: |
           mkdir -p reports
+          # generated assets (icons, fonts) are checked by their pipelines, not by cppcheck
           cppcheck --std=c11 --enable=warning,performance,portability --inline-suppr \
+            -i firmware/components/ui/assets \
             --error-exitcode=1 --xml firmware/components firmware/main tests 2> reports/cppcheck.xml
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

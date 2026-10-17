@@ -58,10 +58,13 @@ def main() -> None:
         return
     with tempfile.TemporaryDirectory() as tmp:
         build(args.lvgl, pathlib.Path(tmp))
+        # only this pipeline's files: the fonts in the same folder come from build_fonts.sh
+        ours = [p.name for p in OUT.iterdir() if p.name.startswith("icon_") or p.name == "ui_icons.h"]
         cmp = filecmp.dircmp(tmp, OUT)
-        if cmp.diff_files or cmp.left_only or cmp.right_only:
+        stale = sorted(set(ours) - set(cmp.left_list))
+        if cmp.diff_files or cmp.left_only or stale:
             sys.exit(f"icons out of date: diff={cmp.diff_files} new={cmp.left_only} "
-                     f"stale={cmp.right_only}; run tools/assets/build_icons.py")
+                     f"stale={stale}; run tools/assets/build_icons.py")
     print("icons up to date")
 
 
