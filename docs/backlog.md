@@ -12,7 +12,7 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | 3 | Augen folgen der Neigung, Kuboli rutscht mit, Kopfstand-Reaktion | ✔ 2026-10-17 | `ui_input_tilt()` |
 | 4 | Streicheln (Wischen, Herzchen) und Kitzeln (3 schnelle Tipps) | ✔ 2026-10-17 | Streicheln füllt Spaß höchstens bis 50 % ([ADR 0015](adr/0015-spielkern-modell.md)) |
 | 5 | Eigenleben: umschauen, gähnen (abends, wenig Energie), hüpfen, zappeln; Begrüßung mit winkendem Arm beim Aufnehmen (nach ≥ 20 s Liegen) | ✔ 2026-10-17, Arm auf Idee des Nutzers | `idle_cb`, `ui_input_pickup()` |
-| 6 | Sanftes Rufen nach Aufmerksamkeit: höchstens alle 2 h, nie nachts, ein leiser Ton (Lautstärke 70), Bildschirm bleibt aus, Begrüßung beim nächsten Einschalten | ✔ 2026-10-17 | `UI_SOUND_CALL` |
+| 6 | Sanftes Rufen nach Aufmerksamkeit: höchstens alle 2 h, nie nachts, ein leiser Ton (3/4 der eingestellten Lautstärke), Bildschirm bleibt aus, Begrüßung beim nächsten Einschalten | ✔ 2026-10-17 | `UI_SOUND_CALL` |
 | 7 | Ausruhen nach zu viel Spielen: nach 4 × Spielen in 30 min lehnt Kuboli 45 min lang Spielen ab (Füttern, Waschen, Streicheln gehen weiter) | offen, als Nächstes | Idee des Nutzers |
 | 8 | Füttern per Ziehen (Apfel zu Kuboli ziehen) | offen | – |
 | 9 | Waschen durch Rubbeln (Schmutzflecken wegwischen, Seifenblasen) | offen | – |
@@ -23,6 +23,7 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | 14 | Eltern- und Admin-Menü halten den Bildschirm an | ✔ 2026-10-17, Wunsch des Nutzers | – |
 | 16 | Knappe Bedürfnisse einheitlich: Anzeige nutzt dieselbe Schwelle wie der Spielkern (vorher gerundete Prozent, Apfel blinkte bei 29,6 % nicht); Denkblase zeigt den Blitz zuletzt | ✔ 2026-10-17, Hinweis des Nutzers | `pet_need_low()`, `pet_need_to_show()` |
 | 15 | Winken: eine erkennbare Hand am Arm | offen, auf später verschoben (Nutzer) | – |
+| 18 | Abwechslung beim Hochheben: andere Winkarten bzw. andere Begrüßungen (z. B. Hüpfen, Freudensprung, Herzchen), zufällig gewählt | offen, Idee des Nutzers | `greet()` |
 | 17 | Claude-Code-Hook, der `IDEAS.md` einblendet (`.claude/settings.json`, `tools/claude-hooks/`) | ✔ 2026-10-17, Wunsch des Nutzers | **vor dem Öffentlich-Stellen des Repos entfernen** (Nutzer) |
 
 ## Nach Phase 7 (Spielstand nötig)
@@ -38,6 +39,7 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 |---|---|
 | Begleittext zum Vorlesen: Eltern stellen ihren Kindern Kuboli vor (wer es ist, was es kann, wie man es pflegt, Schlafen und Nachtruhe) | kindgerecht, ohne Technik; passt zur Bedienungsanleitung in Phase 12, kann aber auch vorher entstehen |
 | README.md aufpeppen (Bilder aus dem Simulator, kurze Feature-Übersicht, Bedienung) | Simulator-Szenen liefern reproduzierbare Screenshots |
+| Demo zum Ausprobieren, sonst Screenshots in der README (Idee des Nutzers) | möglich: Simulator als WebAssembly (LVGL läuft mit Emscripten) im Browser; Aufwand prüfen, Screenshots als Rückfallebene |
 
 ## Spätere Phasen
 | Idee | Phase | Notiz |
