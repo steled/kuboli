@@ -22,9 +22,11 @@
 #define HEART_RISE_PX 80
 #define HEART_MS 900
 #define WAVE_MS 1600
-#define GAZE_EYE_MAX 70    /* eyes move up to 7 % of the body size */
-#define GAZE_EYE_MAX_Y 50  /* and up to 5 % up or down */
-#define UPSIDE_SLIDE_PX 20 /* upside down: slides towards the (now lower) top edge */
+#define DIRT_SPOTS 5
+#define UI_COLOR_DIRT 0x5A3418 /* muddy brown */
+#define GAZE_EYE_MAX 70        /* eyes move up to 7 % of the body size */
+#define GAZE_EYE_MAX_Y 50      /* and up to 5 % up or down */
+#define UPSIDE_SLIDE_PX 20     /* upside down: slides towards the (now lower) top edge */
 
 typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING } eyes_t;
 typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_t;
@@ -34,7 +36,7 @@ static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
 static struct {
     lv_obj_t *root, *halo, *arm[2], *stick[2], *hand[2], *finger[2][4], *body, *shine, *eye[2],
         *spark[2], *mouth, *mouth_o, *bubble, *bubble_icon;
-    lv_obj_t *zzz, *heart[HEARTS];
+    lv_obj_t *zzz, *heart[HEARTS], *dirt_spot[DIRT_SPOTS];
     lv_obj_t *touch; /* stroking = touching Kuboli; leaves out the room for raised hands */
     lv_timer_t *blink, *react_end, *glide;
     int32_t size;
@@ -44,7 +46,8 @@ static struct {
     int16_t slide_x, slide_y; /* target slide, px */
     int16_t pos_x, pos_y;     /* current slide, px */
     bool upside;
-    bool expect;      /* food is being dragged close: mouth wide open */
+    ui_anticipate_t anticipate; /* food or soap dragged over Kuboli */
+    uint8_t dirt;
     bool arm_swing;   /* waving (side to side) or cheering (arms up, small bounce) */
     uint8_t greeting; /* last greeting variant, so the next one differs */
     pet_mood_t mood;
@@ -175,7 +178,13 @@ static void apply_face(void)
         bob(false);
         return;
     }
-    if (k.expect && m != PET_MOOD_SLEEPING) { /* "yum, here it comes" */
+    if (k.anticipate == UI_ANTICIPATE_SOAP && m != PET_MOOD_SLEEPING) { /* "aah, bubbles" */
+        layout_eyes(EYES_CLOSED);
+        layout_mouth(MOUTH_BIG);
+        bob(false);
+        return;
+    }
+    if (k.anticipate == UI_ANTICIPATE_FOOD && m != PET_MOOD_SLEEPING) { /* "yum, here it comes" */
         layout_eyes(EYES_OPEN);
         layout_mouth(MOUTH_O);
         lv_obj_set_size(k.mouth_o, REL(k.size, 150), REL(k.size, 160)); /* wide open */
@@ -251,6 +260,13 @@ static void apply_size(void)
     lv_obj_set_size(k.shine, REL(s, 860), REL(s, 310));
     lv_obj_set_pos(k.shine, REL(s, 70), REL(s, 50));
     lv_obj_set_style_radius(k.shine, LV_RADIUS_CIRCLE, 0);
+    /* dirt spots (x, y, size in permille of the body), clear of eyes and mouth */
+    static const int16_t k_spot[DIRT_SPOTS][3] = {
+        {60, 600, 200}, {720, 700, 170}, {660, 90, 150}, {120, 140, 120}, {420, 840, 130}};
+    for (int i = 0; i < DIRT_SPOTS; i++) {
+        lv_obj_set_size(k.dirt_spot[i], REL(s, k_spot[i][2]), REL(s, k_spot[i][2] * 4 / 5));
+        lv_obj_set_pos(k.dirt_spot[i], REL(s, k_spot[i][0]), REL(s, k_spot[i][1]));
+    }
     lv_obj_align_to(k.bubble, k.body, LV_ALIGN_OUT_TOP_RIGHT, 50, 30);
     lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 30, 20);
     lv_obj_set_size(k.touch, s + 120, s + 90);
@@ -322,6 +338,11 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
 
     k.shine = plain(k.body, 0xFFFFFF);
     lv_obj_set_style_bg_opa(k.shine, 56, 0); /* .22 like the logo */
+    for (int i = 0; i < DIRT_SPOTS; i++) {   /* shown when Kuboli needs a wash (user, 2026-10-18) */
+        k.dirt_spot[i] = plain(k.body, UI_COLOR_DIRT);
+        lv_obj_set_style_radius(k.dirt_spot[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_add_flag(k.dirt_spot[i], LV_OBJ_FLAG_HIDDEN);
+    }
     for (int i = 0; i < 2; i++) {
         k.eye[i] = plain(k.body, UI_COLOR_FACE);
         lv_obj_set_style_radius(k.eye[i], LV_RADIUS_CIRCLE, 0);
@@ -592,14 +613,30 @@ void ui_kuboli_set_upside(bool upside)
     apply_face();
 }
 
-void ui_kuboli_set_expect(bool expect)
+void ui_kuboli_set_anticipate(ui_anticipate_t a)
 {
-    if (!k.initialized || expect == k.expect) {
+    if (!k.initialized || a == k.anticipate) {
         return;
     }
-    k.expect = expect;
+    k.anticipate = a;
     if (!k.reacting) {
         apply_face();
+    }
+}
+
+void ui_kuboli_set_dirt(uint8_t level)
+{
+    if (!k.initialized || level == k.dirt) {
+        return;
+    }
+    k.dirt = level;
+    for (int i = 0; i < DIRT_SPOTS; i++) {
+        lv_obj_set_style_bg_opa(k.dirt_spot[i], level, 0);
+        if (level) {
+            lv_obj_remove_flag(k.dirt_spot[i], LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(k.dirt_spot[i], LV_OBJ_FLAG_HIDDEN);
+        }
     }
 }
 

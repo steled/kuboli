@@ -173,6 +173,17 @@ static void drag(lv_point_t a, lv_point_t b, uint32_t ms, bool release)
     }
 }
 
+/* Moves the pressed virtual finger on to b. */
+static void move_to(lv_point_t b, uint32_t ms)
+{
+    const lv_point_t a = g.finger;
+    for (uint32_t t = 20; t <= ms; t += 20) {
+        g.finger.x = a.x + (b.x - a.x) * (int32_t)t / (int32_t)ms;
+        g.finger.y = a.y + (b.y - a.y) * (int32_t)t / (int32_t)ms;
+        run_for(20);
+    }
+}
+
 static int scenes(const char *dir)
 {
     lv_tick_set_cb(tick_headless);
@@ -267,6 +278,28 @@ static int scenes(const char *dir)
     rc |= save(dir, "05c-apfel-gefressen");
     if (ui_pet_state()->need[PET_NEED_SATIETY] <= 50 * 1000) {
         fprintf(stderr, "dragging the apple to Kuboli did not feed it\n");
+        rc = 1;
+    }
+    s = pet_with(15, 80, 80, 80, 15, false); /* dirty (backlog #9) */
+    ui_debug_set_state(&s);
+    ui_input_activity();
+    run_for(1500);
+    rc |= save(dir, "05d-schmutzig");
+    drag((lv_point_t){291, 410}, (lv_point_t){200, 300}, 500, false); /* soap over */
+    for (int i = 0; i < 3; i++) {                                     /* rub back and forth */
+        move_to((lv_point_t){290, 290}, 200);
+        move_to((lv_point_t){200, 300}, 200);
+    }
+    rc |= save(dir, "05e-einseifen");
+    for (int i = 0; i < 6; i++) {
+        move_to((lv_point_t){290, 290}, 200);
+        move_to((lv_point_t){200, 300}, 200);
+    }
+    g.finger_down = false;
+    run_for(400);
+    rc |= save(dir, "05f-sauber");
+    if (ui_pet_state()->need[PET_NEED_HYGIENE] != PET_NEED_MAX) {
+        fprintf(stderr, "rubbing Kuboli with the soap did not wash it\n");
         rc = 1;
     }
     s = pet_with(15, 50, 80, 80, 80, false); /* let go beside Kuboli: nothing is eaten */

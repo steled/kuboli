@@ -24,6 +24,14 @@
 #define DRAG_SCALE 448   /* 1.75 x the 64 px icon: big enough to see next to a finger (user) */
 #define DRAG_INSET_PX 40 /* drop zone: Kuboli's touch area, a bit smaller */
 #define DRAG_BACK_MS 250
+#define RUB_PATH_PX 900 /* soap rubbed this far over Kuboli washes it (a few strokes) */
+#define BUBBLES 8
+#define BUBBLE_EVERY_PX 60
+#define BUBBLE_MS 700
+#define BUBBLE_RISE_PX 50
+#define DIRT_FROM_PCT 50 /* dirt spots appear below this hygiene ... */
+#define DIRT_FULL_PCT 10 /* ... and are fully dark from here on (user: must be clearly visible) */
+#define DIRT_MIN_OPA 110
 #define STROKE_PATH_PX 50 /* a press that travels this far over Kuboli is a stroke */
 #define TICKLE_TAPS 3     /* this many taps ... */
 #define TICKLE_GAP_MS 400 /* ... each within this time of the previous one: tickling */
@@ -55,8 +63,12 @@ static struct {
     pet_state_t s;
     lv_obj_t *root, *kuboli, *wake_layer, *reveal_layer, *btn_box, *btn[BTN_COUNT];
     lv_obj_t *speech, *speech_label, *speech_icon;
-    lv_obj_t *drag_icon; /* the apple that follows the finger (feeding by dragging) */
-    lv_point_t drag_start;
+    lv_obj_t *drag_icon; /* the apple or soap that follows the finger (care by dragging) */
+    lv_obj_t *bubble[BUBBLES];
+    lv_point_t drag_start, drag_last;
+    btn_t drag_btn;
+    int32_t rub_path; /* px rubbed over Kuboli with the soap */
+    uint8_t next_bubble;
     bool dragging, drag_done;
     lv_timer_t *speech_timer;
     bool play_resting;
@@ -168,6 +180,20 @@ static void controls_show(bool show)
     }
 }
 
+/* Dirt shown on Kuboli: none at or above DIRT_FROM_PCT hygiene, darker below. */
+static lv_opa_t dirt_level(void)
+{
+    const int32_t from = PET_NEED_MAX * DIRT_FROM_PCT / 100,
+                  full = PET_NEED_MAX * DIRT_FULL_PCT / 100;
+    const int32_t h = u.s.need[PET_NEED_HYGIENE];
+    if (h >= from) {
+        return 0;
+    }
+    return h <= full ? LV_OPA_COVER
+                     : (lv_opa_t)(DIRT_MIN_OPA +
+                                  (from - h) * (LV_OPA_COVER - DIRT_MIN_OPA) / (from - full));
+}
+
 static void refresh(void)
 {
     const int64_t now = now_utc();
@@ -203,6 +229,9 @@ static void refresh(void)
     if (resting != u.play_resting) {
         u.play_resting = resting;
         lv_obj_set_style_opa(u.btn[BTN_PLAY], resting ? LV_OPA_40 : LV_OPA_COVER, 0);
+    }
+    if (!u.dragging) { /* while the soap rubs, the dirt fades with the rubbing */
+        ui_kuboli_set_dirt(dirt_level());
     }
     update_cells();
     ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), pet_need_to_show(&u.s));
@@ -269,9 +298,11 @@ static void do_action(pet_action_t a)
     refresh();
 }
 
-/* Feeding by dragging (backlog #8): the apple button can be pulled over to Kuboli, who opens
- * its mouth when the apple comes close and eats it when it is let go there. Let go elsewhere,
- * the apple flies back. A plain tap still feeds. */
+/* Care by dragging (backlog #8, #9): the apple and the soap button can be pulled over to
+ * Kuboli. The apple is eaten when let go over Kuboli, who opens its mouth when it comes close.
+ * The soap is rubbed back and forth over Kuboli: bubbles rise, the dirt fades and after enough
+ * rubbing Kuboli is clean. Let go elsewhere (or the soap too early), the item flies back.
+ * A plain tap on either button still works as before. */
 static bool over_kuboli(const lv_point_t *p)
 {
     lv_area_t a;
@@ -280,10 +311,16 @@ static bool over_kuboli(const lv_point_t *p)
     return p->x >= a.x1 && p->x <= a.x2 && p->y >= a.y1 && p->y <= a.y2;
 }
 
+static lv_point_t drag_icon_centre(const lv_point_t *p)
+{
+    return (lv_point_t){p->x, p->y - DRAG_LIFT_PX}; /* above the finger, so it stays visible */
+}
+
 static void drag_place(const lv_point_t *p)
 {
     const int32_t half = lv_obj_get_width(u.drag_icon) / 2;
-    lv_obj_set_pos(u.drag_icon, p->x - half, p->y - half - DRAG_LIFT_PX); /* above the finger */
+    const lv_point_t c = drag_icon_centre(p);
+    lv_obj_set_pos(u.drag_icon, c.x - half, c.y - half);
 }
 
 static void drag_back_x(void *obj, int32_t v)
@@ -301,18 +338,51 @@ static void drag_back_done(lv_anim_t *a)
     lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
 }
 
-static void feed_drag_end(lv_obj_t *btn, const lv_point_t *p, bool released)
+static void bubble_y(void *obj, int32_t v)
 {
-    u.dragging = false;
-    u.drag_done = true; /* the CLICKED that follows must not feed a second time */
-    lv_obj_remove_flag(lv_obj_get_child(btn, 0), LV_OBJ_FLAG_HIDDEN);
-    ui_kuboli_set_expect(false);
-    if (released && over_kuboli(p)) {
-        lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN); /* eaten */
-        do_action(PET_ACTION_FEED);
-        return;
-    }
-    lv_area_t b; /* fly back to the button */
+    lv_obj_set_style_translate_y(obj, v, 0);
+}
+
+static void bubble_opa(void *obj, int32_t v)
+{
+    lv_obj_set_style_opa(obj, (lv_opa_t)v, 0);
+}
+
+static void bubble_done(lv_anim_t *a)
+{
+    lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* A soap bubble rises from the soap and pops (fades). */
+static void bubble_at(const lv_point_t *c)
+{
+    lv_obj_t *b = u.bubble[u.next_bubble];
+    u.next_bubble = (uint8_t)((u.next_bubble + 1) % BUBBLES);
+    const int32_t d = (int32_t)lv_rand(16, 34);
+    lv_anim_delete(b, NULL);
+    lv_obj_set_size(b, d, d);
+    lv_obj_set_pos(b, c->x - d / 2 + (int32_t)lv_rand(0, 50) - 25, c->y - d / 2 - 20);
+    lv_obj_set_style_translate_y(b, 0, 0);
+    lv_obj_set_style_opa(b, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(b, LV_OBJ_FLAG_HIDDEN);
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, b);
+    lv_anim_set_duration(&a, BUBBLE_MS);
+    lv_anim_set_exec_cb(&a, bubble_y);
+    lv_anim_set_values(&a, 0, -BUBBLE_RISE_PX);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_out);
+    lv_anim_start(&a);
+    lv_anim_set_exec_cb(&a, bubble_opa);
+    lv_anim_set_values(&a, LV_OPA_COVER, LV_OPA_TRANSP);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
+    lv_anim_set_completed_cb(&a, bubble_done);
+    lv_anim_start(&a);
+}
+
+static void drag_fly_back(lv_obj_t *btn)
+{
+    lv_area_t b;
     lv_obj_get_coords(btn, &b);
     const int32_t half = lv_obj_get_width(u.drag_icon) / 2;
     lv_anim_t a;
@@ -329,31 +399,85 @@ static void feed_drag_end(lv_obj_t *btn, const lv_point_t *p, bool released)
     lv_anim_start(&a);
 }
 
-static void feed_drag_cb(lv_event_t *e)
+/* Ends the drag; the item is used (eaten, washed) or flies back to its button. */
+static void drag_end(lv_obj_t *btn, bool used)
+{
+    u.dragging = false;
+    u.drag_done = true; /* the CLICKED that follows must not act a second time */
+    lv_obj_remove_flag(lv_obj_get_child(btn, 0), LV_OBJ_FLAG_HIDDEN);
+    ui_kuboli_set_anticipate(UI_ANTICIPATE_NONE);
+    if (used) {
+        lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
+        do_action(u.drag_btn == BTN_FEED ? PET_ACTION_FEED : PET_ACTION_CLEAN);
+    } else {
+        drag_fly_back(btn);
+        ui_kuboli_set_dirt(dirt_level()); /* not washed: the dirt is back */
+    }
+}
+
+static void rub(const lv_point_t *p)
+{
+    const int32_t step = LV_ABS(p->x - u.drag_last.x) + LV_ABS(p->y - u.drag_last.y);
+    u.rub_path += step;
+    if (u.rub_path / BUBBLE_EVERY_PX != (u.rub_path - step) / BUBBLE_EVERY_PX) {
+        const lv_point_t c = drag_icon_centre(p);
+        bubble_at(&c);
+    }
+    const int32_t left = RUB_PATH_PX - LV_MIN(u.rub_path, RUB_PATH_PX); /* dirt fades */
+    ui_kuboli_set_dirt((lv_opa_t)(dirt_level() * left / RUB_PATH_PX));
+}
+
+static void tool_drag_cb(lv_event_t *e)
 {
     const lv_event_code_t code = lv_event_get_code(e);
     lv_obj_t *btn = lv_event_get_target(e);
     lv_point_t p;
     lv_indev_get_point(lv_indev_active(), &p);
     if (code == LV_EVENT_PRESSED) {
-        u.drag_start = p;
+        u.drag_start = u.drag_last = p;
+        u.drag_btn = (btn_t)(uintptr_t)lv_event_get_user_data(e);
         u.dragging = false;
         u.drag_done = false;
+        u.rub_path = 0;
         lv_anim_delete(u.drag_icon, NULL);
         lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
-    } else if (code == LV_EVENT_PRESSING) {
+        return;
+    }
+    if (code == LV_EVENT_PRESSING) {
+        if (u.drag_done) {
+            return; /* already washed while still pressing */
+        }
         const int32_t moved = LV_ABS(p.x - u.drag_start.x) + LV_ABS(p.y - u.drag_start.y);
         if (!u.dragging && moved >= DRAG_START_PX) {
+            const bool feed = u.drag_btn == BTN_FEED;
             u.dragging = true;
-            lv_obj_add_flag(lv_obj_get_child(btn, 0), LV_OBJ_FLAG_HIDDEN); /* lends its apple */
+            lv_image_set_src(u.drag_icon, feed ? &icon_apple_64 : &icon_soap_64);
+            lv_obj_set_style_image_recolor(
+                u.drag_icon, lv_color_hex(feed ? UI_COLOR_SATIETY : UI_COLOR_HYGIENE), 0);
+            lv_obj_add_flag(lv_obj_get_child(btn, 0), LV_OBJ_FLAG_HIDDEN); /* lends its item */
             lv_obj_remove_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
         }
         if (u.dragging) {
             drag_place(&p);
-            ui_kuboli_set_expect(over_kuboli(&p));
+            const bool over = over_kuboli(&p);
+            if (u.drag_btn == BTN_FEED) {
+                ui_kuboli_set_anticipate(over ? UI_ANTICIPATE_FOOD : UI_ANTICIPATE_NONE);
+            } else {
+                ui_kuboli_set_anticipate(over ? UI_ANTICIPATE_SOAP : UI_ANTICIPATE_NONE);
+                if (over) {
+                    rub(&p);
+                }
+                if (u.rub_path >= RUB_PATH_PX) {
+                    drag_end(btn, true); /* clean: no need to let go */
+                }
+            }
         }
-    } else if (u.dragging) { /* RELEASED or PRESS_LOST */
-        feed_drag_end(btn, &p, code == LV_EVENT_RELEASED);
+        u.drag_last = p;
+        return;
+    }
+    if (u.dragging) { /* RELEASED or PRESS_LOST */
+        const bool released = code == LV_EVENT_RELEASED;
+        drag_end(btn, released && u.drag_btn == BTN_FEED && over_kuboli(&p));
     }
 }
 
@@ -371,6 +495,10 @@ static void btn_cb(lv_event_t *e)
         do_action(PET_ACTION_PLAY);
         break;
     case BTN_CLEAN:
+        if (u.drag_done) {
+            u.drag_done = false; /* already handled by the drag */
+            break;
+        }
         do_action(PET_ACTION_CLEAN);
         break;
     case BTN_SLEEP:
@@ -439,7 +567,7 @@ static void greet(void)
 static void idle_cb(lv_timer_t *t)
 {
     lv_timer_set_period(t, lv_rand(IDLE_MIN_MS, IDLE_MAX_MS));
-    if (!u.screen_on || u.s.asleep || ui_parents_is_open() || ui_kuboli_busy()) {
+    if (!u.screen_on || u.s.asleep || ui_parents_is_open() || ui_kuboli_busy() || u.dragging) {
         return;
     }
     const pet_mood_t mood = pet_mood(&u.s, now_utc());
@@ -677,11 +805,12 @@ static void build_buttons(lv_obj_t *parent)
         lv_obj_set_style_bg_color(btn, lv_color_hex(UI_COLOR_LINE), LV_STATE_PRESSED);
         lv_obj_set_style_translate_y(btn, 3, LV_STATE_PRESSED);
         lv_obj_add_event_cb(btn, btn_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)b);
-        if (b == BTN_FEED) {
-            lv_obj_add_event_cb(btn, feed_drag_cb, LV_EVENT_PRESSED, NULL);
-            lv_obj_add_event_cb(btn, feed_drag_cb, LV_EVENT_PRESSING, NULL);
-            lv_obj_add_event_cb(btn, feed_drag_cb, LV_EVENT_RELEASED, NULL);
-            lv_obj_add_event_cb(btn, feed_drag_cb, LV_EVENT_PRESS_LOST, NULL);
+        if (b == BTN_FEED || b == BTN_CLEAN) {
+            void *const id = (void *)(uintptr_t)b;
+            lv_obj_add_event_cb(btn, tool_drag_cb, LV_EVENT_PRESSED, id);
+            lv_obj_add_event_cb(btn, tool_drag_cb, LV_EVENT_PRESSING, id);
+            lv_obj_add_event_cb(btn, tool_drag_cb, LV_EVENT_RELEASED, id);
+            lv_obj_add_event_cb(btn, tool_drag_cb, LV_EVENT_PRESS_LOST, id);
         }
         lv_obj_t *img = lv_image_create(btn);
         lv_image_set_src(img, k_icon[b]);
@@ -766,9 +895,20 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_RELEASED, NULL);
     build_buttons(u.root);
     build_speech(u.root);
+    for (int i = 0; i < BUBBLES; i++) { /* soap bubbles: light rings */
+        lv_obj_t *b = u.bubble[i] = lv_obj_create(u.root);
+        lv_obj_remove_style_all(b);
+        lv_obj_remove_flag(b, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_radius(b, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_color(b, lv_color_hex(0xFFFFFF), 0);
+        lv_obj_set_style_bg_opa(b, LV_OPA_20, 0);
+        lv_obj_set_style_border_color(b, lv_color_hex(0xFFFFFF), 0);
+        lv_obj_set_style_border_width(b, 2, 0);
+        lv_obj_set_style_border_opa(b, LV_OPA_80, 0);
+        lv_obj_add_flag(b, LV_OBJ_FLAG_HIDDEN);
+    }
     u.drag_icon = lv_image_create(u.root); /* above Kuboli and the buttons */
     lv_image_set_src(u.drag_icon, &icon_apple_64);
-    lv_obj_set_style_image_recolor(u.drag_icon, lv_color_hex(UI_COLOR_SATIETY), 0);
     lv_obj_set_style_image_recolor_opa(u.drag_icon, LV_OPA_COVER, 0);
     lv_image_set_scale(u.drag_icon, DRAG_SCALE); /* scaled around its centre */
     lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);

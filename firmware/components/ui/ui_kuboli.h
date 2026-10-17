@@ -34,8 +34,12 @@ bool ui_kuboli_busy(void);
 void ui_kuboli_set_gaze(int16_t gaze, int16_t gaze_y, int16_t slide_x, int16_t slide_y);
 /* Upside-down pose (wide eyes, "oh" mouth, wriggling) while the device is held upside down. */
 void ui_kuboli_set_upside(bool upside);
-/* Food dragged close to Kuboli (feeding by dragging, backlog #8): opens its mouth. */
-void ui_kuboli_set_expect(bool expect);
+/* Something is dragged over Kuboli (backlog #8, #9): food (mouth wide open) or the soap
+ * (eyes closed, enjoying it). */
+typedef enum { UI_ANTICIPATE_NONE = 0, UI_ANTICIPATE_FOOD, UI_ANTICIPATE_SOAP } ui_anticipate_t;
+void ui_kuboli_set_anticipate(ui_anticipate_t a);
+/* Dirt spots on the body, 0 (clean) .. 255 (very dirty). */
+void ui_kuboli_set_dirt(uint8_t level);
 /* Blinking on/off (off for reproducible simulator screenshots). */
 void ui_kuboli_set_blink(bool on);
 
