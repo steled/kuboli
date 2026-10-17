@@ -17,7 +17,7 @@ Randbedingungen:
 
 Vom Nutzer am 2026-10-17 entschieden:
 - **Figur aus Formen, live animiert.** Kuboli wird wie das Logo (`branding/kuboli-symbol.svg`) aus LVGL-Objekten aufgebaut: abgerundeter Würfel mit Verlauf, Glanzlicht, Augen, Mund. Blinzeln, Atmen, Ausdrücke und Größe je Lebensphase sind Animationen, keine Bildfolgen.
-- **Hauptbildschirm mit Knopfleiste unten:** vier runde Knöpfe (Füttern, Spielen, Waschen, Schlafen), mindestens 96 px groß, außerhalb der Ecken.
+- **Hauptbildschirm mit Knopfleiste unten:** vier runde Knöpfe (Füttern, Spielen, Waschen, Schlafen), 88 px groß, außerhalb der Ecken. Jeder Knopf trägt die Farbe des Bedürfnisses, das er füllt. Der Mond ist deshalb gelb wie der Blitz, denn Schlafen lädt Energie (Nutzer, 2026-10-17).
 - **Bedürfnisse doppelt angezeigt:**
   - oben vier Symbole mit Füllstand (Apfel, Blitz, Stern, Tropfen), unter 30 % pulsieren sie sanft
   - zusätzlich zeigt Kuboli ein knappes Bedürfnis mit dem Gesicht und einer Denkblase mit dem Symbol
@@ -40,7 +40,9 @@ Vom Nutzer am 2026-10-17 entschieden:
   - Die erzeugten Dateien werden eingecheckt, damit der Firmware-Build die Pipeline nicht braucht. Die CI erzeugt sie neu und prüft, dass nichts abweicht.
 - **AMOLED-Regeln:**
   - Hintergrund schwarz.
-  - Der Bildschirm geht nach 30 s ohne Berührung aus. Sitzt das Board auf dem Tisch, weckt es Schütteln oder ein Tastendruck.
+  - Der Bildschirm geht nach 30 s ohne Berührung aus, **während Kuboli schläft nach 10 s** (Nutzer, 2026-10-17).
+  - Wecken: Ist Kuboli wach, wecken Berührung, Schütteln oder eine Taste. **Schläft Kuboli (Nacht oder Mittagsschlaf), weckt nur eine Taste** (Nutzer, 2026-10-17). Die weckende Berührung löst nie eine Aktion aus.
+  - **Bedienelemente blenden aus** (Nutzer, 2026-10-17): Nach 8 s ohne Berührung blenden Knöpfe und Füllbalken aus, nur Kuboli bleibt. Ein knappes Bedürfnis bleibt als pulsierendes Symbol stehen. Ein Tipp blendet sie wieder ein, ohne Aktion.
   - Statische helle Flächen werden vermieden: Kuboli atmet und bewegt sich leicht, die Knöpfe sind dunkel mit farbigem Rand.
   - Nachtmodus während der Nachtruhe: Helligkeit 20 %, Kuboli schläft.
 - **Eltern-Menü** hinter einem Langdruck von 3 s ([ADR 0004](0004-zielgruppe-kinder.md)). Umsetzung in Phase 6 nur als Platzhalter, Inhalte folgen später (Uhrzeit, UTC-Offset, Nachtruhe).

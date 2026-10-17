@@ -27,17 +27,20 @@ typedef struct {
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000
+#define UI_SCREEN_TIMEOUT_ASLEEP_MS 10000 /* while Kuboli sleeps */
 #define UI_BRIGHTNESS_DAY 255
 #define UI_BRIGHTNESS_NIGHT 51 /* 20 % during night rest */
 
 /* Builds the main screen on the default display. initial == NULL starts a new pet. */
 void ui_init(const ui_platform_t *platform, const pet_config_t *cfg, const pet_state_t *initial);
 
-/* Inputs from the platform (IMU, keys). Any input also wakes the screen. */
+/* Inputs from the platform. A key press (ui_input_activity) always wakes the screen; shaking
+ * and touch wake it only while Kuboli is awake. */
 void ui_input_shake(bool hard);
 void ui_input_activity(void);
 
-/* Screen power: off after UI_SCREEN_TIMEOUT_MS without input; a touch only wakes it. */
+/* Screen power: off after UI_SCREEN_TIMEOUT_MS (UI_SCREEN_TIMEOUT_ASLEEP_MS while Kuboli
+ * sleeps) without input; the waking touch itself triggers no action. */
 void ui_set_screen_on(bool on);
 bool ui_screen_is_on(void);
 
@@ -46,5 +49,6 @@ const pet_state_t *ui_pet_state(void);
 /* Simulator/test hooks: replace the pet state, or trigger an action as if a button was used. */
 void ui_debug_set_state(const pet_state_t *s);
 void ui_debug_action(pet_action_t a);
+void ui_debug_blink(bool on);
 
 #endif

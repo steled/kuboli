@@ -9,6 +9,8 @@
 #define PARENTS_HOLD_MS 3000 /* ADR 0004: parents' menu behind a long press */
 #define BTN_SIZE 88
 #define BTN_STEP 102
+#define CONTROLS_HIDE_MS 8000 /* buttons and bars fade out without touch (ADR 0016) */
+#define FADE_MS 300
 
 typedef enum { BTN_FEED = 0, BTN_PLAY, BTN_CLEAN, BTN_SLEEP, BTN_COUNT } btn_t;
 
@@ -16,10 +18,10 @@ static struct {
     ui_platform_t p;
     pet_config_t cfg;
     pet_state_t s;
-    lv_obj_t *root, *kuboli, *wake_layer, *parents;
-    lv_obj_t *need_icon[PET_NEED_COUNT], *need_bar[PET_NEED_COUNT];
-    bool need_pulsing[PET_NEED_COUNT];
-    bool screen_on, night, brightness_set;
+    lv_obj_t *root, *kuboli, *wake_layer, *reveal_layer, *parents, *btn_box;
+    lv_obj_t *need_cell[PET_NEED_COUNT], *need_icon[PET_NEED_COUNT], *need_bar[PET_NEED_COUNT];
+    bool need_pulsing[PET_NEED_COUNT], cell_visible[PET_NEED_COUNT];
+    bool screen_on, night, brightness_set, controls_shown;
     uint8_t shift;
     uint32_t hold_start;
 } u;
@@ -66,6 +68,42 @@ static void set_opa(void *obj, int32_t v)
     lv_obj_set_style_image_opa(obj, (lv_opa_t)v, 0);
 }
 
+static void fade(lv_obj_t *obj, bool in)
+{
+    if (in) {
+        lv_obj_fade_in(obj, FADE_MS, 0);
+    } else {
+        lv_obj_fade_out(obj, FADE_MS, 0);
+    }
+}
+
+/* Need cells stay visible while their need is low, even with the controls hidden. */
+static void update_cells(void)
+{
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        const bool visible = u.controls_shown || u.need_pulsing[n];
+        if (visible != u.cell_visible[n]) {
+            u.cell_visible[n] = visible;
+            fade(u.need_cell[n], visible);
+        }
+    }
+}
+
+static void controls_show(bool show)
+{
+    if (show == u.controls_shown) {
+        return;
+    }
+    u.controls_shown = show;
+    fade(u.btn_box, show);
+    update_cells();
+    if (show) {
+        lv_obj_add_flag(u.reveal_layer, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_remove_flag(u.reveal_layer, LV_OBJ_FLAG_HIDDEN); /* next tap only reveals */
+    }
+}
+
 static void refresh(void)
 {
     const int64_t now = now_utc();
@@ -96,6 +134,7 @@ static void refresh(void)
             }
         }
     }
+    update_cells();
     ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), lowest_need());
 }
 
@@ -157,7 +196,12 @@ static void tick_cb(lv_timer_t *t)
         saved();
     }
     refresh();
-    if (u.screen_on && lv_display_get_inactive_time(NULL) > UI_SCREEN_TIMEOUT_MS) {
+    const uint32_t idle = lv_display_get_inactive_time(NULL);
+    if (u.controls_shown && idle > CONTROLS_HIDE_MS) {
+        controls_show(false);
+    }
+    const uint32_t timeout = u.s.asleep ? UI_SCREEN_TIMEOUT_ASLEEP_MS : UI_SCREEN_TIMEOUT_MS;
+    if (u.screen_on && idle > timeout) {
         ui_set_screen_on(false);
     }
 }
@@ -173,7 +217,15 @@ static void shift_cb(lv_timer_t *t)
 static void wake_cb(lv_event_t *e)
 {
     (void)e;
-    ui_set_screen_on(true);
+    if (!u.s.asleep) { /* while Kuboli sleeps, only a key wakes the screen */
+        ui_set_screen_on(true);
+    }
+}
+
+static void reveal_cb(lv_event_t *e)
+{
+    (void)e;
+    controls_show(true);
 }
 
 static void parents_close_cb(lv_event_t *e)
@@ -229,6 +281,7 @@ static void build_hud(lv_obj_t *parent)
     static const uint32_t k_color[PET_NEED_COUNT] = {UI_COLOR_SATIETY, UI_COLOR_ENERGY,
                                                      UI_COLOR_FUN, UI_COLOR_HYGIENE};
     lv_obj_t *hud = lv_obj_create(parent);
+    lv_obj_remove_flag(hud, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_style_all(hud);
     lv_obj_set_size(hud, 360, 72);
     lv_obj_align(hud, LV_ALIGN_TOP_MID, 0, 28);
@@ -238,7 +291,8 @@ static void build_hud(lv_obj_t *parent)
     lv_obj_add_event_cb(hud, hud_hold_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(hud, hud_hold_cb, LV_EVENT_PRESSING, NULL);
     for (int n = 0; n < PET_NEED_COUNT; n++) {
-        lv_obj_t *cell = lv_obj_create(hud);
+        lv_obj_t *cell = u.need_cell[n] = lv_obj_create(hud);
+        u.cell_visible[n] = true;
         lv_obj_remove_style_all(cell);
         lv_obj_remove_flag(cell, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_size(cell, 72, 72);
@@ -263,10 +317,16 @@ static void build_buttons(lv_obj_t *parent)
 {
     static const lv_image_dsc_t *const k_icon[BTN_COUNT] = {&icon_apple_64, &icon_ball_64,
                                                             &icon_soap_64, &icon_moon_64};
+    /* each button wears the color of the need it fills; sleeping recharges energy */
     static const uint32_t k_color[BTN_COUNT] = {UI_COLOR_SATIETY, UI_COLOR_FUN, UI_COLOR_HYGIENE,
-                                                UI_COLOR_SLEEP};
+                                                UI_COLOR_ENERGY};
+    u.btn_box = lv_obj_create(parent);
+    lv_obj_remove_style_all(u.btn_box);
+    lv_obj_remove_flag(u.btn_box, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(u.btn_box, LV_PCT(100), BTN_SIZE + 40);
+    lv_obj_align(u.btn_box, LV_ALIGN_BOTTOM_MID, 0, 0);
     for (int b = 0; b < BTN_COUNT; b++) {
-        lv_obj_t *btn = lv_button_create(parent);
+        lv_obj_t *btn = lv_button_create(u.btn_box);
         lv_obj_remove_style_all(btn);
         lv_obj_set_size(btn, BTN_SIZE, BTN_SIZE);
         lv_obj_align(btn, LV_ALIGN_BOTTOM_MID, (b * 2 - 3) * BTN_STEP / 2, -26);
@@ -297,6 +357,7 @@ void ui_init(const ui_platform_t *platform, const pet_config_t *cfg, const pet_s
         pet_init(&u.s, &u.cfg, now_utc());
     }
     u.screen_on = true;
+    u.controls_shown = true;
 
     lv_obj_t *scr = lv_screen_active();
     lv_obj_set_style_bg_color(scr, lv_color_hex(UI_COLOR_BG), 0);
@@ -313,6 +374,12 @@ void ui_init(const ui_platform_t *platform, const pet_config_t *cfg, const pet_s
     lv_obj_align(u.kuboli, LV_ALIGN_CENTER, 0, 0);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_CLICKED, NULL);
     build_buttons(u.root);
+
+    u.reveal_layer = lv_obj_create(scr); /* above root: catches the tap that shows the controls */
+    lv_obj_remove_style_all(u.reveal_layer);
+    lv_obj_set_size(u.reveal_layer, LV_PCT(100), LV_PCT(100));
+    lv_obj_add_flag(u.reveal_layer, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_event_cb(u.reveal_layer, reveal_cb, LV_EVENT_PRESSED, NULL);
 
     u.wake_layer = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(u.wake_layer);
@@ -335,6 +402,7 @@ void ui_set_screen_on(bool on)
     if (on) {
         lv_obj_add_flag(u.wake_layer, LV_OBJ_FLAG_HIDDEN);
         lv_display_trigger_activity(NULL);
+        controls_show(true);
     } else {
         lv_obj_remove_flag(u.wake_layer, LV_OBJ_FLAG_HIDDEN); /* next touch only wakes */
     }
@@ -357,10 +425,14 @@ void ui_input_activity(void)
 {
     lv_display_trigger_activity(NULL);
     ui_set_screen_on(true);
+    controls_show(true);
 }
 
 void ui_input_shake(bool hard)
 {
+    if (!u.screen_on && u.s.asleep) {
+        return; /* a sleeping Kuboli is woken by a key only */
+    }
     ui_input_activity();
     do_action(hard ? PET_ACTION_SHAKE_HARD : PET_ACTION_SHAKE);
 }
@@ -379,4 +451,9 @@ void ui_debug_set_state(const pet_state_t *s)
 void ui_debug_action(pet_action_t a)
 {
     do_action(a);
+}
+
+void ui_debug_blink(bool on)
+{
+    ui_kuboli_set_blink(on);
 }

@@ -141,6 +141,7 @@ static int scenes(const char *dir)
 
     pet_config_t cfg = pet_default_config();
     ui_init(&k_platform, &cfg, NULL);
+    ui_debug_blink(false); /* screenshots must not catch a blink */
     int rc = 0;
     pet_state_t s;
 
@@ -185,11 +186,17 @@ static int scenes(const char *dir)
     rc |= save(dir, "08-nacht-schlaeft");
 
     at(SCENE_T0 + 3600);
+    s = pet_with(15, 22, 80, 80, 80, false); /* hungry: the apple stays visible when idle */
+    ui_debug_set_state(&s);
+    ui_input_activity();
+    run_for(9500);
+    rc |= save(dir, "09-ruhe-ausgeblendet");
+
     s = pet_with(15, 80, 80, 80, 80, false);
     ui_debug_set_state(&s);
     ui_input_activity();
     run_for(UI_SCREEN_TIMEOUT_MS + 1500);
-    rc |= save(dir, "09-bildschirm-aus");
+    rc |= save(dir, "10-bildschirm-aus");
     return rc;
 }
 

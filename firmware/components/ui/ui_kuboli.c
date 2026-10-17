@@ -371,3 +371,15 @@ void ui_kuboli_react(ui_react_t r)
     lv_timer_reset(k.react_end);
     lv_timer_resume(k.react_end);
 }
+
+void ui_kuboli_set_blink(bool on)
+{
+    if (!k.initialized) {
+        return;
+    }
+    if (on) {
+        lv_timer_resume(k.blink);
+    } else {
+        lv_timer_pause(k.blink);
+    }
+}
