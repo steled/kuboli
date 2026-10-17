@@ -6,7 +6,9 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_OCT=y
 CONFIG_SPIRAM_SPEED_80M=y
-CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+# 240 MHz for smooth animation (phase 6); power trade-off is evaluated in phase 8
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
 # No radio in the offline build (ADR 0007); Wi-Fi is simply never linked.
 # CONFIG_BT_ENABLED is not set
@@ -21,3 +23,5 @@ CONFIG_LV_USE_PERF_MONITOR=y
 CONFIG_LV_USE_PERF_MONITOR_LOG_MODE=y
 CONFIG_LV_USE_LOG=y
 CONFIG_LV_LOG_PRINTF=y
+# Refresh every 16 ms (render takes ~15 ms after phase 6 optimizations)
+CONFIG_LV_DEF_REFR_PERIOD=16

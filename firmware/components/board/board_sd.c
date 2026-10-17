@@ -38,7 +38,8 @@ esp_err_t board_sd_mount(board_sd_info_t *info)
     if (info) {
         memset(info, 0, sizeof(*info));
         info->capacity_bytes = (uint64_t)s_card->csd.capacity * s_card->csd.sector_size;
-        strncpy(info->name, s_card->cid.name, sizeof(info->name) - 1);
+        snprintf(info->name, sizeof(info->name), "%.*s", (int)sizeof(info->name) - 1,
+                 s_card->cid.name);
         DIR *dir = opendir(BOARD_SD_MOUNT_POINT);
         if (dir) {
             while (readdir(dir)) {

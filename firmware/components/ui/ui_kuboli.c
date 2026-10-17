@@ -20,10 +20,11 @@
 typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING } eyes_t;
 typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_t;
 
-static const int32_t k_body_size[PET_STAGE_COUNT] = {170, 210, 250};
+static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
 
 static struct {
-    lv_obj_t *root, *body, *shine, *eye[2], *spark[2], *mouth, *mouth_o, *bubble, *bubble_icon;
+    lv_obj_t *root, *halo, *body, *shine, *eye[2], *spark[2], *mouth, *mouth_o, *bubble,
+        *bubble_icon;
     lv_obj_t *zzz;
     lv_timer_t *blink, *react_end;
     int32_t size;
@@ -199,6 +200,9 @@ static void apply_size(void)
     lv_obj_set_size(k.body, s, s);
     lv_obj_set_pos(k.body, 60, 70);
     lv_obj_set_style_radius(k.body, REL(s, 260), 0);
+    lv_obj_set_size(k.halo, s + 24, s + 24);
+    lv_obj_set_pos(k.halo, 60 - 12, 70 - 12);
+    lv_obj_set_style_radius(k.halo, REL(s, 260) + 12, 0);
     lv_obj_set_size(k.shine, REL(s, 860), REL(s, 310));
     lv_obj_set_pos(k.shine, REL(s, 70), REL(s, 50));
     lv_obj_set_style_radius(k.shine, LV_RADIUS_CIRCLE, 0);
@@ -244,12 +248,13 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_obj_remove_flag(k.root, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(k.root, LV_OBJ_FLAG_CLICKABLE); /* stroking = tapping Kuboli */
 
+    /* the "glow" of the logo: a faint larger shape behind the body. A real shadow (blur) costs
+     * ~70 ms per frame in the software renderer on the ESP32-S3 (measured, docs/hardware.md). */
+    k.halo = plain(k.root, UI_COLOR_BODY_BOTTOM);
+    lv_obj_set_style_bg_opa(k.halo, 38, 0);
     k.body = plain(k.root, UI_COLOR_BODY_TOP);
     lv_obj_set_style_bg_grad_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
     lv_obj_set_style_bg_grad_dir(k.body, LV_GRAD_DIR_VER, 0);
-    lv_obj_set_style_shadow_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
-    lv_obj_set_style_shadow_width(k.body, 40, 0);
-    lv_obj_set_style_shadow_opa(k.body, LV_OPA_30, 0); /* the "glow" of the logo */
 
     k.shine = plain(k.body, 0xFFFFFF);
     lv_obj_set_style_bg_opa(k.shine, 56, 0); /* .22 like the logo */
@@ -338,7 +343,7 @@ void ui_kuboli_react(ui_react_t r)
     case UI_REACT_PLAY:
         layout_eyes(EYES_OPEN);
         layout_mouth(MOUTH_BIG);
-        anim(k.body, set_ty, 0, -60, 300, 1, true, lv_anim_path_ease_out);
+        anim(k.body, set_ty, 0, -30, 260, 1, true, lv_anim_path_ease_out);
         break;
     case UI_REACT_WASH:
         layout_eyes(EYES_CLOSED);

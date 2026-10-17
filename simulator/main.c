@@ -1,0 +1,275 @@
+/* Kuboli PC simulator (ADR 0016).
+ *   kuboli_sim [--speed N]      SDL window; mouse = touch, keys: s shake, h hard shake,
+ *                               + / - change the speed of the simulated clock (default 1x)
+ *   kuboli_sim --scenes DIR     headless: renders reference scenes as PNG files into DIR */
+#define _POSIX_C_SOURCE 200809L
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#include "lvgl.h"
+#include "png_write.h"
+#include "ui.h"
+
+#define W 480
+#define H 480
+#define DAY 86400LL
+/* Monday 2026-10-19 08:00 UTC; the simulator uses UTC as local time (offset 0) */
+#define SCENE_T0 (1792368000LL + 8 * 3600)
+
+static struct {
+    int64_t utc_base;   /* simulated UTC at sim_ms == 0 */
+    uint32_t sim_ms;    /* simulated milliseconds since start */
+    uint32_t speed;     /* simulated seconds per real second (interactive) */
+    uint8_t brightness; /* last value the UI asked for */
+    bool display_on;
+} g = {.speed = 1, .brightness = 255, .display_on = true};
+
+static uint32_t mono_ms(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)(ts.tv_sec * 1000 + ts.tv_nsec / 1000000);
+}
+
+static uint32_t tick_headless(void)
+{
+    return g.sim_ms;
+}
+
+static int64_t plat_now(void *ctx)
+{
+    (void)ctx;
+    return g.utc_base + (int64_t)g.sim_ms * g.speed / 1000;
+}
+
+static void plat_brightness(void *ctx, uint8_t level)
+{
+    (void)ctx;
+    g.brightness = level;
+}
+
+static void plat_display_on(void *ctx, bool on)
+{
+    (void)ctx;
+    g.display_on = on;
+}
+
+static void plat_sound(void *ctx, ui_sound_t s)
+{
+    (void)ctx;
+    static const char *const names[UI_SOUND_COUNT] = {"ok", "no", "happy"};
+    printf("sound: %s\n", s < UI_SOUND_COUNT ? names[s] : "?");
+}
+
+static const ui_platform_t k_platform = {
+    .now_utc = plat_now,
+    .set_brightness = plat_brightness,
+    .set_display_on = plat_display_on,
+    .play_sound = plat_sound,
+};
+
+/* ---- headless scenes ---------------------------------------------------------------------- */
+
+static uint16_t fb[W * H];
+
+static void flush_cb(lv_display_t *d, const lv_area_t *area, uint8_t *px)
+{
+    (void)area;
+    (void)px;
+    lv_display_flush_ready(d);
+}
+
+static void run_for(uint32_t ms)
+{
+    for (uint32_t t = 0; t < ms; t += 5) {
+        g.sim_ms += 5;
+        lv_timer_handler();
+    }
+    lv_refr_now(NULL);
+}
+
+static int save(const char *dir, const char *name)
+{
+    static uint8_t rgb[W * H * 3];
+    const uint32_t level = g.display_on ? g.brightness : 0;
+    for (int i = 0; i < W * H; i++) {
+        const uint16_t c = fb[i];
+        rgb[i * 3 + 0] = (uint8_t)((((c >> 11) & 0x1F) * 255 / 31) * level / 255);
+        rgb[i * 3 + 1] = (uint8_t)((((c >> 5) & 0x3F) * 255 / 63) * level / 255);
+        rgb[i * 3 + 2] = (uint8_t)(((c & 0x1F) * 255 / 31) * level / 255);
+    }
+    char path[512];
+    snprintf(path, sizeof(path), "%s/%s.png", dir, name);
+    if (png_write_rgb(path, rgb, W, H) != 0) {
+        fprintf(stderr, "cannot write %s\n", path);
+        return 1;
+    }
+    printf("wrote %s\n", path);
+    return 0;
+}
+
+static pet_state_t pet_with(int64_t age_days, int sat, int energy, int fun, int hyg, bool asleep)
+{
+    pet_state_t s = *ui_pet_state();
+    s.age_s = age_days * DAY;
+    s.need[PET_NEED_SATIETY] = sat * 1000;
+    s.need[PET_NEED_ENERGY] = energy * 1000;
+    s.need[PET_NEED_FUN] = fun * 1000;
+    s.need[PET_NEED_HYGIENE] = hyg * 1000;
+    s.asleep = asleep;
+    s.dizzy_until_utc = 0;
+    s.comfort_ready_utc = INT64_MAX; /* keep scenes free of the comfort bonus */
+    s.last_utc = plat_now(NULL);
+    return s;
+}
+
+static void at(int64_t utc)
+{
+    g.utc_base = utc - (int64_t)g.sim_ms / 1000;
+}
+
+static int scenes(const char *dir)
+{
+    lv_tick_set_cb(tick_headless);
+    lv_display_t *d = lv_display_create(W, H);
+    lv_display_set_buffers(d, fb, NULL, sizeof(fb), LV_DISPLAY_RENDER_MODE_DIRECT);
+    lv_display_set_flush_cb(d, flush_cb);
+    g.utc_base = SCENE_T0;
+    lv_rand_set_seed(1); /* reproducible blink timing */
+
+    pet_config_t cfg = pet_default_config();
+    ui_init(&k_platform, &cfg, NULL);
+    int rc = 0;
+    pet_state_t s;
+
+    run_for(1500);
+    rc |= save(dir, "01-baby-froehlich");
+
+    s = pet_with(3, 22, 80, 75, 70, false);
+    ui_debug_set_state(&s);
+    run_for(1500);
+    rc |= save(dir, "02-kind-hungrig");
+
+    s = pet_with(3, 25, 60, 8, 60, false);
+    ui_debug_set_state(&s);
+    run_for(1500);
+    rc |= save(dir, "03-kind-traurig");
+
+    s = pet_with(15, 80, 60, 65, 80, false);
+    ui_debug_set_state(&s);
+    run_for(1500);
+    rc |= save(dir, "04-gross-zufrieden");
+
+    s = pet_with(15, 50, 80, 80, 80, false);
+    ui_debug_set_state(&s);
+    ui_debug_action(PET_ACTION_FEED);
+    run_for(250);
+    rc |= save(dir, "05-gross-frisst");
+
+    run_for(1500);
+    ui_debug_action(PET_ACTION_PLAY);
+    run_for(280);
+    rc |= save(dir, "06-gross-spielt");
+
+    run_for(1500);
+    ui_input_shake(true);
+    run_for(400);
+    rc |= save(dir, "07-verwirrt");
+
+    at(SCENE_T0 + 14 * 3600); /* 22:00, night rest */
+    s = pet_with(15, 70, 40, 60, 70, true);
+    ui_debug_set_state(&s);
+    run_for(1500);
+    rc |= save(dir, "08-nacht-schlaeft");
+
+    at(SCENE_T0 + 3600);
+    s = pet_with(15, 80, 80, 80, 80, false);
+    ui_debug_set_state(&s);
+    ui_input_activity();
+    run_for(UI_SCREEN_TIMEOUT_MS + 1500);
+    rc |= save(dir, "09-bildschirm-aus");
+    return rc;
+}
+
+/* ---- interactive SDL window --------------------------------------------------------------- */
+
+static void key_cb(lv_event_t *e)
+{
+    switch (lv_event_get_key(e)) {
+    case 's':
+        ui_input_shake(false);
+        break;
+    case 'h':
+        ui_input_shake(true);
+        break;
+    case '+':
+        g.utc_base = plat_now(NULL) - (int64_t)g.sim_ms * g.speed * 60 / 1000;
+        g.speed *= 60;
+        printf("speed %ux\n", g.speed);
+        break;
+    case '-':
+        if (g.speed >= 60) {
+            g.utc_base = plat_now(NULL) - (int64_t)g.sim_ms * (g.speed / 60) / 1000;
+            g.speed /= 60;
+        }
+        printf("speed %ux\n", g.speed);
+        break;
+    default:
+        break;
+    }
+}
+
+static uint32_t tick_real(void)
+{
+    static uint32_t start;
+    if (!start) {
+        start = mono_ms();
+    }
+    return mono_ms() - start;
+}
+
+static int interactive(void)
+{
+    lv_tick_set_cb(tick_real);
+    lv_display_t *d = lv_sdl_window_create(W, H);
+    lv_sdl_window_set_title(d, "Kuboli Simulator");
+    lv_sdl_mouse_create();
+    lv_indev_t *kb = lv_sdl_keyboard_create();
+    g.utc_base = (int64_t)time(NULL);
+
+    pet_config_t cfg = pet_default_config();
+    ui_init(&k_platform, &cfg, NULL);
+
+    lv_group_t *grp = lv_group_create();
+    lv_obj_t *keys = lv_obj_create(lv_layer_sys());
+    lv_obj_add_flag(keys, LV_OBJ_FLAG_HIDDEN);
+    lv_group_add_obj(grp, keys);
+    lv_indev_set_group(kb, grp);
+    lv_obj_add_event_cb(keys, key_cb, LV_EVENT_KEY, NULL);
+
+    for (;;) {
+        g.sim_ms = tick_real();
+        uint32_t wait = lv_timer_handler();
+        const struct timespec ts = {.tv_sec = 0,
+                                    .tv_nsec = (long)(wait > 20 ? 20 : wait) * 1000000L};
+        nanosleep(&ts, NULL);
+    }
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    lv_init();
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--scenes") && i + 1 < argc) {
+            return scenes(argv[i + 1]);
+        }
+        if (!strcmp(argv[i], "--speed") && i + 1 < argc) {
+            g.speed = (uint32_t)strtoul(argv[i + 1], NULL, 10);
+            i++;
+        }
+    }
+    return interactive();
+}
