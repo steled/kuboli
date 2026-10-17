@@ -84,17 +84,6 @@ static void brightness(void)
     }
 }
 
-static pet_need_t lowest_need(void)
-{
-    pet_need_t low = PET_NEED_SATIETY;
-    for (int n = 1; n < PET_NEED_COUNT; n++) {
-        if (u.s.need[n] < u.s.need[low]) {
-            low = (pet_need_t)n;
-        }
-    }
-    return low;
-}
-
 static void set_opa(void *obj, int32_t v)
 {
     lv_obj_set_style_image_opa(obj, (lv_opa_t)v, 0);
@@ -166,8 +155,8 @@ static void refresh(void)
     for (int n = 0; n < PET_NEED_COUNT; n++) {
         const uint8_t pct = pet_need_percent(&u.s, (pet_need_t)n);
         lv_bar_set_value(u.need_bar[n], pct, LV_ANIM_ON);
-        const bool low = pct < 30;
-        if (low != u.need_pulsing[n]) { /* low needs pulse gently */
+        const bool low = pet_need_low(&u.s, (pet_need_t)n); /* same test as the mood */
+        if (low != u.need_pulsing[n]) {                     /* low needs pulse gently */
             u.need_pulsing[n] = low;
             lv_anim_delete(u.need_icon[n], set_opa);
             set_opa(u.need_icon[n], LV_OPA_COVER);
@@ -185,7 +174,7 @@ static void refresh(void)
         }
     }
     update_cells();
-    ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), lowest_need());
+    ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), pet_need_to_show(&u.s));
 }
 
 static void do_action(pet_action_t a)

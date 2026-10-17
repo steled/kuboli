@@ -323,6 +323,35 @@ pet_mood_t pet_mood(const pet_state_t *s, int64_t now_utc)
     return all_happy ? PET_MOOD_HAPPY : PET_MOOD_CONTENT;
 }
 
+bool pet_need_low(const pet_state_t *s, pet_need_t n)
+{
+    return n < PET_NEED_COUNT && s->need[n] < k_pet_balance.low_threshold;
+}
+
+pet_need_t pet_need_to_show(const pet_state_t *s)
+{
+    int best = -1;
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        if (n != PET_NEED_ENERGY && pet_need_low(s, (pet_need_t)n) &&
+            (best < 0 || s->need[n] < s->need[best])) {
+            best = n;
+        }
+    }
+    if (best >= 0) {
+        return (pet_need_t)best;
+    }
+    if (pet_need_low(s, PET_NEED_ENERGY)) {
+        return PET_NEED_ENERGY;
+    }
+    best = 0;
+    for (int n = 1; n < PET_NEED_COUNT; n++) {
+        if (s->need[n] < s->need[best]) {
+            best = n;
+        }
+    }
+    return (pet_need_t)best;
+}
+
 uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n)
 {
     if (n >= PET_NEED_COUNT) {

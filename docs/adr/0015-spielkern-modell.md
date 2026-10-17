@@ -37,6 +37,7 @@ Ganzzahl-Modell mit Minutenschritten:
   4. das niedrigste Bedürfnis unter 30 %: hungrig, müde, gelangweilt oder schmutzig
   5. fröhlich (alle Bedürfnisse ab 70 %)
   6. zufrieden
+- **Denkblase:** zeigt das niedrigste knappe Bedürfnis, den Blitz (Energie) aber nur, wenn sonst nichts knapp ist, weil Schlafen am langsamsten hilft (Nutzer, 2026-10-17). „Knapp“ ist überall dieselbe Schwelle (`pet_need_low()`).
 - **Verwirrt:** Starkes Schütteln macht Kuboli für 10 s verwirrt (Idee des Nutzers). Das ist ohne Strafe.
 - Alle Zahlen stehen in **einer Balancing-Tabelle** (`pet_balance.c`).
 

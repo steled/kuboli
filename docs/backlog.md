@@ -21,6 +21,7 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | 12 | Begrüßung beim Aufnehmen repariert: Erkennung bleibt nach 20 s Ruhe scharf, bis eine klare Bewegung (> 150 mg) kommt | ✔ 2026-10-17 | `input_task` |
 | 13 | Lautstärke im Eltern-Menü (0 = stumm bis 100, Zehnerschritte, Probeton), Standard 60 statt 90; Ruf-Ton immer bei 3/4 der Lautstärke | ✔ 2026-10-17, Wunsch des Nutzers | wird ab Phase 7 gespeichert |
 | 14 | Eltern- und Admin-Menü halten den Bildschirm an | ✔ 2026-10-17, Wunsch des Nutzers | – |
+| 16 | Knappe Bedürfnisse einheitlich: Anzeige nutzt dieselbe Schwelle wie der Spielkern (vorher gerundete Prozent, Apfel blinkte bei 29,6 % nicht); Denkblase zeigt den Blitz zuletzt | ✔ 2026-10-17, Hinweis des Nutzers | `pet_need_low()`, `pet_need_to_show()` |
 | 15 | Winken: eine erkennbare Hand am Arm | offen, auf später verschoben (Nutzer) | – |
 
 ## Nach Phase 7 (Spielstand nötig)

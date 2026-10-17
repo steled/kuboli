@@ -104,6 +104,14 @@ bool pet_is_night(const pet_config_t *cfg, int64_t utc);
 /* Need as rounded percent 0..100. */
 uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n);
 
+/* true if the need is below the low threshold (the same test pet_mood() uses) */
+bool pet_need_low(const pet_state_t *s, pet_need_t n);
+
+/* The need to show first (thought bubble): the lowest low need, but energy only if nothing
+ * else is low, since sleeping is the slowest to satisfy (user, 2026-10-17). Without any low
+ * need: the lowest need. */
+pet_need_t pet_need_to_show(const pet_state_t *s);
+
 const char *pet_mood_name(pet_mood_t m);
 const char *pet_stage_name(pet_stage_t st);
 

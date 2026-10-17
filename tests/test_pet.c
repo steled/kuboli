@@ -445,6 +445,33 @@ static void test_comfort_bonus(void)
     CHECK(s.comfort_ready_utc == INT64_MAX);
 }
 
+static void test_need_to_show(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(12, 0));
+    CHECK(!pet_need_low(&s, PET_NEED_SATIETY));
+    s.need[PET_NEED_SATIETY] = B->low_threshold - 1; /* 29.999 % rounds to 30 but is low */
+    CHECK(pet_need_low(&s, PET_NEED_SATIETY) && pet_need_percent(&s, PET_NEED_SATIETY) == 30);
+    CHECK(!pet_need_low(&s, PET_NEED_COUNT));
+
+    /* energy is shown last, even when it is the lowest */
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s.need[n] = 25000;
+    }
+    s.need[PET_NEED_ENERGY] = 5000;
+    s.need[PET_NEED_HYGIENE] = 20000;
+    CHECK(pet_need_to_show(&s) == PET_NEED_HYGIENE);
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s.need[n] = 80000;
+    }
+    s.need[PET_NEED_ENERGY] = 5000;
+    CHECK(pet_need_to_show(&s) == PET_NEED_ENERGY); /* the only low need */
+    s.need[PET_NEED_ENERGY] = 70000;
+    s.need[PET_NEED_FUN] = 60000;
+    CHECK(pet_need_to_show(&s) == PET_NEED_FUN); /* nothing low: the lowest */
+}
+
 static void test_moods(void)
 {
     pet_config_t c = pet_default_config();
@@ -508,6 +535,7 @@ void test_pet(void)
     test_actions();
     test_comfort_bonus();
     test_pet_fun_cap();
+    test_need_to_show();
     test_moods();
     test_balance_table();
 }
