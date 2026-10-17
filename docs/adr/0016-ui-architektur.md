@@ -1,0 +1,52 @@
+# ADR 0016: UI-Architektur, Figur und Simulator
+
+Status: akzeptiert (2026-10-17)
+
+## Kontext
+Phase 6 verlangt:
+- Entwicklung zuerst im PC-Simulator
+- eine reproduzierbare Bild-Pipeline (`assets/` → `tools/` → C-Arrays)
+- AMOLED-Regeln: dunkler Hintergrund, kein Einbrennen, Bildschirm-Aus, Nachtmodus
+- große Touch-Flächen und Bedienung ohne Lesen
+- Schnittstellen für Bildschirm-Aus und Wecken, damit Phase 8 (Energie) ohne Nacharbeit anschließt
+
+Randbedingungen:
+- Display 480 × 480 mit abgerundeten Ecken (Radius > 20 px, [hardware.md](../hardware.md))
+- LVGL 9.5 ([ADR 0012](0012-lvgl-v9.md))
+- Spielkern `pet_core` ([ADR 0015](0015-spielkern-modell.md))
+
+Vom Nutzer am 2026-10-17 entschieden:
+- **Figur aus Formen, live animiert.** Kuboli wird wie das Logo (`branding/kuboli-symbol.svg`) aus LVGL-Objekten aufgebaut: abgerundeter Würfel mit Verlauf, Glanzlicht, Augen, Mund. Blinzeln, Atmen, Ausdrücke und Größe je Lebensphase sind Animationen, keine Bildfolgen.
+- **Hauptbildschirm mit Knopfleiste unten:** vier runde Knöpfe (Füttern, Spielen, Waschen, Schlafen), mindestens 96 px groß, außerhalb der Ecken.
+- **Bedürfnisse doppelt angezeigt:**
+  - oben vier Symbole mit Füllstand (Apfel, Blitz, Stern, Tropfen), unter 30 % pulsieren sie sanft
+  - zusätzlich zeigt Kuboli ein knappes Bedürfnis mit dem Gesicht und einer Denkblase mit dem Symbol
+
+## Optionen (Technik)
+- UI direkt gegen die Board-Treiber schreiben
+- **UI als eigene Komponente `ui` mit schmaler Plattform-Schnittstelle**, die auf dem Board und im Simulator gleich läuft
+
+## Entscheidung
+- **`components/ui`** enthält Screens, Figur und Animationen. Die Komponente hängt nur von LVGL und `pet_core` ab, nicht von ESP-IDF.
+  - Die Plattform übergibt eine Struktur `ui_platform_t` mit Rückrufen: Helligkeit setzen, Display ein/aus, aktuelle UTC-Zeit, Ton abspielen.
+  - Board und Simulator implementieren diese Rückrufe jeweils selbst.
+  - Bildschirm-Aus und Wecken laufen über `ui_set_screen_on()` und einen Inaktivitäts-Timer in `ui`. Phase 8 setzt hier an, zum Beispiel mit Light-Sleep.
+- **Simulator** in `simulator/`:
+  - CMake-Projekt für den Host mit LVGL 9.5.0 aus dem Git-Tag `v9.5.0`, festgelegt auf den Commit-Hash.
+  - Zwei Modi: ein **SDL-Fenster** für die Entwicklung und ein **kopfloser Modus**, der festgelegte Szenen als Bilddateien rendert. Letzterer liefert reproduzierbare Screenshots, auch in der CI.
+- **Bild-Pipeline** für Symbole:
+  - SVG in `assets/icons/` wird mit `tools/assets/build_icons.py` gerendert, in einer venv mit festgelegten Versionen von `cairosvg`, `pypng` und `lz4`.
+  - LVGLs eigener Konverter `scripts/LVGLImage.py` aus LVGL 9.5.0 macht daraus C-Arrays in `components/ui/assets/`.
+  - Die erzeugten Dateien werden eingecheckt, damit der Firmware-Build die Pipeline nicht braucht. Die CI erzeugt sie neu und prüft, dass nichts abweicht.
+- **AMOLED-Regeln:**
+  - Hintergrund schwarz.
+  - Der Bildschirm geht nach 30 s ohne Berührung aus. Sitzt das Board auf dem Tisch, weckt es Schütteln oder ein Tastendruck.
+  - Statische helle Flächen werden vermieden: Kuboli atmet und bewegt sich leicht, die Knöpfe sind dunkel mit farbigem Rand.
+  - Nachtmodus während der Nachtruhe: Helligkeit 20 %, Kuboli schläft.
+- **Eltern-Menü** hinter einem Langdruck von 3 s ([ADR 0004](0004-zielgruppe-kinder.md)). Umsetzung in Phase 6 nur als Platzhalter, Inhalte folgen später (Uhrzeit, UTC-Offset, Nachtruhe).
+
+## Konsequenzen
+- Neue Host-Abhängigkeiten auf `pc-dev` und in der CI: `cmake`, `ninja-build`, `libsdl2-dev`, `libcairo2`.
+- Die Figur kostet kaum Flash. Die Symbole kosten einige KB je Größe.
+- Die Bildwiederholrate wird auf dem Board gemessen (LVGL-Performance-Monitor) und berichtet.
+- `ui` darf keine IDF-Header einbinden. Das stellt der Simulator-Build sicher.

@@ -17,6 +17,9 @@ esp_err_t board_display_init(lv_display_t **out);
 bool board_display_lock(uint32_t timeout_ms);
 void board_display_unlock(void);
 
+/* Panel on/off (DCS display on/off; the AMOLED shows black and draws less power when off). */
+esp_err_t board_display_set_on(bool on);
+
 /* Panel brightness 0..255 (DCS command 0x51; the board has no backlight GPIO). */
 esp_err_t board_display_set_brightness(uint8_t level);
 

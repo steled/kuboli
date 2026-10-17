@@ -15,3 +15,9 @@ CONFIG_LV_FONT_MONTSERRAT_24=y
 # Skip LVGL examples and demos (not used, they triple the build time)
 # CONFIG_LV_BUILD_EXAMPLES is not set
 # CONFIG_LV_BUILD_DEMOS is not set
+# Phase 6 FPS measurement: LVGL performance monitor, printed to the log (not drawn on screen)
+CONFIG_LV_USE_SYSMON=y
+CONFIG_LV_USE_PERF_MONITOR=y
+CONFIG_LV_USE_PERF_MONITOR_LOG_MODE=y
+CONFIG_LV_USE_LOG=y
+CONFIG_LV_LOG_PRINTF=y

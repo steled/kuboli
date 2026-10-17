@@ -1,0 +1,368 @@
+#include "ui_kuboli.h"
+
+#include "assets/ui_icons.h"
+#include "ui_theme.h"
+
+/* Geometry relative to the body size S, taken from branding/kuboli-symbol.svg (viewBox 240,
+ * body 200 at 20/20): eyes at 85/155 x 112 -> 0.325/0.675 S, 0.46 S; mouth at 0.70 S. */
+#define EYE_X_L 325
+#define EYE_X_R 675
+#define EYE_Y 460
+#define EYE_W 140 /* 28/200 */
+#define EYE_H 190 /* 38/200 */
+#define MOUTH_Y 690
+#define REL(s, permille) ((int32_t)(s) * (permille) / 1000)
+
+#define BOB_MS 1400
+#define BOB_SLEEP_MS 2400
+#define REACT_MS 1200
+
+typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING } eyes_t;
+typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_t;
+
+static const int32_t k_body_size[PET_STAGE_COUNT] = {170, 210, 250};
+
+static struct {
+    lv_obj_t *root, *body, *shine, *eye[2], *spark[2], *mouth, *mouth_o, *bubble, *bubble_icon;
+    lv_obj_t *zzz;
+    lv_timer_t *blink, *react_end;
+    int32_t size;
+    pet_mood_t mood;
+    pet_stage_t stage;
+    pet_need_t lowest;
+    eyes_t eyes;
+    bool reacting, initialized;
+} k;
+
+static void set_ty(void *obj, int32_t v)
+{
+    lv_obj_set_style_translate_y(obj, v, 0);
+}
+
+static void set_tx(void *obj, int32_t v)
+{
+    lv_obj_set_style_translate_x(obj, v, 0);
+}
+
+static void anim(void *obj, lv_anim_exec_xcb_t cb, int32_t from, int32_t to, uint32_t ms,
+                 uint32_t repeat, bool playback, lv_anim_path_cb_t path)
+{
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, obj);
+    lv_anim_set_exec_cb(&a, cb);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, ms);
+    lv_anim_set_repeat_count(&a, repeat);
+    if (playback) {
+        lv_anim_set_reverse_duration(&a, ms);
+    }
+    lv_anim_set_path_cb(&a, path);
+    lv_anim_start(&a);
+}
+
+static void layout_eyes(eyes_t e)
+{
+    k.eyes = e;
+    const int32_t s = k.size, w = REL(s, EYE_W);
+    int32_t h = REL(s, EYE_H);
+    if (e == EYES_HALF) {
+        h = h * 45 / 100;
+    } else if (e == EYES_CLOSED) {
+        h = LV_MAX(4, REL(s, 25));
+    }
+    for (int i = 0; i < 2; i++) {
+        lv_obj_set_size(k.eye[i], w, h);
+        lv_obj_set_pos(k.eye[i], REL(s, i ? EYE_X_R : EYE_X_L) - w / 2, REL(s, EYE_Y) - h / 2);
+        const bool ring = e == EYES_RING;
+        lv_obj_set_style_bg_opa(k.eye[i], ring ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(k.eye[i], ring ? LV_MAX(3, w / 5) : 0, 0);
+        /* sparkle only on open eyes */
+        const int32_t sp = REL(s, 50);
+        lv_obj_set_size(k.spark[i], sp, sp);
+        lv_obj_set_pos(k.spark[i], REL(s, i ? EYE_X_R : EYE_X_L) + REL(s, 25) - sp / 2,
+                       REL(s, EYE_Y) - REL(s, 35) - sp / 2);
+        if (e == EYES_OPEN) {
+            lv_obj_remove_flag(k.spark[i], LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(k.spark[i], LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+}
+
+static void layout_mouth(mouth_t m)
+{
+    const int32_t s = k.size;
+    const int32_t w = REL(s, m == MOUTH_BIG ? 300 : 200);
+    lv_obj_add_flag(k.mouth_o, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(k.mouth, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_style_arc_width(k.mouth, LV_MAX(4, REL(s, 45)), LV_PART_INDICATOR);
+    switch (m) {
+    case MOUTH_O: {
+        const int32_t d = REL(s, 110);
+        lv_obj_add_flag(k.mouth, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(k.mouth_o, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_size(k.mouth_o, d, d);
+        lv_obj_set_pos(k.mouth_o, s / 2 - d / 2, REL(s, MOUTH_Y) - d / 2);
+        return;
+    }
+    case MOUTH_FLAT:
+        lv_arc_set_angles(k.mouth, 80, 100); /* short bottom stroke */
+        lv_obj_set_size(k.mouth, w * 3, w * 3);
+        lv_obj_set_pos(k.mouth, s / 2 - w * 3 / 2, REL(s, MOUTH_Y) - w * 3 + REL(s, 20));
+        return;
+    case MOUTH_FROWN:
+        lv_arc_set_angles(k.mouth, 220, 320);
+        lv_obj_set_size(k.mouth, w, w);
+        lv_obj_set_pos(k.mouth, s / 2 - w / 2, REL(s, MOUTH_Y) - REL(s, 40));
+        return;
+    case MOUTH_BIG:
+    case MOUTH_SMILE:
+    default:
+        lv_arc_set_angles(k.mouth, 30, 150);
+        lv_obj_set_size(k.mouth, w, w);
+        lv_obj_set_pos(k.mouth, s / 2 - w / 2, REL(s, MOUTH_Y) - w / 2 - REL(s, 60));
+        return;
+    }
+}
+
+static void bob(bool sleeping)
+{
+    lv_anim_delete(k.root, set_ty);
+    anim(k.root, set_ty, 0, sleeping ? 4 : -8, sleeping ? BOB_SLEEP_MS : BOB_MS,
+         LV_ANIM_REPEAT_INFINITE, true, lv_anim_path_ease_in_out);
+}
+
+static void apply_face(void)
+{
+    const pet_mood_t m = k.mood;
+    lv_anim_delete(k.body, set_tx);
+    lv_obj_set_style_translate_x(k.body, 0, 0);
+    lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
+    switch (m) {
+    case PET_MOOD_HAPPY:
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_BIG);
+        break;
+    case PET_MOOD_CONTENT:
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_SMILE);
+        break;
+    case PET_MOOD_TIRED:
+        layout_eyes(EYES_HALF);
+        layout_mouth(MOUTH_FLAT);
+        break;
+    case PET_MOOD_SAD:
+        layout_eyes(EYES_HALF);
+        layout_mouth(MOUTH_FROWN);
+        break;
+    case PET_MOOD_SLEEPING:
+        layout_eyes(EYES_CLOSED);
+        layout_mouth(MOUTH_FLAT);
+        lv_obj_remove_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
+        break;
+    case PET_MOOD_DIZZY:
+        layout_eyes(EYES_RING);
+        layout_mouth(MOUTH_O);
+        anim(k.body, set_tx, -10, 10, 180, LV_ANIM_REPEAT_INFINITE, true, lv_anim_path_ease_in_out);
+        break;
+    case PET_MOOD_HUNGRY:
+    case PET_MOOD_BORED:
+    case PET_MOOD_DIRTY:
+    default:
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_FLAT);
+        break;
+    }
+    bob(m == PET_MOOD_SLEEPING);
+
+    /* thought bubble with the icon of the lowest need, for any need-driven mood */
+    static const lv_image_dsc_t *const k_need_icon[PET_NEED_COUNT] = {&icon_apple_40, &icon_bolt_40,
+                                                                      &icon_star_40, &icon_drop_40};
+    static const uint32_t k_need_color[PET_NEED_COUNT] = {UI_COLOR_SATIETY, UI_COLOR_ENERGY,
+                                                          UI_COLOR_FUN, UI_COLOR_HYGIENE};
+    const bool need_mood = m == PET_MOOD_HUNGRY || m == PET_MOOD_TIRED || m == PET_MOOD_BORED ||
+                           m == PET_MOOD_DIRTY || m == PET_MOOD_SAD;
+    if (need_mood && k.lowest < PET_NEED_COUNT) {
+        lv_image_set_src(k.bubble_icon, k_need_icon[k.lowest]);
+        lv_obj_set_style_image_recolor(k.bubble_icon, lv_color_hex(k_need_color[k.lowest]), 0);
+        lv_obj_remove_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+static void apply_size(void)
+{
+    const int32_t s = k.size = k_body_size[k.stage];
+    lv_obj_set_size(k.root, s + 120, s + 90);
+    lv_obj_set_size(k.body, s, s);
+    lv_obj_set_pos(k.body, 60, 70);
+    lv_obj_set_style_radius(k.body, REL(s, 260), 0);
+    lv_obj_set_size(k.shine, REL(s, 860), REL(s, 310));
+    lv_obj_set_pos(k.shine, REL(s, 70), REL(s, 50));
+    lv_obj_set_style_radius(k.shine, LV_RADIUS_CIRCLE, 0);
+    lv_obj_align_to(k.bubble, k.body, LV_ALIGN_OUT_TOP_RIGHT, 50, 30);
+    lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 30, 20);
+}
+
+static void blink_cb(lv_timer_t *t)
+{
+    (void)t;
+    lv_timer_set_period(k.blink, 2500 + (lv_rand(0, 3500)));
+    if (k.reacting || k.eyes != EYES_OPEN) {
+        return;
+    }
+    layout_eyes(EYES_CLOSED);
+    k.eyes = EYES_OPEN; /* reopened by the react_end timer below */
+    lv_timer_reset(k.react_end);
+    lv_timer_set_period(k.react_end, 140);
+    lv_timer_resume(k.react_end);
+}
+
+static void react_end_cb(lv_timer_t *t)
+{
+    lv_timer_pause(t);
+    k.reacting = false;
+    apply_face();
+}
+
+static lv_obj_t *plain(lv_obj_t *parent, uint32_t color)
+{
+    lv_obj_t *o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    return o;
+}
+
+lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
+{
+    k.root = lv_obj_create(parent);
+    lv_obj_remove_style_all(k.root);
+    lv_obj_remove_flag(k.root, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(k.root, LV_OBJ_FLAG_CLICKABLE); /* stroking = tapping Kuboli */
+
+    k.body = plain(k.root, UI_COLOR_BODY_TOP);
+    lv_obj_set_style_bg_grad_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
+    lv_obj_set_style_bg_grad_dir(k.body, LV_GRAD_DIR_VER, 0);
+    lv_obj_set_style_shadow_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
+    lv_obj_set_style_shadow_width(k.body, 40, 0);
+    lv_obj_set_style_shadow_opa(k.body, LV_OPA_30, 0); /* the "glow" of the logo */
+
+    k.shine = plain(k.body, 0xFFFFFF);
+    lv_obj_set_style_bg_opa(k.shine, 56, 0); /* .22 like the logo */
+    for (int i = 0; i < 2; i++) {
+        k.eye[i] = plain(k.body, UI_COLOR_FACE);
+        lv_obj_set_style_radius(k.eye[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_border_color(k.eye[i], lv_color_hex(UI_COLOR_FACE), 0);
+        k.spark[i] = plain(k.body, 0xFFFFFF);
+        lv_obj_set_style_radius(k.spark[i], LV_RADIUS_CIRCLE, 0);
+    }
+    k.mouth = lv_arc_create(k.body);
+    lv_obj_remove_style_all(k.mouth);
+    lv_obj_remove_flag(k.mouth, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_arc_color(k.mouth, lv_color_hex(UI_COLOR_FACE), LV_PART_INDICATOR);
+    lv_obj_set_style_arc_rounded(k.mouth, true, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_opa(k.mouth, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_arc_set_bg_angles(k.mouth, 0, 0);
+    k.mouth_o = plain(k.body, UI_COLOR_FACE);
+    lv_obj_set_style_radius(k.mouth_o, LV_RADIUS_CIRCLE, 0);
+
+    k.bubble = plain(k.root, UI_COLOR_PANEL);
+    lv_obj_set_size(k.bubble, 64, 64);
+    lv_obj_set_style_radius(k.bubble, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_border_color(k.bubble, lv_color_hex(UI_COLOR_LINE), 0);
+    lv_obj_set_style_border_width(k.bubble, 2, 0);
+    k.bubble_icon = lv_image_create(k.bubble);
+    lv_obj_center(k.bubble_icon);
+    lv_obj_set_style_image_recolor_opa(k.bubble_icon, LV_OPA_COVER, 0);
+
+    k.zzz = lv_label_create(k.root);
+    lv_label_set_text(k.zzz, "z Z");
+    lv_obj_set_style_text_color(k.zzz, lv_color_hex(UI_COLOR_MUTED), 0);
+    lv_obj_set_style_text_font(k.zzz, &lv_font_montserrat_24, 0);
+
+    k.blink = lv_timer_create(blink_cb, 3000, NULL);
+    k.react_end = lv_timer_create(react_end_cb, REACT_MS, NULL);
+    lv_timer_pause(k.react_end);
+
+    k.stage = PET_STAGE_BABY;
+    k.mood = PET_MOOD_CONTENT;
+    k.lowest = PET_NEED_COUNT;
+    apply_size();
+    apply_face();
+    k.initialized = true;
+    return k.root;
+}
+
+void ui_kuboli_update(pet_mood_t mood, pet_stage_t stage, pet_need_t lowest_need)
+{
+    if (!k.initialized) {
+        return;
+    }
+    if (stage != k.stage) {
+        k.stage = stage;
+        apply_size();
+        k.mood = PET_MOOD_COUNT; /* force a relayout of the face */
+    }
+    if (mood == k.mood && lowest_need == k.lowest) {
+        return;
+    }
+    k.mood = mood;
+    k.lowest = lowest_need;
+    if (!k.reacting) {
+        apply_face();
+    }
+}
+
+void ui_kuboli_react(ui_react_t r)
+{
+    if (!k.initialized) {
+        return;
+    }
+    k.reacting = true;
+    lv_anim_delete(k.body, set_tx);
+    lv_anim_delete(k.body, set_ty);
+    lv_obj_set_style_translate_x(k.body, 0, 0);
+    lv_obj_set_style_translate_y(k.body, 0, 0);
+    lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+    switch (r) {
+    case UI_REACT_EAT:
+        layout_eyes(EYES_CLOSED);
+        layout_mouth(MOUTH_O);
+        anim(k.body, set_ty, 0, -12, 150, 3, true, lv_anim_path_ease_out);
+        break;
+    case UI_REACT_PLAY:
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_BIG);
+        anim(k.body, set_ty, 0, -60, 300, 1, true, lv_anim_path_ease_out);
+        break;
+    case UI_REACT_WASH:
+        layout_eyes(EYES_CLOSED);
+        layout_mouth(MOUTH_SMILE);
+        anim(k.body, set_tx, -14, 14, 120, 4, true, lv_anim_path_ease_in_out);
+        break;
+    case UI_REACT_PET:
+        layout_eyes(EYES_CLOSED);
+        layout_mouth(MOUTH_BIG);
+        anim(k.body, set_ty, 0, 6, 300, 1, true, lv_anim_path_ease_in_out);
+        break;
+    case UI_REACT_WAKE:
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_O);
+        anim(k.body, set_ty, 0, -20, 200, 1, true, lv_anim_path_ease_out);
+        break;
+    case UI_REACT_NO:
+    default:
+        layout_eyes(k.mood == PET_MOOD_SLEEPING ? EYES_CLOSED : EYES_HALF);
+        layout_mouth(MOUTH_FLAT);
+        anim(k.body, set_tx, -10, 10, 90, 3, true, lv_anim_path_ease_in_out);
+        break;
+    }
+    lv_timer_set_period(k.react_end, REACT_MS);
+    lv_timer_reset(k.react_end);
+    lv_timer_resume(k.react_end);
+}

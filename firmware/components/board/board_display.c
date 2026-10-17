@@ -133,6 +133,11 @@ void board_display_unlock(void)
     lvgl_port_unlock();
 }
 
+esp_err_t board_display_set_on(bool on)
+{
+    return s_panel ? esp_lcd_panel_disp_on_off(s_panel, on) : ESP_ERR_INVALID_STATE;
+}
+
 esp_err_t board_display_set_brightness(uint8_t level)
 {
     if (!s_io) {
