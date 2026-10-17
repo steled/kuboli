@@ -25,7 +25,7 @@ Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Di
 - Simulator auf `pc-dev` bauen: `cmake -S simulator -B ~/kuboli-sim-build -G Ninja && cmake --build ~/kuboli-sim-build`; Szenen: `~/kuboli-sim-build/kuboli_sim --scenes DIR`. Icon-Pipeline: venv `~/.venvs/kuboli-assets` aus `tools/assets/requirements.txt`.
 - Offen: Schrift ohne Umlaute (LVGL-Montserrat enthält nur ASCII) – eine Schrift mit Latin-1 über die Asset-Pipeline ergänzen, bis dahin nur ASCII-Texte; Schwelle für „zu starkes Schütteln“ (3000 mg) vorläufig, Spielstand geht beim Neustart verloren (Phase 7).
 
-Nächster Schritt: Phase 7 (Persistenz und Robustheit) nach Freigabe.
+Erweiterungen von Phase 6 laufen (Stand in [backlog.md](backlog.md)): erledigt sind Zeitumstellung, Eltern-Menü, Neigung/Kopfstand, Streicheln/Kitzeln; als Nächstes Eigenleben, dann Ausruhen, Füttern per Ziehen, Waschen durch Rubbeln, Umlaut-Schrift. Danach Phasenabschluss und Freigabe von Phase 7.
 
 Offen: Renovate-Unterstützung für den IDF Component Manager klären; bis dahin IDF-Komponenten pro Phase manuell auf Updates prüfen.
 
@@ -42,6 +42,6 @@ Werkzeuge auf `pc-dev`: Flashen mit `~/.venvs/esptool/bin/esptool --chip esp32s3
 - CI: [ci.yml](../.github/workflows/ci.yml) mit Änderungsfilter, Renovate statt Dependabot (Secret `RENOVATE_TOKEN` gesetzt). Branch-Schutz erst mit Teams-Plan oder öffentlichem Repo wirksam.
 - Private Vulnerability Reporting vermutlich erst bei öffentlichem Repo verfügbar ([SECURITY.md](../SECURITY.md)).
 - Markenregister-Prüfung bewusst zurückgestellt.
-- Ideen des Nutzers: Batterieschutz (laden bis 80 %, Phase 8), Mikrofon nur auf Tastendruck für 5–10 s (Phase 13). Siehe `IDEAS.md` (lokal, nicht im Repo).
+- Ideen des Nutzers und alle geplanten Erweiterungen: [backlog.md](backlog.md). Die Quelle `IDEAS.md` liegt lokal (nicht im Repo) und wird regelmäßig gelesen (CLAUDE.md Regel 10).
 - Raspberry Pi vorhanden (Access Point für den Traffic-Test, Phase 3/11).
 - Kein Docker auf `pc-old`; auf `pc-dev` vorhanden.

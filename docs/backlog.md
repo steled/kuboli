@@ -1,0 +1,41 @@
+# Backlog: Erweiterungen und Ideen
+
+Alle geplanten und vorgeschlagenen Erweiterungen mit Stand. Quelle sind die Gespräche mit dem Nutzer und seine lokale `IDEAS.md`, die nicht im Repo liegt (CLAUDE.md Regel 10). Der Phasenplan steht in [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md), der aktuelle Stand in [STATUS.md](STATUS.md).
+
+Stand: 2026-10-17.
+
+## Erweiterungen von Phase 6 (vom Nutzer freigegeben)
+| # | Erweiterung | Stand | Verweis |
+|---|---|---|---|
+| 1 | Automatische Sommer-/Winterzeit (MEZ/MESZ) | ✔ 2026-10-17 | `components/timeutil`, SoZV § 2 |
+| 2 | Eltern-Menü: Datum, Uhrzeit, Sommerzeit, Nachtruhe | ✔ 2026-10-17 (Einstellungen bis Phase 7 nur im RAM) | `ui_parents.c` |
+| 3 | Augen folgen der Neigung, Kuboli rutscht mit, Kopfstand-Reaktion | ✔ 2026-10-17 | `ui_input_tilt()` |
+| 4 | Streicheln (Wischen, Herzchen) und Kitzeln (3 schnelle Tipps) | ✔ 2026-10-17 | Streicheln füllt Spaß höchstens bis 50 % ([ADR 0015](adr/0015-spielkern-modell.md)) |
+| 5 | Eigenleben: umschauen, gähnen, hüpfen, winken beim Aufnehmen | offen, als Nächstes | – |
+| 6 | Sanftes Rufen nach Aufmerksamkeit: höchstens alle 2 h, nie nachts, ein leiser Ton, Bildschirm bleibt aus | offen | – |
+| 7 | Ausruhen nach zu viel Spielen: nach 4 × Spielen in 30 min lehnt Kuboli 45 min lang Spielen ab (Füttern, Waschen, Streicheln gehen weiter) | offen | Idee des Nutzers |
+| 8 | Füttern per Ziehen (Apfel zu Kuboli ziehen) | offen | – |
+| 9 | Waschen durch Rubbeln (Schmutzflecken wegwischen, Seifenblasen) | offen | – |
+| 10 | Schrift mit Umlauten (Latin-1) über die Asset-Pipeline | offen | bis dahin nur ASCII-Texte |
+
+## Nach Phase 7 (Spielstand nötig)
+| Idee | Notiz |
+|---|---|
+| Belohnungs-Sterne (z. B. ein Stern pro gut versorgtem Tag) | müssen Neustarts überleben |
+| Themes für Kubolis Aussehen in einem Kinder-Menü, Wechsel nur eingeschränkt (z. B. mit Sternen freischalten, höchstens 1 × am Tag) | Idee des Nutzers |
+| Hamster-Look | als Theme, nicht als Änderung des Grunddesigns (Logo ist ein Würfel) |
+| Minispiel beim Spielen (z. B. Sterne fangen) | vom Nutzer zurückgestellt |
+
+## Spätere Phasen
+| Idee | Phase | Notiz |
+|---|---|---|
+| Laden nur bis ca. 80 % (Akkuschutz) | 8 | AXP2101 REG 0x64 kann 4,0/4,1 V ([hardware.md](hardware.md)) |
+| Eigene kindgerechte Klänge statt Pieptöne | 9 | Pegel ≤ −12 dBFS (ADR 0014) |
+| „Good morning“ / „Good night“ per Mikrofon (englisch, weil einfacher), Mikrofon nur auf Tastendruck 5–10 s | 13 | wirkt wie der Mond-Knopf (Schlafregel ADR 0015) |
+| Antwort mit kindlicher Stimme („Gute Nacht“ müde, „Guten Morgen“ fröhlich) | 9/13 | Stimme braucht saubere Quelle (eigene Aufnahme oder lizenziertes lokales TTS) |
+| Zwei Kuboli über ein gemeinsames WLAN verbinden | 10 (entfällt vorerst) | widerspricht ADR 0007 (kein Netzwerk), bräuchte eigene Entscheidung |
+
+## Erledigte Ideen
+| Idee | Stand |
+|---|---|
+| Bei zu starkem Schütteln kurz verwirrt | ✔ Phase 5/6 (`PET_ACTION_SHAKE_HARD`, Schwelle 3000 mg vorläufig) |
