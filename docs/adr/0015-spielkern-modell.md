@@ -1,0 +1,60 @@
+# ADR 0015: Zustandsmodell des Spielkerns
+
+Status: vorgeschlagen (2026-10-17; Rahmen vom Nutzer entschieden, Zahlen vorläufig bis zur Auswertung der Simulation)
+
+## Kontext
+Phase 5 verlangt ein plattformunabhängiges, deterministisches Zustandsmodell mit Bedürfnissen, Lebensphasen, Stimmungen und Ereignissen. Die Zeit wird von außen in UTC übergeben. Rahmen: sanfter Härtegrad mit höchstens 8 h Offline-Verfall ([ADR 0003](0003-haertegrad-sanft.md)), Kinder ab 5 ([ADR 0004](0004-zielgruppe-kinder.md)), Interaktionen laut Projekt-Prompt (Füttern, Spielen, Streicheln, Schütteln, später „Gute Nacht“/„Guten Morgen“) und die Idee des Nutzers, dass starkes Schütteln Kuboli kurz verwirrt.
+
+Vom Nutzer am 2026-10-17 entschieden:
+- **Pflegeaufwand 3–4-mal am Tag.** Ein Bedürfnis sinkt in etwa 4–6 h von voll auf „braucht etwas“.
+- **Lebensphasen über etwa 2 Wochen:** Baby ab Tag 0, Kind ab Tag 2, Groß ab Tag 14. Danach bleibt Kuboli groß, ohne Altern und ohne Tod.
+- **Nachtruhe 19:30–07:00 Ortszeit**, später im Eltern-Menü änderbar.
+
+## Optionen
+- Gleitkomma-Modell mit Zeitschritten variabler Länge
+- **Ganzzahl-Modell mit Minutenschritten**
+
+## Entscheidung
+Ganzzahl-Modell mit Minutenschritten:
+- **Bedürfnisse:** Sättigung, Energie, Spaß und Sauberkeit, jeweils 0…100 000 (= 0…100 %). Ganzzahlen machen das Ergebnis auf Host und Gerät bitgleich.
+- **Zeit:** Der Kern rechnet in ganzen Minuten. Angebrochene Sekunden bleiben für den nächsten Aufruf stehen.
+  - Offline-Zeit: Bedürfnisse ändern sich über höchstens **8 h**, das Alter wächst pro Sprung um höchstens **24 h**.
+  - Geht die Uhr zurück, ändert sich nichts. Der Kern übernimmt die neue Zeit als Bezug.
+- **Ortszeit:** Nur das Nachtruhe-Fenster braucht Ortszeit. Es wird über einen UTC-Offset in Minuten berechnet, der als Parameter übergeben wird. Sommerzeit kennt der Kern nicht, das regelt später die Einstellung (Eltern-Menü).
+- **Schlaf:**
+  - Im Nachtruhe-Fenster schläft Kuboli immer.
+  - Tagsüber schläft es nach „Gute Nacht“ oder bei Energie 0. Es wacht auf, wenn die Energie voll ist, bei „Guten Morgen“ oder durch Schütteln.
+  - Nachts lehnt Kuboli Füttern, Spielen und Aufwecken ab. Streicheln geht leise.
+- **Stimmung** wird aus dem Zustand abgeleitet und nicht gespeichert. Priorität:
+  1. verwirrt
+  2. schläft
+  3. traurig (mindestens zwei Bedürfnisse unter 30 % oder eines unter 10 %)
+  4. das niedrigste Bedürfnis unter 30 %: hungrig, müde, gelangweilt oder schmutzig
+  5. fröhlich (alle Bedürfnisse ab 70 %)
+  6. zufrieden
+- **Verwirrt:** Starkes Schütteln macht Kuboli für 10 s verwirrt (Idee des Nutzers). Das ist ohne Strafe.
+- Alle Zahlen stehen in **einer Balancing-Tabelle** (`pet_balance.c`).
+
+| Parameter | Wach | Nachtruhe/Schlaf |
+|---|---|---|
+| Sättigung | −12 %/h | −1 %/h |
+| Energie | −6 %/h | +12 %/h |
+| Spaß | −9 %/h | 0 |
+| Sauberkeit | −4,2 %/h | −1 %/h |
+
+| Aktion | Wirkung | Abgelehnt, wenn |
+|---|---|---|
+| Füttern | Sättigung +35 %, Sauberkeit −3 % | Sättigung ≥ 90 % (satt), Nachtruhe |
+| Spielen | Spaß +30 %, Energie −8 %, Sättigung −5 % | Energie < 10 % (zu müde), Nachtruhe |
+| Waschen | Sauberkeit = 100 % | Nachtruhe |
+| Streicheln | Spaß +5 % | nie (nachts ohne Aufwecken) |
+| Schütteln | weckt aus dem Tagschlaf, Spaß +3 % | Nachtruhe (keine Wirkung) |
+| Starkes Schütteln | verwirrt für 10 s | – |
+| Gute Nacht | schläft ein | – |
+| Guten Morgen | wacht auf | Nachtruhe |
+
+## Konsequenzen
+- Die Zahlen sind ein Startpunkt. Ob sie stimmen, zeigt die Wochensimulation (`tools/pet_sim`). Änderungen betreffen nur die Balancing-Tabelle.
+- Ein Bedürfnis kann auf 0 sinken. Das macht Kuboli traurig, mehr passiert nicht.
+- Die Schwelle für „starkes Schütteln“ legt die Firmware fest (Messwerte in [hardware.md](../hardware.md)). Der Kern bekommt nur die Aktion.
+- Der Spielstand (Phase 7) speichert `pet_state_t`. Felder mit fester Breite erleichtern die Versionierung.

@@ -1,13 +1,108 @@
 #ifndef PET_CORE_H
 #define PET_CORE_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
-/* Platform independent game core. No ESP-IDF dependency; time is passed in (UTC seconds). */
+/* Platform independent game core (ADR 0015). No ESP-IDF dependency, integer arithmetic only,
+ * deterministic. Time is passed in as UTC seconds. */
 
 int pet_core_api_version(void);
 
 /* Seconds of offline time to account for: 0 if the clock went backwards, capped at max_seconds. */
 int64_t pet_core_clamp_offline_seconds(int64_t last_utc, int64_t now_utc, int64_t max_seconds);
+
+#define PET_NEED_MAX 100000 /* 100 % */
+
+typedef enum {
+    PET_NEED_SATIETY = 0, /* full stomach; low = hungry */
+    PET_NEED_ENERGY,
+    PET_NEED_FUN,
+    PET_NEED_HYGIENE,
+    PET_NEED_COUNT
+} pet_need_t;
+
+typedef enum { PET_STAGE_BABY = 0, PET_STAGE_CHILD, PET_STAGE_ADULT, PET_STAGE_COUNT } pet_stage_t;
+
+typedef enum {
+    PET_MOOD_HAPPY = 0,
+    PET_MOOD_CONTENT,
+    PET_MOOD_HUNGRY,
+    PET_MOOD_TIRED,
+    PET_MOOD_BORED,
+    PET_MOOD_DIRTY,
+    PET_MOOD_SAD,
+    PET_MOOD_SLEEPING,
+    PET_MOOD_DIZZY,
+    PET_MOOD_COUNT
+} pet_mood_t;
+
+typedef enum {
+    PET_ACTION_FEED = 0,
+    PET_ACTION_PLAY,
+    PET_ACTION_CLEAN,
+    PET_ACTION_PET, /* stroke */
+    PET_ACTION_SHAKE,
+    PET_ACTION_SHAKE_HARD,
+    PET_ACTION_GOOD_NIGHT,
+    PET_ACTION_GOOD_MORNING,
+    PET_ACTION_COUNT
+} pet_action_t;
+
+typedef enum {
+    PET_RESULT_OK = 0,
+    PET_RESULT_FULL,      /* not hungry */
+    PET_RESULT_TOO_TIRED, /* energy too low to play */
+    PET_RESULT_NIGHT,     /* night rest: action declined */
+    PET_RESULT_INVALID,
+} pet_result_t;
+
+/* Events reported by pet_advance(), as a bit mask. */
+#define PET_EVENT_FELL_ASLEEP (1u << 0)
+#define PET_EVENT_WOKE_UP (1u << 1)
+#define PET_EVENT_STAGE_CHANGED (1u << 2)
+#define PET_EVENT_NEED_LOW (1u << 3) /* a need dropped below the low threshold */
+#define PET_EVENT_CLOCK_BACK (1u << 4)
+#define PET_EVENT_CAPPED (1u << 5) /* offline time exceeded the cap */
+
+/* Persistent state; fixed-width fields for the save game (phase 7). */
+typedef struct {
+    int32_t need[PET_NEED_COUNT]; /* 0..PET_NEED_MAX */
+    int64_t last_utc;             /* time up to which the state is computed */
+    int64_t age_s;                /* accumulated age in seconds */
+    int64_t dizzy_until_utc;      /* 0 = not dizzy */
+    uint8_t asleep;               /* 1 while sleeping (night rest or nap) */
+} pet_state_t;
+
+/* Settings (parents' menu later). Night window in local minutes since midnight; it may wrap
+ * around midnight. utc_offset_min converts UTC to local time; no DST logic in the core. */
+typedef struct {
+    int16_t utc_offset_min;
+    uint16_t night_start_min;
+    uint16_t night_end_min;
+} pet_config_t;
+
+/* Default settings: night rest 19:30-07:00, UTC offset 0 until configured. */
+pet_config_t pet_default_config(void);
+
+/* A new pet: all needs full, age 0, awake (or asleep if now is inside the night window). */
+void pet_init(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
+
+/* Advances the state to now_utc (whole minutes; the remainder carries over). Offline time is
+ * capped (ADR 0003). Returns PET_EVENT_* bits. */
+uint32_t pet_advance(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
+
+/* Applies a user action at now_utc. Call pet_advance() with the same time first. */
+pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a, int64_t now_utc);
+
+pet_mood_t pet_mood(const pet_state_t *s, int64_t now_utc);
+pet_stage_t pet_stage(const pet_state_t *s);
+bool pet_is_night(const pet_config_t *cfg, int64_t utc);
+
+/* Need as rounded percent 0..100. */
+uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n);
+
+const char *pet_mood_name(pet_mood_t m);
+const char *pet_stage_name(pet_stage_t st);
 
 #endif

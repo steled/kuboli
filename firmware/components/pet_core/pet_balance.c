@@ -1,0 +1,41 @@
+#include "pet_balance.h"
+
+#define PCT(x) ((int32_t)((x) * 1000)) /* percent to need units */
+#define HOURS(h) ((int64_t)(h) * 3600)
+#define DAYS(d) ((int64_t)(d) * 86400)
+
+/* Balancing table, ADR 0015. Rates in %/h are given as units per minute (1 %/h = 1000/60). */
+const pet_balance_t k_pet_balance = {
+    .decay_awake_per_min =
+        {
+            [PET_NEED_SATIETY] = 200, /* 12 %/h: full to 40 % in 5 h */
+            [PET_NEED_ENERGY] = 100,  /* 6 %/h: 07:00 to 19:30 leaves ~25 % */
+            [PET_NEED_FUN] = 150,     /* 9 %/h */
+            [PET_NEED_HYGIENE] = 70,  /* 4.2 %/h */
+        },
+    .decay_asleep_per_min =
+        {
+            [PET_NEED_SATIETY] = 17,  /* ~1 %/h */
+            [PET_NEED_ENERGY] = -200, /* +12 %/h */
+            [PET_NEED_FUN] = 0,
+            [PET_NEED_HYGIENE] = 17, /* ~1 %/h */
+        },
+    .low_threshold = PCT(30),
+    .very_low_threshold = PCT(10),
+    .happy_threshold = PCT(70),
+    .offline_decay_cap_s = HOURS(8),
+    .offline_age_cap_s = HOURS(24),
+    .stage_start_s = {[PET_STAGE_BABY] = 0,
+                      [PET_STAGE_CHILD] = DAYS(2),
+                      [PET_STAGE_ADULT] = DAYS(14)},
+    .dizzy_s = 10,
+    .feed_satiety = PCT(35),
+    .feed_hygiene = PCT(3),
+    .feed_full_at = PCT(90),
+    .play_fun = PCT(30),
+    .play_energy = PCT(8),
+    .play_satiety = PCT(5),
+    .play_min_energy = PCT(10),
+    .pet_fun = PCT(5),
+    .shake_fun = PCT(3),
+};

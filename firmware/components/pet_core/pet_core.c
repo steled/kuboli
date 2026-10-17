@@ -1,8 +1,16 @@
 #include "pet_core.h"
 
+#include <string.h>
+
+#include "pet_balance.h"
+
+#define SECONDS_PER_DAY 86400
+#define NIGHT_START_DEFAULT (19 * 60 + 30)
+#define NIGHT_END_DEFAULT (7 * 60)
+
 int pet_core_api_version(void)
 {
-    return 1;
+    return 2;
 }
 
 int64_t pet_core_clamp_offline_seconds(int64_t last_utc, int64_t now_utc, int64_t max_seconds)
@@ -13,4 +21,280 @@ int64_t pet_core_clamp_offline_seconds(int64_t last_utc, int64_t now_utc, int64_
     /* Unsigned subtraction is well defined and exact because now_utc > last_utc. */
     uint64_t elapsed = (uint64_t)now_utc - (uint64_t)last_utc;
     return elapsed > (uint64_t)max_seconds ? max_seconds : (int64_t)elapsed;
+}
+
+pet_config_t pet_default_config(void)
+{
+    const pet_config_t cfg = {
+        .utc_offset_min = 0,
+        .night_start_min = NIGHT_START_DEFAULT,
+        .night_end_min = NIGHT_END_DEFAULT,
+    };
+    return cfg;
+}
+
+bool pet_is_night(const pet_config_t *cfg, int64_t utc)
+{
+    if (!cfg || cfg->night_start_min == cfg->night_end_min) {
+        return false;
+    }
+    /* Reduce before adding the offset (no overflow near INT64_MAX); floor modulo keeps times
+     * before 1970 and negative offsets inside 0..86399. */
+    int64_t sec_of_day =
+        (utc % SECONDS_PER_DAY + (int64_t)cfg->utc_offset_min * 60) % SECONDS_PER_DAY;
+    if (sec_of_day < 0) {
+        sec_of_day += SECONDS_PER_DAY;
+    }
+    uint32_t m = (uint32_t)(sec_of_day / 60);
+    if (cfg->night_start_min < cfg->night_end_min) {
+        return m >= cfg->night_start_min && m < cfg->night_end_min;
+    }
+    return m >= cfg->night_start_min || m < cfg->night_end_min; /* wraps midnight */
+}
+
+static int32_t clamp_need(int64_t v)
+{
+    if (v < 0) {
+        return 0;
+    }
+    return v > PET_NEED_MAX ? PET_NEED_MAX : (int32_t)v;
+}
+
+static void add_need(pet_state_t *s, pet_need_t n, int32_t delta)
+{
+    s->need[n] = clamp_need((int64_t)s->need[n] + delta);
+}
+
+void pet_init(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
+{
+    memset(s, 0, sizeof(*s)); /* also clears padding: the save game CRC covers the raw struct */
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s->need[n] = PET_NEED_MAX;
+    }
+    s->last_utc = now_utc;
+    s->age_s = 0;
+    s->dizzy_until_utc = 0;
+    s->asleep = pet_is_night(cfg, now_utc) ? 1 : 0;
+}
+
+pet_stage_t pet_stage(const pet_state_t *s)
+{
+    pet_stage_t st = PET_STAGE_BABY;
+    for (int i = 0; i < PET_STAGE_COUNT; i++) {
+        if (s->age_s >= k_pet_balance.stage_start_s[i]) {
+            st = (pet_stage_t)i;
+        }
+    }
+    return st;
+}
+
+/* One simulated minute at time t (start of the minute). */
+static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, bool *was_night)
+{
+    const pet_balance_t *b = &k_pet_balance;
+    uint32_t ev = 0;
+    bool night = pet_is_night(cfg, t);
+    if (night && !s->asleep) {
+        s->asleep = 1;
+        ev |= PET_EVENT_FELL_ASLEEP;
+    } else if (!night && *was_night && s->asleep) {
+        s->asleep = 0; /* night rest is over */
+        ev |= PET_EVENT_WOKE_UP;
+    }
+    *was_night = night;
+
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        int32_t before = s->need[n];
+        int32_t rate = s->asleep ? b->decay_asleep_per_min[n] : b->decay_awake_per_min[n];
+        add_need(s, (pet_need_t)n, -rate);
+        if (before >= b->low_threshold && s->need[n] < b->low_threshold) {
+            ev |= PET_EVENT_NEED_LOW;
+        }
+    }
+
+    if (s->asleep && !night && s->need[PET_NEED_ENERGY] >= PET_NEED_MAX) {
+        s->asleep = 0; /* nap finished */
+        ev |= PET_EVENT_WOKE_UP;
+    } else if (!s->asleep && s->need[PET_NEED_ENERGY] <= 0) {
+        s->asleep = 1; /* exhausted */
+        ev |= PET_EVENT_FELL_ASLEEP;
+    }
+    return ev;
+}
+
+uint32_t pet_advance(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
+{
+    const pet_balance_t *b = &k_pet_balance;
+    if (!s || !cfg) {
+        return 0;
+    }
+    if (now_utc < s->last_utc) {
+        s->last_utc = now_utc; /* clock went back (e.g. RTC reset): rebase, no change */
+        return PET_EVENT_CLOCK_BACK;
+    }
+    /* now_utc >= last_utc: the unsigned difference is exact even across the int64 range */
+    const uint64_t elapsed = (uint64_t)now_utc - (uint64_t)s->last_utc;
+    const uint64_t minutes = elapsed / 60;
+    if (minutes == 0) {
+        return 0;
+    }
+    uint32_t ev = 0;
+    /* whole minutes only; the remainder (< 60 s) carries over. last_utc <= end <= now_utc. */
+    const int64_t end = now_utc - (int64_t)(elapsed % 60);
+
+    pet_stage_t stage_before = pet_stage(s);
+    uint64_t age_gain = minutes * 60;
+    if (age_gain > (uint64_t)b->offline_age_cap_s) {
+        age_gain = (uint64_t)b->offline_age_cap_s;
+    }
+    s->age_s = s->age_s > INT64_MAX - (int64_t)age_gain ? INT64_MAX : s->age_s + (int64_t)age_gain;
+    if (pet_stage(s) != stage_before) {
+        ev |= PET_EVENT_STAGE_CHANGED;
+    }
+
+    uint64_t sim_minutes = minutes;
+    const uint64_t cap_minutes = (uint64_t)b->offline_decay_cap_s / 60;
+    if (sim_minutes > cap_minutes) {
+        sim_minutes = cap_minutes; /* simulate only the last 8 h before now */
+        ev |= PET_EVENT_CAPPED;
+    }
+    int64_t t = end - (int64_t)(sim_minutes * 60);
+    bool was_night = pet_is_night(cfg, t > INT64_MIN + 60 ? t - 60 : t);
+    for (uint64_t i = 0; i < sim_minutes; i++, t += 60) {
+        ev |= step_minute(s, cfg, t, &was_night);
+    }
+    s->last_utc = end;
+    return ev;
+}
+
+static void wake_from_nap(pet_state_t *s)
+{
+    s->asleep = 0;
+}
+
+pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a, int64_t now_utc)
+{
+    const pet_balance_t *b = &k_pet_balance;
+    if (!s || !cfg || a >= PET_ACTION_COUNT) {
+        return PET_RESULT_INVALID;
+    }
+    const bool night = pet_is_night(cfg, now_utc);
+    switch (a) {
+    case PET_ACTION_FEED:
+        if (night) {
+            return PET_RESULT_NIGHT;
+        }
+        if (s->need[PET_NEED_SATIETY] >= b->feed_full_at) {
+            return PET_RESULT_FULL;
+        }
+        wake_from_nap(s);
+        add_need(s, PET_NEED_SATIETY, b->feed_satiety);
+        add_need(s, PET_NEED_HYGIENE, -b->feed_hygiene);
+        return PET_RESULT_OK;
+    case PET_ACTION_PLAY:
+        if (night) {
+            return PET_RESULT_NIGHT;
+        }
+        if (s->need[PET_NEED_ENERGY] < b->play_min_energy) {
+            return PET_RESULT_TOO_TIRED;
+        }
+        wake_from_nap(s);
+        add_need(s, PET_NEED_FUN, b->play_fun);
+        add_need(s, PET_NEED_ENERGY, -b->play_energy);
+        add_need(s, PET_NEED_SATIETY, -b->play_satiety);
+        return PET_RESULT_OK;
+    case PET_ACTION_CLEAN:
+        if (night) {
+            return PET_RESULT_NIGHT;
+        }
+        wake_from_nap(s);
+        s->need[PET_NEED_HYGIENE] = PET_NEED_MAX;
+        return PET_RESULT_OK;
+    case PET_ACTION_PET:
+        add_need(s, PET_NEED_FUN, b->pet_fun); /* never wakes Kuboli up */
+        return PET_RESULT_OK;
+    case PET_ACTION_SHAKE:
+        if (night) {
+            return PET_RESULT_NIGHT;
+        }
+        wake_from_nap(s);
+        add_need(s, PET_NEED_FUN, b->shake_fun);
+        return PET_RESULT_OK;
+    case PET_ACTION_SHAKE_HARD:
+        s->dizzy_until_utc = now_utc > INT64_MAX - b->dizzy_s ? INT64_MAX : now_utc + b->dizzy_s;
+        return PET_RESULT_OK;
+    case PET_ACTION_GOOD_NIGHT:
+        s->asleep = 1;
+        return PET_RESULT_OK;
+    case PET_ACTION_GOOD_MORNING:
+        if (night) {
+            return PET_RESULT_NIGHT;
+        }
+        wake_from_nap(s);
+        return PET_RESULT_OK;
+    default:
+        return PET_RESULT_INVALID;
+    }
+}
+
+pet_mood_t pet_mood(const pet_state_t *s, int64_t now_utc)
+{
+    const pet_balance_t *b = &k_pet_balance;
+    static const pet_mood_t k_low_mood[PET_NEED_COUNT] = {
+        [PET_NEED_SATIETY] = PET_MOOD_HUNGRY,
+        [PET_NEED_ENERGY] = PET_MOOD_TIRED,
+        [PET_NEED_FUN] = PET_MOOD_BORED,
+        [PET_NEED_HYGIENE] = PET_MOOD_DIRTY,
+    };
+    if (now_utc < s->dizzy_until_utc) {
+        return PET_MOOD_DIZZY;
+    }
+    if (s->asleep) {
+        return PET_MOOD_SLEEPING;
+    }
+    int low = 0;
+    int lowest = 0;
+    bool all_happy = true;
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        if (s->need[n] < b->very_low_threshold) {
+            return PET_MOOD_SAD;
+        }
+        if (s->need[n] < b->low_threshold) {
+            low++;
+        }
+        if (s->need[n] < b->happy_threshold) {
+            all_happy = false;
+        }
+        if (s->need[n] < s->need[lowest]) {
+            lowest = n;
+        }
+    }
+    if (low >= 2) {
+        return PET_MOOD_SAD;
+    }
+    if (low == 1) {
+        return k_low_mood[lowest];
+    }
+    return all_happy ? PET_MOOD_HAPPY : PET_MOOD_CONTENT;
+}
+
+uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n)
+{
+    if (n >= PET_NEED_COUNT) {
+        return 0;
+    }
+    return (uint8_t)((s->need[n] + PET_NEED_MAX / 200) / (PET_NEED_MAX / 100));
+}
+
+const char *pet_mood_name(pet_mood_t m)
+{
+    static const char *const names[PET_MOOD_COUNT] = {
+        "happy", "content", "hungry", "tired", "bored", "dirty", "sad", "sleeping", "dizzy"};
+    return m < PET_MOOD_COUNT ? names[m] : "?";
+}
+
+const char *pet_stage_name(pet_stage_t st)
+{
+    static const char *const names[PET_STAGE_COUNT] = {"baby", "child", "adult"};
+    return st < PET_STAGE_COUNT ? names[st] : "?";
 }

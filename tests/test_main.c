@@ -4,16 +4,9 @@
 #include "gesture_shake.h"
 #include "pet_core.h"
 #include "storage.h"
+#include "test_common.h"
 
-static int failures;
-
-#define CHECK(cond)                                                                                \
-    do {                                                                                           \
-        if (!(cond)) {                                                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);                                 \
-            failures++;                                                                            \
-        }                                                                                          \
-    } while (0)
+int failures;
 
 static void test_offline_clamp(void)
 {
@@ -107,6 +100,7 @@ int main(void)
     test_offline_clamp();
     test_crc32();
     test_shake();
+    test_pet();
     if (failures) {
         printf("%d check(s) failed\n", failures);
         return 1;

@@ -1,16 +1,16 @@
 CC ?= gcc
 COMP := ../firmware/components
 CFLAGS := -std=c11 -g -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
-          -fno-sanitize-recover=all -I$(COMP)/pet_core/include -I$(COMP)/storage/include \
+          -fno-sanitize-recover=all -I$(COMP)/pet_core/include -I$(COMP)/pet_core -I$(COMP)/storage/include \
           -I$(COMP)/gesture/include
-SRCS := test_main.c $(COMP)/pet_core/pet_core.c $(COMP)/storage/storage.c \
+SRCS := test_main.c test_pet.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c $(COMP)/storage/storage.c \
         $(COMP)/gesture/gesture_shake.c
 
 .PHONY: test clean
 test: build/test_all
 	./build/test_all
 
-build/test_all: $(SRCS) | build
+build/test_all: $(SRCS) test_common.h | build
 	$(CC) $(CFLAGS) $(SRCS) -o $@
 
 build:
@@ -18,3 +18,12 @@ build:
 
 clean:
 	rm -rf build
+
+# Line and branch coverage of the hardware-independent components (gcov ships with gcc).
+.PHONY: coverage
+coverage: | build
+	rm -rf build/cov && mkdir -p build/cov
+	$(CC) -std=c11 -O0 -g --coverage $(filter -I%,$(CFLAGS)) $(SRCS) -o build/cov/test_cov
+	cd build/cov && ./test_cov
+	cd build/cov && gcov -b -n test_cov-pet_core.gcda \
+	    test_cov-gesture_shake.gcda test_cov-storage.gcda | grep -A4 -E "^File '.*components/"

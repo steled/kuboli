@@ -1,0 +1,399 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "pet_balance.h"
+#include "pet_core.h"
+#include "test_common.h"
+
+/* 2026-10-17 00:00:00 UTC */
+#define T0 1792195200LL
+#define MIN 60LL
+#define HOUR 3600LL
+#define DAY 86400LL
+#define AT(h, m) (T0 + (h) * HOUR + (m) * MIN) /* UTC; default config uses offset 0 */
+
+static const pet_balance_t *B = &k_pet_balance;
+
+static void new_pet(pet_state_t *s, const pet_config_t *c, int64_t t)
+{
+    pet_init(s, c, t);
+}
+
+static void test_night_window(void)
+{
+    pet_config_t c = pet_default_config();
+    CHECK(c.night_start_min == 19 * 60 + 30 && c.night_end_min == 7 * 60);
+    CHECK(!pet_is_night(&c, AT(12, 0)));
+    CHECK(!pet_is_night(&c, AT(19, 29)));
+    CHECK(pet_is_night(&c, AT(19, 30)));
+    CHECK(pet_is_night(&c, AT(23, 59)));
+    CHECK(pet_is_night(&c, AT(0, 0)));
+    CHECK(pet_is_night(&c, AT(6, 59)));
+    CHECK(!pet_is_night(&c, AT(7, 0)));
+
+    /* UTC+2 (CEST): 19:30 local = 17:30 UTC */
+    c.utc_offset_min = 120;
+    CHECK(!pet_is_night(&c, AT(17, 29)));
+    CHECK(pet_is_night(&c, AT(17, 30)));
+    CHECK(!pet_is_night(&c, AT(5, 0))); /* 07:00 local */
+    /* negative offset */
+    c.utc_offset_min = -300;
+    CHECK(pet_is_night(&c, AT(0, 30))); /* 19:30 local */
+    CHECK(!pet_is_night(&c, AT(0, 29)));
+
+    /* window not wrapping midnight */
+    pet_config_t d = {.utc_offset_min = 0, .night_start_min = 60, .night_end_min = 120};
+    CHECK(pet_is_night(&d, AT(1, 0)) && !pet_is_night(&d, AT(2, 0)) &&
+          !pet_is_night(&d, AT(0, 59)));
+    /* empty window */
+    d.night_end_min = 60;
+    CHECK(!pet_is_night(&d, AT(1, 0)));
+    CHECK(!pet_is_night(NULL, AT(1, 0)));
+
+    /* times before 1970 and at the int64 limits */
+    c = pet_default_config();
+    CHECK(pet_is_night(&c, -DAY + 20 * HOUR)); /* 1969-12-31 20:00 */
+    CHECK(!pet_is_night(&c, -DAY + 12 * HOUR));
+    (void)pet_is_night(&c, INT64_MIN);
+    (void)pet_is_night(&c, INT64_MAX);
+    c.utc_offset_min = INT16_MAX;
+    (void)pet_is_night(&c, INT64_MAX);
+    c.utc_offset_min = INT16_MIN;
+    (void)pet_is_night(&c, INT64_MIN);
+}
+
+static void test_init_and_percent(void)
+{
+    CHECK(pet_core_api_version() == 2);
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(10, 0));
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        CHECK(s.need[n] == PET_NEED_MAX);
+        CHECK(pet_need_percent(&s, (pet_need_t)n) == 100);
+    }
+    CHECK(!s.asleep && s.age_s == 0 && s.last_utc == AT(10, 0));
+    CHECK(pet_stage(&s) == PET_STAGE_BABY);
+    CHECK(pet_mood(&s, AT(10, 0)) == PET_MOOD_HAPPY);
+    new_pet(&s, &c, AT(22, 0));
+    CHECK(s.asleep);
+
+    s.need[PET_NEED_FUN] = 44499;
+    CHECK(pet_need_percent(&s, PET_NEED_FUN) == 44);
+    s.need[PET_NEED_FUN] = 44500;
+    CHECK(pet_need_percent(&s, PET_NEED_FUN) == 45);
+    s.need[PET_NEED_FUN] = 0;
+    CHECK(pet_need_percent(&s, PET_NEED_FUN) == 0);
+    CHECK(pet_need_percent(&s, PET_NEED_COUNT) == 0);
+}
+
+static void test_awake_decay_and_remainder(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(8, 0));
+    CHECK(pet_advance(&s, &c, AT(8, 0) + 59) == 0); /* less than a minute: nothing */
+    CHECK(s.need[PET_NEED_SATIETY] == PET_NEED_MAX && s.last_utc == AT(8, 0));
+    pet_advance(&s, &c, AT(8, 0) + 61); /* one whole minute, 1 s carries over */
+    CHECK(s.last_utc == AT(8, 1));
+    CHECK(s.need[PET_NEED_SATIETY] == PET_NEED_MAX - B->decay_awake_per_min[PET_NEED_SATIETY]);
+
+    new_pet(&s, &c, AT(8, 0));
+    pet_advance(&s, &c, AT(9, 0));
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        CHECK(s.need[n] == PET_NEED_MAX - 60 * B->decay_awake_per_min[n]);
+    }
+    CHECK(s.age_s == HOUR);
+
+    /* many small steps equal one big step (determinism) */
+    pet_state_t a, b;
+    new_pet(&a, &c, AT(8, 0));
+    new_pet(&b, &c, AT(8, 0));
+    for (int64_t t = AT(8, 0); t <= AT(15, 0); t += 37) {
+        pet_advance(&a, &c, t);
+    }
+    pet_advance(&a, &c, AT(15, 0));
+    pet_advance(&b, &c, AT(15, 0));
+    CHECK(memcmp(&a, &b, sizeof(a)) == 0);
+}
+
+static void test_need_low_event(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(8, 0));
+    s.need[PET_NEED_SATIETY] = B->low_threshold + B->decay_awake_per_min[PET_NEED_SATIETY] - 1;
+    CHECK(pet_advance(&s, &c, AT(8, 1)) & PET_EVENT_NEED_LOW);
+    CHECK(!(pet_advance(&s, &c, AT(8, 2)) & PET_EVENT_NEED_LOW)); /* only on crossing */
+}
+
+static void test_clock_backwards_and_resets(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s, before;
+    new_pet(&s, &c, AT(12, 0));
+    pet_advance(&s, &c, AT(14, 0));
+    before = s;
+
+    /* backwards: rebase, nothing else changes */
+    CHECK(pet_advance(&s, &c, AT(13, 0)) == PET_EVENT_CLOCK_BACK);
+    CHECK(s.last_utc == AT(13, 0));
+    CHECK(memcmp(s.need, before.need, sizeof(s.need)) == 0 && s.age_s == before.age_s);
+
+    /* RTC reset to 2000-01-01 and to 1970-01-01 */
+    s = before;
+    CHECK(pet_advance(&s, &c, 946684800LL) == PET_EVENT_CLOCK_BACK);
+    CHECK(memcmp(s.need, before.need, sizeof(s.need)) == 0);
+    pet_advance(&s, &c, 946684800LL + HOUR); /* time runs normally from the new base */
+    CHECK(s.age_s == before.age_s + HOUR);
+    s = before;
+    CHECK(pet_advance(&s, &c, 0) == PET_EVENT_CLOCK_BACK);
+    CHECK(s.last_utc == 0);
+    CHECK(pet_advance(&s, &c, INT64_MIN) == PET_EVENT_CLOCK_BACK);
+
+    /* corrected clock afterwards (e.g. set by the parents): capped like any jump */
+    uint32_t ev = pet_advance(&s, &c, AT(14, 0));
+    CHECK(ev & PET_EVENT_CAPPED);
+    CHECK(s.age_s == before.age_s + B->offline_age_cap_s);
+}
+
+static void test_offline_cap(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t a, b;
+
+    /* one year offline == exactly the last 8 h, ending at the same time */
+    new_pet(&a, &c, AT(12, 0) - 365 * DAY);
+    uint32_t ev = pet_advance(&a, &c, AT(18, 0));
+    CHECK(ev & PET_EVENT_CAPPED);
+    new_pet(&b, &c, AT(10, 0)); /* 8 h before 18:00 */
+    pet_advance(&b, &c, AT(18, 0));
+    CHECK(memcmp(a.need, b.need, sizeof(a.need)) == 0);
+    CHECK(a.age_s == B->offline_age_cap_s);
+    CHECK(a.asleep == b.asleep);
+
+    /* exactly 8 h is not capped */
+    new_pet(&b, &c, AT(10, 0));
+    CHECK(!(pet_advance(&b, &c, AT(18, 0)) & PET_EVENT_CAPPED));
+
+    /* sanft: after any jump no need is below what 8 h awake would leave */
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        CHECK(a.need[n] >= PET_NEED_MAX - 8 * 60 * B->decay_awake_per_min[n]);
+    }
+
+    /* years into the future and the int64 limits: no crash, values in range */
+    new_pet(&a, &c, AT(12, 0));
+    pet_advance(&a, &c, 4102444800LL); /* 2100-01-01 */
+    new_pet(&a, &c, INT64_MIN);
+    ev = pet_advance(&a, &c, INT64_MAX);
+    CHECK(ev & PET_EVENT_CAPPED);
+    CHECK(a.last_utc <= INT64_MAX && a.last_utc > INT64_MAX - MIN);
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        CHECK(a.need[n] >= 0 && a.need[n] <= PET_NEED_MAX);
+    }
+    a.age_s = INT64_MAX - 10; /* saturates instead of overflowing */
+    a.last_utc = 0;
+    pet_advance(&a, &c, DAY);
+    CHECK(a.age_s == INT64_MAX);
+    CHECK(pet_advance(NULL, &c, 0) == 0 && pet_advance(&a, NULL, 0) == 0);
+}
+
+static void test_night_rest(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(19, 0));
+    uint32_t ev = pet_advance(&s, &c, AT(19, 31));
+    CHECK(ev & PET_EVENT_FELL_ASLEEP);
+    CHECK(s.asleep && pet_mood(&s, AT(19, 31)) == PET_MOOD_SLEEPING);
+
+    /* night: slow decay, energy recovers; wakes at 07:00 */
+    int32_t sat = s.need[PET_NEED_SATIETY];
+    s.need[PET_NEED_ENERGY] = 20000;
+    ev = pet_advance(&s, &c, AT(19, 31) + 5 * HOUR);
+    CHECK(!(ev & PET_EVENT_WOKE_UP));
+    CHECK(s.need[PET_NEED_SATIETY] == sat - 5 * 60 * B->decay_asleep_per_min[PET_NEED_SATIETY]);
+    CHECK(s.need[PET_NEED_ENERGY] > 20000);
+    ev = pet_advance(&s, &c, AT(7, 1) + DAY);
+    CHECK(ev & PET_EVENT_WOKE_UP);
+    CHECK(!s.asleep);
+    /* full after the night, minus the first awake minute 07:00-07:01 */
+    CHECK(s.need[PET_NEED_ENERGY] == PET_NEED_MAX - B->decay_awake_per_min[PET_NEED_ENERGY]);
+}
+
+static void test_nap_and_exhaustion(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(14, 0));
+    s.need[PET_NEED_ENERGY] = PET_NEED_MAX + B->decay_asleep_per_min[PET_NEED_ENERGY] * 10;
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, AT(14, 0)) == PET_RESULT_OK && s.asleep);
+    pet_advance(&s, &c, AT(14, 9));
+    CHECK(s.asleep);
+    CHECK(pet_advance(&s, &c, AT(14, 10)) & PET_EVENT_WOKE_UP); /* energy full: nap is over */
+    CHECK(!s.asleep);
+
+    s.need[PET_NEED_ENERGY] = B->decay_awake_per_min[PET_NEED_ENERGY];
+    CHECK(pet_advance(&s, &c, AT(14, 11)) & PET_EVENT_FELL_ASLEEP); /* exhausted */
+    CHECK(s.asleep);
+
+    /* shaking and good morning end a nap */
+    CHECK(pet_action(&s, &c, PET_ACTION_SHAKE, AT(14, 12)) == PET_RESULT_OK && !s.asleep);
+    s.asleep = 1;
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_MORNING, AT(14, 12)) == PET_RESULT_OK && !s.asleep);
+}
+
+static void test_stages(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(8, 0));
+    int64_t t = AT(8, 0);
+    int changes = 0;
+    for (int h = 1; h <= 15 * 24; h++) {
+        t += HOUR;
+        if (pet_advance(&s, &c, t) & PET_EVENT_STAGE_CHANGED) {
+            changes++;
+            CHECK(s.age_s == B->stage_start_s[pet_stage(&s)]);
+        }
+    }
+    CHECK(changes == 2);
+    CHECK(pet_stage(&s) == PET_STAGE_ADULT);
+
+    s.age_s = B->stage_start_s[PET_STAGE_CHILD] - 1;
+    CHECK(pet_stage(&s) == PET_STAGE_BABY);
+    s.age_s = B->stage_start_s[PET_STAGE_CHILD];
+    CHECK(pet_stage(&s) == PET_STAGE_CHILD);
+    s.age_s = INT64_MAX;
+    CHECK(pet_stage(&s) == PET_STAGE_ADULT); /* stays adult forever */
+}
+
+static void test_actions(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    const int64_t noon = AT(12, 0), night = AT(23, 0);
+    new_pet(&s, &c, noon);
+
+    /* feed */
+    CHECK(pet_action(&s, &c, PET_ACTION_FEED, noon) == PET_RESULT_FULL);
+    s.need[PET_NEED_SATIETY] = B->feed_full_at - 1;
+    CHECK(pet_action(&s, &c, PET_ACTION_FEED, noon) == PET_RESULT_OK);
+    CHECK(s.need[PET_NEED_SATIETY] == PET_NEED_MAX); /* clamped */
+    CHECK(s.need[PET_NEED_HYGIENE] == PET_NEED_MAX - B->feed_hygiene);
+    s.need[PET_NEED_SATIETY] = 0;
+    CHECK(pet_action(&s, &c, PET_ACTION_FEED, night) == PET_RESULT_NIGHT);
+    CHECK(s.need[PET_NEED_SATIETY] == 0);
+
+    /* play */
+    s.need[PET_NEED_ENERGY] = B->play_min_energy - 1;
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, noon) == PET_RESULT_TOO_TIRED);
+    s.need[PET_NEED_ENERGY] = B->play_min_energy;
+    s.need[PET_NEED_FUN] = 0;
+    s.need[PET_NEED_SATIETY] = 1000; /* clamps at 0 */
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, noon) == PET_RESULT_OK);
+    CHECK(s.need[PET_NEED_FUN] == B->play_fun);
+    CHECK(s.need[PET_NEED_ENERGY] == B->play_min_energy - B->play_energy);
+    CHECK(s.need[PET_NEED_SATIETY] == 0);
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, night) == PET_RESULT_NIGHT);
+
+    /* clean */
+    s.need[PET_NEED_HYGIENE] = 0;
+    CHECK(pet_action(&s, &c, PET_ACTION_CLEAN, night) == PET_RESULT_NIGHT);
+    CHECK(pet_action(&s, &c, PET_ACTION_CLEAN, noon) == PET_RESULT_OK);
+    CHECK(s.need[PET_NEED_HYGIENE] == PET_NEED_MAX);
+
+    /* stroke works at night without waking */
+    s.asleep = 1;
+    s.need[PET_NEED_FUN] = 0;
+    CHECK(pet_action(&s, &c, PET_ACTION_PET, night) == PET_RESULT_OK);
+    CHECK(s.asleep && s.need[PET_NEED_FUN] == B->pet_fun);
+
+    /* shaking at night does nothing, good morning at night is declined */
+    CHECK(pet_action(&s, &c, PET_ACTION_SHAKE, night) == PET_RESULT_NIGHT && s.asleep);
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_MORNING, night) == PET_RESULT_NIGHT && s.asleep);
+
+    /* hard shake: dizzy for dizzy_s, also at night, no penalty */
+    pet_state_t before = s;
+    CHECK(pet_action(&s, &c, PET_ACTION_SHAKE_HARD, night) == PET_RESULT_OK);
+    CHECK(pet_mood(&s, night) == PET_MOOD_DIZZY);
+    CHECK(pet_mood(&s, night + B->dizzy_s - 1) == PET_MOOD_DIZZY);
+    CHECK(pet_mood(&s, night + B->dizzy_s) == PET_MOOD_SLEEPING);
+    CHECK(memcmp(s.need, before.need, sizeof(s.need)) == 0);
+    CHECK(pet_action(&s, &c, PET_ACTION_SHAKE_HARD, INT64_MAX) == PET_RESULT_OK);
+    CHECK(s.dizzy_until_utc == INT64_MAX);
+
+    /* invalid input */
+    CHECK(pet_action(&s, &c, PET_ACTION_COUNT, noon) == PET_RESULT_INVALID);
+    CHECK(pet_action(&s, &c, (pet_action_t)200, noon) == PET_RESULT_INVALID);
+    CHECK(pet_action(NULL, &c, PET_ACTION_FEED, noon) == PET_RESULT_INVALID);
+    CHECK(pet_action(&s, NULL, PET_ACTION_FEED, noon) == PET_RESULT_INVALID);
+
+    /* good night always works */
+    s.asleep = 0;
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, noon) == PET_RESULT_OK && s.asleep);
+}
+
+static void test_moods(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    const int64_t noon = AT(12, 0);
+    new_pet(&s, &c, noon);
+    CHECK(pet_mood(&s, noon) == PET_MOOD_HAPPY);
+    s.need[PET_NEED_FUN] = B->happy_threshold - 1;
+    CHECK(pet_mood(&s, noon) == PET_MOOD_CONTENT);
+
+    static const pet_mood_t expected[PET_NEED_COUNT] = {PET_MOOD_HUNGRY, PET_MOOD_TIRED,
+                                                        PET_MOOD_BORED, PET_MOOD_DIRTY};
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        new_pet(&s, &c, noon);
+        s.need[n] = B->low_threshold - 1;
+        CHECK(pet_mood(&s, noon) == expected[n]);
+        s.need[n] = B->very_low_threshold - 1;
+        CHECK(pet_mood(&s, noon) == PET_MOOD_SAD);
+    }
+    new_pet(&s, &c, noon);
+    s.need[PET_NEED_FUN] = B->low_threshold - 1;
+    s.need[PET_NEED_HYGIENE] = B->low_threshold - 1;
+    CHECK(pet_mood(&s, noon) == PET_MOOD_SAD); /* two low needs */
+    s.asleep = 1;
+    CHECK(pet_mood(&s, noon) == PET_MOOD_SLEEPING);
+
+    for (int m = 0; m < PET_MOOD_COUNT; m++) {
+        CHECK(strcmp(pet_mood_name((pet_mood_t)m), "?") != 0);
+    }
+    CHECK(strcmp(pet_mood_name(PET_MOOD_COUNT), "?") == 0);
+    CHECK(strcmp(pet_stage_name(PET_STAGE_ADULT), "adult") == 0);
+    CHECK(strcmp(pet_stage_name(PET_STAGE_COUNT), "?") == 0);
+}
+
+static void test_balance_table(void)
+{
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        CHECK(B->decay_awake_per_min[n] >= 0);
+    }
+    CHECK(B->decay_asleep_per_min[PET_NEED_ENERGY] < 0); /* sleep restores energy */
+    CHECK(B->very_low_threshold < B->low_threshold && B->low_threshold < B->happy_threshold);
+    CHECK(B->offline_decay_cap_s == 8 * HOUR); /* ADR 0003 */
+    CHECK(B->offline_decay_cap_s % MIN == 0);
+    CHECK(B->stage_start_s[PET_STAGE_BABY] == 0);
+    CHECK(B->stage_start_s[PET_STAGE_CHILD] < B->stage_start_s[PET_STAGE_ADULT]);
+    CHECK(B->feed_full_at <= PET_NEED_MAX && B->play_min_energy > 0);
+}
+
+void test_pet(void)
+{
+    test_night_window();
+    test_init_and_percent();
+    test_awake_decay_and_remainder();
+    test_need_low_event();
+    test_clock_backwards_and_resets();
+    test_offline_cap();
+    test_night_rest();
+    test_nap_and_exhaustion();
+    test_stages();
+    test_actions();
+    test_moods();
+    test_balance_table();
+}

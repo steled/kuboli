@@ -1,0 +1,27 @@
+#ifndef PET_BALANCE_H
+#define PET_BALANCE_H
+
+#include <stdint.h>
+
+#include "pet_core.h"
+
+/* All balancing numbers in one place (ADR 0015). Needs: PET_NEED_MAX = 100 %, so 1000 = 1 %. */
+typedef struct {
+    int32_t decay_awake_per_min[PET_NEED_COUNT];  /* subtracted per awake minute */
+    int32_t decay_asleep_per_min[PET_NEED_COUNT]; /* subtracted per sleeping minute (<0: gain) */
+    int32_t low_threshold;                        /* below: need-specific mood, event */
+    int32_t very_low_threshold;                   /* below: sad */
+    int32_t happy_threshold;                      /* all needs at or above: happy */
+    int64_t offline_decay_cap_s;                  /* ADR 0003: at most 8 h of need decay */
+    int64_t offline_age_cap_s;                    /* age gained per jump at most */
+    int64_t stage_start_s[PET_STAGE_COUNT];       /* age at which a stage begins */
+    int64_t dizzy_s;
+    int32_t feed_satiety, feed_hygiene, feed_full_at;
+    int32_t play_fun, play_energy, play_satiety, play_min_energy;
+    int32_t pet_fun;
+    int32_t shake_fun;
+} pet_balance_t;
+
+extern const pet_balance_t k_pet_balance;
+
+#endif
