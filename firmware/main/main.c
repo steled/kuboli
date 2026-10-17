@@ -37,6 +37,9 @@ volatile uint32_t g_max_dev_mg;
 board_imu_sample_t g_imu;
 
 static bool s_game; /* false in diagnostic mode */
+/* set once ui_init() ran: the input task starts earlier, and a key held while booting must not
+ * reach the UI before it exists (white screen and watchdog, 2026-10-18) */
+static volatile bool s_ui_ready;
 static int64_t s_utc_at_boot;
 static QueueHandle_t s_sounds;
 static volatile uint8_t s_volume = 60; /* set by the UI (parents' menu) */
@@ -199,7 +202,7 @@ static void input_task(void *arg)
             bool p = board_key_pressed((board_key_t)k);
             if (p && !was_pressed[k]) {
                 g_key_presses[k]++;
-                if (s_game && board_display_lock(100)) {
+                if (s_ui_ready && board_display_lock(100)) {
                     ui_input_activity();
                     board_display_unlock();
                 }
@@ -226,7 +229,7 @@ static void input_task(void *arg)
                 armed = false;
                 still_since = now_ms;
                 ESP_LOGI(TAG, "pickup (dev %u mg)", (unsigned)dev);
-                if (s_game && board_display_lock(100)) {
+                if (s_ui_ready && board_display_lock(100)) {
                     ui_input_pickup();
                     board_display_unlock();
                 }
@@ -237,7 +240,7 @@ static void input_task(void *arg)
                 burst_max = 0;
             }
             bool shaken = gesture_shake_update(&shake, now_ms, dev);
-            if (s_game && ++tilt_div >= 5 && board_display_lock(20)) { /* 10 Hz */
+            if (s_ui_ready && ++tilt_div >= 5 && board_display_lock(20)) { /* 10 Hz */
                 tilt_div = 0;
                 ui_input_tilt(a.x_mg, a.y_mg, a.z_mg);
                 board_display_unlock();
@@ -250,7 +253,7 @@ static void input_task(void *arg)
                 const bool hard = burst_max >= HARD_SHAKE_MG;
                 ESP_LOGI(TAG, "shake #%u, burst peak %u mg%s", (unsigned)g_shakes,
                          (unsigned)burst_max, hard ? " (hard)" : "");
-                if (s_game && board_display_lock(100)) {
+                if (s_ui_ready && board_display_lock(100)) {
                     ui_input_shake(hard);
                     board_display_unlock();
                 }
@@ -307,6 +310,7 @@ void app_main(void)
     };
     if (board_display_lock(0)) {
         ui_init(&platform, NULL, NULL); /* settings and save game follow in phase 7 */
+        s_ui_ready = true;
         board_display_unlock();
     }
     ESP_LOGI(TAG, "game started");

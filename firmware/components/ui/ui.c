@@ -54,6 +54,7 @@ static struct {
     bool play_resting;
     lv_obj_t *need_cell[PET_NEED_COUNT], *need_icon[PET_NEED_COUNT], *need_bar[PET_NEED_COUNT];
     bool need_pulsing[PET_NEED_COUNT], cell_visible[PET_NEED_COUNT];
+    bool ready; /* ui_init() done; inputs before that are ignored */
     bool screen_on, night, brightness_set, controls_shown;
     uint8_t shift;
     uint32_t hold_start, last_pet, last_tap;
@@ -677,10 +678,14 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_timer_create(shift_cb, PIXEL_SHIFT_MS, NULL);
     pet_advance(&u.s, &u.cfg, now_utc());
     refresh();
+    u.ready = true;
 }
 
 void ui_set_screen_on(bool on)
 {
+    if (!u.ready) {
+        return;
+    }
     if (on == u.screen_on) {
         return;
     }
@@ -713,6 +718,9 @@ bool ui_screen_is_on(void)
 
 void ui_input_activity(void)
 {
+    if (!u.ready) {
+        return;
+    }
     lv_display_trigger_activity(NULL);
     ui_set_screen_on(true);
     controls_show(true);
@@ -720,6 +728,9 @@ void ui_input_activity(void)
 
 void ui_input_shake(bool hard)
 {
+    if (!u.ready) {
+        return;
+    }
     if (!u.screen_on && u.s.asleep) {
         return; /* a sleeping Kuboli is woken by a key only */
     }
@@ -747,6 +758,9 @@ static int32_t clamp1000(int32_t v)
  * straight ahead again. */
 void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
 {
+    if (!u.ready) {
+        return;
+    }
     static int32_t sx, sy, ssx, ssy, base_y, shown_x, shown_y, shown_sx, shown_sy;
     static bool have_base, upside;
     static uint8_t upside_count;
@@ -807,6 +821,9 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
 
 void ui_input_pickup(void)
 {
+    if (!u.ready) {
+        return;
+    }
     if (u.s.asleep) {
         return; /* a sleeping Kuboli is woken by a key only */
     }
