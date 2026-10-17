@@ -37,15 +37,15 @@ Ganzzahl-Modell mit Minutenschritten:
 
 | Parameter | Wach | Nachtruhe/Schlaf |
 |---|---|---|
-| Sättigung | −12 %/h | −1 %/h |
-| Energie | −6 %/h | +12 %/h |
-| Spaß | −9 %/h | 0 |
+| Sättigung | −10 %/h | −1 %/h |
+| Energie | −4 %/h | +12 %/h |
+| Spaß | −8 %/h | 0 |
 | Sauberkeit | −4,2 %/h | −1 %/h |
 
 | Aktion | Wirkung | Abgelehnt, wenn |
 |---|---|---|
-| Füttern | Sättigung +35 %, Sauberkeit −3 % | Sättigung ≥ 90 % (satt), Nachtruhe |
-| Spielen | Spaß +30 %, Energie −8 %, Sättigung −5 % | Energie < 10 % (zu müde), Nachtruhe |
+| Füttern | Sättigung +50 %, Sauberkeit −3 % | Sättigung ≥ 90 % (satt), Nachtruhe |
+| Spielen | Spaß +40 %, Energie −5 %, Sättigung −5 % | Energie < 10 % (zu müde), Nachtruhe |
 | Waschen | Sauberkeit = 100 % | Nachtruhe |
 | Streicheln | Spaß +5 % | nie (nachts ohne Aufwecken) |
 | Schütteln | weckt aus dem Tagschlaf, Spaß +3 % | Nachtruhe (keine Wirkung) |
@@ -54,7 +54,7 @@ Ganzzahl-Modell mit Minutenschritten:
 | Guten Morgen | wacht auf | Nachtruhe |
 
 ## Konsequenzen
-- Die Zahlen sind ein Startpunkt. Ob sie stimmen, zeigt die Wochensimulation (`tools/pet_sim`). Änderungen betreffen nur die Balancing-Tabelle.
+- Die Zahlen sind mit der Wochensimulation (`tools/pet_sim`, Ergebnisse in [balancing.md](../balancing.md)) abgestimmt. Die ersten Startwerte (Sättigung −12 %/h bei Füttern +35 %, Spaß −9 %/h bei Spielen +30 %, Energie −6 %/h bei Spielen −8 %) ließen Kuboli trotz normaler Pflege 6–9 h am Tag traurig werden und wurden deshalb angepasst. Änderungen betreffen nur die Balancing-Tabelle.
 - Ein Bedürfnis kann auf 0 sinken. Das macht Kuboli traurig, mehr passiert nicht.
 - Die Schwelle für „starkes Schütteln“ legt die Firmware fest (Messwerte in [hardware.md](../hardware.md)). Der Kern bekommt nur die Aktion.
 - Der Spielstand (Phase 7) speichert `pet_state_t`. Felder mit fester Breite erleichtern die Versionierung.

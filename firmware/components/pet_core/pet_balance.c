@@ -8,9 +8,9 @@
 const pet_balance_t k_pet_balance = {
     .decay_awake_per_min =
         {
-            [PET_NEED_SATIETY] = 200, /* 12 %/h: full to 40 % in 5 h */
-            [PET_NEED_ENERGY] = 100,  /* 6 %/h: 07:00 to 19:30 leaves ~25 % */
-            [PET_NEED_FUN] = 150,     /* 9 %/h */
+            [PET_NEED_SATIETY] = 167, /* 10 %/h: full to 40 % in 6 h */
+            [PET_NEED_ENERGY] = 67,   /* 4 %/h: 07:00 to 19:30 leaves ~35 % with play */
+            [PET_NEED_FUN] = 133,     /* 8 %/h */
             [PET_NEED_HYGIENE] = 70,  /* 4.2 %/h */
         },
     .decay_asleep_per_min =
@@ -29,11 +29,11 @@ const pet_balance_t k_pet_balance = {
                       [PET_STAGE_CHILD] = DAYS(2),
                       [PET_STAGE_ADULT] = DAYS(14)},
     .dizzy_s = 10,
-    .feed_satiety = PCT(35),
+    .feed_satiety = PCT(50),
     .feed_hygiene = PCT(3),
     .feed_full_at = PCT(90),
-    .play_fun = PCT(30),
-    .play_energy = PCT(8),
+    .play_fun = PCT(40),
+    .play_energy = PCT(5),
     .play_satiety = PCT(5),
     .play_min_energy = PCT(10),
     .pet_fun = PCT(5),
