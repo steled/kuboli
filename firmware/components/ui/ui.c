@@ -1,5 +1,8 @@
 #include "ui.h"
 
+#include <stdio.h>
+#include <string.h>
+
 #include "assets/ui_icons.h"
 #include "timeutil.h"
 #include "ui_kuboli.h"
@@ -382,10 +385,51 @@ static void parents_done(bool saved, int64_t new_utc, const ui_settings_t *st)
     refresh();
 }
 
+/* Admin page actions (developer tools, docs/backlog.md). */
+static void parents_admin(ui_admin_action_t a)
+{
+    switch (a) {
+    case UI_ADMIN_NEEDS_LOW:
+        for (int n = 0; n < PET_NEED_COUNT; n++) {
+            u.s.need[n] = PET_NEED_MAX / 4;
+        }
+        /* satiety just above 30 %: crosses the low threshold within ~1 min (triggers the call) */
+        u.s.need[PET_NEED_SATIETY] = PET_NEED_MAX * 30 / 100 + 200;
+        u.called_once = false;
+        break;
+    case UI_ADMIN_PLUS_HOUR:
+        u.s.last_utc -= 3600; /* the next advance lets one hour pass */
+        pet_advance(&u.s, &u.cfg, now_utc());
+        break;
+    case UI_ADMIN_PLUS_DAY:
+        u.s.age_s += 86400;
+        break;
+    }
+    saved();
+    refresh();
+}
+
+static void parents_info(char *buf, size_t len)
+{
+    size_t o = 0;
+    if (u.p.diag_info) {
+        u.p.diag_info(u.p.ctx, buf, len);
+        o = strlen(buf);
+    }
+    const int64_t now = now_utc();
+    snprintf(buf + o, len - o,
+             "%sSatt %u%%  Energie %u%%  Spass %u%%  Sauber %u%%\nStimmung %s, %s, %d Tage%s",
+             o ? "\n" : "", pet_need_percent(&u.s, PET_NEED_SATIETY),
+             pet_need_percent(&u.s, PET_NEED_ENERGY), pet_need_percent(&u.s, PET_NEED_FUN),
+             pet_need_percent(&u.s, PET_NEED_HYGIENE), pet_mood_name(pet_mood(&u.s, now)),
+             pet_stage_name(pet_stage(&u.s)), (int)(u.s.age_s / 86400),
+             u.s.put_to_bed ? ", ins Bett gebracht" : "");
+}
+
 static void parents_open(void)
 {
     lv_obj_add_flag(u.root, LV_OBJ_FLAG_HIDDEN); /* nothing animates under the menu */
-    ui_parents_open(now_utc(), &u.settings, &u.s, parents_done);
+    ui_parents_open(now_utc(), &u.settings, &u.s, parents_done, parents_admin, parents_info);
 }
 
 static void hud_hold_cb(lv_event_t *e)

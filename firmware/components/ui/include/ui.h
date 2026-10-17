@@ -2,6 +2,7 @@
 #define UI_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "lvgl.h"
@@ -42,6 +43,7 @@ typedef struct {
     void (*state_changed)(void *ctx, const pet_state_t *s); /* persistence hook (phase 7) */
     void (*set_utc)(void *ctx, int64_t utc);                /* set the clock (parents' menu) */
     void (*settings_changed)(void *ctx, const ui_settings_t *s); /* persistence (phase 7) */
+    void (*diag_info)(void *ctx, char *buf, size_t len); /* admin page: firmware, battery ... */
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000

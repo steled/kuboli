@@ -2,6 +2,7 @@
 #define UI_PARENTS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "pet_core.h"
@@ -11,9 +12,18 @@
  * Shows the local time (UTC + current offset) and returns the new UTC time and settings. */
 
 typedef void (*ui_parents_done_cb_t)(bool saved, int64_t new_utc, const ui_settings_t *s);
+/* Admin page (developer tools, docs/backlog.md): reached by tapping the title 5 times. */
+typedef enum {
+    UI_ADMIN_NEEDS_LOW = 0, /* all needs ~25 %, satiety just above the low threshold */
+    UI_ADMIN_PLUS_HOUR,     /* let one hour pass for the pet at once */
+    UI_ADMIN_PLUS_DAY,      /* age + 1 day (stages) */
+} ui_admin_action_t;
+typedef void (*ui_parents_admin_cb_t)(ui_admin_action_t a);
+typedef void (*ui_parents_info_cb_t)(char *buf, size_t len); /* text for the admin page */
 
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
-                     ui_parents_done_cb_t done);
+                     ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
+                     ui_parents_info_cb_t info);
 bool ui_parents_is_open(void);
 
 #endif

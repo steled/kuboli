@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "app.h"
@@ -10,6 +11,8 @@
 #include "board_pmu.h"
 #include "board_rtc.h"
 #include "board_touch.h"
+#include "esp_app_desc.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -27,7 +30,7 @@ static const char *TAG = "kuboli";
 #define CALL_VOLUME 70     /* soft call for attention (default volume is 90) */
 #define REST_DEV_MG 60     /* |a| within 1 g +- this counts as lying still */
 #define REST_MIN_MS 20000  /* still for this long, then ... */
-#define PICKUP_DEV_MG 250  /* ... a movement above this is "picked up" */
+#define PICKUP_DEV_MG 150  /* ... a movement above this is "picked up" */
 
 volatile uint32_t g_shakes;
 volatile uint32_t g_key_presses[BOARD_KEY_COUNT];
@@ -110,6 +113,19 @@ static void plat_set_utc(void *ctx, int64_t utc)
              t.minute, esp_err_to_name(err));
 }
 
+/* Admin page: firmware, battery and memory at a glance. */
+static void plat_diag_info(void *ctx, char *buf, size_t len)
+{
+    (void)ctx;
+    board_pmu_status_t pmu = {0};
+    board_pmu_read(&pmu);
+    snprintf(buf, len, "FW %s  Akku %u mV %u%%%s\nRAM frei %u KB  PSRAM frei %u KB",
+             esp_app_get_description()->version, pmu.vbat_mv, pmu.battery_pct,
+             pmu.vbus_good ? " (USB)" : "",
+             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+}
+
 static void plat_brightness(void *ctx, uint8_t level)
 {
     (void)ctx;
@@ -168,6 +184,7 @@ static void input_task(void *arg)
     uint32_t burst_max = 0;
     uint8_t tilt_div = 0;
     uint32_t still_since = (uint32_t)(esp_timer_get_time() / 1000);
+    bool armed = false; /* lay still long enough: the next real movement is a pick-up */
     for (;;) {
         for (int k = 0; k < BOARD_KEY_COUNT; k++) {
             bool p = board_key_pressed((board_key_t)k);
@@ -190,15 +207,22 @@ static void input_task(void *arg)
             if (dev > g_max_dev_mg) {
                 g_max_dev_mg = dev;
             }
-            /* picked up after lying still: Kuboli greets */
-            if (dev > PICKUP_DEV_MG && now_ms - still_since >= REST_MIN_MS) {
+            /* picked up after lying still: Kuboli greets. Lifting ramps up slowly, so once the
+             * device lay still long enough the detector stays armed until a clear movement. */
+            if (dev < REST_DEV_MG) {
+                if (now_ms - still_since >= REST_MIN_MS) {
+                    armed = true;
+                }
+            } else if (armed && dev > PICKUP_DEV_MG) {
+                armed = false;
+                still_since = now_ms;
+                ESP_LOGI(TAG, "pickup (dev %u mg)", (unsigned)dev);
                 if (s_game && board_display_lock(100)) {
                     ui_input_pickup();
                     board_display_unlock();
                 }
-                still_since = now_ms;
-            } else if (dev >= REST_DEV_MG) {
-                still_since = now_ms; /* any movement restarts the still time */
+            } else if (!armed) {
+                still_since = now_ms; /* movement before the still time is reached */
             }
             if (!shake.active) {
                 burst_max = 0;
@@ -269,6 +293,7 @@ void app_main(void)
         .set_display_on = plat_display_on,
         .play_sound = plat_sound,
         .set_utc = plat_set_utc,
+        .diag_info = plat_diag_info,
     };
     if (board_display_lock(0)) {
         ui_init(&platform, NULL, NULL); /* settings and save game follow in phase 7 */

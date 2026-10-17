@@ -14,6 +14,11 @@ static struct {
     lv_obj_t *day, *month, *year, *hour, *minute, *auto_dst, *offset, *offset_row;
     lv_obj_t *ns_hour, *ns_min, *ne_hour, *ne_min;
     ui_parents_done_cb_t done;
+    ui_parents_admin_cb_t admin;
+    ui_parents_info_cb_t info;
+    lv_obj_t *page3, *info_label;
+    uint8_t title_taps;
+    uint32_t last_title_tap;
     ui_settings_t settings;
 } p;
 
@@ -141,6 +146,81 @@ static void close_panel(void)
     }
 }
 
+#define ADMIN_TAPS 5
+#define ADMIN_TAP_GAP_MS 600
+
+static void admin_refresh(void)
+{
+    static char buf[320];
+    buf[0] = 0;
+    if (p.info) {
+        p.info(buf, sizeof(buf));
+    }
+    lv_label_set_text(p.info_label, buf);
+}
+
+static void admin_action_cb(lv_event_t *e)
+{
+    if (p.admin) {
+        p.admin((ui_admin_action_t)(uintptr_t)lv_event_get_user_data(e));
+    }
+    admin_refresh();
+}
+
+static void admin_back_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_obj_add_flag(p.page3, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(p.page1, LV_OBJ_FLAG_HIDDEN);
+}
+
+static lv_obj_t *button(lv_obj_t *parent, const char *text, uint32_t color, lv_event_cb_t cb);
+
+static void admin_open(void)
+{
+    if (!p.page3) {
+        p.page3 = page(p.panel);
+        lv_obj_set_style_pad_row(p.page3, 10, 0);
+        lv_obj_t *t = label(p.page3, "Admin");
+        lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_SATIETY), 0);
+        p.info_label = label(p.page3, "");
+        lv_obj_set_style_text_font(p.info_label, &lv_font_montserrat_14, 0);
+        lv_obj_t *r = row(p.page3, NULL);
+        static const struct {
+            const char *text;
+            ui_admin_action_t a;
+        } k_btn[] = {
+            {"Beduerf. 25 %", UI_ADMIN_NEEDS_LOW},
+            {"+1 Stunde", UI_ADMIN_PLUS_HOUR},
+            {"+1 Tag Alter", UI_ADMIN_PLUS_DAY},
+        };
+        for (size_t i = 0; i < sizeof(k_btn) / sizeof(k_btn[0]); i++) {
+            lv_obj_t *b = button(r, k_btn[i].text, UI_COLOR_SATIETY, admin_action_cb);
+            lv_obj_remove_event_cb(b, admin_action_cb);
+            lv_obj_add_event_cb(b, admin_action_cb, LV_EVENT_CLICKED,
+                                (void *)(uintptr_t)k_btn[i].a);
+            lv_obj_set_size(b, 188, 56);
+        }
+        button(r, LV_SYMBOL_LEFT " Eltern", UI_COLOR_MUTED, admin_back_cb);
+    }
+    admin_refresh();
+    lv_obj_add_flag(p.page1, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(p.page3, LV_OBJ_FLAG_HIDDEN);
+}
+
+/* Admin page behind 5 quick taps on the title (harder to reach than the parents' menu). */
+static void title_cb(lv_event_t *e)
+{
+    (void)e;
+    p.title_taps = lv_tick_elaps(p.last_title_tap) <= ADMIN_TAP_GAP_MS ? p.title_taps + 1 : 1;
+    p.last_title_tap = lv_tick_get();
+    if (p.title_taps >= ADMIN_TAPS) {
+        p.title_taps = 0;
+        admin_open();
+    }
+}
+
 static void cancel_cb(lv_event_t *e)
 {
     (void)e;
@@ -204,13 +284,18 @@ static lv_obj_t *button(lv_obj_t *parent, const char *text, uint32_t color, lv_e
 }
 
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
-                     ui_parents_done_cb_t done)
+                     ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
+                     ui_parents_info_cb_t info)
 {
     if (p.panel) {
         return;
     }
     build_options();
     p.done = done;
+    p.admin = admin;
+    p.info = info;
+    p.page3 = NULL;
+    p.title_taps = 0;
     p.settings = *current;
     const timeutil_civil_t now =
         timeutil_from_utc(now_utc + (int64_t)offset_for(current, now_utc) * 60);
@@ -235,6 +320,8 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
                           : pet_stage(pet) == PET_STAGE_CHILD ? "Kind"
                                                               : "gross");
     lv_obj_set_style_text_color(title, lv_color_hex(UI_COLOR_BODY_TOP), 0);
+    lv_obj_add_flag(title, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(title, title_cb, LV_EVENT_CLICKED, NULL);
     /* one row: day, month, year | hour, minute (fits 384 px between the corner margins) */
     lv_obj_t *r = row(p.page1, "Datum und Uhrzeit");
     p.day = roller(r, s_days, now.day - 1, 62);

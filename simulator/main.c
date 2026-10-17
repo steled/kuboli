@@ -71,7 +71,15 @@ static void plat_set_utc(void *ctx, int64_t utc)
     printf("clock set to %lld\n", (long long)utc);
 }
 
+static void plat_diag_info(void *ctx, char *buf, size_t len)
+{
+    (void)ctx;
+    snprintf(buf, len, "Simulator (LVGL %d.%d.%d)", LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR,
+             LVGL_VERSION_PATCH);
+}
+
 static const ui_platform_t k_platform = {
+    .diag_info = plat_diag_info,
     .set_utc = plat_set_utc,
     .now_utc = plat_now,
     .set_brightness = plat_brightness,
@@ -249,6 +257,12 @@ static int scenes(const char *dir)
     lv_obj_send_event(next, LV_EVENT_CLICKED, NULL);
     run_for(300);
     rc |= save(dir, "12-eltern-nachtruhe");
+    lv_obj_t *title = lv_obj_get_child(page1, 0);
+    for (int i = 0; i < 5; i++) {
+        lv_obj_send_event(title, LV_EVENT_CLICKED, NULL);
+    }
+    run_for(300);
+    rc |= save(dir, "13-admin");
     return rc;
 }
 

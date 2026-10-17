@@ -17,6 +17,8 @@ Stand: 2026-10-17.
 | 8 | Füttern per Ziehen (Apfel zu Kuboli ziehen) | offen | – |
 | 9 | Waschen durch Rubbeln (Schmutzflecken wegwischen, Seifenblasen) | offen | – |
 | 10 | Schrift mit Umlauten (Latin-1) über die Asset-Pipeline | offen | bis dahin nur ASCII-Texte |
+| 11 | Admin-Seite (5 × auf die Überschrift des Eltern-Menüs tippen): Info (Firmware, Akku, Speicher, Bedürfnisse, Stimmung), Bedürfnisse ~25 %, +1 Stunde, +1 Tag Alter | ✔ 2026-10-17, Wunsch des Nutzers | **vor dem Release entscheiden**, ob die Werkzeuge bleiben |
+| 12 | Begrüßung beim Aufnehmen repariert: Erkennung bleibt nach 20 s Ruhe scharf, bis eine klare Bewegung (> 150 mg) kommt | ✔ 2026-10-17 | `input_task` |
 
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |
