@@ -160,7 +160,8 @@ static int scenes(const char *dir)
     const ui_settings_t settings = {.auto_dst = false,
                                     .fixed_offset_min = 0,
                                     .night_start_min = 19 * 60 + 30,
-                                    .night_end_min = 7 * 60};
+                                    .night_end_min = 7 * 60,
+                                    .volume = 60};
     ui_init(&k_platform, &settings, NULL);
     ui_debug_blink(false); /* screenshots must not catch a blink */
     int rc = 0;

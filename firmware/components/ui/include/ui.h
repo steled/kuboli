@@ -26,13 +26,15 @@ typedef struct {
     int16_t fixed_offset_min; /* used when auto_dst is off */
     uint16_t night_start_min; /* local minutes since midnight */
     uint16_t night_end_min;
+    uint8_t volume; /* 0 (mute) .. 100 */
 } ui_settings_t;
 
 #define UI_SETTINGS_DEFAULT                                                                        \
     {.auto_dst = true,                                                                             \
      .fixed_offset_min = 60,                                                                       \
      .night_start_min = 19 * 60 + 30,                                                              \
-     .night_end_min = 7 * 60}
+     .night_end_min = 7 * 60,                                                                      \
+     .volume = 60}
 
 typedef struct {
     void *ctx;
@@ -44,6 +46,7 @@ typedef struct {
     void (*set_utc)(void *ctx, int64_t utc);                /* set the clock (parents' menu) */
     void (*settings_changed)(void *ctx, const ui_settings_t *s); /* persistence (phase 7) */
     void (*diag_info)(void *ctx, char *buf, size_t len); /* admin page: firmware, battery ... */
+    void (*set_volume)(void *ctx, uint8_t volume);       /* 0 (mute) .. 100 */
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000

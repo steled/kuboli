@@ -27,7 +27,6 @@ static const char *TAG = "kuboli";
 
 #define INPUT_PERIOD_MS 20 /* 50 Hz, as in the recordings used to tune gesture_shake */
 #define HARD_SHAKE_MG 3000 /* burst peak above this counts as "too hard" (provisional) */
-#define CALL_VOLUME 70     /* soft call for attention (default volume is 90) */
 #define REST_DEV_MG 60     /* |a| within 1 g +- this counts as lying still */
 #define REST_MIN_MS 20000  /* still for this long, then ... */
 #define PICKUP_DEV_MG 150  /* ... a movement above this is "picked up" */
@@ -40,6 +39,7 @@ board_imu_sample_t g_imu;
 static bool s_game; /* false in diagnostic mode */
 static int64_t s_utc_at_boot;
 static QueueHandle_t s_sounds;
+static volatile uint8_t s_volume = 60; /* set by the UI (parents' menu) */
 
 /* Build time (__DATE__/__TIME__, the build container runs in UTC) as a fallback for an RTC that
  * lost power, until the parents' menu can set the clock. */
@@ -138,6 +138,13 @@ static void plat_display_on(void *ctx, bool on)
     board_display_set_on(on);
 }
 
+static void plat_volume(void *ctx, uint8_t volume)
+{
+    (void)ctx;
+    s_volume = volume;
+    board_audio_set_volume(volume);
+}
+
 static void plat_sound(void *ctx, ui_sound_t s)
 {
     (void)ctx;
@@ -159,15 +166,16 @@ static void sound_task(void *arg)
     };
     ui_sound_t s;
     for (;;) {
-        if (xQueueReceive(s_sounds, &s, portMAX_DELAY) == pdTRUE && s < UI_SOUND_COUNT) {
+        if (xQueueReceive(s_sounds, &s, portMAX_DELAY) == pdTRUE && s < UI_SOUND_COUNT &&
+            s_volume > 0) {
             if (s == UI_SOUND_CALL) {
-                board_audio_set_volume(CALL_VOLUME); /* the call is deliberately soft */
+                board_audio_set_volume(s_volume * 3 / 4); /* the call is deliberately soft */
             }
             for (int i = 0; i < 3 && k_tunes[s].f[i]; i++) {
                 board_audio_tone(k_tunes[s].f[i], k_tunes[s].ms[i]);
             }
             if (s == UI_SOUND_CALL) {
-                board_audio_set_volume(BOARD_AUDIO_DEFAULT_VOLUME);
+                board_audio_set_volume(s_volume);
             }
         }
     }
@@ -294,6 +302,7 @@ void app_main(void)
         .play_sound = plat_sound,
         .set_utc = plat_set_utc,
         .diag_info = plat_diag_info,
+        .set_volume = plat_volume,
     };
     if (board_display_lock(0)) {
         ui_init(&platform, NULL, NULL); /* settings and save game follow in phase 7 */

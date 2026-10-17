@@ -23,7 +23,7 @@ typedef void (*ui_parents_info_cb_t)(char *buf, size_t len); /* text for the adm
 
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
-                     ui_parents_info_cb_t info);
+                     ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume));
 bool ui_parents_is_open(void);
 
 #endif

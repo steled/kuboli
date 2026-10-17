@@ -16,6 +16,8 @@ static struct {
     ui_parents_done_cb_t done;
     ui_parents_admin_cb_t admin;
     ui_parents_info_cb_t info;
+    void (*volume_preview)(uint8_t volume);
+    lv_obj_t *volume, *volume_label;
     lv_obj_t *page3, *info_label;
     uint8_t title_taps;
     uint32_t last_title_tap;
@@ -221,6 +223,26 @@ static void title_cb(lv_event_t *e)
     }
 }
 
+static void volume_label_cb(lv_event_t *e)
+{
+    (void)e;
+    const int32_t v = lv_slider_get_value(p.volume) * 10;
+    if (v == 0) {
+        lv_label_set_text(p.volume_label, "Ton aus");
+    } else {
+        lv_label_set_text_fmt(p.volume_label, "Ton %d", (int)v);
+    }
+}
+
+/* preview on release: one test tone at the new volume */
+static void volume_cb(lv_event_t *e)
+{
+    (void)e;
+    if (p.volume_preview) {
+        p.volume_preview((uint8_t)(lv_slider_get_value(p.volume) * 10));
+    }
+}
+
 static void cancel_cb(lv_event_t *e)
 {
     (void)e;
@@ -248,6 +270,7 @@ static void save_cb(lv_event_t *e)
         c.day = mdays; /* e.g. 31.02. becomes 28./29.02. */
     }
     ui_settings_t s = p.settings;
+    s.volume = (uint8_t)(lv_slider_get_value(p.volume) * 10);
     s.auto_dst = lv_obj_has_state(p.auto_dst, LV_STATE_CHECKED);
     s.fixed_offset_min = (int16_t)(((int32_t)lv_roller_get_selected(p.offset) - 12) * 60);
     s.night_start_min =
@@ -285,7 +308,7 @@ static lv_obj_t *button(lv_obj_t *parent, const char *text, uint32_t color, lv_e
 
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
-                     ui_parents_info_cb_t info)
+                     ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume))
 {
     if (p.panel) {
         return;
@@ -294,6 +317,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.done = done;
     p.admin = admin;
     p.info = info;
+    p.volume_preview = volume_preview;
     p.page3 = NULL;
     p.title_taps = 0;
     p.settings = *current;
@@ -333,6 +357,21 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.minute = roller(r, s_minutes, now.minute, 62);
     lv_obj_t *hint = label(p.page1, "Tag . Monat . Jahr    Std : Min");
     lv_obj_set_style_text_color(hint, lv_color_hex(UI_COLOR_MUTED), 0);
+    r = row(p.page1, NULL);
+    p.volume_label = label(r, "");
+    lv_obj_set_width(p.volume_label, 130);
+    p.volume = lv_slider_create(r);
+    lv_slider_set_range(p.volume, 0, 10); /* steps of 10 */
+    lv_slider_set_value(p.volume, current->volume / 10, LV_ANIM_OFF);
+    lv_obj_set_size(p.volume, 220, 24);
+    lv_obj_set_style_margin_hor(p.volume, 12, 0);
+    lv_obj_set_style_bg_color(p.volume, lv_color_hex(UI_COLOR_LINE), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(p.volume, lv_color_hex(UI_COLOR_BODY_BOTTOM), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(p.volume, lv_color_hex(UI_COLOR_BODY_TOP), LV_PART_KNOB);
+    lv_obj_add_event_cb(p.volume, volume_cb, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(p.volume, volume_label_cb, LV_EVENT_VALUE_CHANGED, NULL);
+    volume_label_cb(NULL);
+
     r = row(p.page1, NULL);
     button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb);
     button(r, "Weiter", UI_COLOR_HYGIENE, next_cb);

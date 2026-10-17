@@ -19,6 +19,9 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | 10 | Schrift mit Umlauten (Latin-1) über die Asset-Pipeline | offen | bis dahin nur ASCII-Texte |
 | 11 | Admin-Seite (5 × auf die Überschrift des Eltern-Menüs tippen): Info (Firmware, Akku, Speicher, Bedürfnisse, Stimmung), Bedürfnisse ~25 %, +1 Stunde, +1 Tag Alter | ✔ 2026-10-17, Wunsch des Nutzers | **vor dem Release entscheiden**, ob die Werkzeuge bleiben |
 | 12 | Begrüßung beim Aufnehmen repariert: Erkennung bleibt nach 20 s Ruhe scharf, bis eine klare Bewegung (> 150 mg) kommt | ✔ 2026-10-17 | `input_task` |
+| 13 | Lautstärke im Eltern-Menü (0 = stumm bis 100, Zehnerschritte, Probeton), Standard 60 statt 90; Ruf-Ton immer bei 3/4 der Lautstärke | ✔ 2026-10-17, Wunsch des Nutzers | wird ab Phase 7 gespeichert |
+| 14 | Eltern- und Admin-Menü halten den Bildschirm an | ✔ 2026-10-17, Wunsch des Nutzers | – |
+| 15 | Winken: eine erkennbare Hand am Arm | offen, auf später verschoben (Nutzer) | – |
 
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |

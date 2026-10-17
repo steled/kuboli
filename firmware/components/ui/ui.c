@@ -109,6 +109,9 @@ static void update_offset(int64_t now)
 static void apply_settings(const ui_settings_t *st)
 {
     u.settings = *st;
+    if (u.p.set_volume) {
+        u.p.set_volume(u.p.ctx, st->volume);
+    }
     u.cfg.night_start_min = st->night_start_min;
     u.cfg.night_end_min = st->night_end_min;
     update_offset(now_utc());
@@ -336,7 +339,8 @@ static void tick_cb(lv_timer_t *t)
         }
     }
     refresh();
-    const uint32_t idle = lv_display_get_inactive_time(NULL);
+    /* the parents' and admin menus keep the screen on (user, 2026-10-17) */
+    const uint32_t idle = ui_parents_is_open() ? 0 : lv_display_get_inactive_time(NULL);
     if (u.controls_shown && idle > CONTROLS_HIDE_MS) {
         controls_show(false);
     }
@@ -372,6 +376,7 @@ static void parents_done(bool saved, int64_t new_utc, const ui_settings_t *st)
 {
     lv_obj_remove_flag(u.root, LV_OBJ_FLAG_HIDDEN);
     if (!saved) {
+        apply_settings(&u.settings); /* undo a volume preview */
         return;
     }
     if (u.p.set_utc) {
@@ -426,10 +431,22 @@ static void parents_info(char *buf, size_t len)
              u.s.put_to_bed ? ", ins Bett gebracht" : "");
 }
 
+/* Volume preview while the slider moves; "cancel" restores the saved value. */
+static void parents_volume(uint8_t volume)
+{
+    if (u.p.set_volume) {
+        u.p.set_volume(u.p.ctx, volume);
+    }
+    if (u.p.play_sound && volume > 0) {
+        u.p.play_sound(u.p.ctx, UI_SOUND_OK); /* also at night: a parent is listening */
+    }
+}
+
 static void parents_open(void)
 {
     lv_obj_add_flag(u.root, LV_OBJ_FLAG_HIDDEN); /* nothing animates under the menu */
-    ui_parents_open(now_utc(), &u.settings, &u.s, parents_done, parents_admin, parents_info);
+    ui_parents_open(now_utc(), &u.settings, &u.s, parents_done, parents_admin, parents_info,
+                    parents_volume);
 }
 
 static void hud_hold_cb(lv_event_t *e)
