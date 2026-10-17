@@ -17,6 +17,7 @@ typedef enum {
     UI_SOUND_HAPPY,  /* stroked, comforted */
     UI_SOUND_GIGGLE, /* tickled */
     UI_SOUND_CALL,   /* soft call when a need runs low (at most every 2 h, never at night) */
+    UI_SOUND_SAD,    /* tired and a bit sad: needs a break from playing */
     UI_SOUND_COUNT
 } ui_sound_t;
 

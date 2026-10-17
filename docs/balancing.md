@@ -74,4 +74,5 @@ Ende: Phase Kind, Alter 6.7 Tage, Stimmung schlaeft.
 ## Bewertung
 - **Normale Pflege:** Kuboli ist über den Tag überwiegend zufrieden, etwa 3 h fröhlich und nie traurig. Vor dem Mittagessen ist es kurz hungrig (0,3 h), abends müde genug fürs Bett (Energie-Tiefstwert 31–36 %).
 - **Ein vergessener Tag:** Am Mittwoch ist Kuboli 8,3 h traurig. Am Donnerstag ist es nur noch 09:15–13:15 traurig, also während das Kind in Kita oder Schule ist. Nach der Rückkehr reichen eine Extra-Mahlzeit und Spielen, ab Freitag ist alles normal. Möglich machen das der Trost-Bonus (Spaß +20 % bei Zuwendung für ein trauriges Kuboli, höchstens alle 2 h) und das stärkere Streicheln (+10 %).
+- **Spielpause** (4 × Spielen in 30 min, dann 45 min kein Spielen): greift bei der normalen Pflege nie (0 abgelehnt), sie bremst nur Dauerspielen.
 - **Gerät übers Wochenende aus:** Durch die 8-h-Obergrenze wacht Kuboli am Montag normal auf, ohne Traurigkeit. Das Alter wächst pro Ausschalten um höchstens 24 h, Kuboli wird also 1,5 Tage „später“ groß.

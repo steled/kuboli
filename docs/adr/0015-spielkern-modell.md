@@ -51,13 +51,15 @@ Ganzzahl-Modell mit Minutenschritten:
 | Aktion | Wirkung | Abgelehnt, wenn |
 |---|---|---|
 | Füttern | Sättigung +50 %, Sauberkeit −3 % | Sättigung ≥ 90 % (satt), Nachtruhe |
-| Spielen | Spaß +40 %, Energie −5 %, Sättigung −5 % | Energie < 10 % (zu müde), Nachtruhe |
+| Spielen | Spaß +40 %, Energie −5 %, Sättigung −5 % | Energie < 10 % (zu müde), Nachtruhe, Spielpause (s. u.) |
 | Waschen | Sauberkeit = 100 % | Nachtruhe |
 | Streicheln | Spaß +10 %, aber nie über 50 % (Nutzer, 2026-10-17: Streicheln macht zufrieden, Spielen macht fröhlich; gilt auch für den Trost-Bonus beim Streicheln). Die UI zählt Streicheln höchstens alle 3 s. | nie (nachts ohne Aufwecken) |
 | Schütteln | weckt aus dem Tagschlaf, Spaß +3 % | Nachtruhe (keine Wirkung) |
 | Starkes Schütteln | verwirrt für 10 s | – |
 | Gute Nacht | schläft ein, bis es geweckt wird (tagsüber) bzw. bis 07:00 | – |
 | Guten Morgen | wacht auf | Nachtruhe |
+
+**Spielpause** (Idee des Nutzers, 2026-10-17: Kinder sollen nicht zu lange vor Kuboli sitzen): Das vierte Spielen innerhalb von 30 min wird noch angenommen, danach lehnt Kuboli 45 min lang Spielen ab (Ergebnis `PET_RESULT_RESTING`, der Nutzer wollte mindestens 30 min). Füttern, Waschen und Streicheln gehen weiter. Das Zeitfenster beginnt mit dem ersten Spielen; geht die Uhr zurück, beginnt ein neues Fenster. Zustand: `play_window_utc`, `play_count`, `play_rest_until_utc`.
 
 **Trost-Bonus** (Wunsch des Nutzers, 2026-10-17): Zuwendung (Füttern, Spielen, Waschen, Streicheln) für ein trauriges Kuboli gibt zusätzlich Spaß +20 %, höchstens einmal in 2 h. „Traurig“ bezieht sich dabei auf die Bedürfnisse, auch wenn Kuboli gerade schläft.
 

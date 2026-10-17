@@ -16,6 +16,8 @@
 #define BTN_STEP 102
 #define CONTROLS_HIDE_MS 8000 /* buttons and bars fade out without touch (ADR 0016) */
 #define FADE_MS 300
+#define SPEECH_MS 3500    /* how long a spoken line stays */
+#define SPEECH_Y 14       /* over the need bar: Kuboli and its bubble stay free */
 #define STROKE_PATH_PX 50 /* a press that travels this far over Kuboli is a stroke */
 #define TICKLE_TAPS 3     /* this many taps ... */
 #define TICKLE_GAP_MS 400 /* ... each within this time of the previous one: tickling */
@@ -45,7 +47,10 @@ static struct {
     pet_config_t cfg;
     ui_settings_t settings;
     pet_state_t s;
-    lv_obj_t *root, *kuboli, *wake_layer, *reveal_layer, *btn_box;
+    lv_obj_t *root, *kuboli, *wake_layer, *reveal_layer, *btn_box, *btn[BTN_COUNT];
+    lv_obj_t *speech, *speech_label, *speech_icon;
+    lv_timer_t *speech_timer;
+    bool play_resting;
     lv_obj_t *need_cell[PET_NEED_COUNT], *need_icon[PET_NEED_COUNT], *need_bar[PET_NEED_COUNT];
     bool need_pulsing[PET_NEED_COUNT], cell_visible[PET_NEED_COUNT];
     bool screen_on, night, brightness_set, controls_shown;
@@ -68,6 +73,17 @@ static void sound(ui_sound_t s)
     if (u.p.play_sound && !u.night) { /* no sounds during night rest (ADR 0016) */
         u.p.play_sound(u.p.ctx, s);
     }
+}
+
+static void sound_later_cb(lv_timer_t *t)
+{
+    sound((ui_sound_t)(uintptr_t)lv_timer_get_user_data(t));
+}
+
+static void sound_later(ui_sound_t s, uint32_t delay_ms)
+{
+    lv_timer_t *t = lv_timer_create(sound_later_cb, delay_ms, (void *)(uintptr_t)s);
+    lv_timer_set_repeat_count(t, 1); /* deletes itself after running once */
 }
 
 static void saved(void)
@@ -173,8 +189,40 @@ static void refresh(void)
             }
         }
     }
+    const bool resting = pet_play_resting(&u.s, now); /* the ball fades while Kuboli rests */
+    if (resting != u.play_resting) {
+        u.play_resting = resting;
+        lv_obj_set_style_opa(u.btn[BTN_PLAY], resting ? LV_OPA_40 : LV_OPA_COVER, 0);
+    }
     update_cells();
     ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), pet_need_to_show(&u.s));
+}
+
+/* A short spoken line above Kuboli (ASCII only until the Latin-1 font, backlog #10). */
+static void speech_hide_cb(lv_timer_t *t)
+{
+    (void)t;
+    u.speech_timer = NULL;
+    lv_obj_fade_out(u.speech, FADE_MS, 0);
+}
+
+/* icon: a crossed-out button symbol for children who cannot read yet (user, 2026-10-17) */
+static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, uint32_t delay_ms)
+{
+    lv_label_set_text(u.speech_label, text);
+    if (icon) {
+        lv_image_set_src(u.speech_icon, icon);
+        lv_obj_set_style_image_recolor(u.speech_icon, lv_color_hex(color), 0);
+        lv_obj_remove_flag(lv_obj_get_parent(u.speech_icon), LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(lv_obj_get_parent(u.speech_icon), LV_OBJ_FLAG_HIDDEN);
+    }
+    lv_obj_fade_in(u.speech, FADE_MS, delay_ms);
+    if (u.speech_timer) {
+        lv_timer_delete(u.speech_timer);
+    }
+    u.speech_timer = lv_timer_create(speech_hide_cb, delay_ms + SPEECH_MS, NULL);
+    lv_timer_set_repeat_count(u.speech_timer, 1);
 }
 
 static void do_action(pet_action_t a)
@@ -195,6 +243,14 @@ static void do_action(pet_action_t a)
             ui_kuboli_react(k_react[a]);
         }
         sound(a == PET_ACTION_PET ? UI_SOUND_HAPPY : UI_SOUND_OK);
+        if (a == PET_ACTION_PLAY && pet_play_resting(&u.s, now)) {
+            say("Puh! Jetzt muss ich\nmich ausruhen.", &icon_ball_64, UI_COLOR_FUN, 1500);
+            sound_later(UI_SOUND_SAD, 1500); /* after the play reaction */
+        }
+    } else if (r == PET_RESULT_RESTING) {
+        ui_kuboli_react(UI_REACT_YAWN);
+        say("Ich muss mich\nausruhen.", &icon_ball_64, UI_COLOR_FUN, 0);
+        sound(UI_SOUND_SAD);
     } else {
         ui_kuboli_react(UI_REACT_NO);
         sound(UI_SOUND_NO);
@@ -506,6 +562,7 @@ static void build_buttons(lv_obj_t *parent)
     lv_obj_align(u.btn_box, LV_ALIGN_BOTTOM_MID, 0, 0);
     for (int b = 0; b < BTN_COUNT; b++) {
         lv_obj_t *btn = lv_button_create(u.btn_box);
+        u.btn[b] = btn;
         lv_obj_remove_style_all(btn);
         lv_obj_set_size(btn, BTN_SIZE, BTN_SIZE);
         lv_obj_align(btn, LV_ALIGN_BOTTOM_MID, (b * 2 - 3) * BTN_STEP / 2, -26);
@@ -524,6 +581,49 @@ static void build_buttons(lv_obj_t *parent)
         lv_obj_set_style_image_recolor_opa(img, LV_OPA_COVER, 0);
         lv_obj_center(img);
     }
+}
+
+static void build_speech(lv_obj_t *parent)
+{
+    u.speech = lv_obj_create(parent);
+    lv_obj_remove_style_all(u.speech);
+    lv_obj_remove_flag(u.speech, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(u.speech, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_style_bg_color(u.speech, lv_color_hex(UI_COLOR_PANEL), 0);
+    lv_obj_set_style_bg_opa(u.speech, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(u.speech, lv_color_hex(UI_COLOR_LINE), 0);
+    lv_obj_set_style_border_width(u.speech, 2, 0);
+    lv_obj_set_style_radius(u.speech, 20, 0);
+    lv_obj_set_style_pad_hor(u.speech, 18, 0);
+    lv_obj_set_style_pad_ver(u.speech, 10, 0);
+    lv_obj_align(u.speech, LV_ALIGN_TOP_MID, 0, SPEECH_Y);
+    lv_obj_set_flex_flow(u.speech, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(u.speech, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(u.speech, 14, 0);
+    lv_obj_t *icon_box = lv_obj_create(u.speech);
+    lv_obj_remove_style_all(icon_box);
+    lv_obj_remove_flag(icon_box, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(icon_box, 64, 64);
+    u.speech_icon = lv_image_create(icon_box);
+    lv_obj_set_style_image_recolor_opa(u.speech_icon, LV_OPA_COVER, 0);
+    lv_obj_set_style_opa(u.speech_icon, LV_OPA_60, 0);
+    lv_obj_center(u.speech_icon);
+    lv_obj_t *cross = lv_obj_create(icon_box); /* "not now" stroke over the symbol */
+    lv_obj_remove_style_all(cross);
+    lv_obj_set_size(cross, 80, 7);
+    lv_obj_set_style_radius(cross, 4, 0);
+    lv_obj_set_style_bg_color(cross, lv_color_hex(UI_COLOR_NO), 0);
+    lv_obj_set_style_bg_opa(cross, LV_OPA_COVER, 0);
+    lv_obj_set_style_transform_pivot_x(cross, 40, 0);
+    lv_obj_set_style_transform_pivot_y(cross, 3, 0);
+    lv_obj_set_style_transform_rotation(cross, 450, 0);
+    lv_obj_center(cross);
+    u.speech_label = lv_label_create(u.speech);
+    lv_obj_set_style_text_font(u.speech_label, &lv_font_montserrat_24, 0);
+    lv_obj_set_style_text_color(u.speech_label, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_text_align(u.speech_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_opa(u.speech, LV_OPA_TRANSP, 0);
 }
 
 void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
@@ -558,6 +658,7 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_RELEASED, NULL);
     build_buttons(u.root);
+    build_speech(u.root);
 
     u.reveal_layer = lv_obj_create(scr); /* above root: catches the tap that shows the controls */
     lv_obj_remove_style_all(u.reveal_layer);

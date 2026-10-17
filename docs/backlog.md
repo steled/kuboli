@@ -13,7 +13,7 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | 4 | Streicheln (Wischen, Herzchen) und Kitzeln (3 schnelle Tipps) | ✔ 2026-10-17 | Streicheln füllt Spaß höchstens bis 50 % ([ADR 0015](adr/0015-spielkern-modell.md)) |
 | 5 | Eigenleben: umschauen, gähnen (abends, wenig Energie), hüpfen, zappeln; Begrüßung mit winkendem Arm beim Aufnehmen (nach ≥ 20 s Liegen) | ✔ 2026-10-17, Arm auf Idee des Nutzers | `idle_cb`, `ui_input_pickup()` |
 | 6 | Sanftes Rufen nach Aufmerksamkeit: höchstens alle 2 h, nie nachts, ein leiser Ton (3/4 der eingestellten Lautstärke), Bildschirm bleibt aus, Begrüßung beim nächsten Einschalten | ✔ 2026-10-17 | `UI_SOUND_CALL` |
-| 7 | Ausruhen nach zu viel Spielen: nach 4 × Spielen in 30 min lehnt Kuboli 45 min lang Spielen ab (Füttern, Waschen, Streicheln gehen weiter) | offen, als Nächstes | Idee des Nutzers |
+| 7 | Ausruhen nach zu viel Spielen: nach 4 × Spielen in 30 min lehnt Kuboli 45 min lang Spielen ab (Füttern, Waschen, Streicheln gehen weiter) | ✔ 2026-10-17, Idee des Nutzers | Spielkern `pet_play_resting()`, UI: Gähnen, Sprechblase „Ich muss mich ausruhen.“ mit durchgestrichenem Ball (für Kinder, die noch nicht lesen), müder absteigender Ton, Ball-Knopf blass ([ADR 0015](adr/0015-spielkern-modell.md)) |
 | 8 | Füttern per Ziehen (Apfel zu Kuboli ziehen) | offen | – |
 | 9 | Waschen durch Rubbeln (Schmutzflecken wegwischen, Seifenblasen) | offen | – |
 | 10 | Schrift mit Umlauten (Latin-1) über die Asset-Pipeline | offen | bis dahin nur ASCII-Texte |

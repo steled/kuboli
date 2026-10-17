@@ -54,6 +54,7 @@ typedef enum {
     PET_RESULT_FULL,      /* not hungry */
     PET_RESULT_TOO_TIRED, /* energy too low to play */
     PET_RESULT_NIGHT,     /* night rest: action declined */
+    PET_RESULT_RESTING,   /* played too much: needs a break from playing (user, 2026-10-17) */
     PET_RESULT_INVALID,
 } pet_result_t;
 
@@ -72,8 +73,11 @@ typedef struct {
     int64_t age_s;                /* accumulated age in seconds */
     int64_t dizzy_until_utc;      /* 0 = not dizzy */
     int64_t comfort_ready_utc;    /* comfort bonus available from this time on */
+    int64_t play_window_utc;      /* start of the current burst of play (0 = none) */
+    int64_t play_rest_until_utc;  /* playing declined until this time (0 = not resting) */
     uint8_t asleep;               /* 1 while sleeping (night rest or nap) */
     uint8_t put_to_bed;           /* 1 if sent to sleep by "good night": no wake on full energy */
+    uint8_t play_count;           /* plays since play_window_utc */
 } pet_state_t;
 
 /* Settings (parents' menu later). Night window in local minutes since midnight; it may wrap
@@ -103,6 +107,9 @@ bool pet_is_night(const pet_config_t *cfg, int64_t utc);
 
 /* Need as rounded percent 0..100. */
 uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n);
+
+/* true while Kuboli declines playing after too much play in a short time */
+bool pet_play_resting(const pet_state_t *s, int64_t now_utc);
 
 /* true if the need is below the low threshold (the same test pet_mood() uses) */
 bool pet_need_low(const pet_state_t *s, pet_need_t n);

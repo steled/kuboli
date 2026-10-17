@@ -60,7 +60,7 @@ static void plat_display_on(void *ctx, bool on)
 static void plat_sound(void *ctx, ui_sound_t s)
 {
     (void)ctx;
-    static const char *const names[UI_SOUND_COUNT] = {"ok", "no", "happy", "giggle", "call"};
+    static const char *const names[UI_SOUND_COUNT] = {"ok", "no", "happy", "giggle", "call", "sad"};
     printf("sound: %s\n", s < UI_SOUND_COUNT ? names[s] : "?");
 }
 
@@ -224,6 +224,14 @@ static int scenes(const char *dir)
     ui_debug_action(PET_ACTION_PLAY);
     run_for(280);
     rc |= save(dir, "06-gross-spielt");
+    for (int i = 0; i < 3; i++) { /* the fourth play in a row starts the rest (backlog #7) */
+        run_for(1500);
+        ui_debug_action(PET_ACTION_PLAY);
+    }
+    run_for(3000);
+    ui_debug_action(PET_ACTION_PLAY); /* declined */
+    run_for(800);
+    rc |= save(dir, "06b-muss-ausruhen");
 
     run_for(1500);
     ui_input_shake(true);

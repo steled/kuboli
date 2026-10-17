@@ -25,7 +25,7 @@ Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Di
 - Simulator auf `pc-dev` bauen: `cmake -S simulator -B ~/kuboli-sim-build -G Ninja && cmake --build ~/kuboli-sim-build`; Szenen: `~/kuboli-sim-build/kuboli_sim --scenes DIR`. Icon-Pipeline: venv `~/.venvs/kuboli-assets` aus `tools/assets/requirements.txt`.
 - Offen: Schrift ohne Umlaute (LVGL-Montserrat enthält nur ASCII) – eine Schrift mit Latin-1 über die Asset-Pipeline ergänzen, bis dahin nur ASCII-Texte; Schwelle für „zu starkes Schütteln“ (3000 mg) vorläufig, Spielstand geht beim Neustart verloren (Phase 7).
 
-Erweiterungen von Phase 6 laufen (Stand in [backlog.md](backlog.md)): erledigt sind Zeitumstellung, Eltern-Menü, Neigung/Kopfstand, Streicheln/Kitzeln, Eigenleben mit Winken und sanftem Rufen; als Nächstes Ausruhen, Füttern per Ziehen, Waschen durch Rubbeln, Umlaut-Schrift. Danach Phasenabschluss und Freigabe von Phase 7.
+Erweiterungen von Phase 6 laufen (Stand in [backlog.md](backlog.md)): erledigt sind Zeitumstellung, Eltern-Menü, Neigung/Kopfstand, Streicheln/Kitzeln, Eigenleben mit Winken und sanftem Rufen, Spielpause (#7); Reihenfolge laut Nutzer: Hand beim Winken und abwechslungsreiche Begrüßung (#15, #18), Umlaut-Schrift (#10), Füttern per Ziehen (#8), Waschen durch Rubbeln (#9). Danach Phasenabschluss und Freigabe von Phase 7.
 
 Offen: Renovate-Unterstützung für den IDF Component Manager klären; bis dahin IDF-Komponenten pro Phase manuell auf Updates prüfen.
 

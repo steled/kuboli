@@ -18,6 +18,9 @@ typedef struct {
     int64_t dizzy_s;
     int32_t feed_satiety, feed_hygiene, feed_full_at;
     int32_t play_fun, play_energy, play_satiety, play_min_energy;
+    int32_t play_burst_count; /* this many plays within play_burst_window_s ... */
+    int64_t play_burst_window_s;
+    int64_t play_rest_s; /* ... and playing is declined for this long (user, 2026-10-17) */
     int32_t pet_fun;
     int32_t pet_fun_cap;        /* stroking never raises fun above this (user, 2026-10-17) */
     int32_t comfort_fun;        /* extra fun when a sad Kuboli gets care */

@@ -472,6 +472,43 @@ static void test_need_to_show(void)
     CHECK(pet_need_to_show(&s) == PET_NEED_FUN); /* nothing low: the lowest */
 }
 
+static void test_play_rest(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    const int64_t t0 = AT(10, 0);
+    new_pet(&s, &c, t0);
+    CHECK(!pet_play_resting(&s, t0));
+    /* the burst-ending play is still allowed, the next one is declined */
+    for (int i = 0; i < B->play_burst_count; i++) {
+        CHECK(pet_action(&s, &c, PET_ACTION_PLAY, t0 + i * 60) == PET_RESULT_OK);
+    }
+    const int64_t last = t0 + (B->play_burst_count - 1) * 60;
+    CHECK(pet_play_resting(&s, last));
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, last + 60) == PET_RESULT_RESTING);
+    CHECK(pet_action(&s, &c, PET_ACTION_FEED, last + 60) != PET_RESULT_RESTING);
+    CHECK(pet_action(&s, &c, PET_ACTION_PET, last + 60) == PET_RESULT_OK); /* stroking goes on */
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, last + B->play_rest_s - 1) == PET_RESULT_RESTING);
+    CHECK(!pet_play_resting(&s, last + B->play_rest_s));
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, last + B->play_rest_s) == PET_RESULT_OK);
+
+    /* plays spread wider than the window never trigger a rest */
+    new_pet(&s, &c, t0);
+    for (int i = 0; i < 3 * B->play_burst_count; i++) {
+        const int64_t t = t0 + i * (B->play_burst_window_s / (B->play_burst_count - 1));
+        s.need[PET_NEED_ENERGY] = PET_NEED_MAX;
+        CHECK(pet_action(&s, &c, PET_ACTION_PLAY, t) == PET_RESULT_OK);
+    }
+
+    /* clock going back starts a new burst instead of counting on */
+    new_pet(&s, &c, t0);
+    for (int i = 0; i < B->play_burst_count - 1; i++) {
+        CHECK(pet_action(&s, &c, PET_ACTION_PLAY, t0) == PET_RESULT_OK);
+    }
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, t0 - 3600) == PET_RESULT_OK);
+    CHECK(!pet_play_resting(&s, t0 - 3600));
+}
+
 static void test_moods(void)
 {
     pet_config_t c = pet_default_config();
@@ -536,6 +573,7 @@ void test_pet(void)
     test_comfort_bonus();
     test_pet_fun_cap();
     test_need_to_show();
+    test_play_rest();
     test_moods();
     test_balance_table();
 }

@@ -30,6 +30,7 @@ Vom Nutzer am 2026-10-17 entschieden:
 - **`components/ui`** enthält Screens, Figur und Animationen. Die Komponente hängt nur von LVGL und `pet_core` ab, nicht von ESP-IDF.
   - Die Plattform übergibt eine Struktur `ui_platform_t` mit Rückrufen: Helligkeit setzen, Display ein/aus, aktuelle UTC-Zeit, Ton abspielen.
   - Board und Simulator implementieren diese Rückrufe jeweils selbst.
+  - Texte für das Kind (Sprechblase, z. B. „Ich muss mich ausruhen.“) kommen nie allein: Ein Symbol (z. B. der durchgestrichene Ball), Kubolis Gesicht und ein Ton tragen dieselbe Botschaft, damit Kinder, die noch nicht lesen, sie verstehen (Nutzer, 2026-10-17).
   - Bildschirm-Aus und Wecken laufen über `ui_set_screen_on()` und einen Inaktivitäts-Timer in `ui`. Phase 8 setzt hier an, zum Beispiel mit Light-Sleep.
 - **Simulator** in `simulator/`:
   - CMake-Projekt für den Host mit LVGL 9.5.0 aus dem Git-Tag `v9.5.0`, festgelegt auf den Commit-Hash.

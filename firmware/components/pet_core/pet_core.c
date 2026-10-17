@@ -194,6 +194,27 @@ static bool is_care(pet_action_t a)
 
 static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int64_t now_utc);
 
+bool pet_play_resting(const pet_state_t *s, int64_t now_utc)
+{
+    return s->play_rest_until_utc != 0 && now_utc < s->play_rest_until_utc;
+}
+
+/* Counts a play in the current burst; the burst-ending play starts the rest (still allowed). */
+static void count_play(pet_state_t *s, int64_t now_utc)
+{
+    const pet_balance_t *b = &k_pet_balance;
+    if (s->play_window_utc == 0 || now_utc - s->play_window_utc >= b->play_burst_window_s ||
+        now_utc < s->play_window_utc) {
+        s->play_window_utc = now_utc; /* new burst (also after the clock went back) */
+        s->play_count = 0;
+    }
+    if (++s->play_count >= b->play_burst_count) {
+        s->play_rest_until_utc = now_utc + b->play_rest_s;
+        s->play_window_utc = 0;
+        s->play_count = 0;
+    }
+}
+
 pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a, int64_t now_utc)
 {
     if (!s || !cfg || a >= PET_ACTION_COUNT) {
@@ -239,10 +260,14 @@ static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int
         if (night) {
             return PET_RESULT_NIGHT;
         }
+        if (pet_play_resting(s, now_utc)) {
+            return PET_RESULT_RESTING;
+        }
         if (s->need[PET_NEED_ENERGY] < b->play_min_energy) {
             return PET_RESULT_TOO_TIRED;
         }
         wake_from_nap(s);
+        count_play(s, now_utc);
         add_need(s, PET_NEED_FUN, b->play_fun);
         add_need(s, PET_NEED_ENERGY, -b->play_energy);
         add_need(s, PET_NEED_SATIETY, -b->play_satiety);
