@@ -12,6 +12,7 @@
 #define EYE_H 190 /* 38/200 */
 #define MOUTH_Y 690
 #define REL(s, permille) ((int32_t)(s) * (permille) / 1000)
+#define BODY_Y (70 + k.top_pad) /* body top inside the root */
 
 #define BOB_MS 1400
 #define BOB_SLEEP_MS 2400
@@ -30,16 +31,20 @@ typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_
 static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
 
 static struct {
-    lv_obj_t *root, *halo, *arm, *body, *shine, *eye[2], *spark[2], *mouth, *mouth_o, *bubble,
-        *bubble_icon;
+    lv_obj_t *root, *halo, *arm[2], *stick[2], *hand[2], *finger[2][4], *body, *shine, *eye[2],
+        *spark[2], *mouth, *mouth_o, *bubble, *bubble_icon;
     lv_obj_t *zzz, *heart[HEARTS];
+    lv_obj_t *touch; /* stroking = touching Kuboli; leaves out the room for raised hands */
     lv_timer_t *blink, *react_end, *glide;
     int32_t size;
+    int32_t top_pad;          /* room above the body for raised hands (not touchable) */
     int16_t gaze, gaze_y;     /* -1000 (left/up) .. 1000 (right/down) */
     int16_t look;             /* idle glance, added to gaze */
     int16_t slide_x, slide_y; /* target slide, px */
     int16_t pos_x, pos_y;     /* current slide, px */
     bool upside;
+    bool arm_swing;   /* waving (side to side) or cheering (arms up, small bounce) */
+    uint8_t greeting; /* last greeting variant, so the next one differs */
     pet_mood_t mood;
     pet_stage_t stage;
     pet_need_t lowest;
@@ -49,7 +54,7 @@ static struct {
 
 static void glide_cb(lv_timer_t *t);
 static void hearts(void);
-static void wave(void);
+static void greet(void);
 
 static void set_ty(void *obj, int32_t v)
 {
@@ -224,18 +229,22 @@ static void apply_face(void)
 static void apply_size(void)
 {
     const int32_t s = k.size = k_body_size[k.stage];
-    lv_obj_set_size(k.root, s + 120, s + 90);
+    k.top_pad = REL(s, 220);
+    lv_obj_set_size(k.root, s + 120, s + 90 + k.top_pad);
     lv_obj_set_size(k.body, s, s);
-    lv_obj_set_pos(k.body, 60, 70);
+    lv_obj_set_pos(k.body, 60, BODY_Y);
     lv_obj_set_style_radius(k.body, REL(s, 260), 0);
     lv_obj_set_size(k.halo, s + 24, s + 24);
-    lv_obj_set_pos(k.halo, 60 - 12, 70 - 12);
+    lv_obj_set_pos(k.halo, 60 - 12, BODY_Y - 12);
     lv_obj_set_style_radius(k.halo, REL(s, 260) + 12, 0);
     lv_obj_set_size(k.shine, REL(s, 860), REL(s, 310));
     lv_obj_set_pos(k.shine, REL(s, 70), REL(s, 50));
     lv_obj_set_style_radius(k.shine, LV_RADIUS_CIRCLE, 0);
     lv_obj_align_to(k.bubble, k.body, LV_ALIGN_OUT_TOP_RIGHT, 50, 30);
     lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 30, 20);
+    lv_obj_set_size(k.touch, s + 120, s + 90);
+    lv_obj_set_pos(k.touch, 0, k.top_pad); /* the need bar above stays free for its touches */
+    lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y - k.top_pad / 2); /* body stays centred */
 }
 
 static void blink_cb(lv_timer_t *t)
@@ -274,16 +283,28 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     k.root = lv_obj_create(parent);
     lv_obj_remove_style_all(k.root);
     lv_obj_remove_flag(k.root, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(k.root, LV_OBJ_FLAG_CLICKABLE); /* stroking = tapping Kuboli */
 
     /* the "glow" of the logo: a faint larger shape behind the body. A real shadow (blur) costs
      * ~70 ms per frame in the software renderer on the ESP32-S3 (measured, docs/hardware.md). */
     k.halo = plain(k.root, UI_COLOR_BODY_BOTTOM);
     lv_obj_set_style_bg_opa(k.halo, 38, 0);
-    /* temporary arm for waving (user idea), behind the body until it is needed */
-    k.arm = plain(k.root, UI_COLOR_BODY_BOTTOM);
-    lv_obj_set_style_radius(k.arm, LV_RADIUS_CIRCLE, 0);
-    lv_obj_add_flag(k.arm, LV_OBJ_FLAG_HIDDEN);
+    /* temporary arms for greeting (user idea), behind the body until they are needed; each
+     * ends in a mitten hand: palm, thumb towards the head and three finger tips */
+    for (int i = 0; i < 2; i++) {
+        /* a transparent box that holds the whole arm and hand, so moving it redraws all */
+        k.arm[i] = plain(k.root, UI_COLOR_BODY_BOTTOM);
+        lv_obj_set_style_bg_opa(k.arm[i], LV_OPA_TRANSP, 0);
+        lv_obj_add_flag(k.arm[i], LV_OBJ_FLAG_HIDDEN);
+        k.stick[i] = plain(k.arm[i], UI_COLOR_BODY_BOTTOM);
+        lv_obj_set_style_radius(k.stick[i], LV_RADIUS_CIRCLE, 0);
+        for (int f = 0; f < 4; f++) {
+            k.finger[i][f] = plain(k.arm[i], UI_COLOR_BODY_TOP);
+            lv_obj_set_style_radius(k.finger[i][f], LV_RADIUS_CIRCLE, 0);
+        }
+        k.hand[i] = plain(k.arm[i], UI_COLOR_BODY_TOP);
+        lv_obj_set_style_radius(k.hand[i], LV_RADIUS_CIRCLE, 0);
+    }
+    k.greeting = 3; /* the first greeting is one of the arm variants */
     k.body = plain(k.root, UI_COLOR_BODY_TOP);
     lv_obj_set_style_bg_grad_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
     lv_obj_set_style_bg_grad_dir(k.body, LV_GRAD_DIR_VER, 0);
@@ -337,10 +358,13 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     k.stage = PET_STAGE_BABY;
     k.mood = PET_MOOD_CONTENT;
     k.lowest = PET_NEED_COUNT;
+    k.touch = lv_obj_create(k.root); /* on top of everything, transparent */
+    lv_obj_remove_style_all(k.touch);
+    lv_obj_remove_flag(k.touch, LV_OBJ_FLAG_SCROLLABLE);
     apply_size();
     apply_face();
     k.initialized = true;
-    return k.root;
+    return k.touch;
 }
 
 void ui_kuboli_update(pet_mood_t mood, pet_stage_t stage, pet_need_t lowest_need)
@@ -469,7 +493,7 @@ void ui_kuboli_react(ui_react_t r)
     case UI_REACT_GREET:
         layout_eyes(EYES_OPEN);
         layout_mouth(MOUTH_BIG);
-        wave();
+        greet();
         duration = WAVE_MS + 100;
         break;
     case UI_REACT_NO:
@@ -513,7 +537,7 @@ static void place(void)
     k.pos_x = glide(k.pos_x, k.slide_x);
     k.pos_y = glide(k.pos_y, ty);
     lv_obj_set_style_translate_x(k.root, k.pos_x, 0);
-    lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y);
+    lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y - k.top_pad / 2);
     if (k.pos_x == k.slide_x && k.pos_y == ty) {
         lv_timer_pause(k.glide);
     }
@@ -595,20 +619,26 @@ static void hearts(void)
     }
 }
 
-/* Waving timeline over WAVE_MS: the arm rises from behind the body's right side, waves three
- * times and goes back down. */
+/* Greeting timeline over WAVE_MS: the arms rise from behind the body, wave three times (or
+ * bounce while cheering) and go back down. */
 static void arm_cb(void *obj, int32_t t)
 {
-    const int32_t sz = k.size, rise = REL(sz, 420), swing = REL(sz, 70);
+    const int32_t sz = k.size, rise = REL(sz, 560), swing = REL(sz, 70);
     int32_t y, x = 0;
+    const int32_t top = k.arm_swing ? 0 : -REL(sz, 160);
     if (t < 300) {
-        y = rise - rise * t / 300;
+        y = rise - (rise - top) * t / 300;
     } else if (t < WAVE_MS - 300) {
-        y = 0;
         const int32_t p = (t - 300) % 333; /* three swings */
-        x = p < 166 ? swing * p / 166 - swing / 2 : swing / 2 - swing * (p - 166) / 167;
+        const int32_t tri = p < 166 ? 1000 * p / 166 : 1000 - 1000 * (p - 166) / 167;
+        if (k.arm_swing) {
+            y = 0;
+            x = swing * tri / 1000 - swing / 2;
+        } else {
+            y = REL(sz, 60) * tri / 1000 - REL(sz, 160); /* "yay": high up, bobbing */
+        }
     } else {
-        y = rise * (t - (WAVE_MS - 300)) / 300;
+        y = top + (rise - top) * (t - (WAVE_MS - 300)) / 300;
     }
     lv_obj_set_style_translate_y(obj, y, 0);
     lv_obj_set_style_translate_x(obj, x, 0);
@@ -619,22 +649,69 @@ static void arm_done(lv_anim_t *a)
     lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
 }
 
-static void wave(void)
+/* side 0 = screen left, 1 = screen right; the thumb points towards the head (backlog #15) */
+static void arm_up(int side)
 {
     const int32_t sz = k.size, w = REL(sz, 170), h = REL(sz, 420);
-    lv_anim_delete(k.arm, arm_cb);
-    lv_obj_set_size(k.arm, w, h);
-    /* upper right of the body, raised; arm_cb lowers it behind the body at start and end */
-    lv_obj_set_pos(k.arm, 60 + sz - w / 2, 70 - h / 5);
-    arm_cb(k.arm, 0);
-    lv_obj_remove_flag(k.arm, LV_OBJ_FLAG_HIDDEN);
+    const int32_t palm = REL(sz, 250), tip = REL(sz, 95), thumb = REL(sz, 115);
+    const int32_t cw = palm + thumb, top = tip; /* box: room for thumb and finger tips */
+    lv_obj_t *arm = k.arm[side];
+    lv_anim_delete(arm, arm_cb);
+    lv_obj_set_size(arm, cw, top + palm / 2 + h);
+    /* the arm beside the upper corner of the body, raised; arm_cb lowers it behind the body */
+    const int32_t x = side ? 60 + sz : 60;
+    lv_obj_set_pos(arm, x - cw / 2, BODY_Y - h / 5 - top - palm / 2);
+    lv_obj_set_size(k.stick[side], w, h);
+    lv_obj_set_pos(k.stick[side], cw / 2 - w / 2, top + palm / 2);
+    const int32_t px = thumb / 2, py = top; /* palm, finger tips on its upper edge */
+    lv_obj_set_size(k.hand[side], palm, palm);
+    lv_obj_set_pos(k.hand[side], px, py);
+    for (int f = 0; f < 3; f++) {
+        lv_obj_set_size(k.finger[side][f], tip, tip);
+        lv_obj_set_pos(k.finger[side][f], px + palm / 2 - tip / 2 + (f - 1) * REL(palm, 320),
+                       py - tip / 3 - (f == 1 ? REL(tip, 200) : 0));
+    }
+    lv_obj_t *th = k.finger[side][3]; /* thumb on the side towards the head */
+    lv_obj_set_size(th, thumb, thumb);
+    lv_obj_set_pos(th, side ? 0 : cw - thumb, py + palm / 2 - thumb / 3);
+    arm_cb(arm, 0);
+    lv_obj_remove_flag(arm, LV_OBJ_FLAG_HIDDEN);
     lv_anim_t a;
     lv_anim_init(&a);
-    lv_anim_set_var(&a, k.arm);
+    lv_anim_set_var(&a, arm);
     lv_anim_set_exec_cb(&a, arm_cb);
     lv_anim_set_values(&a, 0, WAVE_MS);
     lv_anim_set_duration(&a, WAVE_MS);
     lv_anim_set_path_cb(&a, lv_anim_path_linear);
     lv_anim_set_completed_cb(&a, arm_done);
     lv_anim_start(&a);
+}
+
+/* Greetings vary (backlog #18): wave right, wave left, cheer with both arms, jump for joy with
+ * hearts; never the same one twice in a row. */
+static void greet(void)
+{
+    uint8_t g = (uint8_t)lv_rand(0, 2);
+    if (g >= k.greeting) {
+        g++; /* skips the previous variant */
+    }
+    k.greeting = g;
+    switch (g) {
+    case 0:
+    case 1:
+        k.arm_swing = true;
+        arm_up(1 - g); /* 0: right hand (as before), 1: left hand */
+        break;
+    case 2:
+        k.arm_swing = false;
+        arm_up(0);
+        arm_up(1);
+        anim(k.body, set_ty, 0, -16, 166, 4, true, lv_anim_path_ease_out);
+        break;
+    case 3:
+    default:
+        anim(k.body, set_ty, 0, -40, 260, 2, true, lv_anim_path_ease_out);
+        hearts();
+        break;
+    }
 }

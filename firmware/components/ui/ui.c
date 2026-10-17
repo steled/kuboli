@@ -653,7 +653,6 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
 
     build_hud(u.root);
     u.kuboli = ui_kuboli_create(u.root);
-    lv_obj_align(u.kuboli, LV_ALIGN_CENTER, 0, 0);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_RELEASED, NULL);

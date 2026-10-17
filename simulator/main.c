@@ -209,6 +209,14 @@ static int scenes(const char *dir)
     ui_debug_react(UI_DEBUG_REACT_GREET);
     run_for(450);
     rc |= save(dir, "04f-winkt");
+    run_for(2000); /* greetings vary (backlog #18); the order is fixed by the seed */
+    ui_debug_react(UI_DEBUG_REACT_GREET);
+    run_for(450);
+    rc |= save(dir, "04g-freudensprung");
+    run_for(2000);
+    ui_debug_react(UI_DEBUG_REACT_GREET);
+    run_for(450);
+    rc |= save(dir, "04h-jubelt");
     for (int i = 0; i < 30; i++) {
         ui_input_tilt(0, 1000, 0);
     }
