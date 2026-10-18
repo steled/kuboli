@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Oberfläche: Kuboli kaut beim Fressen (Mund auf und zu, Krümel).
 - Werkzeug: Uhr über das USB-Kabel vom PC stellen (`tools/set-clock.py`, Firmware-Befehl `TIME`).
 - Oberfläche: Baby und Kind sehen jetzt unterschiedlich aus (Baby: runder, größere Augen, Bäckchen, Haarlocke; Kind: Bäckchen).
 - Doku: README (de/en) neu mit Simulator-Bildern, Funktionsübersicht, Bauanleitung und Projektstand.

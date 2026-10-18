@@ -27,10 +27,14 @@
 /* how the raised arm moves (backlog #18, #19) */
 enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define DIRT_SPOTS 5
-#define UI_COLOR_DIRT 0x5A3418 /* muddy brown */
-#define GAZE_EYE_MAX 70        /* eyes move up to 7 % of the body size */
-#define GAZE_EYE_MAX_Y 50      /* and up to 5 % up or down */
-#define UPSIDE_SLIDE_PX 20     /* upside down: slides towards the (now lower) top edge */
+#define CRUMBS 4
+#define CHEW_MS 260 /* one bite: mouth open and closed again */
+#define CHEWS 3
+#define UI_COLOR_CRUMB UI_COLOR_SATIETY /* bits of apple peel */
+#define UI_COLOR_DIRT 0x5A3418          /* muddy brown */
+#define GAZE_EYE_MAX 70                 /* eyes move up to 7 % of the body size */
+#define GAZE_EYE_MAX_Y 50               /* and up to 5 % up or down */
+#define UPSIDE_SLIDE_PX 20              /* upside down: slides towards the (now lower) top edge */
 
 typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING } eyes_t;
 typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_t;
@@ -54,7 +58,7 @@ static const struct {
 static struct {
     lv_obj_t *root, *halo, *arm[2], *stick[2], *hand[2], *finger[2][4], *body, *shine, *eye[2],
         *spark[2], *mouth, *mouth_o, *bubble, *bubble_icon, *cheek[2], *curl;
-    lv_obj_t *zzz, *heart[HEARTS], *dirt_spot[DIRT_SPOTS];
+    lv_obj_t *zzz, *heart[HEARTS], *dirt_spot[DIRT_SPOTS], *crumb[CRUMBS];
     lv_obj_t *touch; /* stroking = touching Kuboli; leaves out the room for raised hands */
     lv_timer_t *blink, *react_end, *glide;
     int32_t size;
@@ -77,6 +81,7 @@ static struct {
 
 static void glide_cb(lv_timer_t *t);
 static void hearts(void);
+static void chew(void);
 static void greet(void);
 static void arm_up(int side);
 
@@ -432,6 +437,11 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_label_set_text(k.zzz, "z Z");
     lv_obj_set_style_text_color(k.zzz, lv_color_hex(UI_COLOR_MUTED), 0);
     lv_obj_set_style_text_font(k.zzz, &kuboli_font_24, 0);
+    for (int i = 0; i < CRUMBS; i++) { /* apple crumbs while munching, in front of the body */
+        k.crumb[i] = plain(k.root, UI_COLOR_CRUMB);
+        lv_obj_set_style_radius(k.crumb[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_add_flag(k.crumb[i], LV_OBJ_FLAG_HIDDEN);
+    }
     for (int i = 0; i < HEARTS; i++) {
         k.heart[i] = lv_image_create(k.root);
         lv_image_set_src(k.heart[i], &icon_heart_40);
@@ -510,6 +520,7 @@ void ui_kuboli_react(ui_react_t r)
     }
     k.reacting = true;
     uint32_t duration = REACT_MS;
+    lv_anim_delete(k.mouth_o, NULL); /* a new reaction ends the chewing */
     lv_anim_delete(k.root, look_cb);
     k.look = 0;
     lv_anim_delete(k.body, set_tx);
@@ -519,10 +530,12 @@ void ui_kuboli_react(ui_react_t r)
     lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
     switch (r) {
-    case UI_REACT_EAT:
+    case UI_REACT_EAT: /* munching: the mouth opens and closes, crumbs fall (user) */
         layout_eyes(EYES_CLOSED);
         layout_mouth(MOUTH_O);
-        anim(k.body, set_ty, 0, -12, 150, 3, true, lv_anim_path_ease_out);
+        chew();
+        anim(k.body, set_ty, 0, -6, CHEW_MS, CHEWS * 2 - 1, true, lv_anim_path_ease_out);
+        duration = CHEW_MS * 2 * CHEWS + 200;
         break;
     case UI_REACT_PLAY:
         layout_eyes(EYES_OPEN);
@@ -728,6 +741,54 @@ static void heart_done(lv_anim_t *a)
 }
 
 /* Three hearts rise from Kuboli's head and fade out. */
+/* Mouth height while chewing; it stays centred on the mouth line. */
+static void set_chew(void *obj, int32_t pm)
+{
+    const int32_t w = REL(k.size, OPEN(130)), h = REL(k.size, OPEN(pm));
+    lv_obj_set_size(obj, w, h);
+    lv_obj_set_pos(obj, k.size / 2 - w / 2, REL(k.size, MOUTH_Y) - h / 2);
+}
+
+static void crumb_opa(void *obj, int32_t v)
+{
+    lv_obj_set_style_bg_opa(obj, (lv_opa_t)v, 0);
+}
+
+static void crumb_done(lv_anim_t *a)
+{
+    lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void chew(void)
+{
+    anim(k.mouth_o, set_chew, 150, 35, CHEW_MS, CHEWS * 2 - 1, true, lv_anim_path_ease_in_out);
+    static const int16_t k_dx[CRUMBS] = {-90, 60, -30, 110}; /* permille of the body */
+    for (int i = 0; i < CRUMBS; i++) {
+        lv_obj_t *c = k.crumb[i];
+        lv_anim_delete(c, NULL);
+        const int32_t d = LV_MAX(6, REL(k.size, 60));
+        lv_obj_set_size(c, d, d);
+        lv_obj_set_pos(c, 60 + k.size / 2 + REL(k.size, k_dx[i]) - d / 2,
+                       BODY_Y + REL(k.size, MOUTH_Y) + REL(k.size, 60));
+        lv_obj_set_style_translate_y(c, 0, 0);
+        crumb_opa(c, LV_OPA_COVER);
+        lv_obj_remove_flag(c, LV_OBJ_FLAG_HIDDEN);
+        lv_anim_t a;
+        lv_anim_init(&a);
+        lv_anim_set_var(&a, c);
+        lv_anim_set_delay(&a, (uint32_t)(CHEW_MS / 2 + i * CHEW_MS * 2 * CHEWS / CRUMBS / 2));
+        lv_anim_set_duration(&a, 700);
+        lv_anim_set_exec_cb(&a, set_ty);
+        lv_anim_set_values(&a, 0, REL(k.size, 420) + 30);
+        lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
+        lv_anim_start(&a);
+        lv_anim_set_exec_cb(&a, crumb_opa);
+        lv_anim_set_values(&a, LV_OPA_COVER, LV_OPA_TRANSP);
+        lv_anim_set_completed_cb(&a, crumb_done);
+        lv_anim_start(&a);
+    }
+}
+
 static void hearts(void)
 {
     static const int8_t k_dx[HEARTS] = {-40, 10, 55};

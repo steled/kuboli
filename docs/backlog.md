@@ -40,7 +40,6 @@ Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 | Idee | Notiz |
 |---|---|
 | Vor-Phase vor dem Baby, z. B. beim ersten Start und nach dem Zurücksetzen; „Ei“ war nur ein Beispiel (ein Würfel schlüpft schlecht aus einem Ei). Ideen: ein kleines Geschenkpaket, das sich öffnet; ein Lichtfunke, der zum Würfel wächst; Bauklötzchen, die sich zu Kuboli zusammensetzen | Idee des Nutzers (2026-10-18); neue Lebensphase im Spielkern (ADR 0015), Vorlesetext anpassen |
-| Mampfen animieren: Kauen beim Füttern (Mund auf und zu, ein paar Krümel) | Anmerkung des Nutzers zum Vorlesetext (2026-10-18) |
 | Schmutzig werden nachvollziehbar machen: heute sinkt Sauberkeit mit der Zeit und beim Essen (−1 % pro Apfel); Spielen könnte ebenfalls etwas schmutzig machen | Anmerkung des Nutzers zum Vorlesetext (2026-10-18); Balancing prüfen |
 | Geburtstag: an Kubolis Geburtstag ein „Party“-Aussehen für den ganzen Tag (z. B. Partyhut, Konfetti) | Idee des Nutzers (2026-10-18). Braucht das Schlüpfdatum im Spielstand: heute wird nur das Alter gespeichert, und das wächst beim Ausschalten höchstens um 24 h. Das Datum lässt sich als neues Feld an das Format anhängen ([ADR 0018](adr/0018-spielstand-format.md), ohne neue Hauptversion). Offen: jährlich oder auch monatlich (ein Jahr ist für Kinder lang) |
 | Belohnungs-Sterne (z. B. ein Stern pro gut versorgtem Tag) | müssen Neustarts überleben |
@@ -93,6 +92,7 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 ## Erledigte Ideen
 | Idee | Stand |
 |---|---|
+| Mampfen animieren: Kauen beim Füttern (Mund auf und zu, ein paar Krümel) | ✔ 2026-10-18: dreimal kauen, vier apfelrote Krümel fallen; `chew()` in `ui_kuboli.c`, Szenen 05i/05j |
 | Spielstand komplett zurücksetzen (neues Kuboli), mit Sicherheitsabfrage | ✔ 2026-10-18 mit Phase 7: Eltern-Menü Seite 2 „Neues Kuboli …“, Einstellungen bleiben ([ADR 0018](adr/0018-spielstand-format.md)) |
 | Nachts stärker sinkende Bedürfnisse (Issue des Nutzers: morgens etwa 50 % weniger satt, etwas schmutziger) | ✔ 2026-10-18: nachts Sättigung −4,2 %/h, Sauberkeit −2 %/h, dazu ein Apfel +25 % statt +50 % (eine Mahlzeit braucht meist 2–3 Äpfel; Nutzer: +65 % machte schon nach zwei Äpfeln satt), damit die normale Woche stabil bleibt ([ADR 0015](adr/0015-spielkern-modell.md), [balancing.md](balancing.md)) |
 | Freuen beim Hochheben, obwohl Bedürfnisse knapp sind? | ✔ als #19 (Begrüßung je nach Stimmung) |
