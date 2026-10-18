@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Phase 7: Spielstand und Einstellungen bleiben erhalten (eigene Partition `save`, A/B-Slots mit CRC, Format v1, [ADR 0018](docs/adr/0018-spielstand-format.md)); gespeichert wird beim Bildschirm-Aus, vor dem Ausschalten (PWR) und spätestens nach 5 min; Uhr nach Stromverlust von der letzten Speicherzeit; Task-Watchdog mit Neustart; Neustart-Grund und Anzahl Speichervorgänge auf der Admin-Seite; „Neues Kuboli …“ im Eltern-Menü mit Sicherheitsabfrage; Tests mit simuliertem Stromausfall, libFuzzer-Ziel (`make -C tests fuzz`, `tools/fuzz.sh`, CI-Job).
 - Spielkern: Nachts sinken Sättigung (−4,2 %/h statt −1 %/h) und Sauberkeit (−2 %/h statt −1 %/h) stärker, ein Apfel gibt +25 % statt +50 % und −1 % statt −3 % Sauberkeit, eine Mahlzeit braucht meist 2–3 Äpfel; Wochensimulation füttert bis satt ([ADR 0015](docs/adr/0015-spielkern-modell.md), [balancing.md](docs/balancing.md)).
 - Doku: Phase 6 abgeschlossen (Phasenbericht in [docs/STATUS.md](docs/STATUS.md)); Vorschlag für stärkeren Bedürfnis-Verfall in der Nacht und Idee „Zähne putzen“ im [Backlog](docs/backlog.md).
 - Werkzeug: Claude-Code-Hooks (`.claude/settings.json`, `tools/claude-hooks/ideas.sh`) blenden die lokale `IDEAS.md` zu Sitzungsbeginn und nach Änderungen automatisch ein; `IDEAS.md` steht in `.gitignore`.

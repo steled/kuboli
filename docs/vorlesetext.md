@@ -6,7 +6,7 @@ Diesen Text können Sie Ihrem Kind vorlesen, bevor es Kuboli zum ersten Mal in d
 
 **Gut zu wissen:**
 - **Kuboli ist noch in Arbeit.** Es wird gerade gebaut und lernt immer neue Dinge dazu. Manches kann sich noch ändern, und ab und zu klappt vielleicht etwas noch nicht.
-- **Kuboli vergisst im Moment noch alles, wenn es ausgeschaltet wird.** Danach ist es wieder ein Baby, und die Einstellungen im Eltern-Menü (Uhrzeit, Nachtruhe, Lautstärke) sind zurückgesetzt. Ein Gedächtnis bekommt Kuboli im nächsten Bauschritt.
+- **Kuboli merkt sich alles**, auch wenn es ausgeschaltet wird oder der Akku leer ist: wie es ihm geht, wie alt es ist, und die Einstellungen im Eltern-Menü. Ganz von vorn mit einem neuen Kuboli beginnt man im Eltern-Menü auf der zweiten Seite („Neues Kuboli …“, mit Sicherheitsabfrage). War der Akku ganz leer, bitte im Eltern-Menü die Uhrzeit prüfen.
 - **Kuboli kann nicht sterben und läuft nie weg.** Wird es eine Weile vergessen, ist es höchstens traurig und freut sich, wenn man sich wieder kümmert.
 - **Nachtruhe:** Von 19:30 bis 7:00 Uhr schläft Kuboli. Der Bildschirm wird dunkler, Töne gibt es dann keine. Die Zeiten lassen sich im Eltern-Menü ändern: dafür drei Sekunden lang auf die Leiste mit den Symbolen oben drücken.
 - **Kuboli braucht nicht viel:** Drei- bis viermal am Tag ein paar Minuten genügen. Spielt Ihr Kind sehr lange am Stück, möchte Kuboli eine Pause machen. So soll das sein.

@@ -4,19 +4,19 @@ Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 ## Nächste Sitzung: hier weitermachen
 Reihenfolge laut Nutzer (2026-10-18):
-1. **Phase 6 abgeschlossen** (Bericht 2026-10-18, siehe Abschnitt Phase 6). **Phase 7 (Persistenz) ist freigegeben** (Nutzer, 2026-10-18). Nacht-Balancing und kleinere Apfel-Portionen umgesetzt und geflasht (2026-10-18).
+1. **Phase 7 (Persistenz) umgesetzt** (2026-10-18, Abschnitt Phase 7). Offen: Praxistest des Nutzers am Board (Spielen, Ausschalten per PWR, wieder an: Kuboli muss gleich sein; Einstellungen bleiben; „Neues Kuboli …“), danach Phasenbericht und Freigabe von Phase 8.
 2. **Doku-Ideen:** [Vorlesetext](vorlesetext.md): erste Rückmeldung des Nutzers eingearbeitet (2026-10-18), er liest weiter; README aufpeppen mit Simulator-Screenshots, evtl. Demo (backlog „Dokumentation“).
 3. **Weitere Features** aus backlog „Nach Phase 7“ (Belohnungs-Sterne, Themes, Minispiel, Spielstand zurücksetzen) und „Offen, Freigabe nötig“ (Zähne putzen, Umfallen bei Seitenlage).
 4. **Zum Schluss:** SBOM und Renovate vollständig machen (Bestandsaufnahme in backlog „Zum Schluss“).
 
 Denkblase geklärt (2026-10-18): Der Nutzer wünscht, dass sie erst erscheint, wenn ein Bedürfnis kritisch wird, der Blitz immer zuletzt und sonst das kritischste zuerst. Das ist die bestehende Regel (`pet_need_to_show()`, Schwelle „knapp“ 30 %, die Blase erscheint nur in einer Bedürfnis-Stimmung); keine Änderung.
 
-Board-Stand: Firmware mit dem Balancing vom 2026-10-18 (Äpfel +25 %) ist geflasht. Einstellungen (Uhrzeit, Nachtruhe, Lautstärke) gehen bei jedem Flashen/Neustart verloren, bis Phase 7 sie speichert; die Uhr kommt aus der RTC.
+Board-Stand: Phase-7-Firmware ist geflasht (2026-10-18). Spielstand und Einstellungen bleiben über Neustart und Flashen erhalten (Partition `save` wird von `write-flash @flash_args` nicht überschrieben).
 
 ## Wo wir stehen
 - **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0017, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).
 - **Phase 4 abgeschlossen** (2026-10-16), **Phase 5 abgeschlossen** (2026-10-17, Spielkern, [ADR 0015](adr/0015-spielkern-modell.md), [balancing.md](balancing.md)), **Phase 6 abgeschlossen** (2026-10-18, Oberfläche, [ADR 0016](adr/0016-ui-architektur.md), Schrift [ADR 0017](adr/0017-schrift-pipeline.md)) einschließlich aller freigegebenen Erweiterungen; Freigabe von Phase 7 steht aus. Die Werks-Firmware ist durch Kuboli ersetzt (Backup und Restore siehe [flash-restore.md](flash-restore.md)). LVGL 9.5 per [ADR 0012](adr/0012-lvgl-v9.md).
-- **`pc-dev` eingerichtet** (2026-10-16) nach [setup-wsl.md](setup-wsl.md): WSL Ubuntu 24.04 mit systemd, Docker, gh, pre-commit (Hook aktiv), usbipd-win. Abweichung: Repo liegt auf NTFS (`/mnt/c/Users/<user>/repositories/kuboli`, `~/repositories` ist ein Symlink dorthin), nicht im WSL-Dateisystem; funktioniert, ist aber langsamer.
+- **`pc-dev` eingerichtet** (2026-10-16) nach [setup-wsl.md](setup-wsl.md): WSL Ubuntu 24.04 mit systemd, Docker, gh, pre-commit (Hook aktiv), usbipd-win. Repo liegt inzwischen im WSL-Dateisystem unter `~/repos/kuboli` (vorher NTFS `/mnt/c/Users/<user>/repositories/kuboli`). Nach dem Umzug fehlten die Ausführungsrechte der Skripte; behoben mit `core.fileMode=true` und den Modi aus Git (2026-10-18).
 - **Erster lokaler Build grün** (`tools/build.sh` auf `pc-dev`): `kuboli.bin` 180.720 B (Budget 3 MB, App-Partition 4 MB), DIRAM 54.831 / 341.760 B (16 %), IRAM 16.384 / 16.384 B, Bootloader 20.464 B; Network-Gate OK; SBOM-Check 0 CVEs. Host-Tests grün.
 - **Board erreichbar** über usbipd (BUSID 2-5, `303a:1001`, Windows COMx, WSL `/dev/ttyACM0`). `esptool` v5.4.0 in `~/.venvs/esptool` (außerhalb des Repos). `flash-id` (nur lesend): ESP32-S3 (QFN56) rev v0.2, Embedded PSRAM 8 MB (AP_3v3), Flash 16 MB (Hersteller-ID 0x20, Device 0x4018), Flash-Typ laut eFuse quad, 3,3 V, Quarz 40 MHz, USB-Serial/JTAG. Noch nicht in `docs/hardware.md` übernommen (Quellenabgleich offen).
 
@@ -29,11 +29,18 @@ Fertig in `firmware/components/board/` (Messwerte in [hardware.md](hardware.md))
 
 Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Display-Ecken (Phase 6), Schalldruckmessung, Akkustecker GH1.25 oder MX1.25 prüfen, Fuel-Gauge-Sprünge und Einschaltverhalten beobachten (Phase 8), Gangabweichung der RTC (Langzeittest), CPU-Takt 160 MHz und Flash im DIO-Modus bewerten, freien Heap zur Laufzeit messen, LVGL-Puffer ins PSRAM prüfen (Phase 6).
 
+## Phase 7 (umgesetzt 2026-10-18, Praxistest steht aus)
+- Format, Slots und Schreibregeln: [ADR 0018](adr/0018-spielstand-format.md). Code: `components/storage/save.c` (hardwareunabhängig), `main/persist.c` (Partition `save`, Speicher-Task), RTC-Plausibilität in `clock_init()`, Task-Watchdog mit Panic-Neustart, Zurücksetzen im Eltern-Menü (Szene `12b-eltern-neues-kuboli`).
+- Tests: `tests/test_save.c` (Format, Bitfehler, Kürzungen, Wertebereiche, Migration durch angehängte Felder, Überlauf der Folgenummer, Stromausfall nach jeder Byte-Operation). Zeilenabdeckung `save.c` 97 %.
+- Fuzzing: `make -C tests fuzz` (clang nötig) bzw. `tools/fuzz.sh [Sekunden]` im gepinnten Ubuntu-Container; vereinbarte Dauer lokal 10 min, CI 120 s.
+- Board: App 947.520 B, DIRAM 150.315 B (44,0 %), IRAM 16.384 B (voll). Laden nach Neustart und nach erneutem Flashen geprüft (seriell: `persist: load: ok`).
+- Lokales `firmware/sdkconfig` neu erzeugt, damit neue `sdkconfig.defaults` greifen (alte Datei liegt nicht im Repo; sie enthielt zusätzlich `CONFIG_LV_FONT_MONTSERRAT_24`, das seit ADR 0017 nicht mehr gebraucht wird).
+
 ## Phase 6 (abgeschlossen 2026-10-18)
 - `components/ui`: animierter Kuboli aus Formen, Bedürfnis-Symbole mit Füllstand, vier Aktionsknöpfe, Denkblase, Ausblenden bei Ruhe, Weckregel (schläft Kuboli, weckt nur eine Taste), Bildschirm-Aus 30 s bzw. 10 s im Schlaf, Nachtdimmung, Pixel-Shift. Diagnosemodus: KEY3 beim Start halten.
 - PC-Simulator `simulator/` (SDL-Fenster und kopflose Szenen als PNG), Bild-Pipeline `tools/assets/`, beides in der CI.
 - Board (2026-10-18, Stand `4cd7feb`): App 939.424 B (`0xe55a0`, 22 % von 4 MB), DIRAM 147.871 B (43,3 %), IRAM 16.384 B (voll, wie bisher). Bildrate bei Bedienung Median 33 FPS, CPU-Median 14 % ([hardware.md](hardware.md)). Bekannt für Phase 8: LVGL zeichnet bei ausgeschaltetem Bildschirm weiter.
-- Simulator auf `pc-dev` bauen: `cmake -S simulator -B ~/kuboli-sim-build -G Ninja && cmake --build ~/kuboli-sim-build`; Szenen: `~/kuboli-sim-build/kuboli_sim --scenes DIR`. Icon-Pipeline: venv `~/.venvs/kuboli-assets` aus `tools/assets/requirements.txt`.
+- Simulator auf `pc-dev` bauen: `cmake -S simulator -B BUILD -G Ninja && cmake --build BUILD`; Szenen: `BUILD/kuboli_sim --scenes DIR` (der alte Ordner `~/kuboli-sim-build` passt nur zum früheren NTFS-Pfad). Icon-Pipeline: venv `~/.venvs/kuboli-assets` aus `tools/assets/requirements.txt`.
 - Schrift mit Umlauten über `tools/assets/build_fonts.sh` (lv_font_conv im Docker-Container, [ADR 0017](adr/0017-schrift-pipeline.md)); nach neuen Schriftdateien den Simulator neu konfigurieren (`cmake -S simulator ...`), weil die Assets per Glob eingebunden sind.
 - Offen: Schwelle für „zu starkes Schütteln“ (3000 mg) vorläufig, Spielstand geht beim Neustart verloren (Phase 7).
 - Phasenbericht (2026-10-18), DoD „alle Kern-Screens im Simulator und auf dem Board, FPS gemessen“ erfüllt: Kuboli mit Stimmungen und Lebensphasen, Bedürfnis-Symbole, Aktionen (Tippen und Ziehen), Denk- und Sprechblase, Schlaf/Nachtruhe, Eltern- und Admin-Menü, Diagnosemodus; Simulator-Szenen in der CI. Speicher gegenüber Phase 4: App 676.448 → 939.424 B (+263 KB, vor allem Schriften und Symbole), DIRAM 140.523 → 147.871 B; Host-Tests grün. AMOLED-Regeln umgesetzt (dunkler Hintergrund, Ausblenden, Bildschirm-Aus, Nachtdimmung, Pixel-Shift). Übergabe an Phase 8: Rendering bei ausgeschaltetem Bildschirm pausieren.

@@ -19,6 +19,8 @@ Stand: 2026-10-16 (Phase 3). Jede Angabe mit Quelle. „Gemessen“ bedeutet: am
 | SoC | ESP32-S3R8 (QFN56), Revision v0.2, 240 MHz, 40-MHz-Quarz | [S] ESP32-S3; [M] |
 | PSRAM | 8 MB im Gehäuse, **Octal**, 3,3 V (`CONFIG_SPIRAM_MODE_OCT=y`) | [ESP] S. 13 Tab. 1-1; [M] „Embedded PSRAM 8MB (AP_3v3)“; Waveshare-Beispiele `sdkconfig.defaults` |
 | Flash | 16 MB, XMC XM25QH128DHIQT, Quad, 3,3 V | [S] U2; [M] Hersteller 0x20, Device 0x4018, eFuse quad/3,3 V |
+| Flash-Haltbarkeit | **nicht für XM25QH128D belegt**; Schwesterchip XM25QH128A: 100.000 Lösch-/Schreibzyklen (typisch), 20 Jahre Datenerhalt, Sektor löschen 40 ms typisch. Relevant für den Spielstand ([ADR 0018](adr/0018-spielstand-format.md)) | Datenblatt XM25QH128A Rev. H (LCSC: https://wmsc.lcsc.com/wmsc/upload/file/pdf/v2/lcsc/1811072025_XMC-XM25QH128AHIG_C328463.pdf); Datenblatt des D-Typs noch suchen |
+| Partitionen | NVS `0x9000` 24 KB, App `factory` `0x10000` 4 MB, Spielstand `save` `0x410000` 8 KB (2 × 4 KB, ab Phase 7) | [firmware/partitions.csv](../firmware/partitions.csv) |
 | Temperatur | ESP32-S3R8 nur bis 65 °C Umgebung spezifiziert | [ESP] S. 13 |
 | Sicherheit | Secure Boot und Flash-Verschlüsselung aus, Key-Blöcke leer | [M] |
 | Funk | WLAN 802.11 b/g/n (2,4 GHz), Bluetooth 5 LE (kein Classic) | [ESP] S. 3 |
