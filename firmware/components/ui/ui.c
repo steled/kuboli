@@ -410,6 +410,17 @@ static int32_t rub_gain(void)
     return (int32_t)((int64_t)u.rub_path * PET_NEED_MAX / RUB_PATH_PX);
 }
 
+/* Would the game core accept the item right now? Asked on a copy of the state, so the rules
+ * (full, clean, night) live in one place only (user, 2026-10-18: apple and soap alike). */
+static bool wanted(btn_t b)
+{
+    pet_state_t probe = u.s;
+    const int64_t now = now_utc();
+    pet_advance(&probe, &u.cfg, now);
+    return pet_action(&probe, &u.cfg, b == BTN_FEED ? PET_ACTION_FEED : PET_ACTION_CLEAN, now) ==
+           PET_RESULT_OK;
+}
+
 /* Ends the drag; the item is used (eaten, washed) or flies back to its button. */
 static void drag_end(lv_obj_t *btn, bool used)
 {
@@ -487,13 +498,13 @@ static void tool_drag_cb(lv_event_t *e)
         if (u.dragging) {
             drag_place(&p);
             const bool over = over_kuboli(&p);
+            if (over && !wanted(u.drag_btn)) {
+                drag_end(btn, true); /* full, clean or night: Kuboli shakes its head at once */
+                return;
+            }
             if (u.drag_btn == BTN_FEED) {
                 ui_kuboli_set_anticipate(over ? UI_ANTICIPATE_FOOD : UI_ANTICIPATE_NONE);
             } else {
-                if (over && pet_is_clean(&u.s)) {
-                    drag_end(btn, true); /* already clean: declined like a full tummy */
-                    return;
-                }
                 ui_kuboli_set_anticipate(over ? UI_ANTICIPATE_SOAP : UI_ANTICIPATE_NONE);
                 if (over) {
                     rub(&p);

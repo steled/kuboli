@@ -342,6 +342,13 @@ static int scenes(const char *dir)
         fprintf(stderr, "a clean Kuboli was washed again\n");
         rc = 1;
     }
+    s = pet_with(15, 95, 80, 80, 80, false); /* full: the apple is declined on the way */
+    ui_debug_set_state(&s);
+    run_for(1500);
+    drag((lv_point_t){87, 410}, (lv_point_t){240, 250}, 600, false);
+    rc |= save(dir, "05g-satt-lehnt-ab");
+    g.finger_down = false;
+    run_for(400);
     s = pet_with(15, 50, 80, 80, 80, false); /* let go beside Kuboli: nothing is eaten */
     ui_debug_set_state(&s);
     run_for(1500);
