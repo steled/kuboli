@@ -10,6 +10,7 @@ Diesen Text können Sie Ihrem Kind vorlesen, bevor es Kuboli zum ersten Mal in d
 - **Kuboli kann nicht sterben und läuft nie weg.** Wird es eine Weile vergessen, ist es höchstens traurig und freut sich, wenn man sich wieder kümmert.
 - **Nachtruhe:** Von 19:30 bis 7:00 Uhr schläft Kuboli. Der Bildschirm wird dunkler, Töne gibt es dann keine. Die Zeiten lassen sich im Eltern-Menü ändern: dafür drei Sekunden lang auf die Leiste mit den Symbolen oben drücken.
 - **Kuboli braucht nicht viel:** Drei- bis viermal am Tag ein paar Minuten genügen. Spielt Ihr Kind sehr lange am Stück, möchte Kuboli eine Pause machen. So soll das sein.
+- **Akku:** Kuboli hält mit einer Ladung etwa zwei bis drei Tage (Ziel, wird noch gemessen). Ist der Akku fast leer, sagt Kuboli „Ich brauche Strom!“ und zeigt eine rote Batterie. Beim Einstecken des Kabels bedankt es sich, und wenn es voll ist, sagt es „Das Kabel darf ab.“ Bitte nicht unbeaufsichtigt laden.
 
 ---
 
@@ -38,6 +39,7 @@ Unten sind vier runde Knöpfe. Wenn du sie nicht siehst, tipp einfach einmal auf
 - **Spielen 🏀:** Tipp auf den Ball, dann spielen wir! Wenn wir ganz oft hintereinander gespielt haben, bin ich erschöpft und sage: „Ich muss mich ausruhen.“ Dann ist der Ball eine Weile blass. Du kannst mich in der Zeit trotzdem füttern, waschen und streicheln.
 - **Waschen 🧼:** Beim Essen kleckere ich manchmal ein bisschen, und wenn ich mich lange nicht wasche, werde ich mit der Zeit ganz von allein schmutzig. Dann bekomme ich braune Flecken. Igitt! Zieh die Seife zu mir und rubbel hin und her. Dann steigen Seifenblasen auf, und die Flecken werden immer heller. Das kitzelt so schön, dass ich dabei die Augen zumache. Wenn ich schon sauber bin, schüttle ich den Kopf.
 - **Schlafen 🌙:** Wenn ich müde bin, tipp auf den Mond. Dann kuschle ich mich ein und schlafe. Wenn du mich wieder wecken möchtest, drück auf einen Knopf am oberen Rand des Geräts, damit mein Bildschirm angeht, und tipp dann noch einmal auf den Mond. Und abends, wenn es Zeit fürs Bett ist, schlafe ich ganz von allein ein. Morgens, wenn die Nacht vorbei ist, wache ich von selbst wieder auf. Nach der langen Nacht habe ich dann großen Hunger und freue mich auf mein Frühstück.
+- **Strom 🔋:** Ich brauche ab und zu Strom, so wie du Essen brauchst. Wenn ich fast leer bin, zeige ich dir eine rote Batterie und sage: „Ich brauche Strom!“ Dann sag bitte Mama oder Papa Bescheid, damit sie mich ans Kabel anschließen. Wenn ich wieder voll bin, sage ich es dir.
 
 ### Was ich noch mag
 

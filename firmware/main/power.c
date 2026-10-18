@@ -19,7 +19,7 @@ static const char *TAG = "power";
 
 #define FREQ_MAX_MHZ 240
 #define FREQ_MIN_MHZ 80
-#define CHECK_MS 5000    /* USB plugged in or not */
+#define CHECK_MS 2000    /* USB plugged in or not: the "thanks" comes within 2 s */
 #define BG_TICK_MS 30000 /* game tick while LVGL is paused */
 #define INPUT_ON_MS 20   /* 50 Hz, as gesture_shake was tuned */
 #define INPUT_OFF_MS 100 /* 10 Hz while dark: pick-up still wakes, sleep fits in between */
@@ -138,6 +138,29 @@ static void dump_events(void)
     }
 }
 
+/* Kuboli's battery notes: tell the UI when level, cable or "full" change. */
+static void report_battery(const board_pmu_status_t *pmu)
+{
+    static ui_battery_t last;
+    static bool sent;
+    const ui_battery_t b = {.pct = pmu->battery_pct,
+                            .usb = pmu->vbus_good,
+                            .full = pmu->vbus_good && pmu->charge == BOARD_PMU_CHG_DONE};
+    if (sent && b.pct == last.pct && b.usb == last.usb && b.full == last.full) {
+        return;
+    }
+    if (board_display_lock(1000)) {
+        const bool screen = ui_screen_is_on();
+        ui_set_battery(&b);
+        board_display_unlock();
+        if (!sent || b.usb != last.usb || b.full != last.full) {
+            power_event("battery %u %%, usb %d, full %d, screen %d", b.pct, b.usb, b.full, screen);
+        }
+        last = b;
+        sent = true;
+    }
+}
+
 static void power_task(void *arg)
 {
     (void)arg;
@@ -145,9 +168,14 @@ static void power_task(void *arg)
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(CHECK_MS));
         board_pmu_status_t pmu = {0};
-        if (board_pmu_read(&pmu) == ESP_OK && pmu.vbus_good != s_usb) {
+        const bool pmu_ok = board_pmu_read(&pmu) == ESP_OK;
+        if (pmu_ok) {
+            report_battery(&pmu);
+        }
+        if (pmu_ok && pmu.vbus_good != s_usb) {
             s_usb = pmu.vbus_good;
-            power_event("usb %s, %u mV %u %%", s_usb ? "in" : "out", pmu.vbat_mv, pmu.battery_pct);
+            power_event("usb %s, %u mV %u %%, stack free %u", s_usb ? "in" : "out", pmu.vbat_mv,
+                        pmu.battery_pct, (unsigned)uxTaskGetStackHighWaterMark(NULL));
             apply();
             if (s_usb) {
                 /* WSL needs a moment to attach the USB device again: dump twice */
@@ -168,5 +196,6 @@ static void power_task(void *arg)
 
 void power_start(void)
 {
-    xTaskCreate(power_task, "power", 3072, NULL, 1, NULL);
+    /* LVGL work runs on this stack (battery notes, background tick): give it room */
+    xTaskCreate(power_task, "power", 8192, NULL, 1, NULL);
 }

@@ -200,8 +200,10 @@ static void plat_display_on(void *ctx, bool on)
     (void)ctx;
     const int64_t t0 = esp_timer_get_time();
     board_display_set_on(on);
-    power_event("screen %s, panel %lld ms", on ? "on" : "off",
-                (long long)((esp_timer_get_time() - t0) / 1000));
+    TaskHandle_t lvgl = xTaskGetHandle("taskLVGL");
+    power_event("screen %s, panel %lld ms, lvgl stack free %u", on ? "on" : "off",
+                (long long)((esp_timer_get_time() - t0) / 1000),
+                lvgl ? (unsigned)uxTaskGetStackHighWaterMark(lvgl) : 0u);
     persist_screen(on); /* screen off: the session is over, a good moment to save */
     powerlog_screen(on);
     power_screen(on); /* dark: LVGL paused, clock may drop, light sleep on battery */

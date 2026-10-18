@@ -58,7 +58,11 @@ static struct {
     ui_settings_t settings;
     pet_state_t s;
     lv_obj_t *root, *kuboli, *wake_layer, *reveal_layer, *btn_box, *btn[BTN_COUNT];
-    lv_obj_t *speech, *speech_label, *speech_icon;
+    lv_obj_t *speech, *speech_label, *speech_icon, *speech_cross;
+    lv_obj_t *batt, *batt_fill, *batt_bolt; /* battery drawn in the speech bubble (phase 8) */
+    ui_battery_t battery;
+    bool batt_known, batt_low, batt_low_pending, batt_full_pending;
+    int64_t batt_said_utc;
     lv_obj_t *drag_icon; /* the apple or soap that follows the finger (care by dragging) */
     lv_obj_t *bubble[BUBBLES];
     lv_point_t drag_start, drag_last;
@@ -254,9 +258,12 @@ static void speech_hide_cb(lv_timer_t *t)
 static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, uint32_t delay_ms)
 {
     lv_label_set_text(u.speech_label, text);
+    lv_obj_add_flag(u.batt, LV_OBJ_FLAG_HIDDEN);
     if (icon) {
         lv_image_set_src(u.speech_icon, icon);
         lv_obj_set_style_image_recolor(u.speech_icon, lv_color_hex(color), 0);
+        lv_obj_remove_flag(u.speech_icon, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(u.speech_cross, LV_OBJ_FLAG_HIDDEN); /* icons say "not now" */
         lv_obj_remove_flag(lv_obj_get_parent(u.speech_icon), LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(lv_obj_get_parent(u.speech_icon), LV_OBJ_FLAG_HIDDEN);
@@ -267,6 +274,89 @@ static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, ui
     }
     u.speech_timer = lv_timer_create(speech_hide_cb, delay_ms + SPEECH_MS, NULL);
     lv_timer_set_repeat_count(u.speech_timer, 1);
+}
+
+/* Battery notes (phase 8): a drawn battery instead of the icon, for children who cannot read. */
+#define BATT_LOW_PCT 20
+#define BATT_OK_PCT 25 /* hysteresis: the fuel gauge jumps by a few percent */
+#define BATT_REPEAT_S (30 * 60)
+#define BATT_FILL_W 40
+
+static void say_battery(const char *text, uint8_t pct, bool charging)
+{
+    say(text, NULL, 0, 0);
+    lv_obj_t *box = lv_obj_get_parent(u.speech_icon);
+    lv_obj_remove_flag(box, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(u.speech_icon, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(u.speech_cross, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(u.batt, LV_OBJ_FLAG_HIDDEN);
+    const uint32_t color = charging || pct > BATT_LOW_PCT ? UI_COLOR_FUN : UI_COLOR_NO;
+    lv_obj_set_width(u.batt_fill, BATT_FILL_W * (pct < 8 ? 8 : pct) / 100);
+    lv_obj_set_style_bg_color(u.batt_fill, lv_color_hex(color), 0);
+    if (charging) {
+        lv_obj_remove_flag(u.batt_bolt, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(u.batt_bolt, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+/* Shown when the screen comes on (or right away if it is on): low battery, or full on the
+ * charger, at most every 30 min each. */
+static void battery_note(void)
+{
+    if (!u.screen_on || !u.batt_known || ui_parents_is_open()) {
+        return;
+    }
+    const int64_t now = now_utc();
+    const bool due = now - u.batt_said_utc >= BATT_REPEAT_S;
+    if (u.batt_low_pending || (u.batt_low && !u.battery.usb && due)) {
+        u.batt_low_pending = false;
+        u.batt_said_utc = now;
+        say_battery("Ich brauche Strom!", u.battery.pct, false);
+    } else if (u.batt_full_pending || (u.battery.usb && u.battery.full && due)) {
+        u.batt_full_pending = false;
+        u.batt_said_utc = now;
+        say_battery("Ich bin voll!\nDas Kabel darf ab.", 100, false);
+    }
+}
+
+void ui_set_battery(const ui_battery_t *b)
+{
+    if (!u.ready || !b) {
+        return;
+    }
+    const ui_battery_t old = u.battery;
+    const bool first = !u.batt_known;
+    u.battery = *b;
+    u.batt_known = true;
+    if (!b->usb && b->pct <= BATT_LOW_PCT && !u.batt_low) {
+        u.batt_low = true;
+        u.batt_low_pending = true;
+    } else if (b->usb || b->pct >= BATT_OK_PCT) {
+        u.batt_low = false;
+        u.batt_low_pending = false;
+    }
+    if (!first && b->usb && !old.usb) {
+        ui_set_screen_on(true); /* plugging in shows the screen (user, 2026-10-18) */
+        say_battery("Danke, ich lade!", b->pct, true);
+        u.batt_said_utc = now_utc();
+        if (b->full) {
+            u.batt_full_pending = true; /* not over the thanks: "full" on the next screen-on */
+        }
+        return;
+    }
+    if (b->usb && b->full && !(old.usb && old.full)) {
+        u.batt_full_pending = true;
+    }
+    if (!b->usb) {
+        u.batt_full_pending = false;
+    }
+    battery_note();
+}
+
+const ui_battery_t *ui_battery(void)
+{
+    return u.batt_known ? &u.battery : NULL;
 }
 
 static void do_action(pet_action_t a)
@@ -922,7 +1012,38 @@ static void build_speech(lv_obj_t *parent)
     lv_obj_set_style_image_recolor_opa(u.speech_icon, LV_OPA_COVER, 0);
     lv_obj_set_style_opa(u.speech_icon, LV_OPA_60, 0);
     lv_obj_center(u.speech_icon);
-    lv_obj_t *cross = lv_obj_create(icon_box); /* "not now" stroke over the symbol */
+    /* battery: body, contact nub, fill and a charging bolt */
+    u.batt = lv_obj_create(icon_box);
+    lv_obj_remove_style_all(u.batt);
+    lv_obj_set_size(u.batt, 64, 64);
+    lv_obj_remove_flag(u.batt, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_t *body = lv_obj_create(u.batt);
+    lv_obj_remove_style_all(body);
+    lv_obj_set_size(body, BATT_FILL_W + 14, 34);
+    lv_obj_align(body, LV_ALIGN_LEFT_MID, 0, 0);
+    lv_obj_set_style_border_color(body, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_border_width(body, 4, 0);
+    lv_obj_set_style_radius(body, 6, 0);
+    lv_obj_t *nub = lv_obj_create(u.batt);
+    lv_obj_remove_style_all(nub);
+    lv_obj_set_size(nub, 6, 14);
+    lv_obj_align_to(nub, body, LV_ALIGN_OUT_RIGHT_MID, 0, 0);
+    lv_obj_set_style_bg_color(nub, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_set_style_bg_opa(nub, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(nub, 2, 0);
+    u.batt_fill = lv_obj_create(body);
+    lv_obj_remove_style_all(u.batt_fill);
+    lv_obj_set_size(u.batt_fill, BATT_FILL_W, 20);
+    lv_obj_align(u.batt_fill, LV_ALIGN_LEFT_MID, 3, 0);
+    lv_obj_set_style_bg_opa(u.batt_fill, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(u.batt_fill, 3, 0);
+    u.batt_bolt = lv_label_create(u.batt);
+    lv_label_set_text(u.batt_bolt, LV_SYMBOL_CHARGE);
+    lv_obj_set_style_text_font(u.batt_bolt, &kuboli_font_24, 0);
+    lv_obj_set_style_text_color(u.batt_bolt, lv_color_hex(UI_COLOR_ENERGY), 0);
+    lv_obj_align_to(u.batt_bolt, body, LV_ALIGN_CENTER, 0, 0);
+    lv_obj_add_flag(u.batt, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_t *cross = u.speech_cross = lv_obj_create(icon_box); /* "not now" over the symbol */
     lv_obj_remove_style_all(cross);
     lv_obj_set_size(cross, 80, 7);
     lv_obj_set_style_radius(cross, 4, 0);
@@ -1030,6 +1151,7 @@ void ui_set_screen_on(bool on)
             u.greet_pending = false;
             ui_kuboli_react(greet_react());
         }
+        battery_note();
     } else {
         lv_obj_remove_flag(u.wake_layer, LV_OBJ_FLAG_HIDDEN); /* next touch only wakes */
         /* nothing is visible: animations keep running, but no frame is drawn (phase 8) */

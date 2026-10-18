@@ -396,6 +396,25 @@ static int scenes(const char *dir)
     run_for(UI_SCREEN_TIMEOUT_MS + 1500);
     rc |= save(dir, "10-bildschirm-aus");
 
+    /* battery notes (phase 8): low, plugged in, full */
+    ui_input_activity();
+    run_for(500);
+    const ui_battery_t low = {.pct = 15, .usb = false, .full = false};
+    ui_set_battery(&low);
+    run_for(800);
+    rc |= save(dir, "10b-akku-leer");
+    const ui_battery_t plugged = {.pct = 16, .usb = true, .full = false};
+    ui_set_battery(&plugged);
+    run_for(800);
+    rc |= save(dir, "10c-akku-laedt");
+    const ui_battery_t full = {.pct = 100, .usb = true, .full = true};
+    ui_set_battery(&full);
+    run_for(800);
+    rc |= save(dir, "10d-akku-voll");
+    const ui_battery_t unplugged = {.pct = 100, .usb = false, .full = false};
+    ui_set_battery(&unplugged);
+    run_for(4500);
+
     ui_input_activity();
     ui_debug_open_parents();
     run_for(500);

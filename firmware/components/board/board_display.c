@@ -108,7 +108,9 @@ esp_err_t board_display_init(lv_display_t **out)
     if (err != ESP_OK) {
         return err;
     }
-    const lvgl_port_cfg_t port_cfg = ESP_LVGL_PORT_INIT_CONFIG();
+    lvgl_port_cfg_t port_cfg = ESP_LVGL_PORT_INIT_CONFIG();
+    /* 7168 B overflowed while drawing the battery note (phase 8, 2026-10-18) */
+    port_cfg.task_stack = 12288;
     err = lvgl_port_init(&port_cfg);
     if (err != ESP_OK) {
         return err;

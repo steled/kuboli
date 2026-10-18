@@ -86,6 +86,16 @@ void ui_set_screen_on(bool on);
 void ui_background_tick(void);
 bool ui_screen_is_on(void);
 
+/* Battery state from the platform (phase 8); call when it changes. Kuboli says when it needs
+ * power, thanks for the cable and says when the cable may come off. */
+typedef struct {
+    uint8_t pct; /* fuel gauge 0..100 */
+    bool usb;    /* power supply connected */
+    bool full;   /* charging finished */
+} ui_battery_t;
+void ui_set_battery(const ui_battery_t *b);
+const ui_battery_t *ui_battery(void); /* NULL until the platform reported it */
+
 const pet_state_t *ui_pet_state(void);
 
 /* Simulator/test hooks: replace the pet state, or trigger an action as if a button was used. */
