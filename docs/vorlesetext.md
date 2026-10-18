@@ -1,0 +1,64 @@
+# Kuboli stellt sich vor – ein Text zum Vorlesen
+
+## Für Eltern vorab
+
+Diesen Text können Sie Ihrem Kind vorlesen, bevor es Kuboli zum ersten Mal in die Hand nimmt. Er erklärt kindgerecht, wer Kuboli ist und wie man es versorgt. Er dauert etwa fünf Minuten. Probieren Sie die einzelnen Dinge am besten gleich gemeinsam aus.
+
+**Gut zu wissen:**
+- **Kuboli ist noch in Arbeit.** Es wird gerade gebaut und lernt immer neue Dinge dazu. Manches kann sich noch ändern, und ab und zu klappt vielleicht etwas noch nicht.
+- **Kuboli vergisst im Moment noch alles, wenn es ausgeschaltet wird.** Danach ist es wieder ein Baby, und die Einstellungen im Eltern-Menü (Uhrzeit, Nachtruhe, Lautstärke) sind zurückgesetzt. Ein Gedächtnis bekommt Kuboli im nächsten Bauschritt.
+- **Kuboli kann nicht sterben und läuft nie weg.** Wird es eine Weile vergessen, ist es höchstens traurig und freut sich, wenn man sich wieder kümmert.
+- **Nachtruhe:** Von 19:30 bis 7:00 Uhr schläft Kuboli. Der Bildschirm wird dunkler, Töne gibt es dann keine. Die Zeiten lassen sich im Eltern-Menü ändern: dafür drei Sekunden lang auf die Leiste mit den Symbolen oben drücken.
+- **Kuboli braucht nicht viel:** Drei- bis viermal am Tag ein paar Minuten genügen. Spielt Ihr Kind sehr lange am Stück, möchte Kuboli eine Pause machen. So soll das sein.
+
+---
+
+## Hallo, ich bin Kuboli!
+
+Hallo! Ich bin Kuboli. Ich bin ein kleiner, leuchtender Würfel, orange wie ein Sonnenuntergang, und ich wohne in diesem Gerät. Ich möchte gern dein Freund sein.
+
+Ich bin gerade erst geschlüpft und noch ein Baby. Wenn du gut auf mich aufpasst, werde ich nach ein paar Tagen ein Kind und nach zwei Wochen groß. Ich werde dann sogar ein bisschen größer!
+
+### Was ich brauche
+
+Oben auf meinem Bildschirm siehst du vier Bilder mit einem kleinen Balken darunter. Der Balken zeigt dir, wie es mir geht:
+
+- 🍎 **Der Apfel** zeigt, ob ich satt bin.
+- ⭐ **Der Stern** zeigt, ob mir langweilig ist oder ob ich Spaß habe.
+- 💧 **Der Tropfen** zeigt, ob ich sauber bin.
+- ⚡ **Der Blitz** zeigt, ob ich müde bin.
+
+Wird ein Balken ganz kurz, blinkt das Bild ein bisschen. Dann brauche ich etwas. Manchmal siehst du auch eine kleine Gedankenblase neben mir. Darin steht, was ich mir gerade am meisten wünsche.
+
+### So kümmerst du dich um mich
+
+Unten sind vier runde Knöpfe. Wenn du sie nicht siehst, tipp einfach einmal auf mich, dann kommen sie wieder.
+
+- **Füttern 🍎:** Tipp auf den Apfel. Oder nimm den Apfel mit dem Finger und zieh ihn zu mir. Dann mache ich den Mund ganz weit auf und mampfe ihn. Aber wenn ich satt bin, schüttle ich den Kopf. Mehr passt dann nicht in meinen Bauch!
+- **Spielen 🏀:** Tipp auf den Ball, dann spielen wir! Wenn wir ganz oft hintereinander gespielt haben, bin ich erschöpft und sage: „Ich muss mich ausruhen.“ Dann ist der Ball eine Weile blass. Du kannst mich in der Zeit trotzdem füttern, waschen und streicheln.
+- **Waschen 🧼:** Wenn ich schmutzig werde, bekomme ich braune Flecken. Igitt! Zieh die Seife zu mir und rubbel hin und her. Dann steigen Seifenblasen auf, und die Flecken werden immer heller. Das kitzelt so schön, dass ich dabei die Augen zumache. Wenn ich schon sauber bin, schüttle ich den Kopf.
+- **Schlafen 🌙:** Wenn ich müde bin, tipp auf den Mond. Dann kuschle ich mich ein und schlafe. Wenn du mich wieder wecken möchtest, drück auf einen Knopf am Rand des Geräts, damit mein Bildschirm angeht, und tipp dann noch einmal auf den Mond. Und abends, wenn es Zeit fürs Bett ist, schlafe ich ganz von allein. Morgens um sieben Uhr bin ich dann wieder wach.
+
+### Was ich noch mag
+
+- **Streicheln:** Streich mit dem Finger sanft über mich. Dann freue ich mich, und kleine Herzen steigen auf.
+- **Kitzeln:** Tipp ganz schnell dreimal auf mich. Hihi, das kitzelt!
+- **Hochheben:** Wenn ich eine Weile gelegen habe und mein Bildschirm aus ist, begrüße ich dich, wenn du mich hochhebst. Manchmal winke ich, manchmal jubele ich mit beiden Armen, und manchmal mache ich einen Freudensprung. Wenn ich etwas brauche, winke ich ganz langsam und zeige dir in meiner Gedankenblase, was mir fehlt.
+- **Kippen:** Wenn du mich schräg hältst, rutsche ich ein bisschen zur Seite und schaue dorthin. Und wenn du mich auf den Kopf stellst … oh! Dann staune ich!
+- **Rufen:** Wenn ich etwas brauche, rufe ich dich manchmal mit einem leisen Ton. Aber keine Sorge, nicht oft, und nachts nie.
+
+### Bitte nicht zu doll!
+
+Wenn du mich ganz wild schüttelst, wird mir schwindelig, und ich bin kurz durcheinander. Das geht schnell wieder vorbei. Lieber halte ich mich aber an sanfte Hände.
+
+### Wenn du mich mal vergisst
+
+Wenn du lange keine Zeit für mich hattest, bin ich vielleicht ein bisschen traurig. Das ist nicht schlimm. Ich warte auf dich. Wenn du mich dann fütterst, mit mir spielst und mich streichelst, freue ich mich ganz besonders und bin bald wieder fröhlich.
+
+### Psst, ein Geheimnis
+
+Ich bin noch ganz neu und lerne gerade noch viele Dinge. Die Menschen, die mich bauen, bringen mir immer wieder etwas Neues bei. Vielleicht kann ich bald noch mehr, und vielleicht entdeckst du ja sogar selbst etwas, das ich noch lernen sollte!
+
+Ich freue mich auf dich. Bis gleich!
+
+*Dein Kuboli*

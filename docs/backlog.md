@@ -60,7 +60,7 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 ## Dokumentation (Ideen des Nutzers, 2026-10-17)
 | Idee | Notiz |
 |---|---|
-| Begleittext zum Vorlesen: Eltern stellen ihren Kindern Kuboli vor (wer es ist, was es kann, wie man es pflegt, Schlafen und Nachtruhe) | kindgerecht, ohne Technik; passt zur Bedienungsanleitung in Phase 12, kann aber auch vorher entstehen |
+| Begleittext zum Vorlesen: Eltern stellen ihren Kindern Kuboli vor (wer es ist, was es kann, wie man es pflegt, Schlafen und Nachtruhe) | ✔ Entwurf 2026-10-18: [vorlesetext.md](vorlesetext.md), mit Hinweis „noch in Arbeit“; bei jeder Verhaltensänderung mitpflegen |
 | README.md aufpeppen (Bilder aus dem Simulator, kurze Feature-Übersicht, Bedienung) | Simulator-Szenen liefern reproduzierbare Screenshots |
 | Demo zum Ausprobieren, sonst Screenshots in der README (Idee des Nutzers) | möglich: Simulator als WebAssembly (LVGL läuft mit Emscripten) im Browser; Aufwand prüfen, Screenshots als Rückfallebene |
 
