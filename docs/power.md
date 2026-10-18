@@ -18,3 +18,6 @@ LiPo 3,7 V, 1000 mAh laut Etikett, Stecker MX1.25 ([hardware.md](hardware.md)). 
 |---|---|---|---|
 | 2026-10-18 | Vorher: Bildschirm aus, LVGL zeichnet weiter | ~30 FPS, CPU ~36 % | [M] LVGL-sysmon (Phase 6) |
 | 2026-10-18 | Bei dunklem Bildschirm wird nichts mehr gezeichnet (`lv_display_enable_invalidation()`); Animationen und Spielkern laufen weiter, beim Einschalten wird alles einmal neu gezeichnet | 0 Neuzeichnungen, CPU 1–6 % (vorher 32–51 % mit Bildschirm an) | [M] LVGL-sysmon, Board |
+
+## Akku-Protokoll für Entladetests
+Admin-Seite → „Akku-Log“ schaltet das Protokoll ein oder aus (nach jedem Neustart aus). Es schreibt alle 5 min eine Zeile nach `KUBOPWR.CSV` auf der TF-Karte, mit Synchronisierung, damit die letzte Zeile erhalten bleibt, wenn der Akku leer ist. Spalten: `utc, uptime_s, vbat_mv, battery_pct, vbus, direction, screen_on_total_s, pmu_ok`. Der Status steht auf der Admin-Seite. Ablauf eines Tests: voll laden, USB abziehen, Protokoll einschalten, liegen lassen bis der Akku leer ist (oder bis zu einem vereinbarten Stand), Karte am PC auslesen. Aus dem Abfall des Ladestands ergibt sich der mittlere Strom: 1 % ≈ 10 mAh.

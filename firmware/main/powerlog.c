@@ -1,0 +1,114 @@
+#include "powerlog.h"
+
+#include <stdio.h>
+#include <unistd.h>
+
+#include "board_pmu.h"
+#include "board_sd.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+static const char *TAG = "powerlog";
+
+static volatile bool s_on, s_mounted;
+static volatile bool s_screen_on = true;
+static int64_t s_screen_since_us, s_screen_total_us;
+static int64_t (*s_now)(void);
+static TaskHandle_t s_task;
+static const char *s_status = "aus";
+
+void powerlog_screen(bool on)
+{
+    const int64_t now = esp_timer_get_time();
+    if (s_screen_on && !on) {
+        s_screen_total_us += now - s_screen_since_us;
+    } else if (!s_screen_on && on) {
+        s_screen_since_us = now;
+    }
+    s_screen_on = on;
+}
+
+static int64_t screen_total_s(void)
+{
+    int64_t t = s_screen_total_us;
+    if (s_screen_on) {
+        t += esp_timer_get_time() - s_screen_since_us;
+    }
+    return t / 1000000;
+}
+
+static void write_line(void)
+{
+    board_pmu_status_t pmu = {0};
+    const esp_err_t perr = board_pmu_read(&pmu);
+    FILE *f = fopen(POWERLOG_FILE, "a");
+    if (!f) {
+        s_status = "Schreibfehler";
+        ESP_LOGE(TAG, "cannot open %s", POWERLOG_FILE);
+        return;
+    }
+    if (ftell(f) == 0) {
+        fputs("utc,uptime_s,vbat_mv,battery_pct,vbus,direction,screen_on_total_s,pmu_ok\n", f);
+    }
+    fprintf(f, "%lld,%lld,%u,%u,%d,%s,%lld,%d\n", (long long)(s_now ? s_now() : 0),
+            (long long)(esp_timer_get_time() / 1000000), pmu.vbat_mv, pmu.battery_pct,
+            pmu.vbus_good, board_pmu_dir_name(pmu.direction), (long long)screen_total_s(),
+            perr == ESP_OK);
+    fflush(f);
+    fsync(fileno(f)); /* the last line must survive the battery running empty */
+    fclose(f);
+    s_status = "an";
+    ESP_LOGI(TAG, "logged: %u mV, %u %%", pmu.vbat_mv, pmu.battery_pct);
+}
+
+static void log_task(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        if (s_on) {
+            write_line();
+        }
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(POWERLOG_PERIOD_S * 1000));
+    }
+}
+
+void powerlog_toggle(int64_t (*now_utc)(void))
+{
+    s_now = now_utc;
+    if (s_on) {
+        s_on = false;
+        s_status = "aus";
+        ESP_LOGI(TAG, "off");
+        return;
+    }
+    if (!s_mounted) {
+        board_sd_info_t info;
+        const esp_err_t err = board_sd_mount(&info);
+        if (err != ESP_OK) {
+            s_status = "keine TF-Karte";
+            ESP_LOGE(TAG, "mount: %s", esp_err_to_name(err));
+            return;
+        }
+        s_mounted = true;
+    }
+    s_on = true;
+    s_status = "an";
+    ESP_LOGI(TAG, "on, every %d s to %s", POWERLOG_PERIOD_S, POWERLOG_FILE);
+    if (!s_task) {
+        xTaskCreate(log_task, "powerlog", 4096, NULL, 2, &s_task);
+    } else {
+        xTaskNotifyGive(s_task); /* first line right away */
+    }
+}
+
+bool powerlog_enabled(void)
+{
+    return s_on;
+}
+
+const char *powerlog_status(void)
+{
+    return s_status;
+}

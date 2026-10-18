@@ -1,0 +1,19 @@
+#ifndef POWERLOG_H
+#define POWERLOG_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+/* Battery log for discharge tests (phase 8, docs/power.md): while enabled on the admin page,
+ * one CSV line every POWERLOG_PERIOD_S is appended to POWERLOG_FILE on the TF card and synced,
+ * so the last line survives the battery running empty. Off after every restart. */
+
+#define POWERLOG_FILE "/sdcard/KUBOPWR.CSV"
+#define POWERLOG_PERIOD_S 300
+
+void powerlog_toggle(int64_t (*now_utc)(void));
+bool powerlog_enabled(void);
+void powerlog_screen(bool on); /* counts the screen-on time */
+const char *powerlog_status(void);
+
+#endif

@@ -48,6 +48,7 @@ typedef struct {
     void (*settings_changed)(void *ctx, const ui_settings_t *s); /* persistence (phase 7) */
     void (*diag_info)(void *ctx, char *buf, size_t len); /* admin page: firmware, battery ... */
     void (*set_volume)(void *ctx, uint8_t volume);       /* 0 (mute) .. 100 */
+    void (*toggle_power_log)(void *ctx); /* admin page: battery log on the TF card (phase 8) */
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000

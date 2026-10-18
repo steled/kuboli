@@ -746,6 +746,11 @@ static void parents_admin(ui_admin_action_t a)
     case UI_ADMIN_PLUS_DAY:
         u.s.age_s += 86400;
         break;
+    case UI_ADMIN_POWER_LOG:
+        if (u.p.toggle_power_log) {
+            u.p.toggle_power_log(u.p.ctx);
+        }
+        return; /* the pet is unchanged */
     case UI_ADMIN_RESET:
         pet_init(&u.s, &u.cfg, now_utc());
         u.called_once = false;

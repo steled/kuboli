@@ -23,6 +23,7 @@
 #include "gesture_shake.h"
 #include "persist.h"
 #include "pet_core.h"
+#include "powerlog.h"
 #include "timeutil.h"
 #include "ui.h"
 
@@ -178,12 +179,13 @@ static void plat_diag_info(void *ctx, char *buf, size_t len)
     board_pmu_read(&pmu);
     snprintf(buf, len,
              "FW %s  Akku %u mV %u%%%s\nRAM frei %u KB  PSRAM frei %u KB\nNeustart: %s  "
-             "Gespeichert: %u",
+             "Gespeichert: %u\nAkku-Log: %s",
              esp_app_get_description()->version, pmu.vbat_mv, pmu.battery_pct,
              pmu.vbus_good ? " (USB)" : "",
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
-             reset_reason_name(esp_reset_reason()), (unsigned)persist_write_count());
+             reset_reason_name(esp_reset_reason()), (unsigned)persist_write_count(),
+             powerlog_status());
 }
 
 static void plat_brightness(void *ctx, uint8_t level)
@@ -197,6 +199,13 @@ static void plat_display_on(void *ctx, bool on)
     (void)ctx;
     board_display_set_on(on);
     persist_screen(on); /* screen off: the session is over, a good moment to save */
+    powerlog_screen(on);
+}
+
+static void plat_toggle_power_log(void *ctx)
+{
+    (void)ctx;
+    powerlog_toggle(save_now); /* mounting the card takes a moment; only from the admin page */
 }
 
 static void plat_state_changed(void *ctx, const pet_state_t *s)
@@ -408,6 +417,7 @@ void app_main(void)
         .set_volume = plat_volume,
         .state_changed = plat_state_changed,
         .settings_changed = plat_settings_changed,
+        .toggle_power_log = plat_toggle_power_log,
     };
     const ui_settings_t settings =
         have_save ? from_save(&saved.settings) : (ui_settings_t)UI_SETTINGS_DEFAULT;
