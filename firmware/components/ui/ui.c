@@ -347,6 +347,9 @@ void ui_set_battery(const ui_battery_t *b)
     }
     if (b->usb && b->full && !(old.usb && old.full)) {
         u.batt_full_pending = true;
+        if (!first && !u.night) {
+            ui_set_screen_on(true); /* charging finished: show it (user); not during night rest */
+        }
     }
     if (!b->usb) {
         u.batt_full_pending = false;
