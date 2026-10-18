@@ -5,7 +5,7 @@ Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 ## Nächste Sitzung: hier weitermachen
 Reihenfolge laut Nutzer (2026-10-18):
 1. **Phase 6 abschließen:** Phasenbericht schreiben (Flash/RAM/FPS sind gemessen, siehe unten und [hardware.md](hardware.md)), `IDEAS.md` vorher noch einmal lesen, dann Freigabe von Phase 7 (Persistenz) einholen. Phase 7 erst nach Freigabe starten.
-2. **Doku-Ideen:** [Vorlesetext](vorlesetext.md) ist fertig (Entwurf, vom Nutzer noch zu lesen); README aufpeppen mit Simulator-Screenshots, evtl. Demo (backlog „Dokumentation“).
+2. **Doku-Ideen:** [Vorlesetext](vorlesetext.md): erste Rückmeldung des Nutzers eingearbeitet (2026-10-18), er liest weiter; README aufpeppen mit Simulator-Screenshots, evtl. Demo (backlog „Dokumentation“).
 3. **Weitere Features** aus backlog „Nach Phase 7“ (Belohnungs-Sterne, Themes, Minispiel, Spielstand zurücksetzen).
 4. **Zum Schluss:** SBOM und Renovate vollständig machen (Bestandsaufnahme in backlog „Zum Schluss“).
 

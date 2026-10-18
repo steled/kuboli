@@ -30,7 +30,9 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |
 |---|---|
-| Vor-Phase „Ei“: Kuboli schlüpft aus einem Ei (oder Ähnlichem), bevor es ein Baby ist, z. B. beim ersten Start und nach dem Zurücksetzen; kurze Schlüpf-Animation | Idee des Nutzers (2026-10-18); neue Lebensphase im Spielkern (ADR 0015), Vorlesetext anpassen |
+| Vor-Phase vor dem Baby, z. B. beim ersten Start und nach dem Zurücksetzen; „Ei“ war nur ein Beispiel (ein Würfel schlüpft schlecht aus einem Ei). Ideen: ein kleines Geschenkpaket, das sich öffnet; ein Lichtfunke, der zum Würfel wächst; Bauklötzchen, die sich zu Kuboli zusammensetzen | Idee des Nutzers (2026-10-18); neue Lebensphase im Spielkern (ADR 0015), Vorlesetext anpassen |
+| Mampfen animieren: Kauen beim Füttern (Mund auf und zu, ein paar Krümel) | Anmerkung des Nutzers zum Vorlesetext (2026-10-18) |
+| Schmutzig werden nachvollziehbar machen: heute sinkt Sauberkeit mit der Zeit und beim Essen (−3 %); Spielen könnte ebenfalls etwas schmutzig machen | Anmerkung des Nutzers zum Vorlesetext (2026-10-18); Balancing prüfen |
 | Spielstand komplett zurücksetzen (neues Kuboli) im Eltern- oder Admin-Menü, mit Sicherheitsabfrage | Idee des Nutzers (2026-10-18); gehört direkt zu Phase 7 |
 | Belohnungs-Sterne (z. B. ein Stern pro gut versorgtem Tag) | müssen Neustarts überleben |
 | Themes für Kubolis Aussehen in einem Kinder-Menü, Wechsel nur eingeschränkt (z. B. mit Sternen freischalten, höchstens 1 × am Tag) | Idee des Nutzers |

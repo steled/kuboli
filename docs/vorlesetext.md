@@ -17,7 +17,7 @@ Diesen Text können Sie Ihrem Kind vorlesen, bevor es Kuboli zum ersten Mal in d
 
 Hallo! Ich bin Kuboli. Ich bin ein kleiner, leuchtender Würfel, orange wie ein Sonnenuntergang, und ich wohne in diesem Gerät. Ich möchte gern dein Freund sein.
 
-Ich bin gerade erst geschlüpft und noch ein Baby. Wenn du gut auf mich aufpasst, werde ich nach ein paar Tagen ein Kind und nach zwei Wochen groß. Ich werde dann sogar ein bisschen größer!
+Ich bin noch ganz neu und noch ein Baby. Wenn du gut auf mich aufpasst, wachse ich: Nach ein paar Tagen bin ich ein Kind, und nach zwei Wochen bin ich schon ein großes Kuboli.
 
 ### Was ich brauche
 
@@ -36,8 +36,8 @@ Unten sind vier runde Knöpfe. Wenn du sie nicht siehst, tipp einfach einmal auf
 
 - **Füttern 🍎:** Tipp auf den Apfel. Oder nimm den Apfel mit dem Finger und zieh ihn zu mir. Dann mache ich den Mund ganz weit auf und mampfe ihn. Aber wenn ich satt bin, schüttle ich den Kopf. Mehr passt dann nicht in meinen Bauch!
 - **Spielen 🏀:** Tipp auf den Ball, dann spielen wir! Wenn wir ganz oft hintereinander gespielt haben, bin ich erschöpft und sage: „Ich muss mich ausruhen.“ Dann ist der Ball eine Weile blass. Du kannst mich in der Zeit trotzdem füttern, waschen und streicheln.
-- **Waschen 🧼:** Wenn ich schmutzig werde, bekomme ich braune Flecken. Igitt! Zieh die Seife zu mir und rubbel hin und her. Dann steigen Seifenblasen auf, und die Flecken werden immer heller. Das kitzelt so schön, dass ich dabei die Augen zumache. Wenn ich schon sauber bin, schüttle ich den Kopf.
-- **Schlafen 🌙:** Wenn ich müde bin, tipp auf den Mond. Dann kuschle ich mich ein und schlafe. Wenn du mich wieder wecken möchtest, drück auf einen Knopf am Rand des Geräts, damit mein Bildschirm angeht, und tipp dann noch einmal auf den Mond. Und abends, wenn es Zeit fürs Bett ist, schlafe ich ganz von allein. Morgens um sieben Uhr bin ich dann wieder wach.
+- **Waschen 🧼:** Beim Essen kleckere ich manchmal ein bisschen, und wenn ich mich lange nicht wasche, werde ich mit der Zeit ganz von allein schmutzig. Dann bekomme ich braune Flecken. Igitt! Zieh die Seife zu mir und rubbel hin und her. Dann steigen Seifenblasen auf, und die Flecken werden immer heller. Das kitzelt so schön, dass ich dabei die Augen zumache. Wenn ich schon sauber bin, schüttle ich den Kopf.
+- **Schlafen 🌙:** Wenn ich müde bin, tipp auf den Mond. Dann kuschle ich mich ein und schlafe. Wenn du mich wieder wecken möchtest, drück auf einen Knopf am oberen Rand des Geräts, damit mein Bildschirm angeht, und tipp dann noch einmal auf den Mond. Und abends, wenn es Zeit fürs Bett ist, schlafe ich ganz von allein ein. Morgens, wenn die Nacht vorbei ist, wache ich von selbst wieder auf.
 
 ### Was ich noch mag
 
@@ -53,7 +53,7 @@ Wenn du mich ganz wild schüttelst, wird mir schwindelig, und ich bin kurz durch
 
 ### Wenn du mich mal vergisst
 
-Wenn du lange keine Zeit für mich hattest, bin ich vielleicht ein bisschen traurig. Das ist nicht schlimm. Ich warte auf dich. Wenn du mich dann fütterst, mit mir spielst und mich streichelst, freue ich mich ganz besonders und bin bald wieder fröhlich.
+Wenn du lange keine Zeit für mich hattest, bin ich vielleicht hungrig, schmutzig oder ein bisschen traurig. Das ist nicht schlimm. Ich warte auf dich. Wenn du mich dann fütterst, wäschst, mit mir spielst und mich streichelst, freue ich mich ganz besonders und bin bald wieder fröhlich.
 
 ### Psst, ein Geheimnis
 
