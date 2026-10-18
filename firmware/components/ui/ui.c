@@ -177,14 +177,14 @@ static void controls_show(bool show)
     }
 }
 
-/* Dirt shown on Kuboli (backlog #9): faint just below full hygiene, clearly visible when
- * dirty, so every rub shows until Kuboli is clean (user, 2026-10-18). Piecewise linear. */
+/* Dirt shown on Kuboli (backlog #9): none while it is still fairly clean, clearly visible when
+ * dirty (user, 2026-10-18). Piecewise linear. While rubbing, see rub(). */
 static lv_opa_t dirt_for(int32_t h)
 {
     static const struct {
         uint8_t pct;
         lv_opa_t opa;
-    } k_curve[] = {{100, 0}, {85, 10}, {70, 45}, {50, 100}, {30, 175}, {10, 255}, {0, 255}};
+    } k_curve[] = {{100, 0}, {70, 0}, {50, 110}, {30, 185}, {10, 255}, {0, 255}};
     for (size_t i = 1; i < sizeof(k_curve) / sizeof(k_curve[0]); i++) {
         const int32_t hi = PET_NEED_MAX * k_curve[i - 1].pct / 100;
         const int32_t lo = PET_NEED_MAX * k_curve[i].pct / 100;
@@ -446,7 +446,11 @@ static void rub(const lv_point_t *p)
         const lv_point_t c = drag_icon_centre(p);
         bubble_at(&c);
     }
-    ui_kuboli_set_dirt(dirt_for(u.wash_from + rub_gain())); /* the dirt fades while rubbing */
+    /* the dirt there was at pick-up fades evenly over the whole wash up to 100 %, so the last
+     * strokes show too (user, 2026-10-18) */
+    const int32_t left = PET_NEED_MAX - LV_MIN(u.wash_from + rub_gain(), PET_NEED_MAX);
+    const int32_t span = LV_MAX(PET_NEED_MAX - u.wash_from, 1);
+    ui_kuboli_set_dirt((lv_opa_t)(dirt_for(u.wash_from) * left / span));
 }
 
 static void tool_drag_cb(lv_event_t *e)
