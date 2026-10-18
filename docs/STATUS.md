@@ -4,7 +4,7 @@ Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 ## Nächste Sitzung: hier weitermachen
 Reihenfolge laut Nutzer (2026-10-18):
-1. **Phase 7 (Persistenz) umgesetzt** (2026-10-18, Abschnitt Phase 7). Offen: Praxistest des Nutzers am Board (Spielen, Ausschalten per PWR, wieder an: Kuboli muss gleich sein; Einstellungen bleiben; „Neues Kuboli …“), danach Phasenbericht und Freigabe von Phase 8.
+1. **Phase 7 (Persistenz) abgeschlossen** (2026-10-18, Bericht im Abschnitt Phase 7). Ausstehend: **Freigabe von Phase 8** (Energie); Ziel-Laufzeiten vorher mit dem Nutzer abstimmen (DoD Phase 8).
 2. **Doku-Ideen:** [Vorlesetext](vorlesetext.md): erste Rückmeldung des Nutzers eingearbeitet (2026-10-18), er liest weiter; README aufpeppen mit Simulator-Screenshots, evtl. Demo (backlog „Dokumentation“).
 3. **Weitere Features** aus backlog „Nach Phase 7“ (Belohnungs-Sterne, Themes, Minispiel, Spielstand zurücksetzen) und „Offen, Freigabe nötig“ (Zähne putzen, Umfallen bei Seitenlage).
 4. **Zum Schluss:** SBOM und Renovate vollständig machen (Bestandsaufnahme in backlog „Zum Schluss“).
@@ -29,11 +29,13 @@ Fertig in `firmware/components/board/` (Messwerte in [hardware.md](hardware.md))
 
 Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Display-Ecken (Phase 6), Schalldruckmessung, Akkustecker GH1.25 oder MX1.25 prüfen, Fuel-Gauge-Sprünge und Einschaltverhalten beobachten (Phase 8), Gangabweichung der RTC (Langzeittest), CPU-Takt 160 MHz und Flash im DIO-Modus bewerten, freien Heap zur Laufzeit messen, LVGL-Puffer ins PSRAM prüfen (Phase 6).
 
-## Phase 7 (umgesetzt 2026-10-18, Praxistest steht aus)
+## Phase 7 (abgeschlossen 2026-10-18)
 - Format, Slots und Schreibregeln: [ADR 0018](adr/0018-spielstand-format.md). Code: `components/storage/save.c` (hardwareunabhängig), `main/persist.c` (Partition `save`, Speicher-Task), RTC-Plausibilität in `clock_init()`, Task-Watchdog mit Panic-Neustart, Zurücksetzen im Eltern-Menü (Szene `12b-eltern-neues-kuboli`).
 - Tests: `tests/test_save.c` (Format, Bitfehler, Kürzungen, Wertebereiche, Migration durch angehängte Felder, Überlauf der Folgenummer, Stromausfall nach jeder Byte-Operation). Zeilenabdeckung `save.c` 97 %.
 - Fuzzing: `make -C tests fuzz` (clang nötig) bzw. `tools/fuzz.sh [Sekunden]` im gepinnten Ubuntu-Container; vereinbarte Dauer lokal 10 min, CI 120 s. Lauf 2026-10-18: 600 s, 38,7 Mio. Eingaben (64.000/s), clang 18.1.3, **keine Funde**.
 - Board: App 947.520 B, DIRAM 150.315 B (44,0 %), IRAM 16.384 B (voll). Laden nach Neustart und nach erneutem Flashen geprüft (seriell: `persist: load: ok`).
+- Praxistest des Nutzers bestanden (2026-10-18): nach Ausschalten per PWR ist Kuboli unverändert, Einstellungen bleiben, „Neues Kuboli …“ mit Nein und Ja funktioniert.
+- Phasenbericht (2026-10-18), DoD erfüllt: Stromausfall beim Schreiben simuliert (nach jeder Byte-Operation, immer alter oder neuer Stand), Fuzzer 10 min ohne Funde. Speicher gegenüber Phase 6: App 939.424 → 947.520 B (+8 KB), DIRAM 147.871 → 150.315 B. CI vollständig grün (neuer Job `fuzz`).
 - Lokales `firmware/sdkconfig` neu erzeugt, damit neue `sdkconfig.defaults` greifen (alte Datei liegt nicht im Repo; sie enthielt zusätzlich `CONFIG_LV_FONT_MONTSERRAT_24`, das seit ADR 0017 nicht mehr gebraucht wird).
 
 ## Phase 6 (abgeschlossen 2026-10-18)

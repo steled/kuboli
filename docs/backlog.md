@@ -40,6 +40,7 @@ Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 | Vor-Phase vor dem Baby, z. B. beim ersten Start und nach dem Zurücksetzen; „Ei“ war nur ein Beispiel (ein Würfel schlüpft schlecht aus einem Ei). Ideen: ein kleines Geschenkpaket, das sich öffnet; ein Lichtfunke, der zum Würfel wächst; Bauklötzchen, die sich zu Kuboli zusammensetzen | Idee des Nutzers (2026-10-18); neue Lebensphase im Spielkern (ADR 0015), Vorlesetext anpassen |
 | Mampfen animieren: Kauen beim Füttern (Mund auf und zu, ein paar Krümel) | Anmerkung des Nutzers zum Vorlesetext (2026-10-18) |
 | Schmutzig werden nachvollziehbar machen: heute sinkt Sauberkeit mit der Zeit und beim Essen (−1 % pro Apfel); Spielen könnte ebenfalls etwas schmutzig machen | Anmerkung des Nutzers zum Vorlesetext (2026-10-18); Balancing prüfen |
+| Geburtstag: an Kubolis Geburtstag ein „Party“-Aussehen für den ganzen Tag (z. B. Partyhut, Konfetti) | Idee des Nutzers (2026-10-18). Braucht das Schlüpfdatum im Spielstand: heute wird nur das Alter gespeichert, und das wächst beim Ausschalten höchstens um 24 h. Das Datum lässt sich als neues Feld an das Format anhängen ([ADR 0018](adr/0018-spielstand-format.md), ohne neue Hauptversion). Offen: jährlich oder auch monatlich (ein Jahr ist für Kinder lang) |
 | Belohnungs-Sterne (z. B. ein Stern pro gut versorgtem Tag) | müssen Neustarts überleben |
 | Themes für Kubolis Aussehen in einem Kinder-Menü, Wechsel nur eingeschränkt (z. B. mit Sternen freischalten, höchstens 1 × am Tag) | Idee des Nutzers |
 | Hamster-Look | als Theme, nicht als Änderung des Grunddesigns (Logo ist ein Würfel) |
@@ -78,6 +79,7 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 |---|---|---|
 | Bei ausgeschaltetem Bildschirm nicht weiterzeichnen: LVGL rendert die Animationen (z. B. pulsierende Symbole knapper Bedürfnisse) weiter, gemessen 30 FPS bei ~36 % CPU mit Bildschirm aus (2026-10-18) | 8 | Rendering pausieren (z. B. LVGL-Timer/Refresh anhalten), Spielkern-Takt weiterlaufen lassen |
 | Akku-Hinweis: Kuboli zeigt kindgerecht, dass es aufgeladen werden muss, und wann es wieder vom Strom darf | 8 | Idee des Nutzers (2026-10-18); passt zu Fuel-Gauge und Ladeschluss |
+| Uhr automatisch stellen: ohne Netz (ADR 0007) gibt es keine Zeitquelle. Die Uhr geht nur verloren, wenn der Akku abgezogen oder ganz leer ist (RTC hängt an RTCLDO des AXP2101, [hardware.md](hardware.md)). Möglich: Uhr über USB vom PC stellen (kleines Host-Skript über die serielle Schnittstelle, kein Netzwerk) und der Akku-Hinweis, bevor der Akku leer ist | 8 | Frage des Nutzers (2026-10-18) |
 | Laden nur bis ca. 80 % (Akkuschutz) | 8 | AXP2101 REG 0x64 kann 4,0/4,1 V ([hardware.md](hardware.md)) |
 | Eigene kindgerechte Klänge statt Pieptöne | 9 | Pegel ≤ −12 dBFS (ADR 0014) |
 | „Good morning“ / „Good night“ per Mikrofon (englisch, weil einfacher), Mikrofon nur auf Tastendruck 5–10 s | 13 | wirkt wie der Mond-Knopf (Schlafregel ADR 0015) |
