@@ -746,6 +746,10 @@ static void parents_admin(ui_admin_action_t a)
     case UI_ADMIN_PLUS_DAY:
         u.s.age_s += 86400;
         break;
+    case UI_ADMIN_RESET:
+        pet_init(&u.s, &u.cfg, now_utc());
+        u.called_once = false;
+        break;
     }
     saved();
     refresh();

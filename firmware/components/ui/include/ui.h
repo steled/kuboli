@@ -21,7 +21,7 @@ typedef enum {
     UI_SOUND_COUNT
 } ui_sound_t;
 
-/* Parents' settings (ADR 0016). Kept in RAM until the save game exists (phase 7). */
+/* Parents' settings (ADR 0016), saved with the game (ADR 0018). */
 typedef struct {
     bool auto_dst;            /* Central European time with automatic summer time */
     int16_t fixed_offset_min; /* used when auto_dst is off */

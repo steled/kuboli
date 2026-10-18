@@ -20,6 +20,7 @@ typedef enum {
     UI_ADMIN_NEEDS_LOW = 0, /* all needs ~25 %, satiety just above the low threshold */
     UI_ADMIN_PLUS_HOUR,     /* let one hour pass for the pet at once */
     UI_ADMIN_PLUS_DAY,      /* age + 1 day (stages) */
+    UI_ADMIN_RESET,         /* parents' page: a new Kuboli after the safety question */
 } ui_admin_action_t;
 typedef void (*ui_parents_admin_cb_t)(ui_admin_action_t a);
 typedef void (*ui_parents_info_cb_t)(char *buf, size_t len); /* text for the admin page */

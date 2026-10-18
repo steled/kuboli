@@ -405,6 +405,14 @@ static int scenes(const char *dir)
     lv_obj_send_event(next, LV_EVENT_CLICKED, NULL);
     run_for(300);
     rc |= save(dir, "12-eltern-nachtruhe");
+    lv_obj_t *panel = lv_obj_get_child(lv_layer_top(), -1);
+    lv_obj_t *page2 = lv_obj_get_child(panel, 1);
+    lv_obj_send_event(lv_obj_get_child(lv_obj_get_child(page2, -1), 0), LV_EVENT_CLICKED, NULL);
+    run_for(300);
+    rc |= save(dir, "12b-eltern-neues-kuboli");
+    lv_obj_t *page4 = lv_obj_get_child(panel, -1);
+    lv_obj_send_event(lv_obj_get_child(lv_obj_get_child(page4, -1), 0), LV_EVENT_CLICKED, NULL);
+    run_for(300);
     lv_obj_t *title = lv_obj_get_child(page1, 0);
     for (int i = 0; i < 5; i++) {
         lv_obj_send_event(title, LV_EVENT_CLICKED, NULL);

@@ -19,7 +19,7 @@ static struct {
     ui_parents_info_cb_t info;
     void (*volume_preview)(uint8_t volume);
     lv_obj_t *volume, *volume_label;
-    lv_obj_t *page3, *info_label;
+    lv_obj_t *page3, *info_label, *page4;
     uint8_t title_taps;
     uint32_t last_title_tap;
     ui_settings_t settings;
@@ -245,6 +245,49 @@ static void volume_cb(lv_event_t *e)
     }
 }
 
+/* Reset (backlog, user 2026-10-18): a new Kuboli, behind a safety question. Settings stay. */
+static void reset_no_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_obj_add_flag(p.page4, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void reset_yes_cb(lv_event_t *e)
+{
+    (void)e;
+    ui_parents_admin_cb_t admin = p.admin;
+    ui_parents_done_cb_t done = p.done;
+    close_panel();
+    if (admin) {
+        admin(UI_ADMIN_RESET);
+    }
+    if (done) {
+        done(false, false, 0, NULL); /* the other settings stay as they were */
+    }
+}
+
+static void reset_ask_cb(lv_event_t *e)
+{
+    (void)e;
+    if (!p.page4) {
+        p.page4 = page(p.panel);
+        lv_obj_set_style_pad_top(p.page4, 90, 0);
+        lv_obj_set_style_pad_row(p.page4, 24, 0);
+        lv_obj_t *q = label(p.page4, "Neues Kuboli?\nDas jetzige Kuboli und sein Alter werden "
+                                     "gelöscht. Das lässt sich nicht rückgängig machen.");
+        lv_obj_set_width(q, LV_PCT(100));
+        lv_label_set_long_mode(q, LV_LABEL_LONG_WRAP);
+        lv_obj_set_style_text_align(q, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_t *r = row(p.page4, NULL);
+        lv_obj_set_flex_align(r, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        button(r, "Nein", UI_COLOR_FUN, reset_no_cb);
+        button(r, "Ja, neu", UI_COLOR_NO, reset_yes_cb);
+    }
+    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(p.page4, LV_OBJ_FLAG_HIDDEN);
+}
+
 static void cancel_cb(lv_event_t *e)
 {
     (void)e;
@@ -326,6 +369,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.info = info;
     p.volume_preview = volume_preview;
     p.page3 = NULL;
+    p.page4 = NULL;
     p.title_taps = 0;
     p.settings = *current;
     const timeutil_civil_t now =
@@ -387,6 +431,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb);
     button(r, "Weiter", UI_COLOR_HYGIENE, next_cb);
 
+    lv_obj_set_style_pad_row(p.page2, 10, 0);
     r = row(p.page2, "Sommerzeit automatisch");
     p.auto_dst = lv_switch_create(r);
     lv_obj_set_size(p.auto_dst, 90, 48);
@@ -397,6 +442,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     int32_t off_h = current->fixed_offset_min / 60;
     off_h = off_h < -12 ? -12 : off_h > 14 ? 14 : off_h;
     p.offset = p.offset_row = roller(r, s_offsets, (uint32_t)(off_h + 12), 130);
+    lv_roller_set_visible_row_count(p.offset, 1); /* compact: leaves room for "new Kuboli" */
     auto_dst_cb(NULL);
     r = row(p.page2, "Nachtruhe von – bis");
     p.ns_hour = roller(r, s_hours, current->night_start_min / 60, 76);
@@ -406,6 +452,8 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     r = row(p.page2, NULL);
     button(r, LV_SYMBOL_LEFT " Uhr", UI_COLOR_MUTED, back_cb);
     button(r, "Speichern", UI_COLOR_FUN, save_cb);
+    r = row(p.page2, NULL);
+    lv_obj_set_size(button(r, "Neues Kuboli …", UI_COLOR_NO, reset_ask_cb), 308, 56);
 }
 
 bool ui_parents_is_open(void)
