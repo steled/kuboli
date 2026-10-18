@@ -32,6 +32,7 @@ const pet_balance_t k_pet_balance = {
     .feed_satiety = PCT(50),
     .feed_hygiene = PCT(3),
     .feed_full_at = PCT(90),
+    .clean_full_at = PCT(90),
     .play_fun = PCT(40),
     .play_energy = PCT(5),
     .play_satiety = PCT(5),

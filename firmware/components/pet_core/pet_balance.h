@@ -17,6 +17,7 @@ typedef struct {
     int64_t stage_start_s[PET_STAGE_COUNT];       /* age at which a stage begins */
     int64_t dizzy_s;
     int32_t feed_satiety, feed_hygiene, feed_full_at;
+    int32_t clean_full_at; /* washing declined from here on, like feeding (user, 2026-10-18) */
     int32_t play_fun, play_energy, play_satiety, play_min_energy;
     int32_t play_burst_count; /* this many plays within play_burst_window_s ... */
     int64_t play_burst_window_s;

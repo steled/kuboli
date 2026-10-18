@@ -331,6 +331,17 @@ static int scenes(const char *dir)
             rc = 1;
         }
     }
+    s = pet_with(15, 80, 80, 80, 95, false); /* already clean: the soap is declined */
+    ui_debug_set_state(&s);
+    run_for(1500);
+    drag((lv_point_t){291, 410}, (lv_point_t){200, 300}, 500, false);
+    move_to((lv_point_t){290, 290}, 200);
+    g.finger_down = false;
+    run_for(400);
+    if (ui_pet_state()->need[PET_NEED_HYGIENE] != 95 * 1000) {
+        fprintf(stderr, "a clean Kuboli was washed again\n");
+        rc = 1;
+    }
     s = pet_with(15, 50, 80, 80, 80, false); /* let go beside Kuboli: nothing is eaten */
     ui_debug_set_state(&s);
     run_for(1500);

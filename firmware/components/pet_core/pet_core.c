@@ -194,6 +194,11 @@ static bool is_care(pet_action_t a)
 
 static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int64_t now_utc);
 
+bool pet_is_clean(const pet_state_t *s)
+{
+    return s->need[PET_NEED_HYGIENE] >= k_pet_balance.clean_full_at;
+}
+
 bool pet_play_resting(const pet_state_t *s, int64_t now_utc)
 {
     return s->play_rest_until_utc != 0 && now_utc < s->play_rest_until_utc;
@@ -231,6 +236,9 @@ pet_result_t pet_wash(pet_state_t *s, const pet_config_t *cfg, int32_t amount, i
     }
     if (pet_is_night(cfg, now_utc)) {
         return PET_RESULT_NIGHT;
+    }
+    if (pet_is_clean(s)) {
+        return PET_RESULT_FULL;
     }
     if (amount <= 0) {
         return PET_RESULT_OK;
@@ -298,6 +306,9 @@ static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int
     case PET_ACTION_CLEAN:
         if (night) {
             return PET_RESULT_NIGHT;
+        }
+        if (pet_is_clean(s)) {
+            return PET_RESULT_FULL;
         }
         wake_from_nap(s);
         s->need[PET_NEED_HYGIENE] = PET_NEED_MAX;

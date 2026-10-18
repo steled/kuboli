@@ -51,7 +51,7 @@ typedef enum {
 
 typedef enum {
     PET_RESULT_OK = 0,
-    PET_RESULT_FULL,      /* not hungry */
+    PET_RESULT_FULL,      /* not hungry, or already clean */
     PET_RESULT_TOO_TIRED, /* energy too low to play */
     PET_RESULT_NIGHT,     /* night rest: action declined */
     PET_RESULT_RESTING,   /* played too much: needs a break from playing (user, 2026-10-17) */
@@ -102,7 +102,8 @@ uint32_t pet_advance(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
 pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a, int64_t now_utc);
 
 /* Partial wash (rubbing with the soap, backlog #9): adds amount (0..PET_NEED_MAX) to hygiene.
- * Same rules as PET_ACTION_CLEAN (declined at night, wakes a napping Kuboli, comfort bonus);
+ * Same rules as PET_ACTION_CLEAN (declined at night or when already clean, wakes a napping
+ * Kuboli, comfort bonus);
  * amount <= 0 changes nothing. Call pet_advance() with the same time first. */
 pet_result_t pet_wash(pet_state_t *s, const pet_config_t *cfg, int32_t amount, int64_t now_utc);
 
@@ -112,6 +113,9 @@ bool pet_is_night(const pet_config_t *cfg, int64_t utc);
 
 /* Need as rounded percent 0..100. */
 uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n);
+
+/* true if Kuboli is clean enough that washing is declined (PET_RESULT_FULL) */
+bool pet_is_clean(const pet_state_t *s);
 
 /* true while Kuboli declines playing after too much play in a short time */
 bool pet_play_resting(const pet_state_t *s, int64_t now_utc);

@@ -338,6 +338,10 @@ static void test_actions(void)
     CHECK(pet_action(&s, &c, PET_ACTION_CLEAN, night) == PET_RESULT_NIGHT);
     CHECK(pet_action(&s, &c, PET_ACTION_CLEAN, noon) == PET_RESULT_OK);
     CHECK(s.need[PET_NEED_HYGIENE] == PET_NEED_MAX);
+    CHECK(pet_is_clean(&s));
+    CHECK(pet_action(&s, &c, PET_ACTION_CLEAN, noon) == PET_RESULT_FULL); /* like feeding */
+    s.need[PET_NEED_HYGIENE] = B->clean_full_at - 1;
+    CHECK(!pet_is_clean(&s) && pet_action(&s, &c, PET_ACTION_CLEAN, noon) == PET_RESULT_OK);
 
     /* stroke works at night without waking */
     s.asleep = 1;
@@ -522,7 +526,8 @@ static void test_wash_partial(void)
     CHECK(pet_wash(&s, &c, 0, noon) == PET_RESULT_OK && s.need[PET_NEED_HYGIENE] == 50000);
     CHECK(pet_wash(&s, &c, -5, noon) == PET_RESULT_OK && s.need[PET_NEED_HYGIENE] == 50000);
     CHECK(pet_wash(&s, &c, PET_NEED_MAX, noon) == PET_RESULT_OK);
-    CHECK(s.need[PET_NEED_HYGIENE] == PET_NEED_MAX); /* clamped */
+    CHECK(s.need[PET_NEED_HYGIENE] == PET_NEED_MAX);        /* clamped */
+    CHECK(pet_wash(&s, &c, 1000, noon) == PET_RESULT_FULL); /* already clean */
     s.need[PET_NEED_HYGIENE] = 20000;
     CHECK(pet_wash(&s, &c, 30000, AT(23, 0)) == PET_RESULT_NIGHT);
     CHECK(s.need[PET_NEED_HYGIENE] == 20000);

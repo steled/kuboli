@@ -490,6 +490,10 @@ static void tool_drag_cb(lv_event_t *e)
             if (u.drag_btn == BTN_FEED) {
                 ui_kuboli_set_anticipate(over ? UI_ANTICIPATE_FOOD : UI_ANTICIPATE_NONE);
             } else {
+                if (over && pet_is_clean(&u.s)) {
+                    drag_end(btn, true); /* already clean: declined like a full tummy */
+                    return;
+                }
                 ui_kuboli_set_anticipate(over ? UI_ANTICIPATE_SOAP : UI_ANTICIPATE_NONE);
                 if (over) {
                     rub(&p);
