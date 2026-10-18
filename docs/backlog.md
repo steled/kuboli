@@ -32,14 +32,14 @@ Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 |---|---|
 | Zähne putzen, mindestens morgens nach dem Aufstehen und nach viel Füttern | Idee des Nutzers. Möglich als Werkzeug wie die Seife (Zahnbürste zu Kuboli ziehen und hin und her bewegen); passt zum nächtlichen Sauberkeits-Verlust („imitiert das Zähneputzen“). Vorschlag des Nutzers: langes Drücken auf den Seifen-Knopf öffnet eine Auswahl Schwamm oder Zahnbürste; wenn das zu viel ist, über den normalen Seifen-Knopf. Offen: eigenes Bedürfnis oder Teil der Sauberkeit |
 | Umfallen bei Seitenlage oder Kopfstand: Liegt Kuboli länger auf der linken oder rechten Seite oder auf dem Kopf, verhält es sich zuerst wie bisher und „fällt“ dann auf diese Seite; danach dreht es sein Gesicht mit einer passenden Animation in die neue Standrichtung | Idee des Nutzers (2026-10-18); baut auf Neigung/Kopfstand (#3, `ui_input_tilt()`) auf, Gesicht um 90°/180° gedreht anzeigen |
-| Kuboli als Timer, z. B. gegen zu lange Tablet-Nutzung; im Eltern-Menü einstellbar | Idee des Nutzers (2026-10-18). Ablauf kindgerecht anzeigen (z. B. Kuboli winkt, leiser Ton, ohne Druck); passt zur Spielpause (#7). Offen: Dauer-Auswahl, Anzeige der Restzeit, Verhalten nachts und bei ausgeschaltetem Bildschirm (Phase 8) |
+| Kuboli als Timer, z. B. gegen zu lange Tablet-Nutzung; im Eltern-Menü einstellbar | Idee des Nutzers (2026-10-18). Eigene Animation bei Ablauf (Nutzer), kindgerecht ohne Druck (z. B. Kuboli winkt, leiser Ton); passt zur Spielpause (#7). Offen: Dauer-Auswahl, Anzeige der Restzeit, Verhalten nachts und bei ausgeschaltetem Bildschirm (Phase 8) |
 
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |
 |---|---|
 | Vor-Phase vor dem Baby, z. B. beim ersten Start und nach dem Zurücksetzen; „Ei“ war nur ein Beispiel (ein Würfel schlüpft schlecht aus einem Ei). Ideen: ein kleines Geschenkpaket, das sich öffnet; ein Lichtfunke, der zum Würfel wächst; Bauklötzchen, die sich zu Kuboli zusammensetzen | Idee des Nutzers (2026-10-18); neue Lebensphase im Spielkern (ADR 0015), Vorlesetext anpassen |
 | Mampfen animieren: Kauen beim Füttern (Mund auf und zu, ein paar Krümel) | Anmerkung des Nutzers zum Vorlesetext (2026-10-18) |
-| Schmutzig werden nachvollziehbar machen: heute sinkt Sauberkeit mit der Zeit und beim Essen (−3 %); Spielen könnte ebenfalls etwas schmutzig machen | Anmerkung des Nutzers zum Vorlesetext (2026-10-18); Balancing prüfen |
+| Schmutzig werden nachvollziehbar machen: heute sinkt Sauberkeit mit der Zeit und beim Essen (−1 % pro Apfel); Spielen könnte ebenfalls etwas schmutzig machen | Anmerkung des Nutzers zum Vorlesetext (2026-10-18); Balancing prüfen |
 | Spielstand komplett zurücksetzen (neues Kuboli) im Eltern- oder Admin-Menü, mit Sicherheitsabfrage | Idee des Nutzers (2026-10-18); gehört direkt zu Phase 7 |
 | Belohnungs-Sterne (z. B. ein Stern pro gut versorgtem Tag) | müssen Neustarts überleben |
 | Themes für Kubolis Aussehen in einem Kinder-Menü, Wechsel nur eingeschränkt (z. B. mit Sternen freischalten, höchstens 1 × am Tag) | Idee des Nutzers |
@@ -89,6 +89,6 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 ## Erledigte Ideen
 | Idee | Stand |
 |---|---|
-| Nachts stärker sinkende Bedürfnisse (Issue des Nutzers: morgens etwa 50 % weniger satt, etwas schmutziger) | ✔ 2026-10-18: nachts Sättigung −4,2 %/h, Sauberkeit −2 %/h, dazu Füttern +65 % statt +50 %, damit die normale Woche stabil bleibt ([ADR 0015](adr/0015-spielkern-modell.md), [balancing.md](balancing.md)) |
+| Nachts stärker sinkende Bedürfnisse (Issue des Nutzers: morgens etwa 50 % weniger satt, etwas schmutziger) | ✔ 2026-10-18: nachts Sättigung −4,2 %/h, Sauberkeit −2 %/h, dazu ein Apfel +25 % statt +50 % (eine Mahlzeit braucht meist 2–3 Äpfel; Nutzer: +65 % machte schon nach zwei Äpfeln satt), damit die normale Woche stabil bleibt ([ADR 0015](adr/0015-spielkern-modell.md), [balancing.md](balancing.md)) |
 | Freuen beim Hochheben, obwohl Bedürfnisse knapp sind? | ✔ als #19 (Begrüßung je nach Stimmung) |
 | Bei zu starkem Schütteln kurz verwirrt | ✔ Phase 5/6 (`PET_ACTION_SHAKE_HARD`, Schwelle 3000 mg vorläufig) |

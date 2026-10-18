@@ -4,14 +4,14 @@ Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 ## Nächste Sitzung: hier weitermachen
 Reihenfolge laut Nutzer (2026-10-18):
-1. **Phase 6 abgeschlossen** (Bericht 2026-10-18, siehe Abschnitt Phase 6). **Phase 7 (Persistenz) ist freigegeben** (Nutzer, 2026-10-18). Nacht-Balancing umgesetzt (2026-10-18, noch nicht geflasht).
+1. **Phase 6 abgeschlossen** (Bericht 2026-10-18, siehe Abschnitt Phase 6). **Phase 7 (Persistenz) ist freigegeben** (Nutzer, 2026-10-18). Nacht-Balancing und kleinere Apfel-Portionen umgesetzt und geflasht (2026-10-18).
 2. **Doku-Ideen:** [Vorlesetext](vorlesetext.md): erste Rückmeldung des Nutzers eingearbeitet (2026-10-18), er liest weiter; README aufpeppen mit Simulator-Screenshots, evtl. Demo (backlog „Dokumentation“).
 3. **Weitere Features** aus backlog „Nach Phase 7“ (Belohnungs-Sterne, Themes, Minispiel, Spielstand zurücksetzen) und „Offen, Freigabe nötig“ (Zähne putzen, Umfallen bei Seitenlage).
 4. **Zum Schluss:** SBOM und Renovate vollständig machen (Bestandsaufnahme in backlog „Zum Schluss“).
 
 Denkblase geklärt (2026-10-18): Der Nutzer wünscht, dass sie erst erscheint, wenn ein Bedürfnis kritisch wird, der Blitz immer zuletzt und sonst das kritischste zuerst. Das ist die bestehende Regel (`pet_need_to_show()`, Schwelle „knapp“ 30 %, die Blase erscheint nur in einer Bedürfnis-Stimmung); keine Änderung.
 
-Board-Stand: Firmware vom Commit `4cd7feb` ist geflasht. Einstellungen (Uhrzeit, Nachtruhe, Lautstärke) gehen bei jedem Flashen/Neustart verloren, bis Phase 7 sie speichert; die Uhr kommt aus der RTC.
+Board-Stand: Firmware mit dem Balancing vom 2026-10-18 (Äpfel +25 %) ist geflasht. Einstellungen (Uhrzeit, Nachtruhe, Lautstärke) gehen bei jedem Flashen/Neustart verloren, bis Phase 7 sie speichert; die Uhr kommt aus der RTC.
 
 ## Wo wir stehen
 - **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0017, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).

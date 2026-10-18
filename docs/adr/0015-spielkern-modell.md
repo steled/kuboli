@@ -50,7 +50,7 @@ Ganzzahl-Modell mit Minutenschritten:
 
 | Aktion | Wirkung | Abgelehnt, wenn |
 |---|---|---|
-| Füttern | Sättigung +65 %, Sauberkeit −3 % | Sättigung ≥ 90 % (satt), Nachtruhe |
+| Füttern (ein Apfel) | Sättigung +25 %, Sauberkeit −1 % | Sättigung ≥ 90 % (satt), Nachtruhe |
 | Spielen | Spaß +40 %, Energie −5 %, Sättigung −5 % | Energie < 10 % (zu müde), Nachtruhe, Spielpause (s. u.) |
 | Waschen | Sauberkeit = 100 % (Rubbeln: anteilig) | Sauberkeit ≥ 90 % (schon sauber), Nachtruhe |
 | Streicheln | Spaß +10 %, aber nie über 50 % (Nutzer, 2026-10-17: Streicheln macht zufrieden, Spielen macht fröhlich; gilt auch für den Trost-Bonus beim Streicheln). Die UI zählt Streicheln höchstens alle 3 s. | nie (nachts ohne Aufwecken) |
@@ -68,7 +68,7 @@ Ganzzahl-Modell mit Minutenschritten:
 **Trost-Bonus** (Wunsch des Nutzers, 2026-10-17): Zuwendung (Füttern, Spielen, Waschen, Streicheln) für ein trauriges Kuboli gibt zusätzlich Spaß +20 %, höchstens einmal in 2 h. „Traurig“ bezieht sich dabei auf die Bedürfnisse, auch wenn Kuboli gerade schläft.
 
 ## Konsequenzen
-- Die Zahlen sind mit der Wochensimulation (`tools/pet_sim`, Ergebnisse in [balancing.md](../balancing.md)) abgestimmt. Die ersten Startwerte (Sättigung −12 %/h bei Füttern +35 %, Spaß −9 %/h bei Spielen +30 %, Energie −6 %/h bei Spielen −8 %) ließen Kuboli trotz normaler Pflege 6–9 h am Tag traurig werden und wurden deshalb angepasst. Änderungen betreffen nur die Balancing-Tabelle. Nacht-Verfall angehoben (Nutzer, 2026-10-18: nach 12 h Schlaf soll Kuboli morgens deutlich hungriger sein): Sättigung nachts −4,2 %/h statt −1 %/h, Sauberkeit −2 %/h statt −1 %/h; damit die normale Woche stabil bleibt, gibt Füttern +65 % statt +50 % (nur die Nachtwerte zu ändern machte Kuboli in der normalen Woche hungrig und zeitweise traurig).
+- Die Zahlen sind mit der Wochensimulation (`tools/pet_sim`, Ergebnisse in [balancing.md](../balancing.md)) abgestimmt. Die ersten Startwerte (Sättigung −12 %/h bei Füttern +35 %, Spaß −9 %/h bei Spielen +30 %, Energie −6 %/h bei Spielen −8 %) ließen Kuboli trotz normaler Pflege 6–9 h am Tag traurig werden und wurden deshalb angepasst. Änderungen betreffen nur die Balancing-Tabelle. Nacht-Verfall angehoben (Nutzer, 2026-10-18: nach 12 h Schlaf soll Kuboli morgens deutlich hungriger sein): Sättigung nachts −4,2 %/h statt −1 %/h, Sauberkeit −2 %/h statt −1 %/h; damit die normale Woche stabil bleibt, besteht eine Mahlzeit aus mehreren Äpfeln: ein Apfel gibt +25 % statt +50 % und kleckert −1 % statt −3 % Sauberkeit, gefüttert wird bis Kuboli satt ist (meist 2–3 Äpfel, Wunsch des Nutzers). Nur die Nachtwerte zu ändern machte Kuboli in der normalen Woche hungrig und zeitweise traurig.
 - Ein Bedürfnis kann auf 0 sinken. Das macht Kuboli traurig, mehr passiert nicht.
 - Die Schwelle für „starkes Schütteln“ legt die Firmware fest (Messwerte in [hardware.md](../hardware.md)). Der Kern bekommt nur die Aktion.
 - Der Spielstand (Phase 7) speichert `pet_state_t`. Felder mit fester Breite erleichtern die Versionierung.
