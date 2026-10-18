@@ -1,13 +1,68 @@
-<p align="center"><img src="branding/kuboli-symbol.svg" width="120" alt="Kuboli logo"></p>
+<p align="center"><img src="branding/kuboli-symbol.svg" width="120" alt="Kuboli-Logo"></p>
 
 # Kuboli – dein leuchtender Freund
 
-Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16: ein leuchtender, würfelförmiger Taschenbegleiter für Kinder ab ca. 5 Jahren. Vollständig offline, ohne Werbung, Käufe oder Datenerhebung.
+Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16: ein leuchtender, würfelförmiger Taschenbegleiter für Kinder ab etwa 5 Jahren. Kuboli läuft **vollständig offline**, ohne Werbung, Käufe oder Datenerhebung. Es ist eher ein Haustier mit kleinen Aufgaben als ein Spielzeug: ein paar Minuten am Tag genügen.
 
-**Aussprache:** [ˈkjuːboli], „KJU-bo-li“ (wie engl. *cube*), englisch „KYOO-boh-lee“. Die naheliegende deutsche Lesart „Ku-bo-li“ ist ebenfalls in Ordnung. Herleitung: *cube* + Endung.
+**Aussprache:** [ˈkjuːboli], „KJU-bo-li“ (wie engl. *cube*), englisch „KYOO-boh-lee“. Die naheliegende deutsche Lesart „Ku-bo-li“ ist ebenfalls in Ordnung. Herleitung: *cube* + Endung. [English version](README.en.md)
 
-**Status:** Phase 2 (Toolchain und CI). Siehe [docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md) und [docs/adr/](docs/adr/).
+| | | |
+|:---:|:---:|:---:|
+| <img src="docs/images/kuboli-baby.png" width="240" alt="Kuboli als Baby, fröhlich"><br>Ein fröhliches Baby | <img src="docs/images/kuboli-fuettern.png" width="240" alt="Ein Apfel wird zu Kuboli gezogen"><br>Füttern: Apfel zu Kuboli ziehen | <img src="docs/images/kuboli-waschen.png" width="240" alt="Kuboli wird mit Seife gewaschen"><br>Waschen: Flecken wegrubbeln |
+| <img src="docs/images/kuboli-spielt.png" width="240" alt="Kuboli spielt"><br>Spielen | <img src="docs/images/kuboli-winkt.png" width="240" alt="Kuboli winkt"><br>Begrüßung beim Hochheben | <img src="docs/images/kuboli-nacht.png" width="240" alt="Kuboli schläft nachts"><br>Nachtruhe |
+| <img src="docs/images/kuboli-ausruhen.png" width="240" alt="Kuboli muss sich ausruhen"><br>Pause nach viel Spielen | <img src="docs/images/kuboli-akku.png" width="240" alt="Kuboli braucht Strom"><br>Akku-Hinweis | <img src="docs/images/kuboli-eltern-menue.png" width="240" alt="Eltern-Menü"><br>Eltern-Menü |
 
-**Lizenz:** Code MIT ([LICENSE](LICENSE)), Assets CC BY 4.0.
+*Bilder aus dem PC-Simulator; auf dem Gerät sind die Ecken des Displays abgerundet.*
 
-> Hinweis zur Akkusicherheit (LiPo): nicht unbeaufsichtigt laden, Akku nicht beschädigen oder quetschen.
+## Was Kuboli kann
+- **Bedürfnisse:** Hunger, Energie, Spaß und Sauberkeit. Kuboli zeigt mit einer Denkblase, was ihm fehlt, und ruft höchstens alle zwei Stunden leise nach Aufmerksamkeit, nie nachts.
+- **Pflege per Finger:** Äpfel zu Kuboli ziehen, mit der Seife rubbeln, spielen, streicheln (wischen) und kitzeln (schnell tippen). Mond-Knopf zum Schlafenlegen.
+- **Bewegung:** Kuboli schaut in die Richtung, in die man das Gerät neigt, freut sich mit wechselnden Begrüßungen, wenn man es hochhebt, und ist nach zu starkem Schütteln kurz verwirrt.
+- **Wachsen:** Baby, Kind, groß. Kuboli kann nicht sterben; vergessen macht es höchstens traurig, und Zuwendung tröstet es schnell.
+- **Kinderfreundliche Grenzen:** Nachtruhe (Standard 19:30–7:00), Spielpause nach viel Spielen, große Bedienflächen, Grundfunktionen ohne Lesen verständlich.
+- **Eltern-Menü** (drei Sekunden auf die obere Leiste drücken): Uhrzeit, automatische Sommerzeit, Nachtruhe, Lautstärke, „Neues Kuboli“.
+- **Gedächtnis und Akku:** Spielstand und Einstellungen bleiben über Ausschalten und leeren Akku erhalten. Kuboli spart Strom bei dunklem Bildschirm und sagt, wann es geladen werden möchte.
+
+Einen Text, mit dem Eltern Kuboli ihren Kindern vorstellen können, gibt es in [docs/vorlesetext.md](docs/vorlesetext.md).
+
+## Hardware
+[Waveshare ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16): ESP32-S3 mit 8 MB PSRAM und 16 MB Flash, 480 × 480 AMOLED mit Touch, Lagesensor, Uhr, Lautsprecher, LiPo-Akku mit Ladechip. Details und Quellen: [docs/hardware.md](docs/hardware.md).
+
+## Selbst bauen
+Voraussetzung ist Docker; ESP-IDF läuft in einem gepinnten Container ([docs/toolchain.md](docs/toolchain.md)).
+
+```sh
+tools/build.sh                 # Firmware bauen, Größenbericht, Netzwerk-Prüfung, SBOM
+make -C tests                  # Tests auf dem PC (mit Sanitizern)
+```
+
+**Achtung:** Das Flashen ersetzt die Werks-Firmware des Boards. Vorher den Flash sichern; wie das geht und wie man zurückkommt, steht in [docs/flash-restore.md](docs/flash-restore.md).
+
+```sh
+cd firmware/build
+esptool --chip esp32s3 --port /dev/ttyACM0 write-flash @flash_args
+```
+
+**PC-Simulator** (SDL2, gleiche Oberfläche wie auf dem Gerät):
+
+```sh
+cmake -S simulator -B sim-build -G Ninja && cmake --build sim-build
+sim-build/kuboli_sim                 # Fenster
+sim-build/kuboli_sim --scenes out    # Referenzbilder als PNG
+```
+
+## Projektstand
+Entwickelt in Phasen ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md)); Entscheidungen als ADRs in [docs/adr/](docs/adr/), aktueller Stand in [docs/STATUS.md](docs/STATUS.md), Änderungen im [CHANGELOG](CHANGELOG.md).
+
+- ✅ Phase 0–7: Entscheidungen, Repo, Toolchain und CI, Hardware, Spielkern, Oberfläche, Spielstand
+- 🔄 Phase 8: Energie (Stromsparen, Akku-Hinweise, Laufzeitmessung)
+- ⏳ danach: Sound, Sicherheitsprüfung, Release mit Gehäuse
+
+Ideen und geplante Erweiterungen: [docs/backlog.md](docs/backlog.md).
+
+## Sicherheit
+- **Akku (LiPo):** nicht unbeaufsichtigt laden, nicht beschädigen oder quetschen, nicht in der Wärme liegen lassen.
+- **Privatsphäre:** keine Netzwerkfunktionen; der Build prüft, dass kein WLAN- oder Bluetooth-Code enthalten ist ([ADR 0007](docs/adr/0007-kein-netzwerk.md)). Schwachstellen bitte nach [SECURITY.md](SECURITY.md) melden.
+
+## Lizenz
+Code MIT ([LICENSE](LICENSE)), Assets und Bilder CC BY 4.0 ([ASSETS.md](ASSETS.md)), Schriften SIL OFL 1.1. Fremdcode: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

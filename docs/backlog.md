@@ -72,7 +72,7 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 | Idee | Notiz |
 |---|---|
 | Begleittext zum Vorlesen: Eltern stellen ihren Kindern Kuboli vor (wer es ist, was es kann, wie man es pflegt, Schlafen und Nachtruhe) | ✔ Entwurf 2026-10-18: [vorlesetext.md](vorlesetext.md), mit Hinweis „noch in Arbeit“; bei jeder Verhaltensänderung mitpflegen |
-| README.md aufpeppen (Bilder aus dem Simulator, kurze Feature-Übersicht, Bedienung) | Simulator-Szenen liefern reproduzierbare Screenshots |
+| README.md aufpeppen (Bilder aus dem Simulator, kurze Feature-Übersicht, Bedienung) | ✔ 2026-10-18: README und README.en mit 9 Simulator-Bildern (`docs/images/`, erzeugt mit `tools/assets/readme_shots.py SZENEN`), Funktionen, Bauen, Stand, Sicherheit; bei Änderungen der Oberfläche Bilder neu erzeugen |
 | Demo zum Ausprobieren, sonst Screenshots in der README (Idee des Nutzers) | möglich: Simulator als WebAssembly (LVGL läuft mit Emscripten) im Browser; Aufwand prüfen, Screenshots als Rückfallebene |
 
 ## Spätere Phasen
