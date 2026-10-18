@@ -1,0 +1,93 @@
+#include "usbcmd.h"
+
+#include <ctype.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "driver/usb_serial_jtag.h"
+#include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "timeutil.h"
+
+static const char *TAG = "usbcmd";
+
+#define CMD_LINE_MAX 48
+#define UTC_MIN 1767225600LL /* 2026-01-01 00:00 UTC */
+#define UTC_MAX 4102444799LL /* 2099-12-31 23:59:59 UTC */
+
+static void (*s_set_utc)(int64_t utc);
+static int64_t (*s_now_utc)(void);
+
+static void report(const char *what, int64_t utc)
+{
+    const timeutil_civil_t c = timeutil_from_utc(utc);
+    ESP_LOGI(TAG, "OK %s %lld = %04d-%02u-%02u %02u:%02u:%02u UTC", what, (long long)utc,
+             (int)c.year, c.month, c.day, c.hour, c.minute, c.second);
+}
+
+/* The line comes from the cable: untrusted, parsed strictly. */
+static void handle(const char *line)
+{
+    if (strcmp(line, "TIME?") == 0) {
+        report("TIME", s_now_utc());
+        return;
+    }
+    if (strncmp(line, "TIME ", 5) == 0) {
+        const char *num = line + 5;
+        bool digits = *num != 0;
+        for (const char *p = num; *p; p++) {
+            digits &= isdigit((unsigned char)*p) != 0;
+        }
+        const long long v = digits && strlen(num) <= 12 ? strtoll(num, NULL, 10) : -1;
+        if (v < UTC_MIN || v > UTC_MAX) {
+            ESP_LOGW(TAG, "ERR TIME out of range (2026..2099 as unix seconds)");
+            return;
+        }
+        s_set_utc(v);
+        report("TIME SET", v);
+        return;
+    }
+    ESP_LOGW(TAG, "ERR unknown command");
+}
+
+static void usbcmd_task(void *arg)
+{
+    (void)arg;
+    char line[CMD_LINE_MAX];
+    size_t n = 0;
+    bool overflow = false;
+    for (;;) {
+        uint8_t c;
+        if (usb_serial_jtag_read_bytes(&c, 1, portMAX_DELAY) != 1) {
+            continue;
+        }
+        if (c == '\r' || c == '\n') {
+            if (n > 0 && !overflow) {
+                line[n] = 0;
+                handle(line);
+            } else if (overflow) {
+                ESP_LOGW(TAG, "ERR line too long");
+            }
+            n = 0;
+            overflow = false;
+        } else if (n + 1 < sizeof(line) && c >= 0x20 && c < 0x7F) {
+            line[n++] = (char)c;
+        } else {
+            overflow = true;
+        }
+    }
+}
+
+void usbcmd_start(void (*set_utc)(int64_t utc), int64_t (*now_utc)(void))
+{
+    s_set_utc = set_utc;
+    s_now_utc = now_utc;
+    usb_serial_jtag_driver_config_t cfg = {.rx_buffer_size = 128, .tx_buffer_size = 256};
+    const esp_err_t err = usb_serial_jtag_driver_install(&cfg);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "driver: %s", esp_err_to_name(err));
+        return;
+    }
+    xTaskCreate(usbcmd_task, "usbcmd", 3072, NULL, 2, NULL);
+}

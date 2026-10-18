@@ -27,6 +27,7 @@
 #include "powerlog.h"
 #include "timeutil.h"
 #include "ui.h"
+#include "usbcmd.h"
 
 static const char *TAG = "kuboli";
 
@@ -170,6 +171,11 @@ static const char *reset_reason_name(esp_reset_reason_t r)
     default:
         return "sonstiger";
     }
+}
+
+static void set_utc_from_usb(int64_t utc)
+{
+    plat_set_utc(NULL, utc); /* the pet rebases on its next tick if the clock went back */
 }
 
 /* Admin page: firmware, battery, memory and robustness at a glance. */
@@ -455,5 +461,6 @@ void app_main(void)
     }
     persist_start();
     power_start();
+    usbcmd_start(set_utc_from_usb, save_now);
     ESP_LOGI(TAG, "game started");
 }

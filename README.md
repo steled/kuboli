@@ -43,6 +43,8 @@ cd firmware/build
 esptool --chip esp32s3 --port /dev/ttyACM0 write-flash @flash_args
 ```
 
+**Uhr stellen** über das USB-Kabel (z. B. nach leerem Akku): `tools/set-clock.py`. Alternativ im Eltern-Menü.
+
 **PC-Simulator** (SDL2, gleiche Oberfläche wie auf dem Gerät):
 
 ```sh

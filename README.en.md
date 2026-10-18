@@ -41,6 +41,8 @@ cd firmware/build
 esptool --chip esp32s3 --port /dev/ttyACM0 write-flash @flash_args
 ```
 
+**Set the clock** over the USB cable (e.g. after an empty battery): `tools/set-clock.py`. Or in the parents' menu.
+
 **PC simulator** (SDL2, same user interface as on the device):
 
 ```sh
