@@ -14,11 +14,14 @@
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_system.h"
+#include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "gesture_shake.h"
+#include "persist.h"
 #include "pet_core.h"
 #include "timeutil.h"
 #include "ui.h"
@@ -70,24 +73,54 @@ static board_rtc_time_t build_time(void)
     return t;
 }
 
-/* Reads the RTC once; afterwards UTC = boot value + monotonic esp_timer (no I2C per call). */
-static void clock_init(void)
+static int64_t rtc_to_utc(const board_rtc_time_t *t)
+{
+    const timeutil_civil_t c = {.year = t->year,
+                                .month = t->month,
+                                .day = t->day,
+                                .hour = t->hour,
+                                .minute = t->minute,
+                                .second = t->second};
+    return timeutil_to_utc(&c);
+}
+
+static board_rtc_time_t utc_to_rtc(int64_t utc)
+{
+    const timeutil_civil_t c = timeutil_from_utc(utc);
+    const board_rtc_time_t t = {.year = (uint16_t)c.year,
+                                .month = c.month,
+                                .day = c.day,
+                                .hour = c.hour,
+                                .minute = c.minute,
+                                .second = c.second,
+                                .weekday = c.weekday};
+    return t;
+}
+
+#define CLOCK_BACK_TOLERANCE_S 3600 /* RTC this far behind the last save counts as wrong */
+
+/* Reads the RTC once; afterwards UTC = boot value + monotonic esp_timer (no I2C per call).
+ * RTC plausibility (phase 7): after a power loss the RTC restarts at a fantasy time. Then, and
+ * when it is clearly behind the last save, Kuboli continues from the saved time (or the build
+ * time, whichever is later) instead of computing with the wrong clock. */
+static void clock_init(int64_t saved_utc)
 {
     board_rtc_time_t t;
     bool valid = false;
     esp_err_t err = board_rtc_get(&t, &valid);
-    if (err == ESP_OK && (!valid || !board_rtc_plausible(&t, 2026))) {
-        ESP_LOGW(TAG, "rtc invalid (os flag %d), setting build time", !valid);
-        t = build_time();
-        err = board_rtc_set(&t);
+    if (err == ESP_OK) {
+        const bool behind = saved_utc > 0 && rtc_to_utc(&t) < saved_utc - CLOCK_BACK_TOLERANCE_S;
+        if (!valid || !board_rtc_plausible(&t, 2026) || behind) {
+            const board_rtc_time_t built = build_time();
+            const int64_t fallback =
+                saved_utc > rtc_to_utc(&built) ? saved_utc : rtc_to_utc(&built);
+            ESP_LOGW(TAG, "rtc implausible (os flag %d, behind save %d), using %s time", !valid,
+                     behind, fallback == saved_utc ? "saved" : "build");
+            t = utc_to_rtc(fallback);
+            err = board_rtc_set(&t);
+        }
     }
-    const timeutil_civil_t c = {.year = t.year,
-                                .month = t.month,
-                                .day = t.day,
-                                .hour = t.hour,
-                                .minute = t.minute,
-                                .second = t.second};
-    s_utc_at_boot = timeutil_to_utc(&c) - esp_timer_get_time() / 1000000;
+    s_utc_at_boot = rtc_to_utc(&t) - esp_timer_get_time() / 1000000;
     ESP_LOGI(TAG, "rtc: %s, %04u-%02u-%02u %02u:%02u:%02u UTC", esp_err_to_name(err), t.year,
              t.month, t.day, t.hour, t.minute, t.second);
 }
@@ -98,35 +131,59 @@ static int64_t plat_now(void *ctx)
     return s_utc_at_boot + esp_timer_get_time() / 1000000;
 }
 
+static int64_t save_now(void)
+{
+    return plat_now(NULL);
+}
+
 /* Parents' menu: set the RTC and rebase the monotonic clock. */
 static void plat_set_utc(void *ctx, int64_t utc)
 {
     (void)ctx;
-    const timeutil_civil_t c = timeutil_from_utc(utc);
-    const board_rtc_time_t t = {.year = (uint16_t)c.year,
-                                .month = c.month,
-                                .day = c.day,
-                                .hour = c.hour,
-                                .minute = c.minute,
-                                .second = c.second,
-                                .weekday = c.weekday};
+    const board_rtc_time_t t = utc_to_rtc(utc);
     const esp_err_t err = board_rtc_set(&t);
     s_utc_at_boot = utc - esp_timer_get_time() / 1000000;
     ESP_LOGI(TAG, "clock set to %04u-%02u-%02u %02u:%02u UTC: %s", t.year, t.month, t.day, t.hour,
              t.minute, esp_err_to_name(err));
 }
 
-/* Admin page: firmware, battery and memory at a glance. */
+static const char *reset_reason_name(esp_reset_reason_t r)
+{
+    switch (r) {
+    case ESP_RST_POWERON:
+        return "Einschalten";
+    case ESP_RST_SW:
+        return "Software";
+    case ESP_RST_PANIC:
+        return "Absturz";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:
+        return "Watchdog";
+    case ESP_RST_BROWNOUT:
+        return "Unterspannung";
+    case ESP_RST_USB:
+    case ESP_RST_JTAG:
+        return "USB";
+    default:
+        return "sonstiger";
+    }
+}
+
+/* Admin page: firmware, battery, memory and robustness at a glance. */
 static void plat_diag_info(void *ctx, char *buf, size_t len)
 {
     (void)ctx;
     board_pmu_status_t pmu = {0};
     board_pmu_read(&pmu);
-    snprintf(buf, len, "FW %s  Akku %u mV %u%%%s\nRAM frei %u KB  PSRAM frei %u KB",
+    snprintf(buf, len,
+             "FW %s  Akku %u mV %u%%%s\nRAM frei %u KB  PSRAM frei %u KB\nNeustart: %s  "
+             "Gespeichert: %u",
              esp_app_get_description()->version, pmu.vbat_mv, pmu.battery_pct,
              pmu.vbus_good ? " (USB)" : "",
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
-             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
+             (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
+             reset_reason_name(esp_reset_reason()), (unsigned)persist_write_count());
 }
 
 static void plat_brightness(void *ctx, uint8_t level)
@@ -139,6 +196,40 @@ static void plat_display_on(void *ctx, bool on)
 {
     (void)ctx;
     board_display_set_on(on);
+    persist_screen(on); /* screen off: the session is over, a good moment to save */
+}
+
+static void plat_state_changed(void *ctx, const pet_state_t *s)
+{
+    (void)ctx;
+    persist_pet_changed(s);
+}
+
+static save_settings_t to_save(const ui_settings_t *s)
+{
+    const save_settings_t o = {.auto_dst = s->auto_dst,
+                               .fixed_offset_min = s->fixed_offset_min,
+                               .night_start_min = s->night_start_min,
+                               .night_end_min = s->night_end_min,
+                               .volume = s->volume};
+    return o;
+}
+
+static ui_settings_t from_save(const save_settings_t *s)
+{
+    const ui_settings_t o = {.auto_dst = s->auto_dst,
+                             .fixed_offset_min = s->fixed_offset_min,
+                             .night_start_min = s->night_start_min,
+                             .night_end_min = s->night_end_min,
+                             .volume = s->volume};
+    return o;
+}
+
+static void plat_settings_changed(void *ctx, const ui_settings_t *s)
+{
+    (void)ctx;
+    const save_settings_t o = to_save(s);
+    persist_settings_changed(&o);
 }
 
 static void plat_volume(void *ctx, uint8_t volume)
@@ -196,12 +287,16 @@ static void input_task(void *arg)
     uint32_t burst_max = 0;
     uint8_t tilt_div = 0;
     uint32_t still_since = (uint32_t)(esp_timer_get_time() / 1000);
-    bool armed = false; /* lay still long enough: the next real movement is a pick-up */
+    esp_task_wdt_add(NULL); /* a stuck input loop restarts the board (phase 7) */
+    bool armed = false;     /* lay still long enough: the next real movement is a pick-up */
     for (;;) {
         for (int k = 0; k < BOARD_KEY_COUNT; k++) {
             bool p = board_key_pressed((board_key_t)k);
             if (p && !was_pressed[k]) {
                 g_key_presses[k]++;
+                if (k == BOARD_KEY_PWR && s_game) {
+                    persist_flush(); /* holding PWR switches off after 4 s: save first */
+                }
                 if (s_ui_ready && board_display_lock(100)) {
                     ui_input_activity();
                     board_display_unlock();
@@ -259,6 +354,7 @@ static void input_task(void *arg)
                 }
             }
         }
+        esp_task_wdt_reset();
         vTaskDelay(pdMS_TO_TICKS(INPUT_PERIOD_MS));
     }
 }
@@ -279,7 +375,10 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(board_keys_init());
     ESP_ERROR_CHECK(board_rtc_init());
-    clock_init();
+    ESP_LOGI(TAG, "reset reason: %s", reset_reason_name(esp_reset_reason()));
+    save_data_t saved;
+    const bool have_save = persist_init(&saved, save_now);
+    clock_init(have_save ? saved.saved_utc : 0);
     ESP_LOGI(TAG, "imu init: %s", esp_err_to_name(board_imu_init()));
     ESP_LOGI(TAG, "audio init: %s", esp_err_to_name(board_audio_init(16000)));
 
@@ -307,11 +406,21 @@ void app_main(void)
         .set_utc = plat_set_utc,
         .diag_info = plat_diag_info,
         .set_volume = plat_volume,
+        .state_changed = plat_state_changed,
+        .settings_changed = plat_settings_changed,
     };
+    const ui_settings_t settings =
+        have_save ? from_save(&saved.settings) : (ui_settings_t)UI_SETTINGS_DEFAULT;
     if (board_display_lock(0)) {
-        ui_init(&platform, NULL, NULL); /* settings and save game follow in phase 7 */
+        ui_init(&platform, &settings, have_save ? &saved.pet : NULL);
+        if (!have_save) {
+            persist_pet_changed(ui_pet_state()); /* a new pet: keep it from the start */
+            const save_settings_t s = to_save(&settings);
+            persist_settings_changed(&s);
+        }
         s_ui_ready = true;
         board_display_unlock();
     }
+    persist_start();
     ESP_LOGI(TAG, "game started");
 }

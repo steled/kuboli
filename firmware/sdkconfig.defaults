@@ -23,3 +23,5 @@ CONFIG_LV_USE_LOG=y
 CONFIG_LV_LOG_PRINTF=y
 # Refresh every 16 ms (render takes ~15 ms after phase 6 optimizations)
 CONFIG_LV_DEF_REFR_PERIOD=16
+# Phase 7: a hung task restarts the board instead of freezing it (the save game survives)
+CONFIG_ESP_TASK_WDT_PANIC=y
