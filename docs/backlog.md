@@ -32,6 +32,7 @@ Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 |---|---|
 | Zähne putzen, mindestens morgens nach dem Aufstehen und nach viel Füttern | Idee des Nutzers. Möglich als Werkzeug wie die Seife (Zahnbürste zu Kuboli ziehen und hin und her bewegen); passt zum nächtlichen Sauberkeits-Verlust („imitiert das Zähneputzen“). Vorschlag des Nutzers: langes Drücken auf den Seifen-Knopf öffnet eine Auswahl Schwamm oder Zahnbürste; wenn das zu viel ist, über den normalen Seifen-Knopf. Offen: eigenes Bedürfnis oder Teil der Sauberkeit |
 | Umfallen bei Seitenlage oder Kopfstand: Liegt Kuboli länger auf der linken oder rechten Seite oder auf dem Kopf, verhält es sich zuerst wie bisher und „fällt“ dann auf diese Seite; danach dreht es sein Gesicht mit einer passenden Animation in die neue Standrichtung | Idee des Nutzers (2026-10-18); baut auf Neigung/Kopfstand (#3, `ui_input_tilt()`) auf, Gesicht um 90°/180° gedreht anzeigen |
+| Kuboli als Timer, z. B. gegen zu lange Tablet-Nutzung; im Eltern-Menü einstellbar | Idee des Nutzers (2026-10-18). Ablauf kindgerecht anzeigen (z. B. Kuboli winkt, leiser Ton, ohne Druck); passt zur Spielpause (#7). Offen: Dauer-Auswahl, Anzeige der Restzeit, Verhalten nachts und bei ausgeschaltetem Bildschirm (Phase 8) |
 
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |
