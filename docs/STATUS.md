@@ -32,7 +32,7 @@ Offene Punkte aus Phase 4 (Details in [hardware.md](hardware.md)): Radius der Di
 ## Phase 7 (umgesetzt 2026-10-18, Praxistest steht aus)
 - Format, Slots und Schreibregeln: [ADR 0018](adr/0018-spielstand-format.md). Code: `components/storage/save.c` (hardwareunabhängig), `main/persist.c` (Partition `save`, Speicher-Task), RTC-Plausibilität in `clock_init()`, Task-Watchdog mit Panic-Neustart, Zurücksetzen im Eltern-Menü (Szene `12b-eltern-neues-kuboli`).
 - Tests: `tests/test_save.c` (Format, Bitfehler, Kürzungen, Wertebereiche, Migration durch angehängte Felder, Überlauf der Folgenummer, Stromausfall nach jeder Byte-Operation). Zeilenabdeckung `save.c` 97 %.
-- Fuzzing: `make -C tests fuzz` (clang nötig) bzw. `tools/fuzz.sh [Sekunden]` im gepinnten Ubuntu-Container; vereinbarte Dauer lokal 10 min, CI 120 s.
+- Fuzzing: `make -C tests fuzz` (clang nötig) bzw. `tools/fuzz.sh [Sekunden]` im gepinnten Ubuntu-Container; vereinbarte Dauer lokal 10 min, CI 120 s. Lauf 2026-10-18: 600 s, 38,7 Mio. Eingaben (64.000/s), clang 18.1.3, **keine Funde**.
 - Board: App 947.520 B, DIRAM 150.315 B (44,0 %), IRAM 16.384 B (voll). Laden nach Neustart und nach erneutem Flashen geprüft (seriell: `persist: load: ok`).
 - Lokales `firmware/sdkconfig` neu erzeugt, damit neue `sdkconfig.defaults` greifen (alte Datei liegt nicht im Repo; sie enthielt zusätzlich `CONFIG_LV_FONT_MONTSERRAT_24`, das seit ADR 0017 nicht mehr gebraucht wird).
 
