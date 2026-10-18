@@ -93,6 +93,7 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 - PWR-Taste → AXP PWRON, parallel lesbar auf GPIO16, gedrückt = HIGH [S]; [M].
 - NTC 10 kΩ am TS-Eingang (Akkutemperatur) [S].
 - **Akkustecker:** laut Schaltplan GH1.25, 2-polig; [WS] nennt MX1.25. **Am Board prüfen**, bevor ein Ersatzakku gekauft wird.
+- **Mitgelieferter Akku** (Aufdruck der Antistatik-Tüte, vom Nutzer abgelesen 2026-10-18): „SKU: 33228, 3.7V 1000mA, 103030 MX1.25 2P“. Also LiPo 3,7 V, **1000 mAh** (die Angabe „mA“ meint die Kapazität), Bauform 103030 (ca. 10 × 30 × 30 mm), Stecker **MX1.25 2-polig**. Der Akku steckt und funktioniert, der Stecker passt also; die Herstellerangabe zur Kapazität ist nicht gemessen [Etikett].
 - **Ladeschlussspannung einstellbar**: Register 0x64[2:0] mit 4,0 / 4,1 / 4,2 (Standard) / 4,35 / 4,4 V, Genauigkeit ±0,5 % [AXP] S. 48 §6.13.2.62, S. 23 §6.7.1. Die Register fallen beim Power-on-Reset auf den Standardwert zurück, die Firmware muss den Wert also bei jedem Start setzen. Welche Spannung „80 %“ entspricht, hängt von der Zelle ab und ist noch offen (Phase 8).
 
 ## RTC
