@@ -257,6 +257,20 @@ static int scenes(const char *dir)
     ui_debug_react(UI_DEBUG_REACT_GREET);
     run_for(450);
     rc |= save(dir, "04h-jubelt");
+    s = pet_with(15, 20, 80, 70, 80, false); /* greeting follows the mood (backlog #19) */
+    ui_debug_set_state(&s);
+    run_for(2000);
+    ui_debug_react(UI_DEBUG_REACT_GREET);
+    run_for(700);
+    rc |= save(dir, "04i-begruesst-hungrig");
+    s = pet_with(15, 8, 60, 5, 60, false);
+    ui_debug_set_state(&s);
+    run_for(2000);
+    ui_debug_react(UI_DEBUG_REACT_GREET);
+    run_for(700);
+    rc |= save(dir, "04j-begruesst-traurig");
+    s = pet_with(15, 80, 60, 65, 80, false);
+    ui_debug_set_state(&s);
     for (int i = 0; i < 30; i++) {
         ui_input_tilt(0, 1000, 0);
     }

@@ -22,6 +22,8 @@
 #define HEART_RISE_PX 80
 #define HEART_MS 900
 #define WAVE_MS 1600
+/* how the raised arm moves (backlog #18, #19) */
+enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define DIRT_SPOTS 5
 #define UI_COLOR_DIRT 0x5A3418 /* muddy brown */
 #define GAZE_EYE_MAX 70        /* eyes move up to 7 % of the body size */
@@ -48,7 +50,7 @@ static struct {
     bool upside;
     ui_anticipate_t anticipate; /* food or soap dragged over Kuboli */
     uint8_t dirt;
-    bool arm_swing;   /* waving (side to side) or cheering (arms up, small bounce) */
+    uint8_t arm_mode; /* ARM_WAVE, ARM_CHEER, ARM_SLOW or ARM_TIRED */
     uint8_t greeting; /* last greeting variant, so the next one differs */
     pet_mood_t mood;
     pet_stage_t stage;
@@ -60,6 +62,7 @@ static struct {
 static void glide_cb(lv_timer_t *t);
 static void hearts(void);
 static void greet(void);
+static void arm_up(int side);
 
 static void set_ty(void *obj, int32_t v)
 {
@@ -528,6 +531,24 @@ void ui_kuboli_react(ui_react_t r)
         greet();
         duration = WAVE_MS + 100;
         break;
+    case UI_REACT_GREET_NEEDY: /* "hello ... I need something" */
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_O);
+        k.arm_mode = ARM_SLOW;
+        arm_up(0);                       /* the left hand: the bubble on the right stays free */
+        if (k.lowest < PET_NEED_COUNT) { /* show what is missing */
+            lv_obj_remove_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+            anim(k.bubble, set_ty, 0, -12, 250, 3, true, lv_anim_path_ease_out);
+        }
+        duration = WAVE_MS + 100;
+        break;
+    case UI_REACT_GREET_SAD:
+        layout_eyes(EYES_HALF);
+        layout_mouth(MOUTH_FROWN);
+        k.arm_mode = ARM_TIRED;
+        arm_up(1);
+        duration = WAVE_MS + 100;
+        break;
     case UI_REACT_NO:
     default:
         layout_eyes(k.mood == PET_MOOD_SLEEPING ? EYES_CLOSED : EYES_HALF);
@@ -682,19 +703,25 @@ static void hearts(void)
  * bounce while cheering) and go back down. */
 static void arm_cb(void *obj, int32_t t)
 {
-    const int32_t sz = k.size, rise = REL(sz, 560), swing = REL(sz, 70);
+    const int32_t sz = k.size, rise = REL(sz, 560);
+    /* waving: three swings; slow (a need is low): two; tired (sad): one small, half raised */
+    const int32_t swing = REL(sz, k.arm_mode == ARM_TIRED ? 35 : 70);
+    const int32_t period = k.arm_mode == ARM_SLOW ? 500 : k.arm_mode == ARM_TIRED ? 1000 : 333;
     int32_t y, x = 0;
-    const int32_t top = k.arm_swing ? 0 : -REL(sz, 160);
+    const int32_t top = k.arm_mode == ARM_CHEER   ? -REL(sz, 160)
+                        : k.arm_mode == ARM_TIRED ? REL(sz, 200)
+                                                  : 0;
     if (t < 300) {
         y = rise - (rise - top) * t / 300;
     } else if (t < WAVE_MS - 300) {
-        const int32_t p = (t - 300) % 333; /* three swings */
-        const int32_t tri = p < 166 ? 1000 * p / 166 : 1000 - 1000 * (p - 166) / 167;
-        if (k.arm_swing) {
-            y = 0;
-            x = swing * tri / 1000 - swing / 2;
-        } else {
+        const int32_t p = (t - 300) % period;
+        const int32_t half = period / 2;
+        const int32_t tri = p < half ? 1000 * p / half : 1000 - 1000 * (p - half) / (period - half);
+        if (k.arm_mode == ARM_CHEER) {
             y = REL(sz, 60) * tri / 1000 - REL(sz, 160); /* "yay": high up, bobbing */
+        } else {
+            y = top;
+            x = swing * tri / 1000 - swing / 2;
         }
     } else {
         y = top + (rise - top) * (t - (WAVE_MS - 300)) / 300;
@@ -758,11 +785,11 @@ static void greet(void)
     switch (g) {
     case 0:
     case 1:
-        k.arm_swing = true;
+        k.arm_mode = ARM_WAVE;
         arm_up(1 - g); /* 0: right hand (as before), 1: left hand */
         break;
     case 2:
-        k.arm_swing = false;
+        k.arm_mode = ARM_CHEER;
         arm_up(0);
         arm_up(1);
         anim(k.body, set_ty, 0, -16, 166, 4, true, lv_anim_path_ease_out);

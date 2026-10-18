@@ -13,13 +13,15 @@ typedef enum {
     UI_REACT_PET,
     UI_REACT_NO, /* shakes its "head" */
     UI_REACT_WAKE,
-    UI_REACT_STROKE, /* swiped over: content, hearts rise */
-    UI_REACT_TICKLE, /* tapped quickly: giggles and wriggles */
-    UI_REACT_LOOK,   /* idle: looks left, then right */
-    UI_REACT_HOP,    /* idle: two little hops */
-    UI_REACT_YAWN,   /* idle: yawns (evening, low energy) */
-    UI_REACT_WIGGLE, /* idle: wiggles a little */
-    UI_REACT_GREET,  /* picked up / screen on after calling: hops and beams */
+    UI_REACT_STROKE,      /* swiped over: content, hearts rise */
+    UI_REACT_TICKLE,      /* tapped quickly: giggles and wriggles */
+    UI_REACT_LOOK,        /* idle: looks left, then right */
+    UI_REACT_HOP,         /* idle: two little hops */
+    UI_REACT_YAWN,        /* idle: yawns (evening, low energy) */
+    UI_REACT_WIGGLE,      /* idle: wiggles a little */
+    UI_REACT_GREET,       /* picked up / screen on after calling: hops and beams */
+    UI_REACT_GREET_NEEDY, /* greeting while a need is low: slow wave, "oh", bubble bounces */
+    UI_REACT_GREET_SAD,   /* greeting while sad: one tired, low wave */
 } ui_react_t;
 
 /* Returns the touch area (stroking, tickling); the figure positions itself (centred). */

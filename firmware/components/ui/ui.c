@@ -28,9 +28,6 @@
 #define BUBBLE_EVERY_PX 60
 #define BUBBLE_MS 700
 #define BUBBLE_RISE_PX 50
-#define DIRT_FROM_PCT 50 /* dirt spots appear below this hygiene ... */
-#define DIRT_FULL_PCT 10 /* ... and are fully dark from here on (user: must be clearly visible) */
-#define DIRT_MIN_OPA 110
 #define STROKE_PATH_PX 50 /* a press that travels this far over Kuboli is a stroke */
 #define TICKLE_TAPS 3     /* this many taps ... */
 #define TICKLE_GAP_MS 400 /* ... each within this time of the previous one: tickling */
@@ -180,17 +177,26 @@ static void controls_show(bool show)
     }
 }
 
-/* Dirt shown on Kuboli: none at or above DIRT_FROM_PCT hygiene, darker below. */
+/* Dirt shown on Kuboli (backlog #9): faint just below full hygiene, clearly visible when
+ * dirty, so every rub shows until Kuboli is clean (user, 2026-10-18). Piecewise linear. */
 static lv_opa_t dirt_for(int32_t h)
 {
-    const int32_t from = PET_NEED_MAX * DIRT_FROM_PCT / 100,
-                  full = PET_NEED_MAX * DIRT_FULL_PCT / 100;
-    if (h >= from) {
-        return 0;
+    static const struct {
+        uint8_t pct;
+        lv_opa_t opa;
+    } k_curve[] = {{100, 0}, {85, 10}, {70, 45}, {50, 100}, {30, 175}, {10, 255}, {0, 255}};
+    for (size_t i = 1; i < sizeof(k_curve) / sizeof(k_curve[0]); i++) {
+        const int32_t hi = PET_NEED_MAX * k_curve[i - 1].pct / 100;
+        const int32_t lo = PET_NEED_MAX * k_curve[i].pct / 100;
+        if (h >= lo) {
+            if (h >= hi) {
+                return k_curve[i - 1].opa;
+            }
+            return (lv_opa_t)(k_curve[i].opa -
+                              (k_curve[i].opa - k_curve[i - 1].opa) * (h - lo) / (hi - lo));
+        }
     }
-    return h <= full ? LV_OPA_COVER
-                     : (lv_opa_t)(DIRT_MIN_OPA +
-                                  (from - h) * (LV_OPA_COVER - DIRT_MIN_OPA) / (from - full));
+    return LV_OPA_COVER;
 }
 
 static void refresh(void)
@@ -570,12 +576,32 @@ static void kuboli_cb(lv_event_t *e)
     }
 }
 
+/* The greeting follows the mood (backlog #19): happy and content Kuboli beam, a low need shows
+ * in a slow wave with the bubble bouncing, a sad Kuboli only waves tiredly. */
+static ui_react_t greet_react(void)
+{
+    switch (pet_mood(&u.s, now_utc())) {
+    case PET_MOOD_HUNGRY:
+    case PET_MOOD_TIRED:
+    case PET_MOOD_BORED:
+    case PET_MOOD_DIRTY:
+        return UI_REACT_GREET_NEEDY;
+    case PET_MOOD_SAD:
+        return UI_REACT_GREET_SAD;
+    default:
+        return UI_REACT_GREET;
+    }
+}
+
 static void greet(void)
 {
-    ui_kuboli_react(UI_REACT_GREET);
+    const ui_react_t r = greet_react();
+    ui_kuboli_react(r);
     if (lv_tick_elaps(u.last_greet_sound) >= GREET_SOUND_MS || !u.last_greet_sound) {
         u.last_greet_sound = lv_tick_get();
-        sound(UI_SOUND_HAPPY);
+        sound(r == UI_REACT_GREET_SAD     ? UI_SOUND_SAD
+              : r == UI_REACT_GREET_NEEDY ? UI_SOUND_CALL
+                                          : UI_SOUND_HAPPY);
     }
 }
 
@@ -625,7 +651,7 @@ static void tick_cb(lv_timer_t *t)
         u.last_call_utc = now;
         sound(UI_SOUND_CALL);
         if (u.screen_on) {
-            ui_kuboli_react(UI_REACT_GREET);
+            ui_kuboli_react(greet_react());
         } else {
             u.greet_pending = true;
         }
@@ -965,7 +991,7 @@ void ui_set_screen_on(bool on)
         controls_show(true);
         if (u.greet_pending && !u.s.asleep) {
             u.greet_pending = false;
-            ui_kuboli_react(UI_REACT_GREET);
+            ui_kuboli_react(greet_react());
         }
     } else {
         lv_obj_remove_flag(u.wake_layer, LV_OBJ_FLAG_HIDDEN); /* next touch only wakes */
@@ -1137,5 +1163,5 @@ void ui_debug_react_stroke(void)
 
 void ui_debug_react(int which)
 {
-    ui_kuboli_react(which == UI_DEBUG_REACT_GREET ? UI_REACT_GREET : UI_REACT_YAWN);
+    ui_kuboli_react(which == UI_DEBUG_REACT_GREET ? greet_react() : UI_REACT_YAWN);
 }
