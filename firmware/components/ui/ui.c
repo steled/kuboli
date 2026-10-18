@@ -1337,6 +1337,11 @@ void ui_debug_react_stroke(void)
     pet_gesture(UI_REACT_STROKE, UI_SOUND_HAPPY);
 }
 
+void ui_debug_next_greeting(int variant)
+{
+    ui_kuboli_debug_next_greeting(variant);
+}
+
 void ui_debug_react(int which)
 {
     ui_kuboli_react(which == UI_DEBUG_REACT_GREET ? greet_react() : UI_REACT_YAWN);

@@ -246,17 +246,28 @@ static int scenes(const char *dir)
     run_for(700);
     rc |= save(dir, "04e-gaehnt");
     run_for(1500);
+    ui_debug_next_greeting(0); /* greetings vary at random (backlog #18): fixed here */
     ui_debug_react(UI_DEBUG_REACT_GREET);
     run_for(450);
     rc |= save(dir, "04f-winkt");
-    run_for(2000); /* greetings vary (backlog #18); the order is fixed by the seed */
+    run_for(2000);
+    ui_debug_next_greeting(3);
     ui_debug_react(UI_DEBUG_REACT_GREET);
     run_for(450);
     rc |= save(dir, "04g-freudensprung");
     run_for(2000);
+    ui_debug_next_greeting(2);
     ui_debug_react(UI_DEBUG_REACT_GREET);
     run_for(450);
     rc |= save(dir, "04h-jubelt");
+    run_for(2000);
+    ui_debug_next_greeting(4); /* somersault, half way round */
+    ui_debug_react(UI_DEBUG_REACT_GREET);
+    run_for(250);
+    rc |= save(dir, "04k-salto");
+    run_for(200);
+    rc |= save(dir, "04l-salto-weiter");
+    run_for(2000);
     s = pet_with(15, 20, 80, 70, 80, false); /* greeting follows the mood (backlog #19) */
     ui_debug_set_state(&s);
     run_for(2000);

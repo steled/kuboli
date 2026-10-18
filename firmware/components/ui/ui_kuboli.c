@@ -24,6 +24,9 @@
 #define HEART_RISE_PX 80
 #define HEART_MS 900
 #define WAVE_MS 1600
+#define GREETINGS 5
+#define SALTO_MS 700 /* one turn while jumping (user idea, 2026-10-18) */
+#define SALTO_JUMP_PX 70
 /* how the raised arm moves (backlog #18, #19) */
 enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define DIRT_SPOTS 5
@@ -70,8 +73,9 @@ static struct {
     bool upside;
     ui_anticipate_t anticipate; /* food or soap dragged over Kuboli */
     uint8_t dirt;
-    uint8_t arm_mode; /* ARM_WAVE, ARM_CHEER, ARM_SLOW or ARM_TIRED */
-    uint8_t greeting; /* last greeting variant, so the next one differs */
+    uint8_t arm_mode;       /* ARM_WAVE, ARM_CHEER, ARM_SLOW or ARM_TIRED */
+    uint8_t greeting;       /* last greeting variant, so the next one differs */
+    int8_t forced_greeting; /* simulator scenes: next variant, -1 = random */
     pet_mood_t mood;
     pet_stage_t stage;
     pet_need_t lowest;
@@ -382,7 +386,8 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         k.hand[i] = plain(k.arm[i], UI_COLOR_BODY_TOP);
         lv_obj_set_style_radius(k.hand[i], LV_RADIUS_CIRCLE, 0);
     }
-    k.greeting = 3;                 /* the first greeting is one of the arm variants */
+    k.greeting = 3; /* the first greeting is one of the arm variants */
+    k.forced_greeting = -1;
     k.curl = lv_arc_create(k.root); /* baby curl behind the body; follows it in set_tx/set_ty */
     lv_obj_remove_style_all(k.curl);
     lv_obj_remove_flag(k.curl, LV_OBJ_FLAG_CLICKABLE);
@@ -892,11 +897,61 @@ static void arm_up(int side)
 
 /* Greetings vary (backlog #18): wave right, wave left, cheer with both arms, jump for joy with
  * hearts; never the same one twice in a row. */
+/* Face roll for the somersault: v runs 0..2 S; the face slides down out of the body (which
+ * clips it) and comes back in from the top. A real rotation would render the whole body
+ * through a full-size layer (~185 KB, more than LVGL's 64 KB heap). */
+static void set_face_roll(void *obj, int32_t v)
+{
+    (void)obj;
+    const int32_t off = v <= k.size ? v : v - 2 * k.size;
+    lv_obj_t *const parts[] = {k.eye[0],       k.eye[1],       k.spark[0],     k.spark[1],
+                               k.mouth,        k.mouth_o,      k.cheek[0],     k.cheek[1],
+                               k.dirt_spot[0], k.dirt_spot[1], k.dirt_spot[2], k.dirt_spot[3],
+                               k.dirt_spot[4]};
+    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
+        lv_obj_set_style_translate_y(parts[i], off, 0);
+    }
+}
+
+static void face_roll_done(lv_anim_t *a)
+{
+    (void)a;
+    set_face_roll(NULL, 0);
+}
+
+/* A somersault for joy (user idea, 2026-10-18): Kuboli jumps and rolls over once. */
+static void salto(void)
+{
+    layout_eyes(EYES_OPEN);
+    layout_mouth(MOUTH_BIG);
+    /* the whole Kuboli jumps: moving only the body would leave its clip area behind */
+    lv_anim_delete(k.root, set_ty); /* the idle bob comes back with apply_face() */
+    anim(k.root, set_ty, 0, -SALTO_JUMP_PX, SALTO_MS / 2, 0, true, lv_anim_path_ease_out);
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, k.body);
+    lv_anim_set_exec_cb(&a, set_face_roll);
+    lv_anim_set_values(&a, 0, 2 * k.size);
+    lv_anim_set_duration(&a, SALTO_MS);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+    lv_anim_set_completed_cb(&a, face_roll_done);
+    lv_anim_start(&a);
+}
+
+void ui_kuboli_debug_next_greeting(int g)
+{
+    k.forced_greeting = (int8_t)(g >= 0 && g < GREETINGS ? g : -1);
+}
+
 static void greet(void)
 {
-    uint8_t g = (uint8_t)lv_rand(0, 2);
+    uint8_t g = (uint8_t)lv_rand(0, GREETINGS - 2);
     if (g >= k.greeting) {
         g++; /* skips the previous variant */
+    }
+    if (k.forced_greeting >= 0) {
+        g = (uint8_t)k.forced_greeting;
+        k.forced_greeting = -1;
     }
     k.greeting = g;
     switch (g) {
@@ -912,8 +967,12 @@ static void greet(void)
         anim(k.body, set_ty, 0, -16, 166, 4, true, lv_anim_path_ease_out);
         break;
     case 3:
-    default:
         anim(k.body, set_ty, 0, -40, 260, 2, true, lv_anim_path_ease_out);
+        hearts();
+        break;
+    case 4:
+    default:
+        salto();
         hearts();
         break;
     }

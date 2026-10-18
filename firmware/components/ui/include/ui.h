@@ -107,5 +107,7 @@ void ui_debug_react_stroke(void);
 #define UI_DEBUG_REACT_YAWN 0
 #define UI_DEBUG_REACT_GREET 1
 void ui_debug_react(int which);
+/* the variant of the next greeting (0..4, see ui_kuboli_debug_next_greeting) */
+void ui_debug_next_greeting(int variant);
 
 #endif
