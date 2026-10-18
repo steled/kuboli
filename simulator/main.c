@@ -294,6 +294,15 @@ static int scenes(const char *dir)
         fprintf(stderr, "dragging the apple to Kuboli did not feed it\n");
         rc = 1;
     }
+    s = pet_with(0, 50, 80, 80, 80, false); /* the baby opens its mouth for the apple, too */
+    ui_debug_set_state(&s);
+    ui_input_activity();
+    run_for(1500);
+    drag((lv_point_t){87, 410}, (lv_point_t){240, 250}, 600, false);
+    rc |= save(dir, "05h-baby-apfel");
+    g.finger_down = false;
+    run_for(250);
+    rc |= save(dir, "05i-baby-frisst");
     s = pet_with(15, 80, 80, 80, 15, false); /* dirty (backlog #9) */
     ui_debug_set_state(&s);
     ui_input_activity();

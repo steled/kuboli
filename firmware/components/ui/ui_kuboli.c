@@ -12,6 +12,8 @@
 #define EYE_W (k_face[k.stage].eye_w)
 #define EYE_H (k_face[k.stage].eye_h)
 #define MOUTH_Y (k_face[k.stage].mouth_y)
+/* open mouth size: bigger for the small baby so it stays visible (user, 2026-10-18) */
+#define OPEN(pm) ((pm) * k_face[k.stage].open / 100)
 #define REL(s, permille) ((int32_t)(s) * (permille) / 1000)
 #define BODY_Y (70 + k.top_pad) /* body top inside the root */
 
@@ -40,11 +42,12 @@ static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
  * a curl on top. The adult keeps the logo's proportions (eyes 28 x 38 of 200, at 0.46 S). */
 static const struct {
     int16_t radius, eye_w, eye_h, eye_y, mouth_y, mouth_w;
+    int16_t open; /* open mouth (eating, "oh", yawning) in percent of the adult's */
     bool cheeks, curl;
 } k_face[PET_STAGE_COUNT] = {
-    [PET_STAGE_BABY] = {400, 205, 255, 530, 760, 140, true, true},
-    [PET_STAGE_CHILD] = {320, 165, 215, 495, 720, 175, true, false},
-    [PET_STAGE_ADULT] = {260, 140, 190, 460, 690, 200, false, false},
+    [PET_STAGE_BABY] = {400, 205, 255, 530, 760, 140, 150, true, true},
+    [PET_STAGE_CHILD] = {320, 165, 215, 495, 720, 175, 120, true, false},
+    [PET_STAGE_ADULT] = {260, 140, 190, 460, 690, 200, 100, false, false},
 };
 #define UI_COLOR_CHEEK 0xFF7A8C
 
@@ -154,7 +157,7 @@ static void layout_mouth(mouth_t m)
     lv_obj_set_style_arc_width(k.mouth, LV_MAX(4, REL(s, 45)), LV_PART_INDICATOR);
     switch (m) {
     case MOUTH_O: {
-        const int32_t d = REL(s, 110);
+        const int32_t d = REL(s, OPEN(110));
         lv_obj_add_flag(k.mouth, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(k.mouth_o, LV_OBJ_FLAG_HIDDEN);
         lv_obj_set_size(k.mouth_o, d, d);
@@ -211,9 +214,9 @@ static void apply_face(void)
     if (k.anticipate == UI_ANTICIPATE_FOOD && m != PET_MOOD_SLEEPING) { /* "yum, here it comes" */
         layout_eyes(EYES_OPEN);
         layout_mouth(MOUTH_O);
-        lv_obj_set_size(k.mouth_o, REL(k.size, 150), REL(k.size, 160)); /* wide open */
-        lv_obj_set_pos(k.mouth_o, k.size / 2 - REL(k.size, 75),
-                       REL(k.size, MOUTH_Y) - REL(k.size, 80));
+        lv_obj_set_size(k.mouth_o, REL(k.size, OPEN(150)), REL(k.size, OPEN(160))); /* wide */
+        lv_obj_set_pos(k.mouth_o, k.size / 2 - REL(k.size, OPEN(75)),
+                       REL(k.size, MOUTH_Y) - REL(k.size, OPEN(80)));
         bob(false);
         return;
     }
@@ -567,9 +570,9 @@ void ui_kuboli_react(ui_react_t r)
     case UI_REACT_YAWN:
         layout_eyes(EYES_HALF);
         layout_mouth(MOUTH_O);
-        lv_obj_set_size(k.mouth_o, REL(k.size, 170), REL(k.size, 190)); /* wide open */
-        lv_obj_set_pos(k.mouth_o, k.size / 2 - REL(k.size, 85),
-                       REL(k.size, MOUTH_Y) - REL(k.size, 95));
+        lv_obj_set_size(k.mouth_o, REL(k.size, OPEN(170)), REL(k.size, OPEN(190))); /* wide */
+        lv_obj_set_pos(k.mouth_o, k.size / 2 - REL(k.size, OPEN(85)),
+                       REL(k.size, MOUTH_Y) - REL(k.size, OPEN(95)));
         anim(k.body, set_ty, 0, 4, 800, 1, true, lv_anim_path_ease_in_out);
         duration = 1700;
         break;
