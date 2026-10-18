@@ -1,0 +1,238 @@
+#include "save.h"
+
+#include <string.h>
+
+#include "storage.h"
+
+/* Record layout, little endian (ADR 0018):
+ *   0 magic u32 | 4 version u16 | 6 payload length u16 | 8 sequence u32 | 12 CRC-32 u32
+ *   16 payload; the CRC covers bytes 0..11 and the payload.
+ * Payload v1 (84 bytes):
+ *   0 need[4] i32 | 16 last_utc, age_s, dizzy_until_utc, comfort_ready_utc, play_window_utc,
+ *   play_rest_until_utc i64 | 64 asleep, put_to_bed, play_count u8, reserved u8
+ *   68 auto_dst u8, volume u8, fixed_offset_min i16, night_start_min u16, night_end_min u16
+ *   76 saved_utc i64
+ * A newer firmware may append fields; longer payloads are accepted and the tail is ignored. */
+
+static void put16(uint8_t *p, uint16_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+}
+
+static void put32(uint8_t *p, uint32_t v)
+{
+    put16(p, (uint16_t)v);
+    put16(p + 2, (uint16_t)(v >> 16));
+}
+
+static void put64(uint8_t *p, uint64_t v)
+{
+    put32(p, (uint32_t)v);
+    put32(p + 4, (uint32_t)(v >> 32));
+}
+
+static uint16_t get16(const uint8_t *p)
+{
+    return (uint16_t)(p[0] | (p[1] << 8));
+}
+
+static uint32_t get32(const uint8_t *p)
+{
+    return (uint32_t)get16(p) | ((uint32_t)get16(p + 2) << 16);
+}
+
+static uint64_t get64(const uint8_t *p)
+{
+    return (uint64_t)get32(p) | ((uint64_t)get32(p + 4) << 32);
+}
+
+static uint32_t record_crc(const uint8_t *rec, size_t payload_len)
+{
+    uint8_t tmp[SAVE_RECORD_MAX];
+    memcpy(tmp, rec, 12);
+    memcpy(tmp + 12, rec + SAVE_HEADER_LEN, payload_len);
+    return storage_crc32(tmp, 12 + payload_len);
+}
+
+size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
+{
+    const size_t len = SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN;
+    if (!d || !buf || cap < len) {
+        return 0;
+    }
+    memset(buf, 0, len);
+    uint8_t *p = buf + SAVE_HEADER_LEN;
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        put32(p + 4 * n, (uint32_t)d->pet.need[n]);
+    }
+    const int64_t times[6] = {d->pet.last_utc,        d->pet.age_s,
+                              d->pet.dizzy_until_utc, d->pet.comfort_ready_utc,
+                              d->pet.play_window_utc, d->pet.play_rest_until_utc};
+    for (int i = 0; i < 6; i++) {
+        put64(p + 16 + 8 * i, (uint64_t)times[i]);
+    }
+    p[64] = d->pet.asleep;
+    p[65] = d->pet.put_to_bed;
+    p[66] = d->pet.play_count;
+    p[68] = d->settings.auto_dst ? 1 : 0;
+    p[69] = d->settings.volume;
+    put16(p + 70, (uint16_t)d->settings.fixed_offset_min);
+    put16(p + 72, d->settings.night_start_min);
+    put16(p + 74, d->settings.night_end_min);
+    put64(p + 76, (uint64_t)d->saved_utc);
+
+    put32(buf, SAVE_MAGIC);
+    put16(buf + 4, SAVE_VERSION);
+    put16(buf + 6, SAVE_PAYLOAD_V1_LEN);
+    put32(buf + 8, seq);
+    put32(buf + 12, record_crc(buf, SAVE_PAYLOAD_V1_LEN));
+    return len;
+}
+
+static bool valid(const save_data_t *d)
+{
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        if (d->pet.need[n] < 0 || d->pet.need[n] > PET_NEED_MAX) {
+            return false;
+        }
+    }
+    const save_settings_t *s = &d->settings;
+    return d->pet.age_s >= 0 && d->pet.asleep <= 1 && d->pet.put_to_bed <= 1 &&
+           s->fixed_offset_min >= -720 && s->fixed_offset_min <= 840 && s->night_start_min < 1440 &&
+           s->night_end_min < 1440 && s->volume <= 100;
+}
+
+save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint32_t *seq)
+{
+    if (!buf || !out || len < SAVE_HEADER_LEN) {
+        return SAVE_INVALID;
+    }
+    const uint32_t magic = get32(buf);
+    if (magic != SAVE_MAGIC) {
+        return magic == 0xFFFFFFFFu ? SAVE_EMPTY : SAVE_INVALID; /* erased flash reads as 0xFF */
+    }
+    const size_t plen = get16(buf + 6);
+    if (get16(buf + 4) != SAVE_VERSION || plen < SAVE_PAYLOAD_V1_LEN ||
+        plen > SAVE_RECORD_MAX - SAVE_HEADER_LEN || SAVE_HEADER_LEN + plen > len) {
+        return SAVE_INVALID;
+    }
+    if (record_crc(buf, plen) != get32(buf + 12)) {
+        return SAVE_INVALID;
+    }
+    const uint8_t *p = buf + SAVE_HEADER_LEN;
+    save_data_t d;
+    memset(&d, 0, sizeof(d));
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        d.pet.need[n] = (int32_t)get32(p + 4 * n);
+    }
+    int64_t *times[6] = {&d.pet.last_utc,        &d.pet.age_s,
+                         &d.pet.dizzy_until_utc, &d.pet.comfort_ready_utc,
+                         &d.pet.play_window_utc, &d.pet.play_rest_until_utc};
+    for (int i = 0; i < 6; i++) {
+        *times[i] = (int64_t)get64(p + 16 + 8 * i);
+    }
+    d.pet.asleep = p[64];
+    d.pet.put_to_bed = p[65];
+    d.pet.play_count = p[66];
+    if (p[68] > 1) {
+        return SAVE_INVALID;
+    }
+    d.settings.auto_dst = p[68] == 1;
+    d.settings.volume = p[69];
+    d.settings.fixed_offset_min = (int16_t)get16(p + 70);
+    d.settings.night_start_min = get16(p + 72);
+    d.settings.night_end_min = get16(p + 74);
+    d.saved_utc = (int64_t)get64(p + 76);
+    if (!valid(&d)) {
+        return SAVE_INVALID;
+    }
+    *out = d;
+    if (seq) {
+        *seq = get32(buf + 8);
+    }
+    return SAVE_OK;
+}
+
+static save_status_t read_slot(const save_flash_t *f, int slot, save_data_t *out, uint32_t *seq)
+{
+    uint8_t buf[SAVE_RECORD_MAX];
+    if (f->read(f->ctx, (uint32_t)slot * f->sector_size, buf, sizeof(buf)) != 0) {
+        return SAVE_IO;
+    }
+    return save_decode(buf, sizeof(buf), out, seq);
+}
+
+static bool flash_ok(const save_flash_t *f)
+{
+    return f && f->read && f->erase && f->write && f->sector_size >= SAVE_RECORD_MAX;
+}
+
+save_status_t save_load(const save_flash_t *f, save_slots_t *slots, save_data_t *out)
+{
+    if (!flash_ok(f) || !slots || !out) {
+        return SAVE_INVALID;
+    }
+    slots->newest = -1;
+    slots->seq = 0;
+    bool io = false;
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        save_data_t d;
+        uint32_t seq = 0;
+        const save_status_t st = read_slot(f, i, &d, &seq);
+        io |= st == SAVE_IO;
+        /* serial number arithmetic: newer even across the 32-bit wrap */
+        if (st == SAVE_OK && (slots->newest < 0 || (int32_t)(seq - slots->seq) > 0)) {
+            slots->newest = i;
+            slots->seq = seq;
+            *out = d;
+        }
+    }
+    if (slots->newest >= 0) {
+        return SAVE_OK;
+    }
+    return io ? SAVE_IO : SAVE_EMPTY;
+}
+
+save_status_t save_store(const save_flash_t *f, save_slots_t *slots, const save_data_t *d)
+{
+    if (!flash_ok(f) || !slots || !d) {
+        return SAVE_INVALID;
+    }
+    uint8_t buf[SAVE_RECORD_MAX];
+    const uint32_t seq = slots->newest < 0 ? 1 : slots->seq + 1;
+    const size_t len = save_encode(d, seq, buf, sizeof(buf));
+    const int target = slots->newest < 0 ? 0 : 1 - slots->newest;
+    const uint32_t off = (uint32_t)target * f->sector_size;
+    /* the header is written last: until it is complete the slot reads as empty or invalid */
+    if (len == 0 || f->erase(f->ctx, off, f->sector_size) != 0 ||
+        f->write(f->ctx, off + SAVE_HEADER_LEN, buf + SAVE_HEADER_LEN, len - SAVE_HEADER_LEN) !=
+            0 ||
+        f->write(f->ctx, off, buf, SAVE_HEADER_LEN) != 0) {
+        return SAVE_IO;
+    }
+    save_data_t check;
+    uint32_t check_seq = 0;
+    if (read_slot(f, target, &check, &check_seq) != SAVE_OK || check_seq != seq) {
+        return SAVE_IO;
+    }
+    slots->newest = target;
+    slots->seq = seq;
+    return SAVE_OK;
+}
+
+save_status_t save_erase_all(const save_flash_t *f, save_slots_t *slots)
+{
+    if (!flash_ok(f) || !slots) {
+        return SAVE_INVALID;
+    }
+    save_status_t st = SAVE_OK;
+    for (int i = 0; i < SAVE_SLOTS; i++) {
+        if (f->erase(f->ctx, (uint32_t)i * f->sector_size, f->sector_size) != 0) {
+            st = SAVE_IO;
+        }
+    }
+    slots->newest = -1;
+    slots->seq = 0;
+    return st;
+}

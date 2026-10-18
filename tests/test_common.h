@@ -14,5 +14,6 @@ extern int failures;
     } while (0)
 
 void test_pet(void);
+void test_save(void);
 
 #endif

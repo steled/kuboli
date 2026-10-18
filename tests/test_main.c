@@ -143,6 +143,7 @@ int main(void)
     test_crc32();
     test_shake();
     test_pet();
+    test_save();
     test_timeutil();
     if (failures) {
         printf("%d check(s) failed\n", failures);

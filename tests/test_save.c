@@ -1,0 +1,333 @@
+/* Save game (ADR 0018): format, A/B slots, power loss while writing. */
+#include <stdint.h>
+#include <string.h>
+
+#include "save.h"
+#include "storage.h"
+#include "test_common.h"
+
+#define SECTOR 4096
+
+/* NOR flash in RAM: erase sets 0xFF, writing can only clear bits. A power cut after `budget`
+ * byte operations leaves the rest untouched (the byte at the cut becomes garbage), and every
+ * later operation fails until the "reboot" restores power. */
+typedef struct {
+    uint8_t mem[SAVE_SLOTS * SECTOR];
+    long budget; /* < 0: unlimited */
+    bool dead;
+    long ops;
+} fake_flash_t;
+
+static bool spend(fake_flash_t *f)
+{
+    if (f->dead) {
+        return false;
+    }
+    if (f->budget == 0) {
+        f->dead = true;
+        return false;
+    }
+    if (f->budget > 0) {
+        f->budget--;
+    }
+    f->ops++;
+    return true;
+}
+
+static int ff_read(void *ctx, uint32_t off, void *buf, size_t len)
+{
+    fake_flash_t *f = ctx;
+    if (f->dead || off + len > sizeof(f->mem)) {
+        return -1;
+    }
+    memcpy(buf, f->mem + off, len);
+    return 0;
+}
+
+static int ff_erase(void *ctx, uint32_t off, size_t len)
+{
+    fake_flash_t *f = ctx;
+    if (off % SECTOR || len % SECTOR || off + len > sizeof(f->mem)) {
+        return -1;
+    }
+    for (size_t i = 0; i < len; i++) {
+        if (!spend(f)) {
+            f->mem[off + i] = 0x5A; /* half-erased byte */
+            return -1;
+        }
+        f->mem[off + i] = 0xFF;
+    }
+    return 0;
+}
+
+static int ff_write(void *ctx, uint32_t off, const void *buf, size_t len)
+{
+    fake_flash_t *f = ctx;
+    const uint8_t *b = buf;
+    if (off + len > sizeof(f->mem)) {
+        return -1;
+    }
+    for (size_t i = 0; i < len; i++) {
+        if (!spend(f)) {
+            f->mem[off + i] &= 0xA5; /* half-written byte */
+            return -1;
+        }
+        f->mem[off + i] &= b[i];
+    }
+    return 0;
+}
+
+static save_flash_t flash_of(fake_flash_t *f)
+{
+    const save_flash_t sf = {f, SECTOR, ff_read, ff_erase, ff_write};
+    return sf;
+}
+
+static void fresh(fake_flash_t *f)
+{
+    memset(f->mem, 0xFF, sizeof(f->mem));
+    f->budget = -1;
+    f->dead = false;
+    f->ops = 0;
+}
+
+static save_data_t sample(int k)
+{
+    save_data_t d;
+    memset(&d, 0, sizeof(d));
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        d.pet.need[n] = (k * 7919 + n * 1000) % (PET_NEED_MAX + 1);
+    }
+    d.pet.last_utc = 1792368000LL + k * 60;
+    d.pet.age_s = 86400LL * k;
+    d.pet.dizzy_until_utc = k;
+    d.pet.comfort_ready_utc = -k;
+    d.pet.play_window_utc = INT64_MAX - k;
+    d.pet.play_rest_until_utc = INT64_MIN + k;
+    d.pet.asleep = (uint8_t)(k & 1);
+    d.pet.put_to_bed = (uint8_t)((k >> 1) & 1);
+    d.pet.play_count = (uint8_t)k;
+    d.settings.auto_dst = k & 1;
+    d.settings.fixed_offset_min = (int16_t)(k % 2 ? -720 : 840);
+    d.settings.night_start_min = (uint16_t)(19 * 60 + 30 + k % 60);
+    d.settings.night_end_min = 7 * 60;
+    d.settings.volume = (uint8_t)(k % 101);
+    d.saved_utc = 1792368000LL + k;
+    return d;
+}
+
+static bool same(const save_data_t *a, const save_data_t *b)
+{
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        if (a->pet.need[n] != b->pet.need[n]) {
+            return false;
+        }
+    }
+    return a->pet.last_utc == b->pet.last_utc && a->pet.age_s == b->pet.age_s &&
+           a->pet.dizzy_until_utc == b->pet.dizzy_until_utc &&
+           a->pet.comfort_ready_utc == b->pet.comfort_ready_utc &&
+           a->pet.play_window_utc == b->pet.play_window_utc &&
+           a->pet.play_rest_until_utc == b->pet.play_rest_until_utc &&
+           a->pet.asleep == b->pet.asleep && a->pet.put_to_bed == b->pet.put_to_bed &&
+           a->pet.play_count == b->pet.play_count && a->settings.auto_dst == b->settings.auto_dst &&
+           a->settings.fixed_offset_min == b->settings.fixed_offset_min &&
+           a->settings.night_start_min == b->settings.night_start_min &&
+           a->settings.night_end_min == b->settings.night_end_min &&
+           a->settings.volume == b->settings.volume && a->saved_utc == b->saved_utc;
+}
+
+/* Recomputes the CRC after a test changed header or payload bytes. */
+static void reseal(uint8_t *rec)
+{
+    const size_t plen = (size_t)(rec[6] | (rec[7] << 8));
+    uint8_t tmp[SAVE_RECORD_MAX];
+    memcpy(tmp, rec, 12);
+    memcpy(tmp + 12, rec + SAVE_HEADER_LEN, plen);
+    const uint32_t crc = storage_crc32(tmp, 12 + plen);
+    for (int i = 0; i < 4; i++) {
+        rec[12 + i] = (uint8_t)(crc >> (8 * i));
+    }
+}
+
+static void test_format(void)
+{
+    uint8_t buf[SAVE_RECORD_MAX];
+    save_data_t d = sample(3), out;
+    uint32_t seq = 0;
+    const size_t len = save_encode(&d, 42, buf, sizeof(buf));
+    CHECK(len == SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN);
+    CHECK(save_encode(&d, 1, buf, len - 1) == 0);
+    CHECK(save_decode(buf, len, &out, &seq) == SAVE_OK && same(&d, &out) && seq == 42);
+
+    /* every truncation is rejected without reading past the end (ASan) */
+    for (size_t l = 0; l < len; l++) {
+        CHECK(save_decode(buf, l, &out, NULL) != SAVE_OK);
+    }
+    /* every single bit flip is caught */
+    int caught = 0;
+    for (size_t i = 0; i < len; i++) {
+        for (int bit = 0; bit < 8; bit++) {
+            buf[i] ^= (uint8_t)(1u << bit);
+            caught += save_decode(buf, len, &out, NULL) != SAVE_OK;
+            buf[i] ^= (uint8_t)(1u << bit);
+        }
+    }
+    CHECK(caught == (int)len * 8);
+
+    uint8_t erased[SAVE_RECORD_MAX];
+    memset(erased, 0xFF, sizeof(erased));
+    CHECK(save_decode(erased, sizeof(erased), &out, NULL) == SAVE_EMPTY);
+
+    /* unknown major version: not understood */
+    uint8_t v2[SAVE_RECORD_MAX];
+    memcpy(v2, buf, len);
+    v2[4] = 2;
+    reseal(v2);
+    CHECK(save_decode(v2, len, &out, NULL) == SAVE_INVALID);
+
+    /* a newer firmware appended fields: the known part is read, the tail ignored */
+    uint8_t longer[SAVE_RECORD_MAX];
+    memset(longer, 0, sizeof(longer));
+    memcpy(longer, buf, len);
+    longer[6] = SAVE_PAYLOAD_V1_LEN + 20;
+    reseal(longer);
+    CHECK(save_decode(longer, len + 20, &out, NULL) == SAVE_OK && same(&d, &out));
+    CHECK(save_decode(longer, len + 19, &out, NULL) == SAVE_INVALID); /* tail cut off */
+
+    /* values out of range are rejected even with a correct CRC */
+    static const struct {
+        size_t off;
+        uint8_t v;
+    } bad[] = {
+        {SAVE_HEADER_LEN + 3, 0x80},  /* need[0] negative */
+        {SAVE_HEADER_LEN + 2, 0x02},  /* need[0] = 131072 + ... > PET_NEED_MAX */
+        {SAVE_HEADER_LEN + 31, 0x80}, /* age negative */
+        {SAVE_HEADER_LEN + 64, 2},    /* asleep */
+        {SAVE_HEADER_LEN + 65, 2},    /* put_to_bed */
+        {SAVE_HEADER_LEN + 68, 2},    /* auto_dst */
+        {SAVE_HEADER_LEN + 69, 101},  /* volume */
+        {SAVE_HEADER_LEN + 73, 0x06}, /* night start >= 1440 */
+        {SAVE_HEADER_LEN + 75, 0x06}, /* night end >= 1440 */
+        {SAVE_HEADER_LEN + 71, 0x04}, /* offset 1024+ minutes */
+    };
+    for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
+        uint8_t r[SAVE_RECORD_MAX];
+        memcpy(r, buf, len);
+        r[bad[i].off] = bad[i].v;
+        reseal(r);
+        if (save_decode(r, len, &out, NULL) != SAVE_INVALID) {
+            printf("  bad value case %zu accepted\n", i);
+            failures++;
+        }
+    }
+}
+
+static void test_slots(void)
+{
+    static fake_flash_t ff;
+    fresh(&ff);
+    const save_flash_t f = flash_of(&ff);
+    save_slots_t sl;
+    save_data_t out;
+    CHECK(save_load(&f, &sl, &out) == SAVE_EMPTY && sl.newest == -1);
+
+    for (int k = 1; k <= 5; k++) {
+        const save_data_t d = sample(k);
+        CHECK(save_store(&f, &sl, &d) == SAVE_OK);
+        CHECK(sl.newest == (k - 1) % 2 && sl.seq == (uint32_t)k); /* A, B, A, ... */
+        save_slots_t again;
+        CHECK(save_load(&f, &again, &out) == SAVE_OK && same(&d, &out));
+        CHECK(again.newest == sl.newest && again.seq == sl.seq);
+    }
+
+    /* the newest slot is damaged: the previous record is used, and the next store replaces the
+     * damaged slot instead of the good one */
+    ff.mem[(size_t)sl.newest * SECTOR + SAVE_HEADER_LEN + 5] ^= 0x10;
+    const save_data_t prev = sample(4);
+    CHECK(save_load(&f, &sl, &out) == SAVE_OK && same(&prev, &out) && sl.seq == 4);
+    const save_data_t d6 = sample(6);
+    CHECK(save_store(&f, &sl, &d6) == SAVE_OK && sl.seq == 5);
+    CHECK(save_load(&f, &sl, &out) == SAVE_OK && same(&d6, &out));
+
+    /* reset */
+    CHECK(save_erase_all(&f, &sl) == SAVE_OK);
+    CHECK(save_load(&f, &sl, &out) == SAVE_EMPTY);
+
+    /* sequence numbers wrap around */
+    fresh(&ff);
+    uint8_t rec[SAVE_RECORD_MAX];
+    const save_data_t old = sample(7), young = sample(8);
+    save_encode(&old, 0xFFFFFFFFu, rec, sizeof(rec));
+    memcpy(ff.mem, rec, SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN);
+    save_encode(&young, 0, rec, sizeof(rec));
+    memcpy(ff.mem + SECTOR, rec, SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN);
+    CHECK(save_load(&f, &sl, &out) == SAVE_OK && same(&young, &out) && sl.newest == 1);
+
+    /* read errors */
+    ff.dead = true;
+    CHECK(save_load(&f, &sl, &out) == SAVE_IO);
+    const save_flash_t none = {&ff, 64, ff_read, ff_erase, ff_write}; /* sector too small */
+    CHECK(save_load(&none, &sl, &out) == SAVE_INVALID);
+}
+
+/* DoD phase 7: power lost while writing. Cut the power after every possible number of byte
+ * operations of one store; after the "reboot" the old or the new record must load, never
+ * anything else, and saving must work again. */
+static void test_power_loss(void)
+{
+    static fake_flash_t ff;
+    const save_flash_t f = flash_of(&ff);
+    const save_data_t a = sample(11), b = sample(12), c = sample(13);
+    for (int first_slot_used = 0; first_slot_used < 2; first_slot_used++) {
+        /* measure one full store */
+        fresh(&ff);
+        save_slots_t sl;
+        save_data_t out;
+        save_load(&f, &sl, &out);
+        for (int i = 0; i <= first_slot_used; i++) {
+            save_store(&f, &sl, &a);
+        }
+        const long before = ff.ops;
+        save_store(&f, &sl, &b);
+        const long total = ff.ops - before;
+        CHECK(total == SECTOR + SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN);
+
+        int got_old = 0, got_new = 0;
+        for (long cut = 0; cut <= total; cut++) {
+            fresh(&ff);
+            save_load(&f, &sl, &out);
+            for (int i = 0; i <= first_slot_used; i++) {
+                save_store(&f, &sl, &a);
+            }
+            ff.budget = cut;
+            const save_status_t st = save_store(&f, &sl, &b);
+            CHECK((st == SAVE_OK) == (cut == total));
+
+            ff.budget = -1; /* reboot */
+            ff.dead = false;
+            save_slots_t boot;
+            const save_status_t ld = save_load(&f, &boot, &out);
+            const bool is_old = ld == SAVE_OK && same(&out, &a);
+            const bool is_new = ld == SAVE_OK && same(&out, &b);
+            if (!is_old && !is_new) {
+                printf("  power cut after %ld of %ld ops: neither old nor new record\n", cut,
+                       total);
+                failures++;
+            }
+            got_old += is_old;
+            got_new += is_new;
+            CHECK(save_store(&f, &boot, &c) == SAVE_OK);
+            CHECK(save_load(&f, &boot, &out) == SAVE_OK && same(&out, &c));
+        }
+        /* old until the header is (nearly) complete; a half-written last byte may by chance
+         * already hold the right value, as on real flash */
+        CHECK(got_new >= 1 && got_old >= total - 1 && got_old + got_new == total + 1);
+    }
+}
+
+void test_save(void)
+{
+    test_format();
+    test_slots();
+    test_power_loss();
+}
