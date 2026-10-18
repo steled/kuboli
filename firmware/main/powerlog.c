@@ -9,6 +9,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "power.h"
 
 static const char *TAG = "powerlog";
 
@@ -50,12 +51,14 @@ static void write_line(void)
         return;
     }
     if (ftell(f) == 0) {
-        fputs("utc,uptime_s,vbat_mv,battery_pct,vbus,direction,screen_on_total_s,pmu_ok\n", f);
+        fputs(
+            "utc,uptime_s,vbat_mv,battery_pct,vbus,direction,screen_on_total_s,pmu_ok,power_save\n",
+            f);
     }
-    fprintf(f, "%lld,%lld,%u,%u,%d,%s,%lld,%d\n", (long long)(s_now ? s_now() : 0),
+    fprintf(f, "%lld,%lld,%u,%u,%d,%s,%lld,%d,%d\n", (long long)(s_now ? s_now() : 0),
             (long long)(esp_timer_get_time() / 1000000), pmu.vbat_mv, pmu.battery_pct,
             pmu.vbus_good, board_pmu_dir_name(pmu.direction), (long long)screen_total_s(),
-            perr == ESP_OK);
+            perr == ESP_OK, power_saving());
     fflush(f);
     fsync(fileno(f)); /* the last line must survive the battery running empty */
     fclose(f);

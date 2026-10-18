@@ -1,0 +1,23 @@
+#ifndef POWER_H
+#define POWER_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+/* Power management (phase 8, docs/power.md): clock scaling 80-240 MHz, automatic light sleep on
+ * battery while the screen is off, LVGL paused while dark. Power saving can be switched off on
+ * the admin page to compare both states with the same firmware. */
+
+void power_init(void);
+void power_start(void); /* after the UI exists: background tick and USB check */
+void power_screen(bool on);
+void power_toggle_save(void);
+bool power_saving(void);
+uint32_t power_input_period_ms(void); /* sensor polling: slower while the screen is off */
+const char *power_status(void);
+
+/* Event memory for tests on battery (no console): the last events with a timestamp, printed to
+ * the console when USB is plugged in again. Also logged at once. */
+void power_event(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+
+#endif

@@ -48,7 +48,8 @@ typedef struct {
     void (*settings_changed)(void *ctx, const ui_settings_t *s); /* persistence (phase 7) */
     void (*diag_info)(void *ctx, char *buf, size_t len); /* admin page: firmware, battery ... */
     void (*set_volume)(void *ctx, uint8_t volume);       /* 0 (mute) .. 100 */
-    void (*toggle_power_log)(void *ctx); /* admin page: battery log on the TF card (phase 8) */
+    void (*toggle_power_log)(void *ctx);  /* admin page: battery log on the TF card (phase 8) */
+    void (*toggle_power_save)(void *ctx); /* admin page: sleep and clock scaling on/off */
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000
@@ -65,7 +66,14 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
  * and touch wake it only while Kuboli is awake. */
 void ui_input_shake(bool hard);
 /* The device was picked up after lying still: wakes the screen and Kuboli greets (only awake). */
-void ui_input_pickup(void);
+typedef enum {
+    UI_PICKUP_GREETED = 0,
+    UI_PICKUP_NOT_READY,
+    UI_PICKUP_ASLEEP,    /* a sleeping Kuboli is woken by a key only */
+    UI_PICKUP_SCREEN_ON, /* already on: no greeting while playing */
+    UI_PICKUP_BUSY,      /* a reaction is still running */
+} ui_pickup_t;
+ui_pickup_t ui_input_pickup(void);
 /* Accelerometer sample (board axes, mg) for "eyes follow the tilt"; call at ~10 Hz. */
 void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg);
 void ui_input_activity(void);
@@ -73,6 +81,9 @@ void ui_input_activity(void);
 /* Screen power: off after UI_SCREEN_TIMEOUT_MS (UI_SCREEN_TIMEOUT_ASLEEP_MS while Kuboli
  * sleeps) without input; the waking touch itself triggers no action. */
 void ui_set_screen_on(bool on);
+/* The game tick for a paused LVGL (screen off, phase 8): call every few seconds under the
+ * display lock. */
+void ui_background_tick(void);
 bool ui_screen_is_on(void);
 
 const pet_state_t *ui_pet_state(void);

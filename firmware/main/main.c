@@ -23,6 +23,7 @@
 #include "gesture_shake.h"
 #include "persist.h"
 #include "pet_core.h"
+#include "power.h"
 #include "powerlog.h"
 #include "timeutil.h"
 #include "ui.h"
@@ -179,13 +180,13 @@ static void plat_diag_info(void *ctx, char *buf, size_t len)
     board_pmu_read(&pmu);
     snprintf(buf, len,
              "FW %s  Akku %u mV %u%%%s\nRAM frei %u KB  PSRAM frei %u KB\nNeustart: %s  "
-             "Gespeichert: %u\nAkku-Log: %s",
+             "Gespeichert: %u\nAkku-Log: %s  Stromsparen: %s",
              esp_app_get_description()->version, pmu.vbat_mv, pmu.battery_pct,
              pmu.vbus_good ? " (USB)" : "",
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
              reset_reason_name(esp_reset_reason()), (unsigned)persist_write_count(),
-             powerlog_status());
+             powerlog_status(), power_status());
 }
 
 static void plat_brightness(void *ctx, uint8_t level)
@@ -197,9 +198,19 @@ static void plat_brightness(void *ctx, uint8_t level)
 static void plat_display_on(void *ctx, bool on)
 {
     (void)ctx;
+    const int64_t t0 = esp_timer_get_time();
     board_display_set_on(on);
+    power_event("screen %s, panel %lld ms", on ? "on" : "off",
+                (long long)((esp_timer_get_time() - t0) / 1000));
     persist_screen(on); /* screen off: the session is over, a good moment to save */
     powerlog_screen(on);
+    power_screen(on); /* dark: LVGL paused, clock may drop, light sleep on battery */
+}
+
+static void plat_toggle_power_save(void *ctx)
+{
+    (void)ctx;
+    power_toggle_save();
 }
 
 static void plat_toggle_power_log(void *ctx)
@@ -303,6 +314,9 @@ static void input_task(void *arg)
             bool p = board_key_pressed((board_key_t)k);
             if (p && !was_pressed[k]) {
                 g_key_presses[k]++;
+                if (s_game && !ui_screen_is_on()) {
+                    power_event("key %d while dark", k);
+                }
                 if (k == BOARD_KEY_PWR && s_game) {
                     persist_flush(); /* holding PWR switches off after 4 s: save first */
                 }
@@ -332,10 +346,14 @@ static void input_task(void *arg)
             } else if (armed && dev > PICKUP_DEV_MG) {
                 armed = false;
                 still_since = now_ms;
-                ESP_LOGI(TAG, "pickup (dev %u mg)", (unsigned)dev);
+                static const char *const k_pickup[] = {"greeted", "not ready", "asleep",
+                                                       "screen on", "busy"};
                 if (s_ui_ready && board_display_lock(100)) {
-                    ui_input_pickup();
+                    const ui_pickup_t r = ui_input_pickup();
                     board_display_unlock();
+                    power_event("pickup %u mg: %s", (unsigned)dev, k_pickup[r]);
+                } else {
+                    power_event("pickup %u mg: no lock", (unsigned)dev);
                 }
             } else if (!armed) {
                 still_since = now_ms; /* movement before the still time is reached */
@@ -364,7 +382,7 @@ static void input_task(void *arg)
             }
         }
         esp_task_wdt_reset();
-        vTaskDelay(pdMS_TO_TICKS(INPUT_PERIOD_MS));
+        vTaskDelay(pdMS_TO_TICKS(s_game ? power_input_period_ms() : INPUT_PERIOD_MS));
     }
 }
 
@@ -383,6 +401,7 @@ void app_main(void)
                  pi.pwron_src, pi.pwroff_src, pi.on_level_ms, pi.off_level_ms, pi.irq_level_ms);
     }
     ESP_ERROR_CHECK(board_keys_init());
+    power_init();
     ESP_ERROR_CHECK(board_rtc_init());
     ESP_LOGI(TAG, "reset reason: %s", reset_reason_name(esp_reset_reason()));
     save_data_t saved;
@@ -418,6 +437,7 @@ void app_main(void)
         .state_changed = plat_state_changed,
         .settings_changed = plat_settings_changed,
         .toggle_power_log = plat_toggle_power_log,
+        .toggle_power_save = plat_toggle_power_save,
     };
     const ui_settings_t settings =
         have_save ? from_save(&saved.settings) : (ui_settings_t)UI_SETTINGS_DEFAULT;
@@ -432,5 +452,6 @@ void app_main(void)
         board_display_unlock();
     }
     persist_start();
+    power_start();
     ESP_LOGI(TAG, "game started");
 }

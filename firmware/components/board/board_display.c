@@ -6,6 +6,9 @@
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
 #include "esp_lvgl_port.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 #define LCD_SPI_HOST SPI2_HOST
 #define LCD_BITS_PER_PIXEL 16
@@ -92,6 +95,13 @@ static esp_err_t panel_init(void)
     return err;
 }
 
+/* LVGL time from esp_timer: keeps running while the port is paused (phase 8), so timeouts and
+ * animations measure real time. */
+static uint32_t tick_ms(void)
+{
+    return (uint32_t)(esp_timer_get_time() / 1000);
+}
+
 esp_err_t board_display_init(lv_display_t **out)
 {
     esp_err_t err = panel_init();
@@ -119,6 +129,7 @@ esp_err_t board_display_init(lv_display_t **out)
     if (!disp) {
         return ESP_FAIL;
     }
+    lv_tick_set_cb(tick_ms);
     if (out) {
         *out = disp;
     }
@@ -135,9 +146,49 @@ void board_display_unlock(void)
     lvgl_port_unlock();
 }
 
+/* QSPI command framing of the CO5300 driver: 0x02 << 24 | cmd << 8 */
+static esp_err_t panel_cmd(uint8_t cmd)
+{
+    return esp_lcd_panel_io_tx_param(s_io, (0x02 << 24) | (cmd << 8), NULL, 0);
+}
+
+#define CMD_SLPIN 0x10
+#define CMD_SLPOUT 0x11
+#define SLEEP_SETTLE_MS 120 /* CO5300_SLEEP_SETTLE_TIME_MS in esp_lcd_co5300 2.2.0 */
+
+/* Off: display off and normal panel sleep (phase 8). Not esp_lcd_panel_disp_sleep(): the driver
+ * puts the panel into deep standby, and waking needs a reset and a full init (1.37 s measured,
+ * docs/power.md). Sleep out takes SLEEP_SETTLE_MS. */
 esp_err_t board_display_set_on(bool on)
 {
-    return s_panel ? esp_lcd_panel_disp_on_off(s_panel, on) : ESP_ERR_INVALID_STATE;
+    static int64_t s_slept_us;
+    if (!s_panel || !s_io) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    if (on) {
+        const int64_t since_ms = (esp_timer_get_time() - s_slept_us) / 1000;
+        if (since_ms < SLEEP_SETTLE_MS) { /* sleep in and out need 120 ms between them */
+            vTaskDelay(pdMS_TO_TICKS(SLEEP_SETTLE_MS - since_ms));
+        }
+        esp_err_t err = panel_cmd(CMD_SLPOUT);
+        vTaskDelay(pdMS_TO_TICKS(SLEEP_SETTLE_MS));
+        return err == ESP_OK ? esp_lcd_panel_disp_on_off(s_panel, true) : err;
+    }
+    esp_err_t err = esp_lcd_panel_disp_on_off(s_panel, false);
+    if (err == ESP_OK) {
+        err = panel_cmd(CMD_SLPIN);
+        s_slept_us = esp_timer_get_time();
+    }
+    return err;
+}
+
+void board_display_pause(bool pause)
+{
+    if (pause) {
+        lvgl_port_stop(); /* no LVGL ticks or timers: the CPU can sleep; touch still wakes */
+    } else {
+        lvgl_port_resume();
+    }
 }
 
 esp_err_t board_display_set_brightness(uint8_t level)
@@ -145,6 +196,5 @@ esp_err_t board_display_set_brightness(uint8_t level)
     if (!s_io) {
         return ESP_ERR_INVALID_STATE;
     }
-    /* QSPI command framing of the CO5300 driver: 0x02 << 24 | cmd << 8 */
     return esp_lcd_panel_io_tx_param(s_io, (0x02 << 24) | (0x51 << 8), &level, 1);
 }

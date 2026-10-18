@@ -4,7 +4,7 @@ Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 ## Nächste Sitzung: hier weitermachen
 Reihenfolge laut Nutzer (2026-10-18):
-1. **Phase 8 (Energie) läuft** (freigegeben 2026-10-18). Ziele in [power.md](power.md): Laden alle 2–3 Tage bei ~1 h Bildschirm pro Tag. Erledigt: Zeichnen bei dunklem Bildschirm angehalten. Nächste Schritte: Akku-Protokoll für Entladetests, Takt absenken und Light Sleep, Wecken per Interrupt, Akkuanzeige/-hinweis, Ladegrenze.
+1. **Phase 8 (Energie) läuft** (freigegeben 2026-10-18). Ziele in [power.md](power.md): Laden alle 2–3 Tage bei ~1 h Bildschirm pro Tag. Erledigt: Zeichnen bei dunklem Bildschirm angehalten, Akku-Protokoll auf TF-Karte, Stromsparen (LVGL-Pause, DFS, Light Sleep auf Akku, Panel-Schlaf, Wecken in 117 ms), Ereignisspeicher. Nächste Schritte: Entladetest über Nacht (Akku-Log an, USB ab), dann Akkuanzeige/-hinweis, Ladegrenze, Uhr per USB stellen; IMU-Wake-on-Motion statt 10-Hz-Abfrage prüfen.
 2. **Doku-Ideen:** [Vorlesetext](vorlesetext.md): erste Rückmeldung des Nutzers eingearbeitet (2026-10-18), er liest weiter; README aufpeppen mit Simulator-Screenshots, evtl. Demo (backlog „Dokumentation“).
 3. **Weitere Features** aus backlog „Nach Phase 7“ (Belohnungs-Sterne, Themes, Minispiel, Spielstand zurücksetzen) und „Offen, Freigabe nötig“ (Zähne putzen, Umfallen bei Seitenlage).
 4. **Zum Schluss:** SBOM und Renovate vollständig machen (Bestandsaufnahme in backlog „Zum Schluss“).

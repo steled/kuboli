@@ -751,6 +751,11 @@ static void parents_admin(ui_admin_action_t a)
             u.p.toggle_power_log(u.p.ctx);
         }
         return; /* the pet is unchanged */
+    case UI_ADMIN_POWER_SAVE:
+        if (u.p.toggle_power_save) {
+            u.p.toggle_power_save(u.p.ctx);
+        }
+        return;
     case UI_ADMIN_RESET:
         pet_init(&u.s, &u.cfg, now_utc());
         u.called_once = false;
@@ -1040,6 +1045,13 @@ void ui_set_screen_on(bool on)
     }
 }
 
+void ui_background_tick(void)
+{
+    if (u.ready && !u.screen_on) {
+        tick_cb(NULL);
+    }
+}
+
 bool ui_screen_is_on(void)
 {
     return u.screen_on;
@@ -1148,20 +1160,25 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
     }
 }
 
-void ui_input_pickup(void)
+ui_pickup_t ui_input_pickup(void)
 {
     if (!u.ready) {
-        return;
+        return UI_PICKUP_NOT_READY;
     }
     if (u.s.asleep) {
-        return; /* a sleeping Kuboli is woken by a key only */
+        return UI_PICKUP_ASLEEP; /* a sleeping Kuboli is woken by a key only */
     }
     const bool was_off = !u.screen_on;
     ui_input_activity();
     u.greet_pending = false;
-    if (was_off && !ui_kuboli_busy()) {
-        greet();
+    if (!was_off) {
+        return UI_PICKUP_SCREEN_ON;
     }
+    if (ui_kuboli_busy()) {
+        return UI_PICKUP_BUSY;
+    }
+    greet();
+    return UI_PICKUP_GREETED;
 }
 
 const pet_state_t *ui_pet_state(void)
