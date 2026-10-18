@@ -45,6 +45,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     uint32_t seq;
     /* the parser on its own, with the exact input length */
     uint8_t *copy = malloc(size ? size : 1);
+    if (!copy) {
+        return 0;
+    }
     memcpy(copy, data, size);
     (void)save_decode(copy, size, &d, &seq);
     /* the same bytes with a matching CRC, so the fuzzer also reaches the field checks */
