@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Spielkern: Nachts sinken Sättigung (−4,2 %/h statt −1 %/h) und Sauberkeit (−2 %/h statt −1 %/h) stärker, Füttern gibt +65 % statt +50 % ([ADR 0015](docs/adr/0015-spielkern-modell.md), [balancing.md](docs/balancing.md)).
 - Doku: Phase 6 abgeschlossen (Phasenbericht in [docs/STATUS.md](docs/STATUS.md)); Vorschlag für stärkeren Bedürfnis-Verfall in der Nacht und Idee „Zähne putzen“ im [Backlog](docs/backlog.md).
 - Werkzeug: Claude-Code-Hooks (`.claude/settings.json`, `tools/claude-hooks/ideas.sh`) blenden die lokale `IDEAS.md` zu Sitzungsbeginn und nach Änderungen automatisch ein; `IDEAS.md` steht in `.gitignore`.
 - Doku: Vorlesetext für Eltern und Kinder ([docs/vorlesetext.md](docs/vorlesetext.md)).

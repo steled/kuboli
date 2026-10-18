@@ -15,10 +15,10 @@ const pet_balance_t k_pet_balance = {
         },
     .decay_asleep_per_min =
         {
-            [PET_NEED_SATIETY] = 17,  /* ~1 %/h */
+            [PET_NEED_SATIETY] = 70,  /* 4.2 %/h: a 12 h night costs ~50 % (user) */
             [PET_NEED_ENERGY] = -200, /* +12 %/h */
             [PET_NEED_FUN] = 0,
-            [PET_NEED_HYGIENE] = 17, /* ~1 %/h */
+            [PET_NEED_HYGIENE] = 33, /* 2 %/h */
         },
     .low_threshold = PCT(30),
     .very_low_threshold = PCT(10),
@@ -29,7 +29,7 @@ const pet_balance_t k_pet_balance = {
                       [PET_STAGE_CHILD] = DAYS(2),
                       [PET_STAGE_ADULT] = DAYS(14)},
     .dizzy_s = 10,
-    .feed_satiety = PCT(50),
+    .feed_satiety = PCT(65), /* evens out the hungrier mornings */
     .feed_hygiene = PCT(3),
     .feed_full_at = PCT(90),
     .clean_full_at = PCT(90),
