@@ -18,7 +18,7 @@ Diesen Text können Sie Ihrem Kind vorlesen, bevor es Kuboli zum ersten Mal in d
 
 Hallo! Ich bin Kuboli. Ich bin ein kleiner, leuchtender Würfel, orange wie ein Sonnenuntergang, und ich wohne in diesem Gerät. Ich möchte gern dein Freund sein.
 
-Ich bin noch ganz neu und noch ein Baby. Wenn du gut auf mich aufpasst, wachse ich: Nach ein paar Tagen bin ich ein Kind, und nach zwei Wochen bin ich schon ein großes Kuboli.
+Ich bin noch ganz neu und noch ein Baby, mit großen Augen, rosa Bäckchen und einer kleinen Locke auf dem Kopf. Wenn du gut auf mich aufpasst, wachse ich: Nach ein paar Tagen bin ich ein Kind, und nach zwei Wochen bin ich schon ein großes Kuboli.
 
 ### Was ich brauche
 

@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Oberfläche: Baby und Kind sehen jetzt unterschiedlich aus (Baby: runder, größere Augen, Bäckchen, Haarlocke; Kind: Bäckchen).
 - Doku: README (de/en) neu mit Simulator-Bildern, Funktionsübersicht, Bauanleitung und Projektstand.
 - Phase 8: Bei dunklem Bildschirm zeichnet die Oberfläche nichts mehr (CPU 1–6 % statt ~36 %), Energie-Ziele in [docs/power.md](docs/power.md); Akku-Protokoll auf die TF-Karte für Entladetests (Admin-Seite „Akku-Log“); Stromsparen (Admin-Seite, Standard an): Oberfläche bei dunklem Bildschirm angehalten, Takt 80–240 MHz, Light Sleep auf Akku, Sensoren 10 Hz, Panel-Schlaf (Wecken in 117 ms); Ereignisspeicher für Tests auf Akku; Akku-Hinweise in der Sprechblase (fast leer, lädt, voll), Einstecken von USB und Laden fertig (außer in der Nachtruhe) schalten den Bildschirm ein; Fix: Stack der LVGL-Task 12 KB statt 7 KB (Neustartschleife beim Zeichnen der Akku-Meldung).
 - Phase 7: Spielstand und Einstellungen bleiben erhalten (eigene Partition `save`, A/B-Slots mit CRC, Format v1, [ADR 0018](docs/adr/0018-spielstand-format.md)); gespeichert wird beim Bildschirm-Aus, vor dem Ausschalten (PWR) und spätestens nach 5 min; Uhr nach Stromverlust von der letzten Speicherzeit; Task-Watchdog mit Neustart; Neustart-Grund und Anzahl Speichervorgänge auf der Admin-Seite; „Neues Kuboli …“ im Eltern-Menü mit Sicherheitsabfrage; Tests mit simuliertem Stromausfall, libFuzzer-Ziel (`make -C tests fuzz`, `tools/fuzz.sh`, CI-Job).

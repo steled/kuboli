@@ -8,10 +8,10 @@
  * body 200 at 20/20): eyes at 85/155 x 112 -> 0.325/0.675 S, 0.46 S; mouth at 0.70 S. */
 #define EYE_X_L 325
 #define EYE_X_R 675
-#define EYE_Y 460
-#define EYE_W 140 /* 28/200 */
-#define EYE_H 190 /* 38/200 */
-#define MOUTH_Y 690
+#define EYE_Y (k_face[k.stage].eye_y)
+#define EYE_W (k_face[k.stage].eye_w)
+#define EYE_H (k_face[k.stage].eye_h)
+#define MOUTH_Y (k_face[k.stage].mouth_y)
 #define REL(s, permille) ((int32_t)(s) * (permille) / 1000)
 #define BODY_Y (70 + k.top_pad) /* body top inside the root */
 
@@ -35,9 +35,22 @@ typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_
 
 static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
 
+/* Face per life stage, permille of the body (user, 2026-10-18: the baby should look more like a
+ * baby). Baby schema: rounder body, bigger eyes set lower (large forehead), small mouth, cheeks,
+ * a curl on top. The adult keeps the logo's proportions (eyes 28 x 38 of 200, at 0.46 S). */
+static const struct {
+    int16_t radius, eye_w, eye_h, eye_y, mouth_y, mouth_w;
+    bool cheeks, curl;
+} k_face[PET_STAGE_COUNT] = {
+    [PET_STAGE_BABY] = {400, 205, 255, 530, 760, 140, true, true},
+    [PET_STAGE_CHILD] = {320, 165, 215, 495, 720, 175, true, false},
+    [PET_STAGE_ADULT] = {260, 140, 190, 460, 690, 200, false, false},
+};
+#define UI_COLOR_CHEEK 0xFF7A8C
+
 static struct {
     lv_obj_t *root, *halo, *arm[2], *stick[2], *hand[2], *finger[2][4], *body, *shine, *eye[2],
-        *spark[2], *mouth, *mouth_o, *bubble, *bubble_icon;
+        *spark[2], *mouth, *mouth_o, *bubble, *bubble_icon, *cheek[2], *curl;
     lv_obj_t *zzz, *heart[HEARTS], *dirt_spot[DIRT_SPOTS];
     lv_obj_t *touch; /* stroking = touching Kuboli; leaves out the room for raised hands */
     lv_timer_t *blink, *react_end, *glide;
@@ -64,14 +77,21 @@ static void hearts(void);
 static void greet(void);
 static void arm_up(int side);
 
+/* the baby curl sits behind the body and moves with it */
 static void set_ty(void *obj, int32_t v)
 {
     lv_obj_set_style_translate_y(obj, v, 0);
+    if (obj == k.body) {
+        lv_obj_set_style_translate_y(k.curl, v, 0);
+    }
 }
 
 static void set_tx(void *obj, int32_t v)
 {
     lv_obj_set_style_translate_x(obj, v, 0);
+    if (obj == k.body) {
+        lv_obj_set_style_translate_x(k.curl, v, 0);
+    }
 }
 
 static void anim(void *obj, lv_anim_exec_xcb_t cb, int32_t from, int32_t to, uint32_t ms,
@@ -127,7 +147,8 @@ static void layout_eyes(eyes_t e)
 static void layout_mouth(mouth_t m)
 {
     const int32_t s = k.size;
-    const int32_t w = REL(s, m == MOUTH_BIG ? 300 : 200);
+    const int32_t mw = k_face[k.stage].mouth_w;
+    const int32_t w = REL(s, m == MOUTH_BIG ? mw * 3 / 2 : mw);
     lv_obj_add_flag(k.mouth_o, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(k.mouth, LV_OBJ_FLAG_HIDDEN);
     lv_obj_set_style_arc_width(k.mouth, LV_MAX(4, REL(s, 45)), LV_PART_INDICATOR);
@@ -171,7 +192,7 @@ static void apply_face(void)
 {
     const pet_mood_t m = k.mood;
     lv_anim_delete(k.body, set_tx);
-    lv_obj_set_style_translate_x(k.body, 0, 0);
+    set_tx(k.body, 0);
     lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
     if (k.upside && m != PET_MOOD_SLEEPING) { /* "whoa, upside down!" */
         layout_eyes(EYES_OPEN);
@@ -256,10 +277,29 @@ static void apply_size(void)
     lv_obj_set_size(k.root, s + 120, s + 90 + k.top_pad);
     lv_obj_set_size(k.body, s, s);
     lv_obj_set_pos(k.body, 60, BODY_Y);
-    lv_obj_set_style_radius(k.body, REL(s, 260), 0);
+    const int32_t radius = REL(s, k_face[k.stage].radius);
+    lv_obj_set_style_radius(k.body, radius, 0);
     lv_obj_set_size(k.halo, s + 24, s + 24);
     lv_obj_set_pos(k.halo, 60 - 12, BODY_Y - 12);
-    lv_obj_set_style_radius(k.halo, REL(s, 260) + 12, 0);
+    lv_obj_set_style_radius(k.halo, radius + 12, 0);
+    for (int i = 0; i < 2; i++) { /* cheeks below the outer corners of the eyes */
+        lv_obj_set_size(k.cheek[i], REL(s, 170), REL(s, 95));
+        lv_obj_set_pos(k.cheek[i], REL(s, i ? 790 : 40), REL(s, 650));
+        if (k_face[k.stage].cheeks) {
+            lv_obj_remove_flag(k.cheek[i], LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(k.cheek[i], LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+    const int32_t cd = REL(s, 340); /* the curl: half a ring rising from the top edge */
+    lv_obj_set_size(k.curl, cd, cd);
+    lv_obj_set_style_arc_width(k.curl, LV_MAX(4, REL(s, 65)), LV_PART_INDICATOR);
+    lv_obj_set_pos(k.curl, 60 + s / 2 - cd + REL(s, 30), BODY_Y - cd / 2 + REL(s, 30));
+    if (k_face[k.stage].curl) {
+        lv_obj_remove_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
+    }
     lv_obj_set_size(k.shine, REL(s, 860), REL(s, 310));
     lv_obj_set_pos(k.shine, REL(s, 70), REL(s, 50));
     lv_obj_set_style_radius(k.shine, LV_RADIUS_CIRCLE, 0);
@@ -334,7 +374,15 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         k.hand[i] = plain(k.arm[i], UI_COLOR_BODY_TOP);
         lv_obj_set_style_radius(k.hand[i], LV_RADIUS_CIRCLE, 0);
     }
-    k.greeting = 3; /* the first greeting is one of the arm variants */
+    k.greeting = 3;                 /* the first greeting is one of the arm variants */
+    k.curl = lv_arc_create(k.root); /* baby curl behind the body; follows it in set_tx/set_ty */
+    lv_obj_remove_style_all(k.curl);
+    lv_obj_remove_flag(k.curl, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_arc_color(k.curl, lv_color_hex(UI_COLOR_BODY_TOP), LV_PART_INDICATOR);
+    lv_obj_set_style_arc_rounded(k.curl, true, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_opa(k.curl, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_arc_set_bg_angles(k.curl, 0, 0);
+    lv_arc_set_angles(k.curl, 150, 330); /* a hook-shaped lock of hair, open at the bottom */
     k.body = plain(k.root, UI_COLOR_BODY_TOP);
     lv_obj_set_style_bg_grad_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
     lv_obj_set_style_bg_grad_dir(k.body, LV_GRAD_DIR_VER, 0);
@@ -345,6 +393,11 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         k.dirt_spot[i] = plain(k.body, UI_COLOR_DIRT);
         lv_obj_set_style_radius(k.dirt_spot[i], LV_RADIUS_CIRCLE, 0);
         lv_obj_add_flag(k.dirt_spot[i], LV_OBJ_FLAG_HIDDEN);
+    }
+    for (int i = 0; i < 2; i++) {
+        k.cheek[i] = plain(k.body, UI_COLOR_CHEEK);
+        lv_obj_set_style_radius(k.cheek[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_bg_opa(k.cheek[i], 110, 0);
     }
     for (int i = 0; i < 2; i++) {
         k.eye[i] = plain(k.body, UI_COLOR_FACE);
@@ -458,8 +511,8 @@ void ui_kuboli_react(ui_react_t r)
     k.look = 0;
     lv_anim_delete(k.body, set_tx);
     lv_anim_delete(k.body, set_ty);
-    lv_obj_set_style_translate_x(k.body, 0, 0);
-    lv_obj_set_style_translate_y(k.body, 0, 0);
+    set_tx(k.body, 0);
+    set_ty(k.body, 0);
     lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
     switch (r) {
