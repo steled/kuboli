@@ -4,12 +4,12 @@ Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 ## Nächste Sitzung: hier weitermachen
 Reihenfolge laut Nutzer (2026-10-18):
-1. **Phase 6 abgeschlossen** (Bericht 2026-10-18, siehe Abschnitt Phase 6). Ausstehend: **Freigabe von Phase 7** (Persistenz) und Entscheidung zum Nacht-Balancing (Vorschlag in [backlog.md](backlog.md) „Offen, Freigabe nötig“). Phase 7 erst nach Freigabe starten.
+1. **Phase 6 abgeschlossen** (Bericht 2026-10-18, siehe Abschnitt Phase 6). **Phase 7 (Persistenz) ist freigegeben** (Nutzer, 2026-10-18). Nacht-Balancing umgesetzt (2026-10-18, noch nicht geflasht).
 2. **Doku-Ideen:** [Vorlesetext](vorlesetext.md): erste Rückmeldung des Nutzers eingearbeitet (2026-10-18), er liest weiter; README aufpeppen mit Simulator-Screenshots, evtl. Demo (backlog „Dokumentation“).
-3. **Weitere Features** aus backlog „Nach Phase 7“ (Belohnungs-Sterne, Themes, Minispiel, Spielstand zurücksetzen) und „Offen, Freigabe nötig“ (Zähne putzen).
+3. **Weitere Features** aus backlog „Nach Phase 7“ (Belohnungs-Sterne, Themes, Minispiel, Spielstand zurücksetzen) und „Offen, Freigabe nötig“ (Zähne putzen, Umfallen bei Seitenlage).
 4. **Zum Schluss:** SBOM und Renovate vollständig machen (Bestandsaufnahme in backlog „Zum Schluss“).
 
-Offene Frage an den Nutzer: Die Denkblase zeigt das knappste Bedürfnis unter 30 %, den Blitz nur, wenn sonst nichts knapp ist (`pet_need_to_show()`, Wunsch vom 2026-10-17). Der Nutzer sah den Blitz, als Spaß nicht voll (aber nicht knapp) und Energie knapp war; das entspricht der Regel. Klären, ob nicht-volle (z. B. < 70 %) andere Bedürfnisse ebenfalls vor dem Blitz kommen sollen.
+Denkblase geklärt (2026-10-18): Der Nutzer wünscht, dass sie erst erscheint, wenn ein Bedürfnis kritisch wird, der Blitz immer zuletzt und sonst das kritischste zuerst. Das ist die bestehende Regel (`pet_need_to_show()`, Schwelle „knapp“ 30 %, die Blase erscheint nur in einer Bedürfnis-Stimmung); keine Änderung.
 
 Board-Stand: Firmware vom Commit `4cd7feb` ist geflasht. Einstellungen (Uhrzeit, Nachtruhe, Lautstärke) gehen bei jedem Flashen/Neustart verloren, bis Phase 7 sie speichert; die Uhr kommt aus der RTC.
 

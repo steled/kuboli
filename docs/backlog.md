@@ -30,8 +30,8 @@ Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 ## Offen, Freigabe nötig (neu aus IDEAS.md, 2026-10-18)
 | Idee | Notiz |
 |---|---|
-| Nachts sollen die Bedürfnisse stärker sinken; nach 12 h Schlaf ist Kuboli morgens deutlich hungrig (Sättigung etwa −50 %), Sauberkeit etwas weniger | Issue des Nutzers. Kein Fehler: heute gilt im Schlaf −1 %/h für Sättigung und Sauberkeit ([ADR 0015](adr/0015-spielkern-modell.md)), also nur etwa −12 % pro Nacht. Wochensimulation (2026-10-18): Nur die Nachtwerte zu ändern (Sättigung −4,2 %/h) lässt Kuboli in der normalen Woche hungrig und am Dienstag 1,7 h traurig werden, weil eine Mahlzeit (+50 %) das nicht mehr ausgleicht. Vorschlag: Sättigung nachts −4,2 %/h, Sauberkeit nachts −2 %/h, Füttern +65 % statt +50 %; damit ist die normale Woche stabil (nie hungrig, nie traurig, morgens etwa 45 % satt), der vergessene Mittwoch etwas härter (9,7 h statt 8,3 h traurig) |
-| Zähne putzen, mindestens morgens nach dem Aufstehen und nach viel Füttern | Idee des Nutzers. Möglich als Werkzeug wie die Seife (Zahnbürste zu Kuboli ziehen und hin und her bewegen); passt zum nächtlichen Sauberkeits-Verlust („imitiert das Zähneputzen“). Offen: eigenes Bedürfnis oder Teil der Sauberkeit; ein fünfter Knopf braucht Platz auf dem runden Bildschirm |
+| Zähne putzen, mindestens morgens nach dem Aufstehen und nach viel Füttern | Idee des Nutzers. Möglich als Werkzeug wie die Seife (Zahnbürste zu Kuboli ziehen und hin und her bewegen); passt zum nächtlichen Sauberkeits-Verlust („imitiert das Zähneputzen“). Vorschlag des Nutzers: langes Drücken auf den Seifen-Knopf öffnet eine Auswahl Schwamm oder Zahnbürste; wenn das zu viel ist, über den normalen Seifen-Knopf. Offen: eigenes Bedürfnis oder Teil der Sauberkeit |
+| Umfallen bei Seitenlage oder Kopfstand: Liegt Kuboli länger auf der linken oder rechten Seite oder auf dem Kopf, verhält es sich zuerst wie bisher und „fällt“ dann auf diese Seite; danach dreht es sein Gesicht mit einer passenden Animation in die neue Standrichtung | Idee des Nutzers (2026-10-18); baut auf Neigung/Kopfstand (#3, `ui_input_tilt()`) auf, Gesicht um 90°/180° gedreht anzeigen |
 
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |
@@ -88,4 +88,6 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 ## Erledigte Ideen
 | Idee | Stand |
 |---|---|
+| Nachts stärker sinkende Bedürfnisse (Issue des Nutzers: morgens etwa 50 % weniger satt, etwas schmutziger) | ✔ 2026-10-18: nachts Sättigung −4,2 %/h, Sauberkeit −2 %/h, dazu Füttern +65 % statt +50 %, damit die normale Woche stabil bleibt ([ADR 0015](adr/0015-spielkern-modell.md), [balancing.md](balancing.md)) |
+| Freuen beim Hochheben, obwohl Bedürfnisse knapp sind? | ✔ als #19 (Begrüßung je nach Stimmung) |
 | Bei zu starkem Schütteln kurz verwirrt | ✔ Phase 5/6 (`PET_ACTION_SHAKE_HARD`, Schwelle 3000 mg vorläufig) |
