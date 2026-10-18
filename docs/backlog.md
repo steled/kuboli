@@ -2,7 +2,7 @@
 
 Alle geplanten und vorgeschlagenen Erweiterungen mit Stand. Quelle sind die Gespräche mit dem Nutzer und seine lokale `IDEAS.md`, die nicht im Repo liegt (CLAUDE.md Regel 10). Der Phasenplan steht in [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md), der aktuelle Stand in [STATUS.md](STATUS.md).
 
-Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
+Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 
 ## Erweiterungen von Phase 6 (vom Nutzer freigegeben)
 | # | Erweiterung | Stand | Verweis |
@@ -26,6 +26,12 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | 18 | Abwechslung beim Hochheben: andere Winkarten bzw. andere Begrüßungen (z. B. Hüpfen, Freudensprung, Herzchen), zufällig gewählt | ✔ 2026-10-18, Idee des Nutzers: rechts winken, links winken, mit beiden Armen jubeln, Freudensprung mit Herzchen; nie zweimal dieselbe hintereinander | `greet()` in `ui_kuboli.c`, Szenen 04f–04h |
 | 19 | Begrüßung je nach Stimmung: zufrieden/fröhlich wie bisher (vier Varianten, fröhlicher Ton); bei knappem Bedürfnis langsames Winken links mit „Oh“-Gesicht, die Denkblase hüpft, Ruf-Ton; traurig nur ein müdes, halb gehobenes Winken mit traurigem Ton | ✔ 2026-10-18, Frage des Nutzers, Vorschlag freigegeben | `greet_react()`, Szenen 04i/04j |
 | 17 | Claude-Code-Hook, der `IDEAS.md` einblendet (`.claude/settings.json`, `tools/claude-hooks/`) | ✔ 2026-10-17, Wunsch des Nutzers | **vor dem Öffentlich-Stellen des Repos entfernen** (Nutzer) |
+
+## Offen, Freigabe nötig (neu aus IDEAS.md, 2026-10-18)
+| Idee | Notiz |
+|---|---|
+| Nachts sollen die Bedürfnisse stärker sinken; nach 12 h Schlaf ist Kuboli morgens deutlich hungrig (Sättigung etwa −50 %), Sauberkeit etwas weniger | Issue des Nutzers. Kein Fehler: heute gilt im Schlaf −1 %/h für Sättigung und Sauberkeit ([ADR 0015](adr/0015-spielkern-modell.md)), also nur etwa −12 % pro Nacht. Wochensimulation (2026-10-18): Nur die Nachtwerte zu ändern (Sättigung −4,2 %/h) lässt Kuboli in der normalen Woche hungrig und am Dienstag 1,7 h traurig werden, weil eine Mahlzeit (+50 %) das nicht mehr ausgleicht. Vorschlag: Sättigung nachts −4,2 %/h, Sauberkeit nachts −2 %/h, Füttern +65 % statt +50 %; damit ist die normale Woche stabil (nie hungrig, nie traurig, morgens etwa 45 % satt), der vergessene Mittwoch etwas härter (9,7 h statt 8,3 h traurig) |
+| Zähne putzen, mindestens morgens nach dem Aufstehen und nach viel Füttern | Idee des Nutzers. Möglich als Werkzeug wie die Seife (Zahnbürste zu Kuboli ziehen und hin und her bewegen); passt zum nächtlichen Sauberkeits-Verlust („imitiert das Zähneputzen“). Offen: eigenes Bedürfnis oder Teil der Sauberkeit; ein fünfter Knopf braucht Platz auf dem runden Bildschirm |
 
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |
