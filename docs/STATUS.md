@@ -3,6 +3,12 @@
 Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `pc-dev`) liest zuerst [CLAUDE.md](../CLAUDE.md), diese Datei und [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md).
 
 ## Nächste Sitzung: hier weitermachen
+**Stand 2026-10-18 abends:** Board läuft mit Stand `573074a` (Stromsparen, Akku-Hinweise, Baby-Look, Kauen, Salto, Uhr über USB). Der Nutzer startet über Nacht den ersten Entladetest (Akku-Log an, USB ab). Als Nächstes:
+1. Messlauf auswerten: USB einstecken, Ereignisse lesen (`power: last events`, ohne Reset mitlesen, siehe [power.md](power.md)), `KUBOPWR.CSV` von der TF-Karte, mittleren Strom berechnen und in power.md eintragen.
+2. Ladegrenze 4,1 V einbauen (entschieden, backlog).
+3. Füttern: Kuboli frisst, wenn der gezogene Apfel über dem Mund ist (Idee des Nutzers, backlog).
+4. Zähne putzen umsetzen (Entscheidungen im backlog).
+
 Reihenfolge laut Nutzer (2026-10-18):
 1. **Phase 8 (Energie) läuft** (freigegeben 2026-10-18). Ziele in [power.md](power.md): Laden alle 2–3 Tage bei ~1 h Bildschirm pro Tag. Erledigt: Zeichnen bei dunklem Bildschirm angehalten, Akku-Protokoll auf TF-Karte, Stromsparen (LVGL-Pause, DFS, Light Sleep auf Akku, Panel-Schlaf, Wecken in 117 ms), Ereignisspeicher, Akku-Hinweise (fast leer / lädt / voll). Nächste Schritte: Entladetest über Nacht (Akku-Log an, USB ab), dann Akkuanzeige/-hinweis, Ladegrenze, Uhr per USB stellen; IMU-Wake-on-Motion statt 10-Hz-Abfrage prüfen.
 2. **Doku-Ideen:** [Vorlesetext](vorlesetext.md): erste Rückmeldung des Nutzers eingearbeitet (2026-10-18), er liest weiter; README aufpeppen mit Simulator-Screenshots, evtl. Demo (backlog „Dokumentation“).
