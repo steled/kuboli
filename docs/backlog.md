@@ -30,6 +30,7 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |
 |---|---|
+| Vor-Phase „Ei“: Kuboli schlüpft aus einem Ei (oder Ähnlichem), bevor es ein Baby ist, z. B. beim ersten Start und nach dem Zurücksetzen; kurze Schlüpf-Animation | Idee des Nutzers (2026-10-18); neue Lebensphase im Spielkern (ADR 0015), Vorlesetext anpassen |
 | Spielstand komplett zurücksetzen (neues Kuboli) im Eltern- oder Admin-Menü, mit Sicherheitsabfrage | Idee des Nutzers (2026-10-18); gehört direkt zu Phase 7 |
 | Belohnungs-Sterne (z. B. ein Stern pro gut versorgtem Tag) | müssen Neustarts überleben |
 | Themes für Kubolis Aussehen in einem Kinder-Menü, Wechsel nur eingeschränkt (z. B. mit Sternen freischalten, höchstens 1 × am Tag) | Idee des Nutzers |
@@ -37,7 +38,7 @@ Stand: 2026-10-17 (IDEAS.md zuletzt gelesen: 2026-10-17 22:14 Änderungsstand).
 | Minispiel beim Spielen (z. B. Sterne fangen) | vom Nutzer zurückgestellt |
 
 ## Offene Frage: Urheber-Nachweis (Idee des Nutzers, 2026-10-18)
-Eine nicht dokumentierte, nur für uns auflösbare Signatur im Code, die die Urheberschaft belegt. Vor der Umsetzung als ADR klären:
+Eine nicht dokumentierte, nur für uns auflösbare Signatur im Code, die die Urheberschaft belegt, z. B. verschlüsselt oder als unauffälliger „Pseudo-Code“, den nur wir mit einer Chiffre entschlüsseln können (Nutzer, ergänzt 2026-10-18). Vor der Umsetzung als ADR klären:
 - Ein geheimer Schlüssel darf nie ins Repo (CLAUDE.md Regel 7). Möglich wäre z. B. ein HMAC über Projektdaten mit einem Schlüssel außerhalb des Repos, oder signierte Commits/Tags und Releases.
 - In einem öffentlichen Open-Source-Repo ist „versteckt“ nur bedingt möglich: Der Quelltext ist lesbar; nachweisbar ist vor allem, wer den Schlüssel besitzt.
 - Rechtlich zählen vor allem Copyright-Hinweise, Lizenz und die Git-Historie.
