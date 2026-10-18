@@ -1009,6 +1009,10 @@ void ui_set_screen_on(bool on)
     }
     u.screen_on = on;
     if (on) {
+        /* drawing resumes: everything is redrawn once (phase 8) */
+        lv_display_enable_invalidation(NULL, true);
+        lv_obj_invalidate(lv_screen_active());
+        lv_obj_invalidate(lv_layer_top());
         lv_obj_add_flag(u.wake_layer, LV_OBJ_FLAG_HIDDEN);
         lv_display_trigger_activity(NULL);
         controls_show(true);
@@ -1018,6 +1022,8 @@ void ui_set_screen_on(bool on)
         }
     } else {
         lv_obj_remove_flag(u.wake_layer, LV_OBJ_FLAG_HIDDEN); /* next touch only wakes */
+        /* nothing is visible: animations keep running, but no frame is drawn (phase 8) */
+        lv_display_enable_invalidation(NULL, false);
     }
     if (u.p.set_display_on) {
         u.p.set_display_on(u.p.ctx, on);

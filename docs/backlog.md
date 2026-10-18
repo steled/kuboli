@@ -77,7 +77,7 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 ## Spätere Phasen
 | Idee | Phase | Notiz |
 |---|---|---|
-| Bei ausgeschaltetem Bildschirm nicht weiterzeichnen: LVGL rendert die Animationen (z. B. pulsierende Symbole knapper Bedürfnisse) weiter, gemessen 30 FPS bei ~36 % CPU mit Bildschirm aus (2026-10-18) | 8 | Rendering pausieren (z. B. LVGL-Timer/Refresh anhalten), Spielkern-Takt weiterlaufen lassen |
+| ✔ 2026-10-18 (CPU 1–6 % statt ~36 %, [power.md](power.md)): Bei ausgeschaltetem Bildschirm nicht weiterzeichnen: LVGL rendert die Animationen (z. B. pulsierende Symbole knapper Bedürfnisse) weiter, gemessen 30 FPS bei ~36 % CPU mit Bildschirm aus (2026-10-18) | 8 | Rendering pausieren (z. B. LVGL-Timer/Refresh anhalten), Spielkern-Takt weiterlaufen lassen |
 | Akku-Hinweis: Kuboli zeigt kindgerecht, dass es aufgeladen werden muss, und wann es wieder vom Strom darf | 8 | Idee des Nutzers (2026-10-18); passt zu Fuel-Gauge und Ladeschluss |
 | Uhr automatisch stellen: ohne Netz (ADR 0007) gibt es keine Zeitquelle. Die Uhr geht nur verloren, wenn der Akku abgezogen oder ganz leer ist (RTC hängt an RTCLDO des AXP2101, [hardware.md](hardware.md)). Möglich: Uhr über USB vom PC stellen (kleines Host-Skript über die serielle Schnittstelle, kein Netzwerk) und der Akku-Hinweis, bevor der Akku leer ist | 8 | Frage des Nutzers (2026-10-18) |
 | Laden nur bis ca. 80 % (Akkuschutz) | 8 | AXP2101 REG 0x64 kann 4,0/4,1 V ([hardware.md](hardware.md)) |
