@@ -1447,6 +1447,10 @@ static void claim_cb(lv_event_t *e)
     }
     lv_obj_fade_out(u.speech, FADE_MS, 0);
     lv_anim_delete(u.claim, NULL);
+    /* it waited aligned to the top middle, where set_x() would be an offset from the middle */
+    const int32_t x0 = lv_obj_get_x(u.claim), y0 = lv_obj_get_y(u.claim);
+    lv_obj_set_align(u.claim, LV_ALIGN_TOP_LEFT);
+    lv_obj_set_pos(u.claim, x0, y0);
     lv_area_t to;
     lv_obj_get_coords(lv_obj_get_child(u.star_btn, 0), &to); /* the small star */
     const int32_t big = icon_star_112.header.w;
@@ -1458,14 +1462,14 @@ static void claim_cb(lv_event_t *e)
     lv_anim_set_duration(&a, STAR_FLY_MS);
     lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
     lv_anim_set_exec_cb(&a, claim_x);
-    lv_anim_set_values(&a, lv_obj_get_x(u.claim), tx);
+    lv_anim_set_values(&a, x0, tx);
     lv_anim_start(&a);
     lv_anim_set_exec_cb(&a, claim_zoom);
     lv_anim_set_values(&a, (int32_t)lv_image_get_scale(u.claim),
                        STAR_ZOOM * (int32_t)icon_star_24.header.w / big);
     lv_anim_start(&a);
     lv_anim_set_exec_cb(&a, claim_y);
-    lv_anim_set_values(&a, lv_obj_get_y(u.claim), ty);
+    lv_anim_set_values(&a, y0, ty);
     lv_anim_set_completed_cb(&a, claim_landed);
     lv_anim_start(&a);
     sound(UI_SOUND_OK);
