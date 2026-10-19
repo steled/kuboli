@@ -1432,13 +1432,17 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
         tx = ty = tsx = tsy = 0;
     }
 
-    /* upside down: wide eyes while held so, a giggle when turned back */
-    if (active && orient != 2 && y_mg < UPSIDE_MG) {
+    /* upside down: wide eyes while held so, a giggle when turned back. Upside down is meant
+     * from Kuboli's view: fallen onto one side and turned onto the opposite one, it stands on
+     * its head as well (user, 2026-10-19). */
+    const bool on_head = orient == 0 ? y_mg < UPSIDE_MG : now_o != 0 && ((now_o - orient) & 3) == 2;
+    const bool off_head = orient == 0 ? y_mg > 0 : ((now_o - orient) & 3) != 2;
+    if (active && on_head) {
         if (upside_count < UPSIDE_SAMPLES && ++upside_count == UPSIDE_SAMPLES) {
             upside = true;
             ui_kuboli_set_upside(true);
         }
-    } else if (y_mg > 0 || !active) {
+    } else if (off_head || !active) {
         upside_count = 0;
         if (upside) {
             upside = false;

@@ -253,6 +253,12 @@ static int scenes(const char *dir)
     }
     run_for(300);
     rc |= save(dir, "04o-umgefallen-links");
+    for (int i = 0; i < 12; i++) { /* lying on the left, turned onto the right: on its head */
+        ui_input_tilt(-1000, 0, 0);
+        run_for(100);
+    }
+    run_for(300);
+    rc |= save(dir, "04p-links-nach-rechts");
     for (int i = 0; i < 15; i++) {
         ui_input_tilt(0, 1000, 0);
         run_for(100);

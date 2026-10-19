@@ -700,7 +700,8 @@ static int16_t glide(int16_t cur, int16_t target)
 
 static void place(void)
 {
-    const int16_t ty = k.upside ? -UPSIDE_SLIDE_PX : k.slide_y;
+    /* the slide towards the top edge only makes sense upright; fallen, the face stays put */
+    const int16_t ty = k.upside && k.orient == 0 ? -UPSIDE_SLIDE_PX : k.slide_y;
     k.pos_x = glide(k.pos_x, k.slide_x);
     k.pos_y = glide(k.pos_y, ty);
     lv_obj_set_style_translate_x(k.root, k.pos_x, 0);
