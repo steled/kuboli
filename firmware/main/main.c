@@ -31,6 +31,7 @@
 
 static const char *TAG = "kuboli";
 
+#define SOUND_IDLE_MS 2000 /* audio closes this long after the last sound */
 #define INPUT_PERIOD_MS 20 /* 50 Hz, as in the recordings used to tune gesture_shake */
 #define HARD_SHAKE_MG 3000 /* burst peak above this counts as "too hard" (provisional) */
 #define REST_DEV_MG 60     /* |a| within 1 g +- this counts as lying still */
@@ -289,8 +290,13 @@ static void sound_task(void *arg)
     };
     ui_sound_t s;
     for (;;) {
-        if (xQueueReceive(s_sounds, &s, portMAX_DELAY) == pdTRUE && s < UI_SOUND_COUNT &&
-            s_volume > 0) {
+        /* audio stays open a moment after the last sound: closing and opening the amplifier
+         * pops, and a short tone right after opening was cut off (user, 2026-10-19) */
+        if (xQueueReceive(s_sounds, &s, pdMS_TO_TICKS(SOUND_IDLE_MS)) != pdTRUE) {
+            board_audio_idle(); /* the open I2S channel would block light sleep */
+            xQueueReceive(s_sounds, &s, portMAX_DELAY);
+        }
+        if (s < UI_SOUND_COUNT && s_volume > 0) {
             if (s == UI_SOUND_CALL) {
                 board_audio_set_volume(s_volume * 3 / 4); /* the call is deliberately soft */
             }
@@ -300,7 +306,6 @@ static void sound_task(void *arg)
             if (s == UI_SOUND_CALL) {
                 board_audio_set_volume(s_volume);
             }
-            board_audio_idle(); /* the open I2S channel would block light sleep */
         }
     }
 }

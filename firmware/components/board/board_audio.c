@@ -13,6 +13,7 @@
 #define TONE_AMPLITUDE 8192 /* -12 dBFS, the level the volume was tuned with */
 #define TONE_CHUNK 256      /* samples per write */
 #define FADE_SAMPLES 160    /* short fade in/out against clicks */
+#define SETTLE_MS 40        /* silence after opening: the amplifier settles, no cut-off tone */
 
 static esp_codec_dev_handle_t s_dev;
 static uint32_t s_rate;
@@ -32,7 +33,14 @@ static esp_err_t audio_open(void)
         return ESP_FAIL;
     }
     s_open = true;
-    return esp_codec_dev_set_out_vol(s_dev, s_volume) == ESP_CODEC_DEV_OK ? ESP_OK : ESP_FAIL;
+    if (esp_codec_dev_set_out_vol(s_dev, s_volume) != ESP_CODEC_DEV_OK) {
+        return ESP_FAIL;
+    }
+    static const int16_t k_silence[TONE_CHUNK];
+    for (uint32_t n = 0; n < s_rate * SETTLE_MS / 1000; n += TONE_CHUNK) {
+        esp_codec_dev_write(s_dev, (void *)k_silence, sizeof(k_silence));
+    }
+    return ESP_OK;
 }
 
 void board_audio_idle(void)
