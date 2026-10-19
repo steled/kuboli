@@ -666,6 +666,10 @@ static void test_gift(void)
     s.age_s = 2 * DAY;
     CHECK(pet_hatch_utc(&s) == AT(0, 0));
     CHECK(pet_hatch_utc(NULL) == 0);
+    /* the first advance fixes the estimate, so a clock set forward does not move it */
+    s.asleep = 0;
+    pet_advance(&s, &c, AT(48, 0) + 7 * DAY);
+    CHECK(s.hatch_utc == AT(0, 0) && pet_hatch_utc(&s) == AT(0, 0));
 }
 
 void test_pet(void)

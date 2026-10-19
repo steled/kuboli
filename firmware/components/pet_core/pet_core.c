@@ -135,6 +135,11 @@ uint32_t pet_advance(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
         s->last_utc = now_utc; /* still in the gift box: no needs, no age */
         return 0;
     }
+    if (s->hatch_utc == 0) {
+        /* a save from before the hatch time existed: fix the estimate now, before a clock jump
+         * (the age grows by at most 24 h per jump) can move it along with the date */
+        s->hatch_utc = s->last_utc - s->age_s;
+    }
     if (now_utc < s->last_utc) {
         s->last_utc = now_utc; /* clock went back (e.g. RTC reset): rebase, no change */
         return PET_EVENT_CLOCK_BACK;

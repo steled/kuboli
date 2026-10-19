@@ -130,9 +130,9 @@ bool pet_teeth_due(const pet_state_t *s);
 /* true while the new Kuboli still waits in its gift box */
 bool pet_unhatched(const pet_state_t *s);
 
-/* The hatching time for birthdays. Saves from before 2026-10-19 lack it: then it is estimated
- * as last_utc - age_s (the age grows by at most 24 h per switch-off, so it may be a little
- * late). */
+/* The hatching time for birthdays. Saves from before 2026-10-19 lack it: the first
+ * pet_advance() fixes it as last_utc - age_s (before any clock jump; the age grows by at most
+ * 24 h per jump, so it may be a little late); until then this returns that estimate. */
 int64_t pet_hatch_utc(const pet_state_t *s);
 
 /* true if Kuboli is clean enough that washing is declined (PET_RESULT_FULL) */
