@@ -18,7 +18,7 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
 - **Needs:** hunger, energy, fun and cleanliness. A thought bubble shows what is missing, and Kuboli softly calls for attention at most every two hours, never at night.
 - **Care by finger:** drag apples to Kuboli, rub with the soap, play, stroke (swipe) and tickle (quick taps). Moon button to put it to bed.
 - **Motion:** Kuboli looks where you tilt the device, greets you in different ways when you pick it up, and gets dizzy for a moment after hard shaking.
-- **Growing up:** baby, child, adult. Kuboli cannot die; being forgotten only makes it sad, and some attention cheers it up quickly.
+- **Growing up:** a new Kuboli waits in a wiggling gift box and hatches when tapped, then baby, child, adult. Kuboli cannot die; being forgotten only makes it sad, and some attention cheers it up quickly.
 - **Child-friendly limits:** night rest (default 19:30–7:00), a break after lots of play, large touch targets, basic functions understandable without reading.
 - **Parents' menu** (press the top bar for three seconds): clock, automatic summer time, night rest, volume, "new Kuboli".
 - **Memory and battery:** the game and settings survive switching off and an empty battery. Kuboli saves power while the screen is dark and says when it wants to be charged.

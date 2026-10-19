@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Vor-Phase: Ein neues Kuboli wartet in einem wackelnden Geschenkpaket und schlüpft beim Antippen oder Hochheben. Fixes: Zurückdrehen vom Kopf zeigt die Fall-Animation; die Babylocke bleibt an ihrem Platz.
 - Oberfläche: Kuboli fällt nach ~3 s in Seitenlage oder Kopfstand um und dreht sein Gesicht auf den neuen Boden.
 - Akku kritisch: unter 10 % meldet sich Kuboli alle 10 min von selbst (Bildschirm an, leiser Ruf), unter 20 % bleibt ein rotes Batteriesymbol oben.
 - Zähne putzen: fällig morgens und nach einer großen Mahlzeit, Zahnbürste im Seifen-Knopf und in der Denkblase, Putzen durch Schrubben am Mund; Spielstand um die Zahn-Felder erweitert (alte Spielstände bleiben lesbar).

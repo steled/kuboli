@@ -60,6 +60,8 @@ Ganzzahl-Modell mit Minutenschritten:
 | Guten Morgen | wacht auf | Nachtruhe |
 | Zähne putzen | Sauberkeit +20 %, Zähne sauber | Nachtruhe, nicht fällig (schon geputzt) |
 
+**Vor-Phase Geschenkpaket** (Nutzer, 2026-10-19): `pet_init()` legt ein neues Kuboli „ins Paket“ (`unhatched`). Bis `PET_ACTION_HATCH` vergeht dafür keine Zeit (`pet_advance()` setzt nur `last_utc`), alle anderen Aktionen ergeben `PET_RESULT_INVALID`; mit dem Auspacken beginnt das Leben (Alter 0, in der Nachtruhe schläft es gleich). API-Version 4.
+
 **Zähneputzen** (Nutzer, 2026-10-18/19): fällig am Ende der Nachtruhe und nach einer großen Mahlzeit (3 Äpfel in 30 min), bis geputzt wird (`teeth_due`, `meal_apples`, `meal_window_utc` im Zustand, API-Version 3). Kein eigener Balken: Es zählt zur Sauberkeit. Die UI zeigt die Zahnbürste im Seifen-Knopf und in der Denkblase; geputzt wird durch Schrubben am Mund (1,5-mal so lang wie Waschen).
 
 **Teilweises Waschen** (`pet_wash()`, backlog #9): Rubbeln mit der Seife wäscht anteilig; die UI übergibt den Zuwachs an Sauberkeit. Es gelten die Regeln von Waschen (nachts abgelehnt, beendet ein Nickerchen, Trost-Bonus).
