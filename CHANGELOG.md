@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Lieferkette: Renovate zieht bei LVGL- und gitleaks-Updates die Prüfsummen (Simulator-Archiv, gitleaks) selbst nach (`tools/sync-pinned-hashes.sh`, `postUpgradeTasks`).
 - Lieferkette: SBOM um die UI-Assets (Schriften, Symbole) und den Waveshare-Anteil erweitert; Renovate überwacht jetzt auch IDF-Komponenten, Werkzeug-Images, pre-commit und gitleaks; CI prüft, dass die LVGL-Version im Simulator zur Firmware passt.
 - Fix: Das Eltern-Menü öffnet sich zuverlässig über die ganze Symbolleiste (die Balken schluckten den langen Druck, ebenso die Ebene bei ausgeblendeten Knöpfen).
 - Timer im Eltern-Menü (z. B. für die Tablet-Zeit): Sanduhr mit Restzeit, bei Ablauf ruft Kuboli mit Wecker-Schild alle 15 s, bis es angetippt wird.

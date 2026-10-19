@@ -79,7 +79,7 @@
       "datasourceTemplate": "pypi"
     },
     {
-      "description": "gitleaks release in the CI (the SHA-256 line next to it must be updated by hand)",
+      "description": "gitleaks release in the CI (its SHA-256 follows via tools/sync-pinned-hashes.sh)",
       "customType": "regex",
       "managerFilePatterns": [
         "/^\\.github/workflows/.+\\.ya?ml$/"
@@ -119,7 +119,7 @@
       "semanticCommitScope": "ci"
     },
     {
-      "description": "LVGL in components/board and components/ui together; the simulator archive (simulator/CMakeLists.txt, URL + SHA-256) is updated by hand, tools/check-lvgl-pins.sh fails the CI until it matches",
+      "description": "LVGL in components/board and components/ui together; tools/sync-pinned-hashes.sh brings the simulator archive (URL + SHA-256) along in the same PR",
       "matchDatasources": [
         "custom.espressif-components"
       ],
@@ -127,7 +127,17 @@
         "lvgl/lvgl"
       ],
       "groupName": "LVGL",
-      "automerge": false
+      "automerge": false,
+      "postUpgradeTasks": {
+        "commands": [
+          "bash tools/sync-pinned-hashes.sh"
+        ],
+        "fileFilters": [
+          "simulator/CMakeLists.txt",
+          ".github/workflows/ci.yml"
+        ],
+        "executionMode": "branch"
+      }
     },
     {
       "description": "ESP Component Registry components",
@@ -151,6 +161,22 @@
         "major"
       ],
       "enabled": false
+    },
+    {
+      "description": "gitleaks in the CI: tools/sync-pinned-hashes.sh updates the SHA-256 line",
+      "matchPackageNames": [
+        "gitleaks/gitleaks"
+      ],
+      "postUpgradeTasks": {
+        "commands": [
+          "bash tools/sync-pinned-hashes.sh"
+        ],
+        "fileFilters": [
+          "simulator/CMakeLists.txt",
+          ".github/workflows/ci.yml"
+        ],
+        "executionMode": "branch"
+      }
     }
   ],
   "customDatasources": {

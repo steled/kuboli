@@ -9,5 +9,8 @@
   "repositories": [
     "steled/kuboli"
   ],
-  "username": "cheeky-badger-bot"
+  "username": "cheeky-badger-bot",
+  "allowedCommands": [
+    "^bash tools/sync-pinned-hashes\\.sh$"
+  ]
 }

@@ -68,9 +68,9 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 | Docker-Images in Werkzeug-Skripten (Node in `build_fonts.sh`, Ubuntu in `fuzz.sh`) | – | ✔ Regex-Manager `*_IMAGE="repo:tag@sha256:…"`; Major-Sprünge aus |
 | `lv_font_conv` (`tools/assets/fonts/package.json`) | – | ✔ npm-Manager (Standard) |
 | Python-Pakete `tools/assets/requirements.txt` | – | ✔ pip_requirements (Standard) |
-| LVGL-Archiv im Simulator (`simulator/CMakeLists.txt`, URL + SHA-256) | – | ✘ von Hand; `tools/check-lvgl-pins.sh` lässt die CI scheitern, bis es zur Firmware passt |
+| LVGL-Archiv im Simulator (`simulator/CMakeLists.txt`, URL + SHA-256) | – | ✔ automatisch: Renovate führt nach einem LVGL-Update `tools/sync-pinned-hashes.sh` aus (`postUpgradeTasks`, erlaubt über `allowedCommands` in `.github/renovate-config.json`), das Tag-Commit und SHA-256 im selben PR nachzieht; `tools/check-lvgl-pins.sh` sichert in der CI ab |
 | `pre-commit` in der CI | – | ✔ Regex-Manager (PyPI) |
-| gitleaks in der CI | – | ✔ Regex-Manager (GitHub-Releases); die SHA-256-Zeile von Hand nachziehen |
+| gitleaks in der CI | – | ✔ Regex-Manager (GitHub-Releases); die SHA-256-Zeile zieht `tools/sync-pinned-hashes.sh` aus den offiziellen Release-Checksums nach |
 | apt-Pakete der CI (cppcheck, clang, SDL2 …) | – | ✘ bewusst ungepinnt (Ubuntu-Runner-Pakete); Ergebnis über die CI geprüft |
 
 ## Dokumentation (Ideen des Nutzers, 2026-10-17)
