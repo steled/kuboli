@@ -56,6 +56,9 @@ void ui_kuboli_set_anticipate(ui_anticipate_t a);
 void ui_kuboli_set_dirt(uint8_t level);
 /* Teeth want brushing: the thought bubble shows the toothbrush unless a need is low. */
 void ui_kuboli_set_teeth(bool due);
+/* Fallen onto a side (user, 2026-10-19): the face turns by quarter turns clockwise (0 upright,
+ * 1 lying on its left side, 2 on its head, 3 on its right side) with a little plop. */
+void ui_kuboli_set_orient(uint8_t quarter_turns);
 /* Blinking on/off (off for reproducible simulator screenshots). */
 void ui_kuboli_set_blink(bool on);
 

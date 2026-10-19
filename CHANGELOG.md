@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Oberfläche: Kuboli fällt nach ~3 s in Seitenlage oder Kopfstand um und dreht sein Gesicht auf den neuen Boden.
 - Akku kritisch: unter 10 % meldet sich Kuboli alle 10 min von selbst (Bildschirm an, leiser Ruf), unter 20 % bleibt ein rotes Batteriesymbol oben.
 - Zähne putzen: fällig morgens und nach einer großen Mahlzeit, Zahnbürste im Seifen-Knopf und in der Denkblase, Putzen durch Schrubben am Mund; Spielstand um die Zahn-Felder erweitert (alte Spielstände bleiben lesbar).
 - Oberfläche: Beim Ziehen zählt der Apfel bzw. die Seife, nicht der Finger darunter; am Mund frisst Kuboli den Apfel sofort.

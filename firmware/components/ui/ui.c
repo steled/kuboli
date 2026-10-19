@@ -53,6 +53,10 @@
 #define UPSIDE_MG -600         /* screen-vertical gravity below this: held upside down */
 #define UPSIDE_SAMPLES 10      /* ~1 s at 10 Hz */
 #define UPSIDE_GIGGLE_MS 30000 /* relief giggle and sound at most every 30 s */
+#define FALL_MG 600            /* gravity along the screen above this: standing on that edge */
+#define FALL_FLAT_MG 800       /* through the screen above this: lying flat, counts as upright */
+#define FALL_SAMPLES 30        /* ~3 s at 10 Hz on one edge: Kuboli falls over onto it */
+#define STAND_SAMPLES 10       /* ~1 s upright again: it gets back up */
 
 typedef enum { BTN_FEED = 0, BTN_PLAY, BTN_CLEAN, BTN_SLEEP, BTN_COUNT } btn_t;
 
@@ -1391,8 +1395,45 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
         have_base = false;
     }
 
+    /* fallen over (user, 2026-10-19): standing on one edge for FALL_SAMPLES, Kuboli plops onto
+     * it and turns its face to stand on the new floor; upright again, it gets back up. Until
+     * then the usual tilt behaviour applies (sliding, upside-down surprise). */
+    static uint8_t orient, cand, cand_count;
+    uint8_t now_o = 0;
+    if (active && LV_ABS(z_mg) < FALL_FLAT_MG) {
+        const int32_t lat = -TILT_SIGN_X * (int32_t)x_mg; /* > 0: right edge down */
+        if (y_mg < -FALL_MG) {
+            now_o = 2;
+        } else if (lat > FALL_MG) {
+            now_o = 3;
+        } else if (lat < -FALL_MG) {
+            now_o = 1;
+        }
+    }
+    if (now_o != cand) {
+        cand = now_o;
+        cand_count = 0;
+    } else if (cand != orient && cand_count < UINT8_MAX) {
+        cand_count++;
+        if (cand_count >= (cand == 0 ? STAND_SAMPLES : FALL_SAMPLES)) {
+            orient = cand;
+            if (orient != 0 && upside) { /* settled on the new floor: no more surprise */
+                upside = false;
+                upside_count = 0;
+                ui_kuboli_set_upside(false);
+            }
+            ui_kuboli_set_orient(orient);
+            if (orient != 0) {
+                sound(UI_SOUND_GIGGLE); /* plop */
+            }
+        }
+    }
+    if (orient != 0) { /* fallen: the face stands on the new floor, no sliding or staring */
+        tx = ty = tsx = tsy = 0;
+    }
+
     /* upside down: wide eyes while held so, a giggle when turned back */
-    if (active && y_mg < UPSIDE_MG) {
+    if (active && orient != 2 && y_mg < UPSIDE_MG) {
         if (upside_count < UPSIDE_SAMPLES && ++upside_count == UPSIDE_SAMPLES) {
             upside = true;
             ui_kuboli_set_upside(true);

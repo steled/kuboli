@@ -81,6 +81,7 @@ static struct {
     pet_need_t lowest;
     eyes_t eyes;
     bool reacting, initialized, teeth;
+    uint8_t orient; /* face turned by this many quarter turns clockwise (fallen over) */
 } k;
 
 static void glide_cb(lv_timer_t *t);
@@ -123,6 +124,34 @@ static void anim(void *obj, lv_anim_exec_xcb_t cb, int32_t from, int32_t to, uin
     lv_anim_start(&a);
 }
 
+/* Kuboli fallen onto a side (user, 2026-10-19): the cube looks the same after a quarter turn,
+ * so only the face is laid out turned. place_part() takes an upright layout (top-left x/y and size
+ * in body coordinates) and turns it around the body centre by k.orient quarter turns. */
+static void place_part(lv_obj_t *o, int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    const int32_t c = k.size / 2;
+    int32_t dx = x + w / 2 - c, dy = y + h / 2 - c;
+    for (uint8_t i = 0; i < k.orient; i++) { /* one quarter turn clockwise (y points down) */
+        const int32_t t = dx;
+        dx = -dy;
+        dy = t;
+    }
+    if (k.orient & 1) {
+        const int32_t t = w;
+        w = h;
+        h = t;
+    }
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_pos(o, c + dx - w / 2, c + dy - h / 2);
+}
+
+/* Arc angles (clockwise from 3 o'clock) turned with the face. */
+static void arc_angles(lv_obj_t *arc, int32_t start, int32_t end)
+{
+    const int32_t off = k.orient * 90;
+    lv_arc_set_angles(arc, (start + off) % 360, (end + off) % 360);
+}
+
 static void layout_eyes(eyes_t e)
 {
     k.eyes = e;
@@ -134,20 +163,18 @@ static void layout_eyes(eyes_t e)
         h = LV_MAX(4, REL(s, 25));
     }
     for (int i = 0; i < 2; i++) {
-        lv_obj_set_size(k.eye[i], w, h);
         const int32_t g = LV_CLAMP(-1000, (int32_t)k.gaze + k.look, 1000);
         const int32_t gx = REL(s, GAZE_EYE_MAX) * g / 1000;
         const int32_t gy = REL(s, GAZE_EYE_MAX_Y) * k.gaze_y / 1000;
-        lv_obj_set_pos(k.eye[i], REL(s, i ? EYE_X_R : EYE_X_L) - w / 2 + gx,
-                       REL(s, EYE_Y) - h / 2 + gy);
+        place_part(k.eye[i], REL(s, i ? EYE_X_R : EYE_X_L) - w / 2 + gx, REL(s, EYE_Y) - h / 2 + gy,
+                   w, h);
         const bool ring = e == EYES_RING;
         lv_obj_set_style_bg_opa(k.eye[i], ring ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(k.eye[i], ring ? LV_MAX(3, w / 5) : 0, 0);
         /* sparkle only on open eyes */
         const int32_t sp = REL(s, 50);
-        lv_obj_set_size(k.spark[i], sp, sp);
-        lv_obj_set_pos(k.spark[i], REL(s, i ? EYE_X_R : EYE_X_L) + REL(s, 25) - sp / 2 + gx,
-                       REL(s, EYE_Y) - REL(s, 35) - sp / 2 + gy);
+        place_part(k.spark[i], REL(s, i ? EYE_X_R : EYE_X_L) + REL(s, 25) - sp / 2 + gx,
+                   REL(s, EYE_Y) - REL(s, 35) - sp / 2 + gy, sp, sp);
         if (e == EYES_OPEN) {
             lv_obj_remove_flag(k.spark[i], LV_OBJ_FLAG_HIDDEN);
         } else {
@@ -169,26 +196,22 @@ static void layout_mouth(mouth_t m)
         const int32_t d = REL(s, OPEN(110));
         lv_obj_add_flag(k.mouth, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(k.mouth_o, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_set_size(k.mouth_o, d, d);
-        lv_obj_set_pos(k.mouth_o, s / 2 - d / 2, REL(s, MOUTH_Y) - d / 2);
+        place_part(k.mouth_o, s / 2 - d / 2, REL(s, MOUTH_Y) - d / 2, d, d);
         return;
     }
     case MOUTH_FLAT:
-        lv_arc_set_angles(k.mouth, 80, 100); /* short bottom stroke */
-        lv_obj_set_size(k.mouth, w * 3, w * 3);
-        lv_obj_set_pos(k.mouth, s / 2 - w * 3 / 2, REL(s, MOUTH_Y) - w * 3 + REL(s, 20));
+        arc_angles(k.mouth, 80, 100); /* short bottom stroke */
+        place_part(k.mouth, s / 2 - w * 3 / 2, REL(s, MOUTH_Y) - w * 3 + REL(s, 20), w * 3, w * 3);
         return;
     case MOUTH_FROWN:
-        lv_arc_set_angles(k.mouth, 220, 320);
-        lv_obj_set_size(k.mouth, w, w);
-        lv_obj_set_pos(k.mouth, s / 2 - w / 2, REL(s, MOUTH_Y) - REL(s, 40));
+        arc_angles(k.mouth, 220, 320);
+        place_part(k.mouth, s / 2 - w / 2, REL(s, MOUTH_Y) - REL(s, 40), w, w);
         return;
     case MOUTH_BIG:
     case MOUTH_SMILE:
     default:
-        lv_arc_set_angles(k.mouth, 30, 150);
-        lv_obj_set_size(k.mouth, w, w);
-        lv_obj_set_pos(k.mouth, s / 2 - w / 2, REL(s, MOUTH_Y) - w / 2 - REL(s, 60));
+        arc_angles(k.mouth, 30, 150);
+        place_part(k.mouth, s / 2 - w / 2, REL(s, MOUTH_Y) - w / 2 - REL(s, 60), w, w);
         return;
     }
 }
@@ -229,9 +252,9 @@ static void apply_face(void)
     if (k.anticipate == UI_ANTICIPATE_FOOD && m != PET_MOOD_SLEEPING) { /* "yum, here it comes" */
         layout_eyes(EYES_OPEN);
         layout_mouth(MOUTH_O);
-        lv_obj_set_size(k.mouth_o, REL(k.size, OPEN(150)), REL(k.size, OPEN(160))); /* wide */
-        lv_obj_set_pos(k.mouth_o, k.size / 2 - REL(k.size, OPEN(75)),
-                       REL(k.size, MOUTH_Y) - REL(k.size, OPEN(80)));
+        place_part(k.mouth_o, k.size / 2 - REL(k.size, OPEN(75)), /* wide open */
+                   REL(k.size, MOUTH_Y) - REL(k.size, OPEN(80)), REL(k.size, OPEN(150)),
+                   REL(k.size, OPEN(160)));
         bob(false);
         return;
     }
@@ -305,8 +328,7 @@ static void apply_size(void)
     lv_obj_set_pos(k.halo, 60 - 12, BODY_Y - 12);
     lv_obj_set_style_radius(k.halo, radius + 12, 0);
     for (int i = 0; i < 2; i++) { /* cheeks below the outer corners of the eyes */
-        lv_obj_set_size(k.cheek[i], REL(s, 170), REL(s, 95));
-        lv_obj_set_pos(k.cheek[i], REL(s, i ? 790 : 40), REL(s, 650));
+        place_part(k.cheek[i], REL(s, i ? 790 : 40), REL(s, 650), REL(s, 170), REL(s, 95));
         if (k_face[k.stage].cheeks) {
             lv_obj_remove_flag(k.cheek[i], LV_OBJ_FLAG_HIDDEN);
         } else {
@@ -316,21 +338,22 @@ static void apply_size(void)
     const int32_t cd = REL(s, 340); /* the curl: half a ring rising from the top edge */
     lv_obj_set_size(k.curl, cd, cd);
     lv_obj_set_style_arc_width(k.curl, LV_MAX(4, REL(s, 65)), LV_PART_INDICATOR);
-    lv_obj_set_pos(k.curl, 60 + s / 2 - cd + REL(s, 30), BODY_Y - cd / 2 + REL(s, 30));
+    place_part(k.curl, s / 2 - cd + REL(s, 30), -cd / 2 + REL(s, 30), cd, cd); /* body coords ... */
+    lv_obj_set_pos(k.curl, lv_obj_get_x(k.curl) + 60, lv_obj_get_y(k.curl) + BODY_Y); /* root */
+    arc_angles(k.curl, 150, 330); /* a hook-shaped lock of hair, open at the bottom */
     if (k_face[k.stage].curl) {
         lv_obj_remove_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
     }
-    lv_obj_set_size(k.shine, REL(s, 860), REL(s, 310));
-    lv_obj_set_pos(k.shine, REL(s, 70), REL(s, 50));
+    place_part(k.shine, REL(s, 70), REL(s, 50), REL(s, 860), REL(s, 310)); /* light from above */
     lv_obj_set_style_radius(k.shine, LV_RADIUS_CIRCLE, 0);
     /* dirt spots (x, y, size in permille of the body), clear of eyes and mouth */
     static const int16_t k_spot[DIRT_SPOTS][3] = {
         {60, 600, 200}, {720, 700, 170}, {660, 90, 150}, {120, 140, 120}, {420, 840, 130}};
     for (int i = 0; i < DIRT_SPOTS; i++) {
-        lv_obj_set_size(k.dirt_spot[i], REL(s, k_spot[i][2]), REL(s, k_spot[i][2] * 4 / 5));
-        lv_obj_set_pos(k.dirt_spot[i], REL(s, k_spot[i][0]), REL(s, k_spot[i][1]));
+        place_part(k.dirt_spot[i], REL(s, k_spot[i][0]), REL(s, k_spot[i][1]), REL(s, k_spot[i][2]),
+                   REL(s, k_spot[i][2] * 4 / 5));
     }
     lv_obj_align_to(k.bubble, k.body, LV_ALIGN_OUT_TOP_RIGHT, 50, 30);
     lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 30, 20);
@@ -598,9 +621,9 @@ void ui_kuboli_react(ui_react_t r)
     case UI_REACT_YAWN:
         layout_eyes(EYES_HALF);
         layout_mouth(MOUTH_O);
-        lv_obj_set_size(k.mouth_o, REL(k.size, OPEN(170)), REL(k.size, OPEN(190))); /* wide */
-        lv_obj_set_pos(k.mouth_o, k.size / 2 - REL(k.size, OPEN(85)),
-                       REL(k.size, MOUTH_Y) - REL(k.size, OPEN(95)));
+        place_part(k.mouth_o, k.size / 2 - REL(k.size, OPEN(85)), /* wide open */
+                   REL(k.size, MOUTH_Y) - REL(k.size, OPEN(95)), REL(k.size, OPEN(170)),
+                   REL(k.size, OPEN(190)));
         anim(k.body, set_ty, 0, 4, 800, 1, true, lv_anim_path_ease_in_out);
         duration = 1700;
         break;
@@ -744,6 +767,23 @@ void ui_kuboli_set_anticipate(ui_anticipate_t a)
     }
 }
 
+void ui_kuboli_set_orient(uint8_t quarter_turns)
+{
+    quarter_turns &= 3;
+    if (!k.initialized || quarter_turns == k.orient) {
+        return;
+    }
+    k.orient = quarter_turns;
+    apply_size();
+    if (!k.reacting) {
+        apply_face();
+    }
+    /* plop: a short bounce towards the new floor */
+    static const int8_t k_dx[4] = {0, -1, 0, 1}, k_dy[4] = {1, 0, -1, 0};
+    anim(k.body, set_tx, 0, 10 * k_dx[k.orient], 120, 1, true, lv_anim_path_ease_out);
+    anim(k.body, set_ty, 0, 10 * k_dy[k.orient], 120, 1, true, lv_anim_path_ease_out);
+}
+
 void ui_kuboli_set_teeth(bool due)
 {
     if (!k.initialized || due == k.teeth) {
@@ -786,8 +826,7 @@ static void heart_done(lv_anim_t *a)
 static void set_chew(void *obj, int32_t pm)
 {
     const int32_t w = REL(k.size, OPEN(130)), h = REL(k.size, OPEN(pm));
-    lv_obj_set_size(obj, w, h);
-    lv_obj_set_pos(obj, k.size / 2 - w / 2, REL(k.size, MOUTH_Y) - h / 2);
+    place_part(obj, k.size / 2 - w / 2, REL(k.size, MOUTH_Y) - h / 2, w, h);
 }
 
 static void crumb_opa(void *obj, int32_t v)
@@ -1000,6 +1039,9 @@ static void greet(void)
     if (k.forced_greeting >= 0) {
         g = (uint8_t)k.forced_greeting;
         k.forced_greeting = -1;
+    }
+    if (k.orient != 0) {
+        g = 3; /* lying on a side: no arms or somersault, a hop with hearts */
     }
     k.greeting = g;
     switch (g) {

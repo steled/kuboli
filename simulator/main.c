@@ -234,8 +234,28 @@ static int scenes(const char *dir)
     }
     run_for(300);
     rc |= save(dir, "04c-kopfstand");
+    /* fallen over (user, 2026-10-19): after ~3 s on an edge the face stands on the new floor */
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(0, -1000, 0);
+        run_for(100);
+    }
+    run_for(300);
+    rc |= save(dir, "04m-umgefallen-kopf");
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(-1000, 0, 0); /* right edge down */
+        run_for(100);
+    }
+    run_for(300);
+    rc |= save(dir, "04n-umgefallen-rechts");
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(1000, 0, 0); /* left edge down */
+        run_for(100);
+    }
+    run_for(300);
+    rc |= save(dir, "04o-umgefallen-links");
     for (int i = 0; i < 15; i++) {
         ui_input_tilt(0, 1000, 0);
+        run_for(100);
     }
     run_for(1500);
     ui_debug_react_stroke();
