@@ -24,18 +24,19 @@ typedef struct {
 
 /* Weekday: kindergarten/school 07:45-13:00. */
 static const slot_t k_weekday[] = {
-    {7, 10, PET_ACTION_FEED},  {7, 12, PET_ACTION_CLEAN},       {7, 15, PET_ACTION_PET},
-    {13, 30, PET_ACTION_FEED}, {13, 35, PET_ACTION_PLAY},       {16, 0, PET_ACTION_PLAY},
-    {16, 5, PET_ACTION_PET},   {18, 30, PET_ACTION_FEED},       {18, 35, PET_ACTION_CLEAN},
-    {19, 0, PET_ACTION_PLAY},  {19, 15, PET_ACTION_GOOD_NIGHT},
+    {7, 10, PET_ACTION_FEED},        {7, 11, PET_ACTION_BRUSH},  {7, 12, PET_ACTION_CLEAN},
+    {7, 15, PET_ACTION_PET},         {18, 40, PET_ACTION_BRUSH}, {13, 30, PET_ACTION_FEED},
+    {13, 35, PET_ACTION_PLAY},       {16, 0, PET_ACTION_PLAY},   {16, 5, PET_ACTION_PET},
+    {18, 30, PET_ACTION_FEED},       {18, 35, PET_ACTION_CLEAN}, {19, 0, PET_ACTION_PLAY},
+    {19, 15, PET_ACTION_GOOD_NIGHT},
 };
 /* Weekend: at home, more often. */
 static const slot_t k_weekend[] = {
-    {7, 30, PET_ACTION_FEED},        {7, 35, PET_ACTION_PLAY},  {8, 0, PET_ACTION_CLEAN},
-    {10, 30, PET_ACTION_PLAY},       {10, 35, PET_ACTION_PET},  {12, 15, PET_ACTION_FEED},
-    {14, 0, PET_ACTION_SHAKE},       {14, 5, PET_ACTION_PLAY},  {16, 30, PET_ACTION_FEED},
-    {17, 0, PET_ACTION_PLAY},        {18, 30, PET_ACTION_FEED}, {18, 35, PET_ACTION_CLEAN},
-    {19, 15, PET_ACTION_GOOD_NIGHT},
+    {7, 30, PET_ACTION_FEED},  {7, 32, PET_ACTION_BRUSH},  {7, 35, PET_ACTION_PLAY},
+    {8, 0, PET_ACTION_CLEAN},  {18, 40, PET_ACTION_BRUSH}, {10, 30, PET_ACTION_PLAY},
+    {10, 35, PET_ACTION_PET},  {12, 15, PET_ACTION_FEED},  {14, 0, PET_ACTION_SHAKE},
+    {14, 5, PET_ACTION_PLAY},  {16, 30, PET_ACTION_FEED},  {17, 0, PET_ACTION_PLAY},
+    {18, 30, PET_ACTION_FEED}, {18, 35, PET_ACTION_CLEAN}, {19, 15, PET_ACTION_GOOD_NIGHT},
 };
 
 static const char *const k_day_name[7] = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
@@ -66,6 +67,7 @@ typedef struct {
     int declined;
     int extra_meals;
     int apples;
+    int brushed;
 } day_stats_t;
 
 int main(int argc, char **argv)
@@ -117,7 +119,13 @@ int main(int argc, char **argv)
                                               : sizeof(k_weekday) / sizeof(k_weekday[0]);
                 for (size_t i = 0; i < count; i++) {
                     if (plan[i].h * 60 + plan[i].m == minute_of_day) {
-                        if (plan[i].a == PET_ACTION_FEED) {
+                        if (plan[i].a == PET_ACTION_BRUSH) {
+                            /* the child brushes when the toothbrush shows (teeth due) */
+                            if (pet_teeth_due(&s) &&
+                                pet_action(&s, &cfg, PET_ACTION_BRUSH, t) == PET_RESULT_OK) {
+                                days[day].brushed++;
+                            }
+                        } else if (plan[i].a == PET_ACTION_FEED) {
                             /* a meal: the child offers apples until Kuboli shakes its head */
                             int apples = 0;
                             while (pet_action(&s, &cfg, PET_ACTION_FEED, t) == PET_RESULT_OK) {
@@ -171,15 +179,15 @@ int main(int argc, char **argv)
            "%%.\n\n");
     printf("| Tag | froehlich | zufrieden | hungrig | muede | gelangweilt | schmutzig | traurig | "
            "schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt | "
-           "Extra-Mahlzeit | Aepfel |\n");
-    printf("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
+           "Extra-Mahlzeit | Aepfel | Zaehne |\n");
+    printf("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n");
     for (int d = 0; d < total_days; d++) {
         long on_minutes = 0;
         for (int m = 0; m < PET_MOOD_COUNT; m++) {
             on_minutes += days[d].mood_minutes[m];
         }
         if (on_minutes == 0) {
-            printf("| %s | aus | | | | | | | | | | | | | | |\n", k_day_name[d % 7]);
+            printf("| %s | aus | | | | | | | | | | | | | | | |\n", k_day_name[d % 7]);
             continue;
         }
         printf("| %s |", d < 7 ? k_day_name[d] : "Mo+1");
@@ -189,7 +197,8 @@ int main(int argc, char **argv)
         for (int n = 0; n < PET_NEED_COUNT; n++) {
             printf(" %d |", days[d].min_need[n]);
         }
-        printf(" %d | %d | %d |\n", days[d].declined, days[d].extra_meals, days[d].apples);
+        printf(" %d | %d | %d | %d |\n", days[d].declined, days[d].extra_meals, days[d].apples,
+               days[d].brushed);
     }
     printf("\nEnde: Phase %s, Alter %.1f Tage, Stimmung %s.\n", k_stage_de[pet_stage(&s)],
            s.age_s / (double)DAY, k_mood_de[pet_mood(&s, WEEK_START_UTC + total_days * DAY)]);

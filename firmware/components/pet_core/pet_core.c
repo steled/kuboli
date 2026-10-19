@@ -10,7 +10,7 @@
 
 int pet_core_api_version(void)
 {
-    return 2;
+    return 3; /* 3: teeth brushing (PET_ACTION_BRUSH, teeth_due) */
 }
 
 int64_t pet_core_clamp_offline_seconds(int64_t last_utc, int64_t now_utc, int64_t max_seconds)
@@ -100,6 +100,7 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
     } else if (!night && *was_night && s->asleep) {
         s->asleep = 0; /* night rest is over: everyone wakes at its end */
         s->put_to_bed = 0;
+        s->teeth_due = 1; /* first thing in the morning: brush the teeth */
         ev |= PET_EVENT_WOKE_UP;
     }
     *was_night = night;
@@ -189,10 +190,32 @@ static void comfort(pet_state_t *s, bool was_sad, int64_t now_utc)
 static bool is_care(pet_action_t a)
 {
     return a == PET_ACTION_FEED || a == PET_ACTION_PLAY || a == PET_ACTION_CLEAN ||
-           a == PET_ACTION_PET;
+           a == PET_ACTION_PET || a == PET_ACTION_BRUSH;
 }
 
 static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int64_t now_utc);
+
+bool pet_teeth_due(const pet_state_t *s)
+{
+    return s && s->teeth_due;
+}
+
+/* Counts an apple of the current meal; a big meal makes the teeth due. */
+static void count_apple(pet_state_t *s, int64_t now_utc)
+{
+    const pet_balance_t *b = &k_pet_balance;
+    if (s->meal_window_utc == 0 || now_utc - s->meal_window_utc >= b->meal_window_s ||
+        now_utc < s->meal_window_utc) {
+        s->meal_window_utc = now_utc; /* a new meal (also after the clock went back) */
+        s->meal_apples = 0;
+    }
+    if (s->meal_apples < UINT8_MAX) {
+        s->meal_apples++;
+    }
+    if (s->meal_apples >= b->meal_apples) {
+        s->teeth_due = 1;
+    }
+}
 
 bool pet_is_clean(const pet_state_t *s)
 {
@@ -286,6 +309,20 @@ static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int
         wake_from_nap(s);
         add_need(s, PET_NEED_SATIETY, b->feed_satiety);
         add_need(s, PET_NEED_HYGIENE, -b->feed_hygiene);
+        count_apple(s, now_utc);
+        return PET_RESULT_OK;
+    case PET_ACTION_BRUSH:
+        if (night) {
+            return PET_RESULT_NIGHT;
+        }
+        if (!s->teeth_due) {
+            return PET_RESULT_FULL; /* already brushed */
+        }
+        wake_from_nap(s);
+        add_need(s, PET_NEED_HYGIENE, b->brush_hygiene);
+        s->teeth_due = 0;
+        s->meal_window_utc = 0;
+        s->meal_apples = 0;
         return PET_RESULT_OK;
     case PET_ACTION_PLAY:
         if (night) {

@@ -27,6 +27,9 @@ typedef struct {
     int32_t comfort_fun;        /* extra fun when a sad Kuboli gets care */
     int64_t comfort_cooldown_s; /* at most once per this interval */
     int32_t shake_fun;
+    int32_t brush_hygiene; /* brushing the teeth adds this much cleanliness */
+    int32_t meal_apples;   /* this many apples ... */
+    int64_t meal_window_s; /* ... within this time make a meal: then the teeth are due */
 } pet_balance_t;
 
 extern const pet_balance_t k_pet_balance;

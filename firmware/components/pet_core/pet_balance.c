@@ -45,4 +45,7 @@ const pet_balance_t k_pet_balance = {
     .comfort_fun = PCT(20),
     .comfort_cooldown_s = HOURS(2),
     .shake_fun = PCT(3),
+    .brush_hygiene = PCT(20), /* a night costs ~24 % cleanliness: brushing makes up most */
+    .meal_apples = 3,
+    .meal_window_s = 30 * 60,
 };

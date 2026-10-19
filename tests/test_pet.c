@@ -64,7 +64,7 @@ static void test_night_window(void)
 
 static void test_init_and_percent(void)
 {
-    CHECK(pet_core_api_version() == 2);
+    CHECK(pet_core_api_version() == 3);
     pet_config_t c = pet_default_config();
     pet_state_t s;
     new_pet(&s, &c, AT(10, 0));
@@ -593,6 +593,50 @@ static void test_balance_table(void)
     CHECK(B->pet_fun_cap > B->low_threshold && B->pet_fun_cap < B->happy_threshold);
 }
 
+/* Teeth brushing (user, 2026-10-18/19): due after the night and after a big meal. */
+static void test_teeth(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(12, 0));
+    CHECK(!pet_teeth_due(&s));
+    CHECK(pet_action(&s, &c, PET_ACTION_BRUSH, AT(12, 0)) == PET_RESULT_FULL); /* not due */
+
+    /* the night rest ends: the teeth are due */
+    pet_advance(&s, &c, AT(20, 0));
+    CHECK(!pet_teeth_due(&s));
+    CHECK(pet_action(&s, &c, PET_ACTION_BRUSH, AT(20, 0)) == PET_RESULT_NIGHT);
+    pet_advance(&s, &c, AT(24 + 7, 1));
+    CHECK(pet_teeth_due(&s) && !s.asleep);
+    s.need[PET_NEED_HYGIENE] = 50 * 1000;
+    CHECK(pet_action(&s, &c, PET_ACTION_BRUSH, AT(24 + 7, 1)) == PET_RESULT_OK);
+    CHECK(!pet_teeth_due(&s) && s.need[PET_NEED_HYGIENE] == 50 * 1000 + B->brush_hygiene);
+    CHECK(pet_action(&s, &c, PET_ACTION_BRUSH, AT(24 + 7, 2)) == PET_RESULT_FULL);
+
+    /* a big meal: meal_apples apples within meal_window_s */
+    const int64_t t = AT(24 + 12, 0);
+    pet_advance(&s, &c, t);
+    for (int i = 0; i < B->meal_apples - 1; i++) {
+        s.need[PET_NEED_SATIETY] = 10 * 1000;
+        CHECK(pet_action(&s, &c, PET_ACTION_FEED, t + i * MIN) == PET_RESULT_OK);
+    }
+    CHECK(!pet_teeth_due(&s));
+    s.need[PET_NEED_SATIETY] = 10 * 1000;
+    CHECK(pet_action(&s, &c, PET_ACTION_FEED, t + 5 * MIN) == PET_RESULT_OK);
+    CHECK(pet_teeth_due(&s));
+    CHECK(pet_action(&s, &c, PET_ACTION_BRUSH, t + 6 * MIN) == PET_RESULT_OK);
+
+    /* apples spread over more than the window are no big meal */
+    const int64_t u = AT(24 + 15, 0);
+    for (int i = 0; i < B->meal_apples; i++) {
+        s.need[PET_NEED_SATIETY] = 10 * 1000;
+        CHECK(pet_action(&s, &c, PET_ACTION_FEED, u + i * (B->meal_window_s + MIN)) ==
+              PET_RESULT_OK);
+    }
+    CHECK(!pet_teeth_due(&s));
+    CHECK(!pet_teeth_due(NULL));
+}
+
 void test_pet(void)
 {
     test_night_window();
@@ -610,6 +654,7 @@ void test_pet(void)
     test_need_to_show();
     test_play_rest();
     test_wash_partial();
+    test_teeth();
     test_moods();
     test_balance_table();
 }

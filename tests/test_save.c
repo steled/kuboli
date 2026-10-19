@@ -107,6 +107,9 @@ static save_data_t sample(int k)
     d.pet.asleep = (uint8_t)(k & 1);
     d.pet.put_to_bed = (uint8_t)((k >> 1) & 1);
     d.pet.play_count = (uint8_t)k;
+    d.pet.teeth_due = (uint8_t)((k >> 2) & 1);
+    d.pet.meal_apples = (uint8_t)(k % 4);
+    d.pet.meal_window_utc = 1792368000LL - k;
     d.settings.auto_dst = k & 1;
     d.settings.fixed_offset_min = (int16_t)(k % 2 ? -720 : 840);
     d.settings.night_start_min = (uint16_t)(19 * 60 + 30 + k % 60);
@@ -129,7 +132,10 @@ static bool same(const save_data_t *a, const save_data_t *b)
            a->pet.play_window_utc == b->pet.play_window_utc &&
            a->pet.play_rest_until_utc == b->pet.play_rest_until_utc &&
            a->pet.asleep == b->pet.asleep && a->pet.put_to_bed == b->pet.put_to_bed &&
-           a->pet.play_count == b->pet.play_count && a->settings.auto_dst == b->settings.auto_dst &&
+           a->pet.play_count == b->pet.play_count && a->pet.teeth_due == b->pet.teeth_due &&
+           a->pet.meal_apples == b->pet.meal_apples &&
+           a->pet.meal_window_utc == b->pet.meal_window_utc &&
+           a->settings.auto_dst == b->settings.auto_dst &&
            a->settings.fixed_offset_min == b->settings.fixed_offset_min &&
            a->settings.night_start_min == b->settings.night_start_min &&
            a->settings.night_end_min == b->settings.night_end_min &&
@@ -155,7 +161,7 @@ static void test_format(void)
     save_data_t d = sample(3), out;
     uint32_t seq = 0;
     const size_t len = save_encode(&d, 42, buf, sizeof(buf));
-    CHECK(len == SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN);
+    CHECK(len == SAVE_HEADER_LEN + SAVE_PAYLOAD_LEN);
     CHECK(save_encode(&d, 1, buf, len - 1) == 0);
     CHECK(save_decode(buf, len, &out, &seq) == SAVE_OK && same(&d, &out) && seq == 42);
 
@@ -189,10 +195,19 @@ static void test_format(void)
     uint8_t longer[SAVE_RECORD_MAX];
     memset(longer, 0, sizeof(longer));
     memcpy(longer, buf, len);
-    longer[6] = SAVE_PAYLOAD_V1_LEN + 20;
+    longer[6] = SAVE_PAYLOAD_LEN + 20;
     reseal(longer);
     CHECK(save_decode(longer, len + 20, &out, NULL) == SAVE_OK && same(&d, &out));
     CHECK(save_decode(longer, len + 19, &out, NULL) == SAVE_INVALID); /* tail cut off */
+
+    /* a record of the first v1 layout (84-byte payload) still loads; the teeth fields are 0 */
+    uint8_t old[SAVE_RECORD_MAX];
+    memcpy(old, buf, SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN);
+    old[6] = SAVE_PAYLOAD_V1_LEN;
+    reseal(old);
+    CHECK(save_decode(old, SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN, &out, NULL) == SAVE_OK);
+    CHECK(out.pet.teeth_due == 0 && out.pet.meal_apples == 0 && out.pet.meal_window_utc == 0);
+    CHECK(out.pet.need[0] == d.pet.need[0] && out.saved_utc == d.saved_utc);
 
     /* values out of range are rejected even with a correct CRC */
     static const struct {
@@ -209,6 +224,7 @@ static void test_format(void)
         {SAVE_HEADER_LEN + 73, 0x06}, /* night start >= 1440 */
         {SAVE_HEADER_LEN + 75, 0x06}, /* night end >= 1440 */
         {SAVE_HEADER_LEN + 71, 0x04}, /* offset 1024+ minutes */
+        {SAVE_HEADER_LEN + 84, 2},    /* teeth_due */
     };
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         uint8_t r[SAVE_RECORD_MAX];
@@ -258,9 +274,9 @@ static void test_slots(void)
     uint8_t rec[SAVE_RECORD_MAX];
     const save_data_t old = sample(7), young = sample(8);
     save_encode(&old, 0xFFFFFFFFu, rec, sizeof(rec));
-    memcpy(ff.mem, rec, SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN);
+    memcpy(ff.mem, rec, SAVE_HEADER_LEN + SAVE_PAYLOAD_LEN);
     save_encode(&young, 0, rec, sizeof(rec));
-    memcpy(ff.mem + SECTOR, rec, SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN);
+    memcpy(ff.mem + SECTOR, rec, SAVE_HEADER_LEN + SAVE_PAYLOAD_LEN);
     CHECK(save_load(&f, &sl, &out) == SAVE_OK && same(&young, &out) && sl.newest == 1);
 
     /* read errors */
@@ -290,7 +306,7 @@ static void test_power_loss(void)
         const long before = ff.ops;
         save_store(&f, &sl, &b);
         const long total = ff.ops - before;
-        CHECK(total == SECTOR + SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN);
+        CHECK(total == SECTOR + SAVE_HEADER_LEN + SAVE_PAYLOAD_LEN);
 
         int got_old = 0, got_new = 0;
         for (long cut = 0; cut <= total; cut++) {

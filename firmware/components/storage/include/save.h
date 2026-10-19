@@ -14,8 +14,9 @@
 #define SAVE_MAGIC 0x5653424Bu /* "KBSV" little endian */
 #define SAVE_VERSION 1         /* major format version; newer fields are appended (ADR 0018) */
 #define SAVE_HEADER_LEN 16
-#define SAVE_PAYLOAD_V1_LEN 84
-#define SAVE_RECORD_MAX 512 /* upper bound for one record, header included */
+#define SAVE_PAYLOAD_V1_LEN 84 /* first v1 layout (phase 7): still accepted */
+#define SAVE_PAYLOAD_LEN 96    /* v1 with the teeth fields appended (2026-10-19), written */
+#define SAVE_RECORD_MAX 512    /* upper bound for one record, header included */
 #define SAVE_SLOTS 2
 
 /* Parents' settings, as stored (mirrors ui_settings_t without depending on the UI). */

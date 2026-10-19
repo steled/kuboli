@@ -46,6 +46,7 @@ typedef enum {
     PET_ACTION_SHAKE_HARD,
     PET_ACTION_GOOD_NIGHT,
     PET_ACTION_GOOD_MORNING,
+    PET_ACTION_BRUSH, /* brush the teeth: only while pet_teeth_due() (user, 2026-10-19) */
     PET_ACTION_COUNT
 } pet_action_t;
 
@@ -78,6 +79,9 @@ typedef struct {
     uint8_t asleep;               /* 1 while sleeping (night rest or nap) */
     uint8_t put_to_bed;           /* 1 if sent to sleep by "good night": no wake on full energy */
     uint8_t play_count;           /* plays since play_window_utc */
+    uint8_t teeth_due;            /* 1: teeth want brushing (after the night, after a meal) */
+    uint8_t meal_apples;          /* apples eaten since meal_window_utc */
+    int64_t meal_window_utc;      /* start of the current meal (0 = none) */
 } pet_state_t;
 
 /* Settings (parents' menu later). Night window in local minutes since midnight; it may wrap
@@ -113,6 +117,10 @@ bool pet_is_night(const pet_config_t *cfg, int64_t utc);
 
 /* Need as rounded percent 0..100. */
 uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n);
+
+/* true while the teeth want brushing: from the end of the night rest and after a big meal
+ * until PET_ACTION_BRUSH (user, 2026-10-18/19) */
+bool pet_teeth_due(const pet_state_t *s);
 
 /* true if Kuboli is clean enough that washing is declined (PET_RESULT_FULL) */
 bool pet_is_clean(const pet_state_t *s);

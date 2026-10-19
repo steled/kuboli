@@ -12,6 +12,8 @@
  *   play_rest_until_utc i64 | 64 asleep, put_to_bed, play_count u8, reserved u8
  *   68 auto_dst u8, volume u8, fixed_offset_min i16, night_start_min u16, night_end_min u16
  *   76 saved_utc i64
+ * Appended 2026-10-19 (payload 96 bytes; a payload of 84 bytes reads these as 0):
+ *   84 teeth_due u8, meal_apples u8, reserved u16 | 88 meal_window_utc i64
  * A newer firmware may append fields; longer payloads are accepted and the tail is ignored. */
 
 static void put16(uint8_t *p, uint16_t v)
@@ -57,7 +59,7 @@ static uint32_t record_crc(const uint8_t *rec, size_t payload_len)
 
 size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
 {
-    const size_t len = SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN;
+    const size_t len = SAVE_HEADER_LEN + SAVE_PAYLOAD_LEN;
     if (!d || !buf || cap < len) {
         return 0;
     }
@@ -81,12 +83,15 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     put16(p + 72, d->settings.night_start_min);
     put16(p + 74, d->settings.night_end_min);
     put64(p + 76, (uint64_t)d->saved_utc);
+    p[84] = d->pet.teeth_due;
+    p[85] = d->pet.meal_apples;
+    put64(p + 88, (uint64_t)d->pet.meal_window_utc);
 
     put32(buf, SAVE_MAGIC);
     put16(buf + 4, SAVE_VERSION);
-    put16(buf + 6, SAVE_PAYLOAD_V1_LEN);
+    put16(buf + 6, SAVE_PAYLOAD_LEN);
     put32(buf + 8, seq);
-    put32(buf + 12, record_crc(buf, SAVE_PAYLOAD_V1_LEN));
+    put32(buf + 12, record_crc(buf, SAVE_PAYLOAD_LEN));
     return len;
 }
 
@@ -99,8 +104,8 @@ static bool valid(const save_data_t *d)
     }
     const save_settings_t *s = &d->settings;
     return d->pet.age_s >= 0 && d->pet.asleep <= 1 && d->pet.put_to_bed <= 1 &&
-           s->fixed_offset_min >= -720 && s->fixed_offset_min <= 840 && s->night_start_min < 1440 &&
-           s->night_end_min < 1440 && s->volume <= 100;
+           d->pet.teeth_due <= 1 && s->fixed_offset_min >= -720 && s->fixed_offset_min <= 840 &&
+           s->night_start_min < 1440 && s->night_end_min < 1440 && s->volume <= 100;
 }
 
 save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint32_t *seq)
@@ -135,6 +140,11 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
     d.pet.asleep = p[64];
     d.pet.put_to_bed = p[65];
     d.pet.play_count = p[66];
+    if (plen >= SAVE_PAYLOAD_LEN) { /* older records leave the teeth fields at 0 */
+        d.pet.teeth_due = p[84];
+        d.pet.meal_apples = p[85];
+        d.pet.meal_window_utc = (int64_t)get64(p + 88);
+    }
     if (p[68] > 1) {
         return SAVE_INVALID;
     }
