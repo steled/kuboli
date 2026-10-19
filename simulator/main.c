@@ -321,6 +321,34 @@ static int scenes(const char *dir)
     g.finger_down = false;
     run_for(250);
     rc |= save(dir, "05j-baby-kaut");
+    /* teeth brushing (user, 2026-10-18/19): due in the morning and after a big meal; the wash
+     * button and the thought bubble show the toothbrush; it is scrubbed at the mouth */
+    s = pet_with(15, 80, 80, 80, 60, false);
+    s.teeth_due = 1;
+    ui_debug_set_state(&s);
+    ui_input_activity();
+    run_for(2500);
+    rc |= save(dir, "05k-zaehne-dran");
+    {
+        const lv_point_t start = {293, 410}; /* the wash button */
+        drag(start, (lv_point_t){240, 400}, 500, false);
+        for (int i = 0; i < 9; i++) { /* back and forth at the mouth */
+            move_to((lv_point_t){i % 2 ? 200 : 280, 400}, 120);
+        }
+        rc |= save(dir, "05l-zaehne-putzen");
+        for (int i = 0; i < 40 && ui_pet_state()->teeth_due; i++) {
+            move_to((lv_point_t){i % 2 ? 200 : 280, 400}, 120);
+        }
+        run_for(400);
+        rc |= save(dir, "05m-zaehne-sauber");
+        g.finger_down = false;
+        run_for(100);
+        if (ui_pet_state()->teeth_due) {
+            fprintf(stderr, "brushing at the mouth did not clean the teeth\n");
+            rc = 1;
+        }
+    }
+    run_for(1500);
     s = pet_with(15, 80, 80, 80, 15, false); /* dirty (backlog #9) */
     ui_debug_set_state(&s);
     ui_input_activity();

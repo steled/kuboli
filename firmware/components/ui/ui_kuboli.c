@@ -80,7 +80,7 @@ static struct {
     pet_stage_t stage;
     pet_need_t lowest;
     eyes_t eyes;
-    bool reacting, initialized;
+    bool reacting, initialized, teeth;
 } k;
 
 static void glide_cb(lv_timer_t *t);
@@ -214,6 +214,12 @@ static void apply_face(void)
         bob(false);
         return;
     }
+    if (k.anticipate == UI_ANTICIPATE_BRUSH && m != PET_MOOD_SLEEPING) { /* "iiih" grin */
+        layout_eyes(EYES_CLOSED);
+        layout_mouth(MOUTH_BIG);
+        bob(false);
+        return;
+    }
     if (k.anticipate == UI_ANTICIPATE_SOAP && m != PET_MOOD_SLEEPING) { /* "aah, bubbles" */
         layout_eyes(EYES_CLOSED);
         layout_mouth(MOUTH_BIG);
@@ -276,6 +282,10 @@ static void apply_face(void)
     if (need_mood && k.lowest < PET_NEED_COUNT) {
         lv_image_set_src(k.bubble_icon, k_need_icon[k.lowest]);
         lv_obj_set_style_image_recolor(k.bubble_icon, lv_color_hex(k_need_color[k.lowest]), 0);
+        lv_obj_remove_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+    } else if (k.teeth && m != PET_MOOD_SLEEPING && m != PET_MOOD_DIZZY) {
+        lv_image_set_src(k.bubble_icon, &icon_toothbrush_40); /* brush my teeth, please */
+        lv_obj_set_style_image_recolor(k.bubble_icon, lv_color_hex(UI_COLOR_HYGIENE), 0);
         lv_obj_remove_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
@@ -616,6 +626,13 @@ void ui_kuboli_react(ui_react_t r)
         }
         duration = WAVE_MS + 100;
         break;
+    case UI_REACT_BRUSHED: /* shiny teeth: a beaming smile, sparkles rise */
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_BIG);
+        anim(k.body, set_ty, 0, -14, 200, 2, true, lv_anim_path_ease_out);
+        hearts();
+        duration = 1500;
+        break;
     case UI_REACT_GREET_SAD:
         layout_eyes(EYES_HALF);
         layout_mouth(MOUTH_FROWN);
@@ -714,6 +731,25 @@ void ui_kuboli_set_anticipate(ui_anticipate_t a)
         return;
     }
     k.anticipate = a;
+    if (a != UI_ANTICIPATE_NONE && k.reacting) {
+        /* an apple, soap or toothbrush coming close ends whatever Kuboli was doing (e.g. an
+         * idle glance), so it reacts to the child at once */
+        lv_timer_pause(k.react_end);
+        lv_anim_delete(k.root, look_cb);
+        k.look = 0;
+        k.reacting = false;
+    }
+    if (!k.reacting) {
+        apply_face();
+    }
+}
+
+void ui_kuboli_set_teeth(bool due)
+{
+    if (!k.initialized || due == k.teeth) {
+        return;
+    }
+    k.teeth = due;
     if (!k.reacting) {
         apply_face();
     }

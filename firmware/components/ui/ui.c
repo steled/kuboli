@@ -27,6 +27,9 @@
 #define RUB_PATH_PX 2000 /* rubbing this far washes 0 % to 100 % (user: 900 felt too quick) */
 #define BUBBLES 8
 #define BUBBLE_EVERY_PX 60
+#define BRUSH_PATH_PX                                                                              \
+    3000 /* brushing at the mouth this far: teeth clean (user: more than washing) */
+#define BRUSH_REACH_PX 70 /* the toothbrush counts as at the mouth this close */
 #define BUBBLE_MS 700
 #define BUBBLE_RISE_PX 50
 #define STROKE_PATH_PX 50 /* a press that travels this far over Kuboli is a stroke */
@@ -68,8 +71,10 @@ static struct {
     lv_obj_t *bubble[BUBBLES];
     lv_point_t drag_start, drag_last;
     btn_t drag_btn;
-    int32_t rub_path;  /* px rubbed over Kuboli with the soap */
-    int32_t wash_from; /* hygiene when the soap was picked up */
+    int32_t rub_path;   /* px rubbed over Kuboli with the soap */
+    int32_t wash_from;  /* hygiene when the soap was picked up */
+    int32_t brush_path; /* px brushed at the mouth; kept until the teeth are clean */
+    bool teeth_shown;   /* the wash button shows the toothbrush */
     uint8_t next_bubble;
     bool dragging, drag_done;
     lv_timer_t *speech_timer;
@@ -243,6 +248,17 @@ static void refresh(void)
     if (!u.dragging) { /* while the soap rubs, the dirt fades with the rubbing */
         ui_kuboli_set_dirt(dirt_for(u.s.need[PET_NEED_HYGIENE]));
     }
+    /* teeth due (user, 2026-10-18/19): the wash button offers the toothbrush, the bubble asks */
+    const bool teeth = pet_teeth_due(&u.s);
+    if (!teeth) {
+        u.brush_path = 0;
+    }
+    if (teeth != u.teeth_shown && !u.dragging) {
+        u.teeth_shown = teeth;
+        lv_obj_t *img = lv_obj_get_child(u.btn[BTN_CLEAN], 0);
+        lv_image_set_src(img, teeth ? &icon_toothbrush_64 : &icon_soap_64);
+    }
+    ui_kuboli_set_teeth(teeth && !u.s.asleep);
     update_cells();
     ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), pet_need_to_show(&u.s));
 }
@@ -256,7 +272,8 @@ static void speech_hide_cb(lv_timer_t *t)
 }
 
 /* icon: a crossed-out button symbol for children who cannot read yet (user, 2026-10-17) */
-static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, uint32_t delay_ms)
+static void say_icon(const char *text, const lv_image_dsc_t *icon, uint32_t color,
+                     uint32_t delay_ms, bool crossed)
 {
     lv_label_set_text(u.speech_label, text);
     lv_obj_add_flag(u.batt, LV_OBJ_FLAG_HIDDEN);
@@ -264,7 +281,11 @@ static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, ui
         lv_image_set_src(u.speech_icon, icon);
         lv_obj_set_style_image_recolor(u.speech_icon, lv_color_hex(color), 0);
         lv_obj_remove_flag(u.speech_icon, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(u.speech_cross, LV_OBJ_FLAG_HIDDEN); /* icons say "not now" */
+        if (crossed) {
+            lv_obj_remove_flag(u.speech_cross, LV_OBJ_FLAG_HIDDEN); /* "not now" */
+        } else {
+            lv_obj_add_flag(u.speech_cross, LV_OBJ_FLAG_HIDDEN);
+        }
         lv_obj_remove_flag(lv_obj_get_parent(u.speech_icon), LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(lv_obj_get_parent(u.speech_icon), LV_OBJ_FLAG_HIDDEN);
@@ -275,6 +296,11 @@ static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, ui
     }
     u.speech_timer = lv_timer_create(speech_hide_cb, delay_ms + SPEECH_MS, NULL);
     lv_timer_set_repeat_count(u.speech_timer, 1);
+}
+
+static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, uint32_t delay_ms)
+{
+    say_icon(text, icon, color, delay_ms, true); /* icons say "not now" */
 }
 
 /* Battery notes (phase 8): a drawn battery instead of the icon, for children who cannot read. */
@@ -375,6 +401,7 @@ static void do_action(pet_action_t a)
             [PET_ACTION_CLEAN] = UI_REACT_WASH,     [PET_ACTION_PET] = UI_REACT_PET,
             [PET_ACTION_SHAKE] = UI_REACT_WAKE,     [PET_ACTION_SHAKE_HARD] = UI_REACT_WAKE,
             [PET_ACTION_GOOD_NIGHT] = UI_REACT_PET, [PET_ACTION_GOOD_MORNING] = UI_REACT_WAKE,
+            [PET_ACTION_BRUSH] = UI_REACT_BRUSHED,
         };
         if (a != PET_ACTION_GOOD_NIGHT && a != PET_ACTION_SHAKE_HARD &&
             !(a == PET_ACTION_PET && was_asleep)) {
@@ -418,11 +445,16 @@ static bool over_kuboli(const lv_point_t *p)
     return c.x >= a.x1 && c.x <= a.x2 && c.y >= a.y1 && c.y <= a.y2;
 }
 
-static bool at_mouth(const lv_point_t *p)
+static bool near_mouth(const lv_point_t *p, int32_t reach)
 {
     const lv_point_t c = drag_icon_centre(p), m = ui_kuboli_mouth();
     const int32_t dx = c.x - m.x, dy = c.y - m.y;
-    return dx * dx + dy * dy <= MOUTH_REACH_PX * MOUTH_REACH_PX;
+    return dx * dx + dy * dy <= reach * reach;
+}
+
+static bool at_mouth(const lv_point_t *p)
+{
+    return near_mouth(p, MOUTH_REACH_PX);
 }
 
 static void drag_place(const lv_point_t *p)
@@ -521,8 +553,10 @@ static bool wanted(btn_t b)
     pet_state_t probe = u.s;
     const int64_t now = now_utc();
     pet_advance(&probe, &u.cfg, now);
-    return pet_action(&probe, &u.cfg, b == BTN_FEED ? PET_ACTION_FEED : PET_ACTION_CLEAN, now) ==
-           PET_RESULT_OK;
+    const pet_action_t a = b == BTN_FEED   ? PET_ACTION_FEED
+                           : u.teeth_shown ? PET_ACTION_BRUSH
+                                           : PET_ACTION_CLEAN;
+    return pet_action(&probe, &u.cfg, a, now) == PET_RESULT_OK;
 }
 
 /* Ends the drag; the item is used (eaten, washed) or flies back to its button. */
@@ -534,10 +568,12 @@ static void drag_end(lv_obj_t *btn, bool used)
     ui_kuboli_set_anticipate(UI_ANTICIPATE_NONE);
     if (used) {
         lv_obj_add_flag(u.drag_icon, LV_OBJ_FLAG_HIDDEN);
-        do_action(u.drag_btn == BTN_FEED ? PET_ACTION_FEED : PET_ACTION_CLEAN);
+        do_action(u.drag_btn == BTN_FEED ? PET_ACTION_FEED
+                  : u.teeth_shown        ? PET_ACTION_BRUSH
+                                         : PET_ACTION_CLEAN);
     } else {
         drag_fly_back(btn);
-        if (u.drag_btn == BTN_CLEAN && u.rub_path > 0) { /* rubbed a bit: keep the progress */
+        if (u.drag_btn == BTN_CLEAN && !u.teeth_shown && u.rub_path > 0) { /* keep progress */
             const int64_t now = now_utc();
             pet_advance(&u.s, &u.cfg, now);
             if (pet_wash(&u.s, &u.cfg, rub_gain(), now) == PET_RESULT_OK) {
@@ -568,6 +604,27 @@ static void rub(const lv_point_t *p)
     ui_kuboli_set_dirt((lv_opa_t)(dirt_for(u.wash_from) * left / span));
 }
 
+/* Brushing the teeth (user, 2026-10-18/19): the toothbrush is scrubbed back and forth at the
+ * mouth; foam rises; after BRUSH_PATH_PX the teeth are clean. Letting go early keeps the
+ * progress for the next try. */
+static void brush(lv_obj_t *btn, const lv_point_t *p)
+{
+    const bool at = near_mouth(p, BRUSH_REACH_PX);
+    ui_kuboli_set_anticipate(at ? UI_ANTICIPATE_BRUSH : UI_ANTICIPATE_NONE);
+    if (!at) {
+        return;
+    }
+    const int32_t step = LV_ABS(p->x - u.drag_last.x) + LV_ABS(p->y - u.drag_last.y);
+    u.brush_path += step;
+    if (u.brush_path / BUBBLE_EVERY_PX != (u.brush_path - step) / BUBBLE_EVERY_PX) {
+        const lv_point_t m = ui_kuboli_mouth();
+        bubble_at(&m); /* toothpaste foam */
+    }
+    if (u.brush_path >= BRUSH_PATH_PX) {
+        drag_end(btn, true);
+    }
+}
+
 static void tool_drag_cb(lv_event_t *e)
 {
     const lv_event_code_t code = lv_event_get_code(e);
@@ -593,7 +650,9 @@ static void tool_drag_cb(lv_event_t *e)
         if (!u.dragging && moved >= DRAG_START_PX) {
             const bool feed = u.drag_btn == BTN_FEED;
             u.dragging = true;
-            lv_image_set_src(u.drag_icon, feed ? &icon_apple_112 : &icon_soap_112); /* big (user) */
+            lv_image_set_src(u.drag_icon, feed            ? &icon_apple_112
+                                          : u.teeth_shown ? &icon_toothbrush_112
+                                                          : &icon_soap_112); /* big (user) */
             lv_obj_set_style_image_recolor(
                 u.drag_icon, lv_color_hex(feed ? UI_COLOR_SATIETY : UI_COLOR_HYGIENE), 0);
             lv_obj_add_flag(lv_obj_get_child(btn, 0), LV_OBJ_FLAG_HIDDEN); /* lends its item */
@@ -604,6 +663,11 @@ static void tool_drag_cb(lv_event_t *e)
             const bool over = over_kuboli(&p);
             if (over && !wanted(u.drag_btn)) {
                 drag_end(btn, true); /* full, clean or night: Kuboli shakes its head at once */
+                return;
+            }
+            if (u.drag_btn == BTN_CLEAN && u.teeth_shown) {
+                brush(btn, &p); /* scrubbed at the mouth, back and forth */
+                u.drag_last = p;
                 return;
             }
             if (u.drag_btn == BTN_FEED) {
@@ -649,7 +713,12 @@ static void btn_cb(lv_event_t *e)
             u.drag_done = false; /* already handled by the drag */
             break;
         }
-        do_action(PET_ACTION_CLEAN);
+        if (u.teeth_shown && !u.s.asleep && !u.night) { /* brushing needs the brush at the mouth */
+            say_icon("Putz mir die Zähne!", &icon_toothbrush_64, UI_COLOR_HYGIENE, 0, false);
+            ui_kuboli_react(UI_REACT_WIGGLE);
+            break;
+        }
+        do_action(u.teeth_shown ? PET_ACTION_BRUSH : PET_ACTION_CLEAN);
         break;
     case BTN_SLEEP:
     default:
