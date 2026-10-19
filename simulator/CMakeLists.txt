@@ -7,11 +7,11 @@ project(kuboli_sim C CXX)
 set(CMAKE_C_STANDARD 11)
 
 include(FetchContent)
-# LVGL v9.5.0 (tag commit verified with `gh api repos/lvgl/lvgl/git/ref/tags/v9.5.0`), the same
+# LVGL v9.6.0 (tag commit verified with `gh api repos/lvgl/lvgl/git/ref/tags/v9.6.0`), the same
 # version as firmware/dependencies.lock.
 FetchContent_Declare(lvgl
-    URL https://github.com/lvgl/lvgl/archive/85aa60d18b3d5e5588d7b247abf90198f07c8a63.tar.gz
-    URL_HASH SHA256=b32747cf6568d86a5cb9d30f53970bec1c7a322cb624c4158d4b0e348324146b
+    URL https://github.com/lvgl/lvgl/archive/80ca777e37a2b176770726a02e07a6fb79ef0b39.tar.gz
+    URL_HASH SHA256=1c10f77b8e5e7776366d56de5645958f3312b3926b71a2a811d819fc0ad0cbaa
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 set(LV_BUILD_CONF_PATH ${CMAKE_CURRENT_SOURCE_DIR}/lv_conf.h CACHE PATH "" FORCE)
 set(CONFIG_LV_BUILD_DEMOS OFF CACHE BOOL "" FORCE)
