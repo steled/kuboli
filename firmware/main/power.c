@@ -20,7 +20,7 @@ static const char *TAG = "power";
 #define FREQ_MAX_MHZ 240
 #define FREQ_MIN_MHZ 80
 #define CHECK_MS 2000    /* USB plugged in or not: the "thanks" comes within 2 s */
-#define BG_TICK_MS 30000 /* game tick while LVGL is paused */
+#define BG_TICK_MS 5000  /* game tick while LVGL is paused; the timer alarm comes within 5 s */
 #define INPUT_ON_MS 20   /* 50 Hz, as gesture_shake was tuned */
 #define INPUT_OFF_MS 100 /* 10 Hz while dark: pick-up still wakes, sleep fits in between */
 

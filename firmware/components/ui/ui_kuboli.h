@@ -23,6 +23,7 @@ typedef enum {
     UI_REACT_GREET_NEEDY, /* greeting while a need is low: slow wave, "oh", bubble bounces */
     UI_REACT_GREET_SAD,   /* greeting while sad: one tired, low wave */
     UI_REACT_BRUSHED,     /* teeth brushed: a beaming smile with sparkles */
+    UI_REACT_ALARM,       /* the timer ran out: holds up an alarm-clock sign and hops */
 } ui_react_t;
 
 /* Returns the touch area (stroking, tickling); the figure positions itself (centred). */

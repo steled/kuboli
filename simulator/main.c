@@ -577,6 +577,23 @@ static int scenes(const char *dir)
     }
     run_for(4000);
     rc |= save(dir, "10f-akku-symbol");
+    /* the parents' timer (user, 2026-10-19): hourglass with the minutes left at the top; when it
+     * runs out Kuboli holds up an alarm clock and calls until it is tapped */
+    ui_debug_start_timer(14 * 60 + 20);
+    run_for(1500);
+    rc |= save(dir, "10g-timer-laeuft");
+    ui_debug_start_timer(2);
+    run_for(3200);
+    rc |= save(dir, "10h-timer-abgelaufen");
+    g.finger = (lv_point_t){240, 240}; /* a tap on Kuboli switches it off */
+    g.finger_down = true;
+    run_for(80);
+    g.finger_down = false;
+    run_for(500);
+    if (ui_debug_timer_ringing()) {
+        fprintf(stderr, "tapping Kuboli did not switch the timer alarm off\n");
+        rc = 1;
+    }
     const ui_battery_t unplugged = {.pct = 100, .usb = false, .full = false};
     ui_set_battery(&unplugged);
     run_for(4500);
@@ -592,12 +609,19 @@ static int scenes(const char *dir)
     rc |= save(dir, "12-eltern-nachtruhe");
     lv_obj_t *panel = lv_obj_get_child(lv_layer_top(), -1);
     lv_obj_t *page2 = lv_obj_get_child(panel, 1);
-    lv_obj_send_event(lv_obj_get_child(lv_obj_get_child(page2, -1), 0), LV_EVENT_CLICKED, NULL);
+    lv_obj_t *page2_row = lv_obj_get_child(page2, -1); /* [Timer] [New Kuboli] */
+    lv_obj_send_event(lv_obj_get_child(page2_row, 1), LV_EVENT_CLICKED, NULL);
     run_for(300);
     rc |= save(dir, "12b-eltern-neues-kuboli");
     lv_obj_t *page4 = lv_obj_get_child(panel, -1);
     lv_obj_send_event(lv_obj_get_child(lv_obj_get_child(page4, -1), 0), LV_EVENT_CLICKED, NULL);
     run_for(300);
+    lv_obj_send_event(lv_obj_get_child(page2_row, 0), LV_EVENT_CLICKED, NULL); /* timer page */
+    run_for(300);
+    rc |= save(dir, "12c-eltern-timer");
+    lv_obj_t *page5 = lv_obj_get_child(panel, -1);
+    lv_obj_send_event(lv_obj_get_child(lv_obj_get_child(page5, -1), 0), LV_EVENT_CLICKED, NULL);
+    run_for(300); /* back to page 2 */
     lv_obj_t *title = lv_obj_get_child(page1, 0);
     for (int i = 0; i < 5; i++) {
         lv_obj_send_event(title, LV_EVENT_CLICKED, NULL);

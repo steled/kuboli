@@ -3,6 +3,9 @@
 
 #include "lvgl.h"
 
+LV_IMAGE_DECLARE(icon_alarm_40);
+LV_IMAGE_DECLARE(icon_alarm_64);
+LV_IMAGE_DECLARE(icon_alarm_96);
 LV_IMAGE_DECLARE(icon_apple_40);
 LV_IMAGE_DECLARE(icon_apple_64);
 LV_IMAGE_DECLARE(icon_apple_112);
@@ -14,6 +17,9 @@ LV_IMAGE_DECLARE(icon_drop_40);
 LV_IMAGE_DECLARE(icon_drop_64);
 LV_IMAGE_DECLARE(icon_heart_40);
 LV_IMAGE_DECLARE(icon_heart_64);
+LV_IMAGE_DECLARE(icon_hourglass_40);
+LV_IMAGE_DECLARE(icon_hourglass_64);
+LV_IMAGE_DECLARE(icon_hourglass_24);
 LV_IMAGE_DECLARE(icon_moon_40);
 LV_IMAGE_DECLARE(icon_moon_64);
 LV_IMAGE_DECLARE(icon_partyhat_40);

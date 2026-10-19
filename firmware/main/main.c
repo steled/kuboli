@@ -287,7 +287,8 @@ static void sound_task(void *arg)
         [UI_SOUND_HAPPY] = {{880, 1109, 1319}, {70, 70, 120}},
         [UI_SOUND_GIGGLE] = {{1175, 1397, 1175}, {50, 50, 70}},
         [UI_SOUND_CALL] = {{784, 659, 0}, {120, 160, 0}},
-        [UI_SOUND_SAD] = {{392, 330, 262}, {200, 200, 380}}, /* slow, falling G4 E4 C4 */
+        [UI_SOUND_SAD] = {{392, 330, 262}, {200, 200, 380}},      /* slow, falling G4 E4 C4 */
+        [UI_SOUND_ALARM] = {{1047, 1319, 1568}, {150, 150, 260}}, /* rising C6 E6 G6 */
     };
     ui_sound_t s;
     for (;;) {

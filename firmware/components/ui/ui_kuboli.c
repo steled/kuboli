@@ -89,7 +89,7 @@ static struct {
     uint8_t orient;        /* face turned by this many quarter turns clockwise (fallen over) */
     bool gift, unwrapping; /* pre-stage: the gift box is shown instead of Kuboli */
     bool party;            /* birthday: party hat */
-    lv_obj_t *hat;
+    lv_obj_t *hat, *sign;  /* sign: the alarm clock held up when the timer runs out */
     lv_obj_t *box, *box_base, *box_band, *box_lid, *lid_band, *bow[2];
     lv_timer_t *box_wiggle;
     void (*unwrapped)(void);
@@ -253,6 +253,7 @@ static void apply_face(void)
     if (k.gift || k.unwrapping) {
         return; /* still wrapped, or hopping out of the box: nothing may stop that now */
     }
+    lv_obj_add_flag(k.sign, LV_OBJ_FLAG_HIDDEN);
     const pet_mood_t m = k.mood;
     lv_anim_delete(k.body, set_tx);
     set_tx(k.body, 0);
@@ -528,6 +529,13 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         lv_obj_add_flag(k.heart[i], LV_OBJ_FLAG_HIDDEN);
     }
 
+    k.sign = lv_image_create(k.root); /* the timer's alarm clock, held up */
+    lv_image_set_src(k.sign, &icon_alarm_96);
+    lv_obj_set_style_image_recolor(k.sign, lv_color_hex(UI_COLOR_ENERGY), 0);
+    lv_obj_set_style_image_recolor_opa(k.sign, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(k.sign, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(k.sign, LV_OBJ_FLAG_HIDDEN);
+
     k.hat = lv_image_create(k.root); /* birthday party hat, above the body */
     lv_obj_set_style_image_recolor(k.hat, lv_color_hex(UI_COLOR_HEART), 0);
     lv_obj_set_style_image_recolor_opa(k.hat, LV_OPA_COVER, 0);
@@ -724,6 +732,20 @@ void ui_kuboli_react(ui_react_t r)
         hearts();
         duration = 1500;
         break;
+    case UI_REACT_ALARM: { /* the right hand holds the alarm clock up beside the head, clear of
+                            * the speech bubble above */
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_O);
+        k.arm_mode = ARM_CHEER;
+        arm_up(1);
+        const int32_t sw = (int32_t)icon_alarm_96.header.w;
+        lv_obj_set_pos(k.sign, 60 + k.size - sw / 3, BODY_Y - sw / 4);
+        lv_obj_remove_flag(k.sign, LV_OBJ_FLAG_HIDDEN);
+        anim(k.sign, set_ty, 0, -14, 160, 5, true, lv_anim_path_ease_out);
+        anim(k.body, set_ty, 0, -16, 160, 5, true, lv_anim_path_ease_out);
+        duration = WAVE_MS + 400;
+        break;
+    }
     case UI_REACT_GREET_SAD:
         layout_eyes(EYES_HALF);
         layout_mouth(MOUTH_FROWN);

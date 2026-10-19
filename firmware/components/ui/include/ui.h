@@ -18,6 +18,7 @@ typedef enum {
     UI_SOUND_GIGGLE, /* tickled */
     UI_SOUND_CALL,   /* soft call when a need runs low (at most every 2 h, never at night) */
     UI_SOUND_SAD,    /* tired and a bit sad: needs a break from playing */
+    UI_SOUND_ALARM,  /* the parents' timer ran out (also during night rest) */
     UI_SOUND_COUNT
 } ui_sound_t;
 
@@ -113,5 +114,8 @@ void ui_debug_next_greeting(int variant);
 bool ui_debug_gift_wiggling(void);
 /* forget that today's birthday note was shown (scenes show it twice) */
 void ui_debug_reset_birthday(void);
+/* start the parents' timer for the given seconds; is its alarm ringing? */
+void ui_debug_start_timer(int seconds);
+bool ui_debug_timer_ringing(void);
 
 #endif

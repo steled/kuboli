@@ -31,7 +31,8 @@
     3000 /* brushing at the mouth this far: teeth clean (user: more than washing) */
 #define BRUSH_REACH_PX 70 /* the toothbrush counts as at the mouth this close */
 #define CONFETTI 12
-#define HATCH_DAY 1000 /* birthday code for the hatching day itself: hat only */
+#define ALARM_EVERY_MS 15000 /* timer ran out: Kuboli calls again this often until tapped */
+#define HATCH_DAY 1000       /* birthday code for the hatching day itself: hat only */
 #define CONFETTI_EVERY_MS                                                                          \
     9000                    /* birthday: a burst of confetti this often while the screen is on     \
                              */
@@ -88,6 +89,10 @@ static struct {
     bool teeth_shown;   /* the wash button shows the toothbrush */
     bool hatch_alone;   /* just unwrapped: the baby is shown alone for a moment */
     lv_obj_t *confetti[CONFETTI];
+    int64_t timer_end_utc; /* parents' timer (0 = off); RAM only */
+    bool alarm;            /* the timer ran out and Kuboli calls until it is tapped */
+    uint32_t alarm_last;
+    lv_obj_t *timer_hud, *timer_icon, *timer_label;
     int birthday;          /* today: 0 none, -1..-4 weeks old, 1..11 months, 12, 24 (years) */
     int32_t birthday_said; /* local date (yyyymmdd) the birthday note was shown */
     uint32_t last_confetti;
@@ -823,6 +828,8 @@ static void pet_gesture(ui_react_t r, ui_sound_t snd)
     refresh();
 }
 
+static void timer_stop(void);
+
 /* Pre-stage (user, 2026-10-19): a tap on the gift box or picking it up unwraps it. */
 static void hatch_alone_end_cb(lv_timer_t *t)
 {
@@ -865,6 +872,12 @@ static void kuboli_cb(lv_event_t *e)
 {
     const lv_event_code_t code = lv_event_get_code(e);
     if (code == LV_EVENT_RELEASED && unwrap()) {
+        return;
+    }
+    if (code == LV_EVENT_RELEASED && u.alarm) { /* tapping Kuboli switches the alarm off */
+        timer_stop();
+        ui_kuboli_react(UI_REACT_PET);
+        sound(UI_SOUND_HAPPY);
         return;
     }
     if (pet_unhatched(&u.s)) {
@@ -1082,6 +1095,67 @@ static void birthday_tick(int64_t now)
     }
 }
 
+/* ---- parents' timer (user, 2026-10-19), e.g. for tablet time ----------------------------- */
+
+static void timer_hud(int64_t now)
+{
+    const bool show = u.timer_end_utc != 0 && !u.alarm;
+    if (show) {
+        const int64_t left = u.timer_end_utc - now;
+        if (left >= 60) {
+            lv_label_set_text_fmt(u.timer_label, "%d", (int)((left + 59) / 60));
+        } else {
+            lv_label_set_text_fmt(u.timer_label, "0:%02d", (int)(left > 0 ? left : 0));
+        }
+    }
+    if (show == lv_obj_has_flag(u.timer_hud, LV_OBJ_FLAG_HIDDEN)) {
+        if (show) {
+            lv_obj_remove_flag(u.timer_hud, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(u.timer_hud, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+}
+
+static void ring(void)
+{
+    u.alarm_last = lv_tick_get();
+    ui_set_screen_on(true);
+    if (u.p.play_sound) {
+        u.p.play_sound(u.p.ctx, UI_SOUND_ALARM); /* parents set it: also during night rest */
+    }
+    ui_kuboli_react(UI_REACT_ALARM);
+    say_icon("Die Zeit ist um!", &icon_alarm_64, UI_COLOR_ENERGY, 0, false);
+}
+
+static void timer_tick(int64_t now)
+{
+    if (u.timer_end_utc != 0 && !u.alarm && now >= u.timer_end_utc) {
+        u.alarm = true;
+        ring();
+    } else if (u.alarm && lv_tick_elaps(u.alarm_last) >= ALARM_EVERY_MS) {
+        ring(); /* again and again until someone taps Kuboli (user) */
+    }
+    timer_hud(now);
+}
+
+static void timer_stop(void)
+{
+    u.timer_end_utc = 0;
+    u.alarm = false;
+    timer_hud(now_utc());
+}
+
+/* from the parents' timer page: minutes > 0 starts, 0 stops */
+static void parents_timer(int minutes)
+{
+    timer_stop();
+    if (minutes > 0) {
+        u.timer_end_utc = now_utc() + (int64_t)minutes * 60;
+    }
+    timer_hud(now_utc());
+}
+
 static void tick_cb(lv_timer_t *t)
 {
     (void)t;
@@ -1106,6 +1180,7 @@ static void tick_cb(lv_timer_t *t)
     u.call_test = false; /* a test call blocked by sleep or night is dropped, not kept for later */
     refresh();
     birthday_tick(now);
+    timer_tick(now);
     battery_critical(now);
     /* the parents' and admin menus keep the screen on (user, 2026-10-17) */
     const uint32_t idle = ui_parents_is_open() ? 0 : lv_display_get_inactive_time(NULL);
@@ -1137,6 +1212,11 @@ static void wake_cb(lv_event_t *e)
 static void reveal_cb(lv_event_t *e)
 {
     (void)e;
+    if (u.alarm) { /* the first tap while the timer rings switches it off */
+        timer_stop();
+        ui_kuboli_react(UI_REACT_PET);
+        sound(UI_SOUND_HAPPY);
+    }
     controls_show(true);
 }
 
@@ -1227,7 +1307,7 @@ static void parents_open(void)
 {
     lv_obj_add_flag(u.root, LV_OBJ_FLAG_HIDDEN); /* nothing animates under the menu */
     ui_parents_open(now_utc(), &u.settings, &u.s, parents_done, parents_admin, parents_info,
-                    parents_volume);
+                    parents_volume, u.timer_end_utc, parents_timer);
 }
 
 static void hud_hold_cb(lv_event_t *e)
@@ -1434,11 +1514,28 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
         lv_obj_set_style_radius(c, 2, 0);
         lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
     }
+    u.timer_hud = lv_obj_create(u.root); /* running timer: hourglass and minutes at the top */
+    lv_obj_remove_style_all(u.timer_hud);
+    lv_obj_remove_flag(u.timer_hud, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(u.timer_hud, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(u.timer_hud, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(u.timer_hud, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(u.timer_hud, 4, 0);
+    lv_obj_align(u.timer_hud, LV_ALIGN_TOP_MID, 40, 2);
+    u.timer_icon = lv_image_create(u.timer_hud);
+    lv_image_set_src(u.timer_icon, &icon_hourglass_24);
+    lv_obj_set_style_image_recolor(u.timer_icon, lv_color_hex(UI_COLOR_ENERGY), 0);
+    lv_obj_set_style_image_recolor_opa(u.timer_icon, LV_OPA_COVER, 0);
+    u.timer_label = lv_label_create(u.timer_hud);
+    lv_obj_set_style_text_font(u.timer_label, &kuboli_font_24, 0);
+    lv_obj_set_style_text_color(u.timer_label, lv_color_hex(UI_COLOR_ENERGY), 0);
+    lv_obj_add_flag(u.timer_hud, LV_OBJ_FLAG_HIDDEN);
     u.batt_hud = lv_label_create(u.root); /* above the need bar, clear of the round corners */
     lv_label_set_text(u.batt_hud, LV_SYMBOL_BATTERY_1);
     lv_obj_set_style_text_font(u.batt_hud, &kuboli_font_24, 0);
     lv_obj_set_style_text_color(u.batt_hud, lv_color_hex(UI_COLOR_NO), 0);
-    lv_obj_align(u.batt_hud, LV_ALIGN_TOP_MID, 0, 2);
+    lv_obj_align(u.batt_hud, LV_ALIGN_TOP_MID, -40, 2); /* the timer sits to its right */
     lv_obj_add_flag(u.batt_hud, LV_OBJ_FLAG_HIDDEN);
     u.kuboli = ui_kuboli_create(u.root);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSED, NULL);
@@ -1732,6 +1829,18 @@ void ui_debug_open_parents(void)
 void ui_debug_react_stroke(void)
 {
     pet_gesture(UI_REACT_STROKE, UI_SOUND_HAPPY);
+}
+
+void ui_debug_start_timer(int seconds)
+{
+    parents_timer(0);
+    u.timer_end_utc = now_utc() + seconds;
+    timer_hud(now_utc());
+}
+
+bool ui_debug_timer_ringing(void)
+{
+    return u.alarm;
 }
 
 void ui_debug_reset_birthday(void)

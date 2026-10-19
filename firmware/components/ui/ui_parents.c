@@ -19,7 +19,9 @@ static struct {
     ui_parents_info_cb_t info;
     void (*volume_preview)(uint8_t volume);
     lv_obj_t *volume, *volume_label;
-    lv_obj_t *page3, *info_label, *page4;
+    lv_obj_t *page3, *info_label, *page4, *page5, *timer_roller;
+    ui_parents_timer_cb_t timer;
+    int64_t now_utc, timer_end_utc;
     uint8_t title_taps;
     uint32_t last_title_tap;
     ui_settings_t settings;
@@ -356,9 +358,78 @@ static lv_obj_t *button(lv_obj_t *parent, const char *text, uint32_t color, lv_e
     return b;
 }
 
+/* ---- timer (user, 2026-10-19), e.g. for tablet time ---------------------------------- */
+static const uint8_t k_timer_min[] = {5, 10, 15, 20, 30, 45, 60};
+
+static void timer_close(int minutes)
+{
+    ui_parents_timer_cb_t timer = p.timer;
+    ui_parents_done_cb_t done = p.done;
+    close_panel();
+    if (timer) {
+        timer(minutes);
+    }
+    if (done) {
+        done(false, false, 0, NULL); /* the other settings stay as they were */
+    }
+}
+
+static void timer_start_cb(lv_event_t *e)
+{
+    (void)e;
+    timer_close(k_timer_min[lv_roller_get_selected(p.timer_roller)]);
+}
+
+static void timer_stop_cb(lv_event_t *e)
+{
+    (void)e;
+    timer_close(0);
+}
+
+static void timer_back_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_obj_add_flag(p.page5, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void timer_page_cb(lv_event_t *e)
+{
+    (void)e;
+    if (!p.page5) {
+        p.page5 = page(p.panel);
+        lv_obj_set_style_pad_top(p.page5, 48, 0);
+        lv_obj_t *t = label(p.page5, "Timer");
+        lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_BODY_TOP), 0);
+        if (p.timer_end_utc > p.now_utc) {
+            lv_obj_t *run = label(p.page5, "");
+            const int64_t left = (p.timer_end_utc - p.now_utc + 59) / 60;
+            lv_label_set_text_fmt(run, "Läuft noch %d min", (int)left);
+            lv_obj_t *r = row(p.page5, NULL);
+            button(r, "Stopp", UI_COLOR_NO, timer_stop_cb);
+            button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, timer_back_cb);
+        } else {
+            lv_obj_t *r = row(p.page5, "Kuboli meldet sich nach");
+            static char opts[7 * 8];
+            size_t o = 0;
+            for (size_t i = 0; i < sizeof(k_timer_min); i++) {
+                o += (size_t)snprintf(opts + o, sizeof(opts) - o, i ? "\n%u min" : "%u min",
+                                      k_timer_min[i]);
+            }
+            p.timer_roller = roller(r, opts, 2, 150); /* 15 min */
+            r = row(p.page5, NULL);
+            button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, timer_back_cb);
+            button(r, "Start", UI_COLOR_FUN, timer_start_cb);
+        }
+    }
+    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(p.page5, LV_OBJ_FLAG_HIDDEN);
+}
+
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
-                     ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume))
+                     ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume),
+                     int64_t timer_end_utc, ui_parents_timer_cb_t timer)
 {
     if (p.panel) {
         return;
@@ -370,6 +441,10 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.volume_preview = volume_preview;
     p.page3 = NULL;
     p.page4 = NULL;
+    p.page5 = NULL;
+    p.timer = timer;
+    p.now_utc = now_utc;
+    p.timer_end_utc = timer_end_utc;
     p.title_taps = 0;
     p.settings = *current;
     const timeutil_civil_t now =
@@ -453,7 +528,8 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     button(r, LV_SYMBOL_LEFT " Uhr", UI_COLOR_MUTED, back_cb);
     button(r, "Speichern", UI_COLOR_FUN, save_cb);
     r = row(p.page2, NULL);
-    lv_obj_set_size(button(r, "Neues Kuboli …", UI_COLOR_NO, reset_ask_cb), 308, 56);
+    lv_obj_set_size(button(r, LV_SYMBOL_BELL " Timer", UI_COLOR_ENERGY, timer_page_cb), 142, 56);
+    lv_obj_set_size(button(r, "Neues Kuboli …", UI_COLOR_NO, reset_ask_cb), 228, 56);
 }
 
 bool ui_parents_is_open(void)
