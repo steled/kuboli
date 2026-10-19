@@ -1,23 +1,20 @@
 # Projektstatus und Übergabe
 
-Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `pc-dev`) liest zuerst [CLAUDE.md](../CLAUDE.md), diese Datei und [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md).
+Stand: 2026-10-19. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `pc-dev`) liest zuerst [CLAUDE.md](../CLAUDE.md), diese Datei und [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md).
 
 ## Nächste Sitzung: hier weitermachen
-**Stand 2026-10-18 abends:** Board läuft mit Stand `573074a` (Stromsparen, Akku-Hinweise, Baby-Look, Kauen, Salto, Uhr über USB). Der Nutzer startet über Nacht den ersten Entladetest (Akku-Log an, USB ab). Als Nächstes:
-1. ✔ Erster Messlauf (2026-10-19): ~73 mA in Bereitschaft, Ursache I2S-Sperre, behoben. Zweiter Messlauf mit dem Fix steht aus ([power.md](power.md)).
-2. ✔ Ladegrenze 4,1 V (2026-10-19).
-3. ✔ Füttern nach der Apfelposition (2026-10-19).
-4. ✔ Zähne putzen (2026-10-19).
+**Stand 2026-10-19 abends:** Board läuft mit Stand `afebac6`. Seit gestern dazu: Audio-Fix (I2S-Sperre verhinderte jeden Light Sleep), Ladegrenze 4,1 V, Diagnose über USB (`PM`, `EVENTS`, `LOG`, Uhr mit `tools/set-clock.py`), Akku kritisch, Zähne putzen, Füttern nach Apfelposition, Umfallen mit Squash & Stretch, Vor-Phase Geschenkpaket, Geburtstage, Eltern-Timer, Eltern-Menü über die ganze Leiste. Der Nutzer startet über Nacht den **zweiten Entladetest** (vollgeladen bei 4,1 V, Akku-Log an, USB ab, kein Timer).
 
-Reihenfolge laut Nutzer (2026-10-18):
-1. **Phase 8 (Energie) läuft** (freigegeben 2026-10-18). Ziele in [power.md](power.md): Laden alle 2–3 Tage bei ~1 h Bildschirm pro Tag. Erledigt: Zeichnen bei dunklem Bildschirm angehalten, Akku-Protokoll auf TF-Karte, Stromsparen (LVGL-Pause, DFS, Light Sleep auf Akku, Panel-Schlaf, Wecken in 117 ms), Ereignisspeicher, Akku-Hinweise (fast leer / lädt / voll). Nächste Schritte: Entladetest über Nacht (Akku-Log an, USB ab), dann Akkuanzeige/-hinweis, Ladegrenze, Uhr per USB stellen; IMU-Wake-on-Motion statt 10-Hz-Abfrage prüfen.
-2. **Doku-Ideen:** [Vorlesetext](vorlesetext.md): erste Rückmeldung des Nutzers eingearbeitet (2026-10-18), er liest weiter; README aufpeppen mit Simulator-Screenshots, evtl. Demo (backlog „Dokumentation“).
-3. **Weitere Features** aus backlog „Nach Phase 7“ (Belohnungs-Sterne, Themes, Minispiel, Spielstand zurücksetzen) und „Offen, Freigabe nötig“ (Zähne putzen, Umfallen bei Seitenlage).
-4. **Zum Schluss:** SBOM und Renovate vollständig machen (Bestandsaufnahme in backlog „Zum Schluss“).
+Als Nächstes:
+1. **Messlauf auswerten:** USB einstecken, `PM` (Anteil Light Sleep), `EVENTS` und `LOG` über USB abfragen (ohne Reset lesen, siehe [power.md](power.md)), mittleren Strom berechnen und eintragen. Liegt er weit über ~5 mA: weitere Verbraucher im Schlaf suchen (Display, Touch, IMU-Abfrage mit 10 Hz; Wake-on-Motion des IMU prüfen). Danach Laufzeit aktiv messen und Phase 8 mit Bericht abschließen (DoD: Werte in power.md).
+2. **Themes und Belohnungs-Sterne** (backlog „Nach Phase 7“): Vorstellungen des Nutzers erfragen.
+3. **Zum Schluss:** SBOM und Renovate vollständig machen (backlog „Zum Schluss“).
+
+Arbeitsweise am Board: Konsole immer ohne Reset lesen (erst RTS, dann DTR zurücknehmen; Skript-Muster in `tools/set-clock.py`), nach jedem Ab-/Anstecken usbipd neu anhängen (BUSID wechselt). Simulator-Szenen nach UI-Änderungen laufen lassen (`~/kuboli-sim-build/kuboli_sim --scenes DIR`), sie enthalten Prüfungen (Füttern, Zähne, Auspacken, Timer, Eltern-Menü).
 
 Denkblase geklärt (2026-10-18): Der Nutzer wünscht, dass sie erst erscheint, wenn ein Bedürfnis kritisch wird, der Blitz immer zuletzt und sonst das kritischste zuerst. Das ist die bestehende Regel (`pet_need_to_show()`, Schwelle „knapp“ 30 %, die Blase erscheint nur in einer Bedürfnis-Stimmung); keine Änderung.
 
-Board-Stand: Phase-7-Firmware ist geflasht (2026-10-18). Spielstand und Einstellungen bleiben über Neustart und Flashen erhalten (Partition `save` wird von `write-flash @flash_args` nicht überschrieben).
+Board-Stand: Firmware `afebac6` ist geflasht (2026-10-19). Spielstand und Einstellungen bleiben über Neustart und Flashen erhalten (Partition `save` wird von `write-flash @flash_args` nicht überschrieben).
 
 ## Wo wir stehen
 - **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0017, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).
