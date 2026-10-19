@@ -26,7 +26,18 @@ LiPo 3,7 V, 1000 mAh laut Etikett, Stecker MX1.25 ([hardware.md](hardware.md)). 
 | 2026-10-19 | Kurztest auf Akku nach dem Fix (61 min, kaum Bildschirm) | Chip **~12 % wach, ~88 % im Light Sleep** (vorher 0 %); Ladestand 19 → 16 % (3,65 → 3,60 V), grob ~30 mA, bei niedrigem Ladestand ungenau. Vermutung: im Schlaf ziehen noch Display, Touch, Sensoren; Messlauf über Nacht folgt | [M] `PM`, `EVENTS` |
 | 2026-10-19 | Töne: Audio vor jedem Ton zu öffnen gab ein „Pop“ und schnitt kurze Töne ab (Nutzer). Jetzt 40 ms Stille nach dem Öffnen, Audio schließt erst 2 s nach dem letzten Ton | Töne wieder in Ordnung (Nutzer) | [M] Nutzer |
 
+## Akku-Protokoll für Entladetests
+Admin-Seite → „Akku-Log“ schaltet das Protokoll ein oder aus (nach jedem Neustart aus). Es schreibt alle 5 min eine Zeile nach `KUBOPWR.CSV` auf der TF-Karte, mit Synchronisierung, damit die letzte Zeile erhalten bleibt, wenn der Akku leer ist. Spalten: `utc, uptime_s, vbat_mv, battery_pct, vbus, direction, screen_on_total_s, pmu_ok`. Der Status steht auf der Admin-Seite. Ablauf eines Tests: voll laden, USB abziehen, Protokoll einschalten, liegen lassen bis der Akku leer ist (oder bis zu einem vereinbarten Stand), Karte am PC auslesen. Aus dem Abfall des Ladestands ergibt sich der mittlere Strom: 1 % ≈ 10 mAh.
+
+## Ereignisspeicher (Tests auf Akku)
+Ohne USB gibt es keine Konsole. Die Firmware merkt sich deshalb die letzten 24 Ereignisse (Bildschirm an/aus mit Panel-Dauer, Hochheben mit Ergebnis, Tasten bei dunklem Bildschirm, USB an/ab mit Akkustand) und gibt sie 20 s und 60 s nach dem Wiedereinstecken von USB auf der Konsole aus (`power: last events`).
+
+## Uhr über USB stellen
+Ohne Netz (ADR 0007) hat Kuboli keine Zeitquelle. Am PC mit USB-Kabel: `tools/set-clock.py` setzt die Uhr auf die Zeit des PCs (UTC), `tools/set-clock.py --query` zeigt sie nur an. Die Firmware liest über den USB-Serial-JTAG-Treiber Textzeilen: `TIME <Unix-Sekunden>` (nur 2026–2099, sonst `ERR`) und `TIME?`; Antworten als Logzeile `usbcmd: OK …`. Eingaben vom Kabel gelten als nicht vertrauenswürdig: nur druckbare Zeichen, höchstens 47 pro Zeile, Zahl streng geprüft (getestet 2026-10-18 mit Fehleingaben). Erster Lauf: Die Board-Uhr ging 8 s nach. Offen: prüfen, ob der USB-Treiber den Light Sleep auf Akku beeinflusst (Messlauf).
+
 ## Diagnose über USB
 `tools/set-clock.py` öffnet die Schnittstelle ohne Reset; dieselbe Funktion nutzen kleine Befehle der Firmware (`usbcmd.c`): `PM` gibt die Zeit wach / im Light Sleep seit dem Start und alle Stromspar-Sperren aus (`CONFIG_PM_PROFILING`), `EVENTS` den Ereignisspeicher, `LOG` die Datei `KUBOPWR.CSV` von der TF-Karte. Ablauf eines Tests auf Akku: USB ab, warten, USB an, dann `PM`/`EVENTS`/`LOG` abfragen.
 
 Hinweis (2026-10-19): Der Spielkern-Takt bei dunklem Bildschirm läuft für den Eltern-Timer alle 5 s statt alle 30 s (`BG_TICK_MS` in `main/power.c`); die Wirkung auf den Verbrauch zeigt der nächste Messlauf.
+
+Hinweis zum Mitlesen der Konsole: Das Öffnen der USB-Schnittstelle unter Linux setzt DTR und RTS; nimmt ein Programm DTR vor RTS zurück (pyserial), startet der ESP32-S3 neu (`reset reason: USB`). Zum Mitlesen ohne Neustart erst RTS, dann DTR zurücknehmen (2026-10-18).
