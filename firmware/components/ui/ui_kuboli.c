@@ -768,21 +768,83 @@ void ui_kuboli_set_anticipate(ui_anticipate_t a)
     }
 }
 
-void ui_kuboli_set_orient(uint8_t quarter_turns)
+/* Falling over (user: "a better plop"): the body first tips towards the new floor, then the
+ * face is laid out turned and the body lands with squash and stretch. Only sizes and positions
+ * change, no transform, so no full-size layer is needed. */
+#define TIP_MS 260
+#define TIP_PX 16
+#define LAND_MS 520
+static const int8_t k_floor_dx[4] = {0, -1, 0, 1}, k_floor_dy[4] = {1, 0, -1, 0};
+static uint8_t s_fall_to;
+
+/* v: squash in permille along the fall (1000 = round); the body keeps touching its floor */
+static void set_squash(void *obj, int32_t v)
 {
-    quarter_turns &= 3;
-    if (!k.initialized || quarter_turns == k.orient) {
-        return;
-    }
-    k.orient = quarter_turns;
+    (void)obj;
+    const int32_t s = k.size;
+    const int32_t along = s * v / 1000, across = s * (2000 - v) / 1000;
+    const bool vertical = (k.orient & 1) == 0;
+    const int32_t w = vertical ? across : along, h = vertical ? along : across;
+    const int32_t dx = (s - w) / 2 + k_floor_dx[k.orient] * (s - w) / 2;
+    const int32_t dy = (s - h) / 2 + k_floor_dy[k.orient] * (s - h) / 2;
+    lv_obj_set_size(k.body, w, h);
+    lv_obj_set_pos(k.body, 60 + dx, BODY_Y + dy);
+    lv_obj_set_size(k.halo, w + 24, h + 24);
+    lv_obj_set_pos(k.halo, 60 + dx - 12, BODY_Y + dy - 12);
+}
+
+/* its own exec callback: apply_face() stops set_tx/set_ty animations, not this one */
+static void set_tip(void *obj, int32_t v)
+{
+    lv_obj_set_style_translate_x(obj, k_floor_dx[s_fall_to] * v, 0);
+    lv_obj_set_style_translate_y(obj, k_floor_dy[s_fall_to] * v, 0);
+}
+
+static void land_done(lv_anim_t *a)
+{
+    (void)a;
+    apply_size(); /* exact size and position again */
+}
+
+static void tip_done(lv_anim_t *a)
+{
+    (void)a;
+    k.orient = s_fall_to;
+    set_tx(k.body, 0);
+    set_ty(k.body, 0);
     apply_size();
     if (!k.reacting) {
         apply_face();
     }
-    /* plop: a short bounce towards the new floor */
-    static const int8_t k_dx[4] = {0, -1, 0, 1}, k_dy[4] = {1, 0, -1, 0};
-    anim(k.body, set_tx, 0, 10 * k_dx[k.orient], 120, 1, true, lv_anim_path_ease_out);
-    anim(k.body, set_ty, 0, 10 * k_dy[k.orient], 120, 1, true, lv_anim_path_ease_out);
+    lv_anim_t l;
+    lv_anim_init(&l);
+    lv_anim_set_var(&l, k.body);
+    lv_anim_set_exec_cb(&l, set_squash);
+    lv_anim_set_values(&l, 760, 1000); /* flat on landing, springs back with an overshoot */
+    lv_anim_set_duration(&l, LAND_MS);
+    lv_anim_set_path_cb(&l, lv_anim_path_overshoot);
+    lv_anim_set_completed_cb(&l, land_done);
+    lv_anim_start(&l);
+}
+
+void ui_kuboli_set_orient(uint8_t quarter_turns)
+{
+    quarter_turns &= 3;
+    if (!k.initialized || quarter_turns == s_fall_to) {
+        return;
+    }
+    s_fall_to = quarter_turns;
+    lv_anim_delete(k.body, set_squash);
+    lv_anim_delete(k.body, set_tip);
+    lv_anim_t a; /* tip towards the floor it falls onto (seen from the screen) */
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, k.body);
+    lv_anim_set_duration(&a, TIP_MS);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
+    lv_anim_set_exec_cb(&a, set_tip);
+    lv_anim_set_values(&a, 0, TIP_PX);
+    lv_anim_set_completed_cb(&a, tip_done);
+    lv_anim_start(&a);
 }
 
 void ui_kuboli_set_teeth(bool due)

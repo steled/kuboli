@@ -244,6 +244,11 @@ static int scenes(const char *dir)
     for (int i = 0; i < 40; i++) {
         ui_input_tilt(-1000, 0, 0); /* right edge down */
         run_for(100);
+        if (i == 30) {
+            rc |= save(dir, "04n0-kippt"); /* tips towards the right edge */
+        } else if (i == 33) {
+            rc |= save(dir, "04n1-landet"); /* squashed on landing */
+        }
     }
     run_for(300);
     rc |= save(dir, "04n-umgefallen-rechts");
