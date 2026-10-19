@@ -7,7 +7,7 @@ Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 1. ✔ Erster Messlauf (2026-10-19): ~73 mA in Bereitschaft, Ursache I2S-Sperre, behoben. Zweiter Messlauf mit dem Fix steht aus ([power.md](power.md)).
 2. ✔ Ladegrenze 4,1 V (2026-10-19).
 3. ✔ Füttern nach der Apfelposition (2026-10-19).
-4. Zähne putzen umsetzen (Entscheidungen im backlog).
+4. ✔ Zähne putzen (2026-10-19).
 
 Reihenfolge laut Nutzer (2026-10-18):
 1. **Phase 8 (Energie) läuft** (freigegeben 2026-10-18). Ziele in [power.md](power.md): Laden alle 2–3 Tage bei ~1 h Bildschirm pro Tag. Erledigt: Zeichnen bei dunklem Bildschirm angehalten, Akku-Protokoll auf TF-Karte, Stromsparen (LVGL-Pause, DFS, Light Sleep auf Akku, Panel-Schlaf, Wecken in 117 ms), Ereignisspeicher, Akku-Hinweise (fast leer / lädt / voll). Nächste Schritte: Entladetest über Nacht (Akku-Log an, USB ab), dann Akkuanzeige/-hinweis, Ladegrenze, Uhr per USB stellen; IMU-Wake-on-Motion statt 10-Hz-Abfrage prüfen.

@@ -24,6 +24,8 @@ Phase 7 verlangt, dass Kuboli und die Einstellungen Neustarts, leere Akkus und F
 - **Brownout:** IDF-Standard (Erkennung an, Stufe 7, Neustart). Der Grund des letzten Neustarts steht auf der Admin-Seite.
 - **Zurücksetzen:** Im Eltern-Menü (Seite 2, „Neues Kuboli …“, mit Sicherheitsabfrage) beginnt ein neues Kuboli; die Einstellungen bleiben.
 
+**Erweiterung 2026-10-19:** An die Nutzdaten wurden die Zahn-Felder angehängt (96 statt 84 Byte, Version bleibt 1): Datensätze mit 84 Byte werden weiter gelesen, die neuen Felder sind dann 0. Getestet in `tests/test_save.c`.
+
 ## Konsequenzen
 - Tests auf dem Host (`tests/test_save.c`): jede Kürzung und jeder einzelne Bitfehler werden erkannt, Werte außerhalb des Bereichs abgelehnt. Bei angehängten Feldern bleibt das Format lesbar, Folgenummern dürfen überlaufen. Für den Stromausfall wird nach jeder möglichen Anzahl Byte-Operationen eines Schreibvorgangs abgeschaltet (NOR-Modell: Löschen setzt 0xFF, Schreiben löscht nur Bits). Danach lädt immer der alte oder der neue Datensatz, und Speichern funktioniert wieder.
 - Fuzzing mit libFuzzer (`tests/fuzz/fuzz_save.c`, ASan/UBSan): beliebige Slot-Inhalte, dazu derselbe Inhalt mit passender CRC, damit auch die Wertprüfung erreicht wird. Der Startkorpus besteht aus gültigen Datensätzen. In der CI läuft der Fuzzer 120 s, lokal 10 min mit `tools/fuzz.sh`.
