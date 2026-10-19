@@ -57,19 +57,21 @@ Eine nicht dokumentierte, nur für uns auflösbare Signatur im Code, die die Urh
 - Rechtlich zählen vor allem Copyright-Hinweise, Lizenz und die Git-Historie.
 
 ## Zum Schluss: SBOM und Renovate (Wunsch des Nutzers, 2026-10-18)
-Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht. Bestandsaufnahme (Stand 2026-10-18):
+Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht. Stand 2026-10-19 (Konfiguration mit `renovate-config-validator` 44.132.2 geprüft):
 | Abhängigkeit | SBOM | Renovate |
 |---|---|---|
-| ESP-IDF, Toolchain, IDF-Komponenten (LVGL, esp_lvgl_port, Treiber) | ✔ `esp-idf-sbom` → `firmware/build/kuboli.spdx` | ✘ kein Manager für `idf_component.yml` (eigener Datenquelle-Eintrag für die ESP Component Registry prüfen) |
+| ESP-IDF, Toolchain, IDF-Komponenten (LVGL, esp_lvgl_port, Treiber) | ✔ `esp-idf-sbom` → `firmware/build/kuboli.spdx` | ✔ eigene Datenquelle `custom.espressif-components` (API `components.espressif.com/api/components/<ns>/<name>`) und Regex-Manager für `idf_component.yml`; LVGL gruppiert. `dependencies.lock` aktualisiert der Build |
 | ESP-IDF-Image (`tools/idf-image.env`), `esp-idf-sbom` | – | ✔ eigene Regex-Manager |
 | GitHub Actions, pre-commit-Hooks | – | ✔ |
-| Schriften Montserrat/Font Awesome (in der Firmware) | ✘ | – (kommen mit LVGL) |
-| Übernommener Waveshare-BSP-Code | ✘ | – |
-| Node-Image in `tools/assets/build_fonts.sh` | – | ✘ |
-| `lv_font_conv` (`tools/assets/fonts/package.json`) | – | vermutlich ✔ (npm), prüfen |
-| Python-Pakete `tools/assets/requirements.txt` | – | vermutlich ✔ (pip_requirements), prüfen |
-| LVGL-Archiv im Simulator (`simulator/CMakeLists.txt`, URL + SHA-256) | – | ✘, muss zur Firmware-Version passen |
-| `pre-commit==3.6.2` in der CI, apt-Pakete der CI (ungepinnt) | – | ✘ |
+| Schriften Montserrat/Font Awesome und eigene Symbole (in der Firmware) | ✔ Teilpaket `kuboli-ui-assets` (`firmware/components/ui/assets/sbom.yml`, CC-BY-4.0 AND OFL-1.1) | – (Quellen kommen mit LVGL) |
+| Übernommener Waveshare-BSP-Code | ✔ im Paket `kuboli-board` (`firmware/components/board/sbom.yml`, MIT AND Apache-2.0, Copyright Waveshare) | – |
+| Docker-Images in Werkzeug-Skripten (Node in `build_fonts.sh`, Ubuntu in `fuzz.sh`) | – | ✔ Regex-Manager `*_IMAGE="repo:tag@sha256:…"`; Major-Sprünge aus |
+| `lv_font_conv` (`tools/assets/fonts/package.json`) | – | ✔ npm-Manager (Standard) |
+| Python-Pakete `tools/assets/requirements.txt` | – | ✔ pip_requirements (Standard) |
+| LVGL-Archiv im Simulator (`simulator/CMakeLists.txt`, URL + SHA-256) | – | ✘ von Hand; `tools/check-lvgl-pins.sh` lässt die CI scheitern, bis es zur Firmware passt |
+| `pre-commit` in der CI | – | ✔ Regex-Manager (PyPI) |
+| gitleaks in der CI | – | ✔ Regex-Manager (GitHub-Releases); die SHA-256-Zeile von Hand nachziehen |
+| apt-Pakete der CI (cppcheck, clang, SDL2 …) | – | ✘ bewusst ungepinnt (Ubuntu-Runner-Pakete); Ergebnis über die CI geprüft |
 
 ## Dokumentation (Ideen des Nutzers, 2026-10-17)
 | Idee | Notiz |

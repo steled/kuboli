@@ -1,0 +1,15 @@
+# SBOM manifest (esp-idf-sbom): the generated UI assets in this directory.
+name: kuboli-ui-assets
+version: 2026.10.19
+description: >-
+  Generated LVGL images and fonts: own icons (assets/icons/*.svg, tools/assets/build_icons.py)
+  and subsets of Montserrat Medium and Font Awesome Free 5 from LVGL 9.5.0
+  (scripts/built_in_font), converted with lv_font_conv 1.5.3 (ADR 0017).
+supplier: 'Person: steled'
+originator: 'Organization: The Montserrat Project Authors, Fonticons Inc., steled'
+url: https://github.com/steled/kuboli
+license: CC-BY-4.0 AND OFL-1.1
+copyright:
+  - Copyright 2026 steled (icons, CC BY 4.0)
+  - Copyright 2011 The Montserrat Project Authors (Montserrat, OFL-1.1)
+  - Copyright (c) 2022 Fonticons, Inc. (Font Awesome Free 5 font, OFL-1.1)

@@ -133,6 +133,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake ninja-build libsdl2-dev libcairo2
+      # The simulator's LVGL archive must match the firmware's pin (Renovate cannot update it).
+      - run: tools/check-lvgl-pins.sh
       # PC simulator (ADR 0016) with LVGL 9.5.0 pinned by commit and archive hash.
       - run: cmake -S simulator -B sim-build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build sim-build
       - run: mkdir -p scenes && sim-build/kuboli_sim --scenes scenes

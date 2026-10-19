@@ -42,6 +42,54 @@
         "repo: https://github\\.com/(?<depName>[^\\s]+)\\n\\s+rev: (?<currentDigest>[a-f0-9]{40}) # (?<currentValue>v[\\d.]+)"
       ],
       "datasourceTemplate": "github-tags"
+    },
+    {
+      "description": "ESP Component Registry pins in idf_component.yml (\"ns/name: \\\"==x.y.z\\\"\")",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)idf_component\\.yml$/"
+      ],
+      "matchStrings": [
+        "\\n\\s+(?<depName>[a-z0-9_-]+/[a-z0-9_.-]+): \"==(?<currentValue>[^\"]+)\"",
+        "\\n\\s+(?<depName>[a-z0-9_-]+/[a-z0-9_.-]+):\\n\\s+version: \"==(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "custom.espressif-components",
+      "versioningTemplate": "loose"
+    },
+    {
+      "description": "Docker images pinned in tool scripts (NAME_IMAGE=\"repo:tag@sha256:...\")",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^tools/.+\\.sh$/"
+      ],
+      "matchStrings": [
+        "_IMAGE=\"(?<depName>[a-z0-9/._-]+):(?<currentValue>[^@\"\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})\""
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "pre-commit run by pipx in the CI",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "--spec (?<depName>pre-commit)==(?<currentValue>[\\d.]+)"
+      ],
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "description": "gitleaks release in the CI (the SHA-256 line next to it must be updated by hand)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "releases/download/v(?<currentValue>[\\d.]+)/gitleaks_"
+      ],
+      "depNameTemplate": "gitleaks/gitleaks",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
     }
   ],
   "packageRules": [
@@ -69,6 +117,48 @@
       "commitMessagePrefix": "chore(ci):",
       "semanticCommitType": "chore",
       "semanticCommitScope": "ci"
+    },
+    {
+      "description": "LVGL in components/board and components/ui together; the simulator archive (simulator/CMakeLists.txt, URL + SHA-256) is updated by hand, tools/check-lvgl-pins.sh fails the CI until it matches",
+      "matchDatasources": [
+        "custom.espressif-components"
+      ],
+      "matchPackageNames": [
+        "lvgl/lvgl"
+      ],
+      "groupName": "LVGL",
+      "automerge": false
+    },
+    {
+      "description": "ESP Component Registry components",
+      "matchDatasources": [
+        "custom.espressif-components"
+      ],
+      "automerge": false,
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "deps"
+    },
+    {
+      "description": "Tool images: stay on the current Ubuntu LTS line and Node major",
+      "matchDatasources": [
+        "docker"
+      ],
+      "matchPackageNames": [
+        "ubuntu",
+        "node"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
-  ]
+  ],
+  "customDatasources": {
+    "espressif-components": {
+      "defaultRegistryUrlTemplate": "https://components.espressif.com/api/components/{{packageName}}",
+      "transformTemplates": [
+        "{\"releases\": versions.{\"version\": version}}"
+      ]
+    }
+  }
 }

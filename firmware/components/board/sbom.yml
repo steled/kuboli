@@ -1,0 +1,11 @@
+# SBOM manifest (esp-idf-sbom): the board drivers. board_display.c contains the panel init
+# sequence and area rounding from the Waveshare BSP waveshare/esp32_s3_touch_amoled_2_16
+# v2.0.1 (THIRD_PARTY_NOTICES.md).
+name: kuboli-board
+description: Board drivers for the Waveshare ESP32-S3-Touch-AMOLED-2.16 (I2C, PMU, RTC, IMU, display, touch, audio, keys, TF card).
+supplier: 'Person: steled'
+url: https://github.com/steled/kuboli
+license: MIT AND Apache-2.0
+copyright:
+  - Copyright 2026 steled (MIT)
+  - Copyright Waveshare (panel init sequence and area rounding in board_display.c, Apache-2.0)
