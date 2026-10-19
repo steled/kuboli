@@ -45,7 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: pipx run --spec pre-commit==3.6.2 pre-commit run --all-files --show-diff-on-failure
+      - run: pipx run --spec pre-commit==4.7.0 pre-commit run --all-files --show-diff-on-failure
 
   host-tests:
     needs: changes
