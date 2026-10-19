@@ -10,7 +10,7 @@
 
 int pet_core_api_version(void)
 {
-    return 3; /* 3: teeth brushing (PET_ACTION_BRUSH, teeth_due) */
+    return 4; /* 3: teeth brushing, 4: gift box pre-stage (PET_ACTION_HATCH) */
 }
 
 int64_t pet_core_clamp_offline_seconds(int64_t last_utc, int64_t now_utc, int64_t max_seconds)
@@ -75,6 +75,7 @@ void pet_init(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
     s->age_s = 0;
     s->dizzy_until_utc = 0;
     s->asleep = pet_is_night(cfg, now_utc) ? 1 : 0;
+    s->unhatched = 1;
 }
 
 pet_stage_t pet_stage(const pet_state_t *s)
@@ -128,6 +129,10 @@ uint32_t pet_advance(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
 {
     const pet_balance_t *b = &k_pet_balance;
     if (!s || !cfg) {
+        return 0;
+    }
+    if (s->unhatched) {
+        s->last_utc = now_utc; /* still in the gift box: no needs, no age */
         return 0;
     }
     if (now_utc < s->last_utc) {
@@ -195,6 +200,11 @@ static bool is_care(pet_action_t a)
 
 static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int64_t now_utc);
 
+bool pet_unhatched(const pet_state_t *s)
+{
+    return s && s->unhatched;
+}
+
 bool pet_teeth_due(const pet_state_t *s)
 {
     return s && s->teeth_due;
@@ -257,6 +267,9 @@ pet_result_t pet_wash(pet_state_t *s, const pet_config_t *cfg, int32_t amount, i
     if (!s || !cfg) {
         return PET_RESULT_INVALID;
     }
+    if (s->unhatched) {
+        return PET_RESULT_INVALID;
+    }
     if (pet_is_night(cfg, now_utc)) {
         return PET_RESULT_NIGHT;
     }
@@ -277,6 +290,15 @@ pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a,
 {
     if (!s || !cfg || a >= PET_ACTION_COUNT) {
         return PET_RESULT_INVALID;
+    }
+    if (a == PET_ACTION_HATCH || s->unhatched) {
+        if (a != PET_ACTION_HATCH || !s->unhatched) {
+            return PET_RESULT_INVALID; /* nothing to unwrap, or still wrapped */
+        }
+        s->unhatched = 0;
+        s->last_utc = now_utc; /* its life starts now */
+        s->asleep = pet_is_night(cfg, now_utc) ? 1 : 0;
+        return PET_RESULT_OK;
     }
     const bool was_sad = sad_awake(s, now_utc);
     const int32_t fun_before = s->need[PET_NEED_FUN];

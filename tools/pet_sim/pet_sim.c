@@ -92,6 +92,8 @@ int main(int argc, char **argv)
     pet_state_t s;
     /* born on Sunday evening before the simulated week */
     pet_init(&s, &cfg, WEEK_START_UTC - 5 * HOUR);
+    pet_action(&s, &cfg, PET_ACTION_HATCH,
+               WEEK_START_UTC - 5 * HOUR); /* the week starts after unwrapping */
     pet_advance(&s, &cfg, WEEK_START_UTC);
 
     day_stats_t days[8];

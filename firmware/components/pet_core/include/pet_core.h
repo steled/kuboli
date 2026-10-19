@@ -47,6 +47,7 @@ typedef enum {
     PET_ACTION_GOOD_NIGHT,
     PET_ACTION_GOOD_MORNING,
     PET_ACTION_BRUSH, /* brush the teeth: only while pet_teeth_due() (user, 2026-10-19) */
+    PET_ACTION_HATCH, /* unwrap the gift: the baby is there (pre-stage, user, 2026-10-19) */
     PET_ACTION_COUNT
 } pet_action_t;
 
@@ -81,6 +82,7 @@ typedef struct {
     uint8_t play_count;           /* plays since play_window_utc */
     uint8_t teeth_due;            /* 1: teeth want brushing (after the night, after a meal) */
     uint8_t meal_apples;          /* apples eaten since meal_window_utc */
+    uint8_t unhatched;            /* 1: a new Kuboli still waits in its gift box */
     int64_t meal_window_utc;      /* start of the current meal (0 = none) */
 } pet_state_t;
 
@@ -95,7 +97,9 @@ typedef struct {
 /* Default settings: night rest 19:30-07:00, UTC offset 0 until configured. */
 pet_config_t pet_default_config(void);
 
-/* A new pet: all needs full, age 0, awake (or asleep if now is inside the night window). */
+/* A new pet: all needs full, age 0, awake (or asleep if now is inside the night window), still
+ * in its gift box (pre-stage): until PET_ACTION_HATCH no time passes for it and every other
+ * action is declined with PET_RESULT_INVALID. */
 void pet_init(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
 
 /* Advances the state to now_utc (whole minutes; the remainder carries over). Offline time is
@@ -121,6 +125,9 @@ uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n);
 /* true while the teeth want brushing: from the end of the night rest and after a big meal
  * until PET_ACTION_BRUSH (user, 2026-10-18/19) */
 bool pet_teeth_due(const pet_state_t *s);
+
+/* true while the new Kuboli still waits in its gift box */
+bool pet_unhatched(const pet_state_t *s);
 
 /* true if Kuboli is clean enough that washing is declined (PET_RESULT_FULL) */
 bool pet_is_clean(const pet_state_t *s);

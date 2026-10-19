@@ -14,9 +14,11 @@
 
 static const pet_balance_t *B = &k_pet_balance;
 
+/* a new pet that already left its gift box (most tests are about the life afterwards) */
 static void new_pet(pet_state_t *s, const pet_config_t *c, int64_t t)
 {
     pet_init(s, c, t);
+    pet_action(s, c, PET_ACTION_HATCH, t);
 }
 
 static void test_night_window(void)
@@ -64,7 +66,7 @@ static void test_night_window(void)
 
 static void test_init_and_percent(void)
 {
-    CHECK(pet_core_api_version() == 3);
+    CHECK(pet_core_api_version() == 4);
     pet_config_t c = pet_default_config();
     pet_state_t s;
     new_pet(&s, &c, AT(10, 0));
@@ -637,6 +639,28 @@ static void test_teeth(void)
     CHECK(!pet_teeth_due(NULL));
 }
 
+/* Pre-stage (user, 2026-10-19): a new Kuboli waits in its gift box; no time passes for it. */
+static void test_gift(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    pet_init(&s, &c, AT(10, 0));
+    CHECK(pet_unhatched(&s) && !pet_unhatched(NULL));
+    CHECK(pet_advance(&s, &c, AT(10, 0) + 3 * DAY) == 0); /* days in the box: nothing happens */
+    CHECK(s.age_s == 0 && s.need[PET_NEED_SATIETY] == PET_NEED_MAX &&
+          s.last_utc == AT(10, 0) + 3 * DAY);
+    CHECK(pet_action(&s, &c, PET_ACTION_FEED, AT(14, 0)) == PET_RESULT_INVALID);
+    CHECK(pet_wash(&s, &c, 1000, AT(14, 0)) == PET_RESULT_INVALID);
+    CHECK(pet_action(&s, &c, PET_ACTION_HATCH, AT(14, 0)) == PET_RESULT_OK);
+    CHECK(!pet_unhatched(&s) && !s.asleep && s.last_utc == AT(14, 0));
+    CHECK(pet_action(&s, &c, PET_ACTION_HATCH, AT(14, 0)) == PET_RESULT_INVALID); /* once */
+    pet_advance(&s, &c, AT(15, 0));
+    CHECK(s.age_s == HOUR && s.need[PET_NEED_SATIETY] < PET_NEED_MAX); /* life has begun */
+    /* unwrapped during the night rest: the baby falls asleep at once */
+    pet_init(&s, &c, AT(22, 0));
+    CHECK(pet_action(&s, &c, PET_ACTION_HATCH, AT(22, 0)) == PET_RESULT_OK && s.asleep);
+}
+
 void test_pet(void)
 {
     test_night_window();
@@ -655,6 +679,7 @@ void test_pet(void)
     test_play_rest();
     test_wash_partial();
     test_teeth();
+    test_gift();
     test_moods();
     test_balance_table();
 }

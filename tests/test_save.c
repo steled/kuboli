@@ -109,6 +109,7 @@ static save_data_t sample(int k)
     d.pet.play_count = (uint8_t)k;
     d.pet.teeth_due = (uint8_t)((k >> 2) & 1);
     d.pet.meal_apples = (uint8_t)(k % 4);
+    d.pet.unhatched = (uint8_t)((k >> 3) & 1);
     d.pet.meal_window_utc = 1792368000LL - k;
     d.settings.auto_dst = k & 1;
     d.settings.fixed_offset_min = (int16_t)(k % 2 ? -720 : 840);
@@ -133,7 +134,7 @@ static bool same(const save_data_t *a, const save_data_t *b)
            a->pet.play_rest_until_utc == b->pet.play_rest_until_utc &&
            a->pet.asleep == b->pet.asleep && a->pet.put_to_bed == b->pet.put_to_bed &&
            a->pet.play_count == b->pet.play_count && a->pet.teeth_due == b->pet.teeth_due &&
-           a->pet.meal_apples == b->pet.meal_apples &&
+           a->pet.meal_apples == b->pet.meal_apples && a->pet.unhatched == b->pet.unhatched &&
            a->pet.meal_window_utc == b->pet.meal_window_utc &&
            a->settings.auto_dst == b->settings.auto_dst &&
            a->settings.fixed_offset_min == b->settings.fixed_offset_min &&
@@ -206,7 +207,8 @@ static void test_format(void)
     old[6] = SAVE_PAYLOAD_V1_LEN;
     reseal(old);
     CHECK(save_decode(old, SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN, &out, NULL) == SAVE_OK);
-    CHECK(out.pet.teeth_due == 0 && out.pet.meal_apples == 0 && out.pet.meal_window_utc == 0);
+    CHECK(out.pet.teeth_due == 0 && out.pet.meal_apples == 0 && out.pet.meal_window_utc == 0 &&
+          out.pet.unhatched == 0);
     CHECK(out.pet.need[0] == d.pet.need[0] && out.saved_utc == d.saved_utc);
 
     /* values out of range are rejected even with a correct CRC */
@@ -225,6 +227,7 @@ static void test_format(void)
         {SAVE_HEADER_LEN + 75, 0x06}, /* night end >= 1440 */
         {SAVE_HEADER_LEN + 71, 0x04}, /* offset 1024+ minutes */
         {SAVE_HEADER_LEN + 84, 2},    /* teeth_due */
+        {SAVE_HEADER_LEN + 86, 2},    /* unhatched */
     };
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         uint8_t r[SAVE_RECORD_MAX];
