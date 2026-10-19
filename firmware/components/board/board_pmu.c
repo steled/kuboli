@@ -11,6 +11,7 @@
 #define REG_LEVELS 0x27     /* [5:4] IRQLEVEL, [3:2] OFFLEVEL, [1:0] ONLEVEL */
 #define REG_VBAT_H 0x34     /* [5:0] vbat[13:8]; read high byte first (section 6.10) */
 #define REG_BAT_PCT 0xA4    /* fuel gauge battery percentage */
+#define REG_CV_CHG 0x64     /* [2:0] charge voltage: 1 = 4.0 V, 2 = 4.1 V, 3 = 4.2 V (POR) */
 
 #define I2C_FREQ_HZ 400000
 #define I2C_TIMEOUT_MS 50
@@ -37,6 +38,40 @@ esp_err_t board_pmu_init(void)
 static esp_err_t read_regs(uint8_t reg, uint8_t *buf, size_t len)
 {
     return i2c_master_transmit_receive(s_dev, &reg, 1, buf, len, I2C_TIMEOUT_MS);
+}
+
+/* The only register Kuboli writes (phase 8, user decision 2026-10-18): the charge voltage.
+ * It falls back to 4.2 V on a power-on reset of the PMIC, so this runs on every start. */
+esp_err_t board_pmu_set_charge_voltage(uint16_t mv)
+{
+    uint8_t code;
+    switch (mv) {
+    case 4000:
+        code = 1;
+        break;
+    case 4100:
+        code = 2;
+        break;
+    case 4200:
+        code = 3;
+        break;
+    default:
+        return ESP_ERR_INVALID_ARG; /* 4.35 / 4.4 V are for other cell types */
+    }
+    if (!s_dev) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    uint8_t v = 0;
+    esp_err_t err = read_regs(REG_CV_CHG, &v, 1);
+    if (err != ESP_OK) {
+        return err;
+    }
+    const uint8_t w[2] = {REG_CV_CHG, (uint8_t)((v & ~0x07u) | code)};
+    err = i2c_master_transmit(s_dev, w, sizeof(w), I2C_TIMEOUT_MS);
+    if (err == ESP_OK) {
+        err = read_regs(REG_CV_CHG, &v, 1);
+    }
+    return err == ESP_OK && (v & 0x07u) != code ? ESP_FAIL : err;
 }
 
 esp_err_t board_pmu_read(board_pmu_status_t *out)

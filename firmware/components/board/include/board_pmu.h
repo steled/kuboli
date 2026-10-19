@@ -6,7 +6,8 @@
 
 #include "esp_err.h"
 
-/* Read-only access to the AXP2101 PMIC. Register map: AXP2101 Datasheet V1.0, section 6.13.2. */
+/* Access to the AXP2101 PMIC, read-only except the charge voltage. Register map: AXP2101
+ * Datasheet V1.0, section 6.13.2. */
 
 typedef enum {
     BOARD_PMU_CHG_TRICKLE = 0,
@@ -48,6 +49,9 @@ typedef struct {
 esp_err_t board_pmu_init(void);
 
 esp_err_t board_pmu_read(board_pmu_status_t *out);
+
+/* Charge voltage limit (REG 0x64): 4000, 4100 or 4200 mV; verified by reading back. */
+esp_err_t board_pmu_set_charge_voltage(uint16_t mv);
 
 /* Reads power-on/-off sources and key timing (REG 20, 21, 27). */
 esp_err_t board_pmu_power_info(board_pmu_power_info_t *out);

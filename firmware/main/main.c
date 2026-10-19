@@ -31,6 +31,7 @@
 
 static const char *TAG = "kuboli";
 
+#define CHARGE_MV 4100
 #define SOUND_IDLE_MS 2000 /* audio closes this long after the last sound */
 #define INPUT_PERIOD_MS 20 /* 50 Hz, as in the recordings used to tune gesture_shake */
 #define HARD_SHAKE_MG 3000 /* burst peak above this counts as "too hard" (provisional) */
@@ -409,6 +410,10 @@ void app_main(void)
     }
     ESP_LOGI(TAG, "i2c check: %s", esp_err_to_name(err));
     ESP_ERROR_CHECK(board_pmu_init());
+    /* battery care: about 600-1000 instead of 300-500 cycles for ~14 % less capacity
+     * (docs/backlog.md, user decision 2026-10-18) */
+    ESP_LOGI(TAG, "charge voltage %d mV: %s", CHARGE_MV,
+             esp_err_to_name(board_pmu_set_charge_voltage(CHARGE_MV)));
     board_pmu_power_info_t pi;
     if (board_pmu_power_info(&pi) == ESP_OK) {
         ESP_LOGI(TAG, "pmu power: on_src=0x%02x off_src=0x%02x on=%u ms off=%u ms irq=%u ms",

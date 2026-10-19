@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Phase 8: Ladegrenze 4,1 V statt 4,2 V (Akkupflege, etwa doppelte Lebensdauer bei ~14 % weniger Kapazität).
 - Phase 8: Fix: Der Audio-Kanal blieb dauerhaft offen und verhinderte jeden Light Sleep (~73 mA in Bereitschaft); Audio ist jetzt nur während Tönen offen. Diagnose-Befehle über USB (`PM`, `EVENTS`, `LOG`).
 - Oberfläche: Salto vor Freude als fünfte Begrüßung beim Hochheben.
 - Oberfläche: Kuboli kaut beim Fressen (Mund auf und zu, Krümel).

@@ -5,7 +5,7 @@ Stand: 2026-10-18. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 ## Nächste Sitzung: hier weitermachen
 **Stand 2026-10-18 abends:** Board läuft mit Stand `573074a` (Stromsparen, Akku-Hinweise, Baby-Look, Kauen, Salto, Uhr über USB). Der Nutzer startet über Nacht den ersten Entladetest (Akku-Log an, USB ab). Als Nächstes:
 1. ✔ Erster Messlauf (2026-10-19): ~73 mA in Bereitschaft, Ursache I2S-Sperre, behoben. Zweiter Messlauf mit dem Fix steht aus ([power.md](power.md)).
-2. Ladegrenze 4,1 V einbauen (entschieden, backlog).
+2. ✔ Ladegrenze 4,1 V (2026-10-19).
 3. Füttern: Kuboli frisst, wenn der gezogene Apfel über dem Mund ist (Idee des Nutzers, backlog).
 4. Zähne putzen umsetzen (Entscheidungen im backlog).
 
