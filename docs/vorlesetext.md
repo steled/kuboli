@@ -10,6 +10,7 @@ Diesen Text können Sie Ihrem Kind vorlesen, bevor es Kuboli zum ersten Mal in d
 - **Kuboli kann nicht sterben und läuft nie weg.** Wird es eine Weile vergessen, ist es höchstens traurig und freut sich, wenn man sich wieder kümmert.
 - **Nachtruhe:** Von 19:30 bis 7:00 Uhr schläft Kuboli. Der Bildschirm wird dunkler, Töne gibt es dann keine. Die Zeiten lassen sich im Eltern-Menü ändern: dafür drei Sekunden lang auf die Leiste mit den Symbolen oben drücken.
 - **Kuboli braucht nicht viel:** Drei- bis viermal am Tag ein paar Minuten genügen. Spielt Ihr Kind sehr lange am Stück, möchte Kuboli eine Pause machen. So soll das sein.
+- **Sterne und Verkleidungen:** Für jeden gut versorgten Tag (nie traurig, mindestens einmal versorgt, abends kein Bedürfnis knapp) bekommt Ihr Kind am nächsten Morgen einen Stern. Mit Sternen schaltet es im Kinder-Menü (Stern oben in der Mitte antippen) neue Looks frei: Farben kosten 2 Sterne, der Hamster 4, Kätzchen und Hündchen je 6. Die Sterne werden dabei ausgegeben. Gewechselt werden darf einmal am Tag.
 - **Timer:** Im Eltern-Menü (Seite 2, „Timer“) lässt sich eine Zeit von 5 bis 60 Minuten stellen, zum Beispiel für die Tablet-Zeit. Oben zeigt eine Sanduhr die restlichen Minuten. Ist die Zeit um, hält Kuboli einen Wecker hoch, zeigt „Die Zeit ist um!“ und ruft alle 15 Sekunden, bis Ihr Kind es antippt; dann sagt es „Timer aus!“.
 - **Akku:** Kuboli hält mit einer Ladung etwa zwei bis drei Tage (Ziel, wird noch gemessen). Ist der Akku fast leer, sagt Kuboli „Ich brauche Strom!“ und zeigt eine rote Batterie; solange er knapp ist, bleibt oben ein kleines rotes Batteriesymbol. Unter 10 % meldet sich Kuboli alle zehn Minuten von selbst (nicht nachts). Beim Einstecken des Kabels bedankt es sich, und wenn es voll ist, sagt es „Das Kabel darf ab.“ Bitte nicht unbeaufsichtigt laden.
 
@@ -49,6 +50,7 @@ Unten sind vier runde Knöpfe. Wenn du sie nicht siehst, tipp einfach einmal auf
 
 - **Streicheln:** Streich mit dem Finger sanft über mich. Dann freue ich mich, und kleine Herzen steigen auf.
 - **Kitzeln:** Tipp ganz schnell dreimal auf mich. Hihi, das kitzelt!
+- **Sterne ⭐:** Wenn du gut für mich gesorgt hast, wartet am nächsten Morgen ein großer Stern auf dich. Tipp ihn an, dann fliegt er nach oben zu deinen Sternen. Tippst du oben auf die Sterne, siehst du, wie ich mich verkleiden kann: als Hamster, Kätzchen oder Hündchen oder in einer neuen Farbe. Die dunklen Bilder kannst du mit deinen Sternen freischalten. Umziehen kann ich mich einmal am Tag.
 - **Hochheben:** Wenn ich eine Weile gelegen habe und mein Bildschirm aus ist, begrüße ich dich, wenn du mich hochhebst. Manchmal winke ich, manchmal jubele ich mit beiden Armen, und manchmal mache ich einen Freudensprung. Wenn ich etwas brauche, winke ich ganz langsam und zeige dir in meiner Gedankenblase, was mir fehlt.
 - **Kippen:** Wenn du mich schräg hältst, rutsche ich ein bisschen zur Seite und schaue dorthin. Und wenn du mich auf den Kopf stellst … oh! Dann staune ich!
 - **Rufen:** Wenn ich etwas brauche, rufe ich dich manchmal mit einem leisen Ton. Aber keine Sorge, nicht oft, und nachts nie.
