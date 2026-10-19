@@ -19,10 +19,11 @@ static const char *TAG = "power";
 
 #define FREQ_MAX_MHZ 240
 #define FREQ_MIN_MHZ 80
-#define CHECK_MS 2000    /* USB plugged in or not: the "thanks" comes within 2 s */
-#define BG_TICK_MS 5000  /* game tick while LVGL is paused; the timer alarm comes within 5 s */
-#define INPUT_ON_MS 20   /* 50 Hz, as gesture_shake was tuned */
-#define INPUT_OFF_MS 100 /* 10 Hz while dark: pick-up still wakes, sleep fits in between */
+#define CHECK_MS 2000         /* USB plugged in or not: the "thanks" comes within 2 s */
+#define BG_TICK_MS 30000      /* game tick while LVGL is paused */
+#define BG_TICK_TIMER_MS 5000 /* ... while the parents' timer runs: the alarm comes within 5 s */
+#define INPUT_ON_MS 20        /* 50 Hz, as gesture_shake was tuned */
+#define INPUT_OFF_MS 100      /* 10 Hz while dark: pick-up still wakes, sleep fits in between */
 
 static esp_pm_lock_handle_t s_screen_lock; /* full speed and no sleep while the screen is on */
 #define EVENTS 24
@@ -187,7 +188,8 @@ static void power_task(void *arg)
             }
         }
         since_tick += CHECK_MS;
-        if (s_paused && since_tick >= BG_TICK_MS && board_display_lock(1000)) {
+        const uint32_t every = ui_timer_active() ? BG_TICK_TIMER_MS : BG_TICK_MS;
+        if (s_paused && since_tick >= every && board_display_lock(1000)) {
             since_tick = 0;
             ui_background_tick(); /* the pet lives on: needs, sleep, the gentle call */
             board_display_unlock();

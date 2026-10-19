@@ -85,6 +85,8 @@ void ui_set_screen_on(bool on);
 /* The game tick for a paused LVGL (screen off, phase 8): call every few seconds under the
  * display lock. */
 void ui_background_tick(void);
+/* true while the parents' timer runs or rings: the background tick should be frequent */
+bool ui_timer_active(void);
 bool ui_screen_is_on(void);
 
 /* Battery state from the platform (phase 8); call when it changes. Kuboli says when it needs

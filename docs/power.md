@@ -38,6 +38,6 @@ Ohne Netz (ADR 0007) hat Kuboli keine Zeitquelle. Am PC mit USB-Kabel: `tools/se
 ## Diagnose über USB
 `tools/set-clock.py` öffnet die Schnittstelle ohne Reset; dieselbe Funktion nutzen kleine Befehle der Firmware (`usbcmd.c`): `PM` gibt die Zeit wach / im Light Sleep seit dem Start und alle Stromspar-Sperren aus (`CONFIG_PM_PROFILING`), `EVENTS` den Ereignisspeicher, `LOG` die Datei `KUBOPWR.CSV` von der TF-Karte. Ablauf eines Tests auf Akku: USB ab, warten, USB an, dann `PM`/`EVENTS`/`LOG` abfragen.
 
-Hinweis (2026-10-19): Der Spielkern-Takt bei dunklem Bildschirm läuft für den Eltern-Timer alle 5 s statt alle 30 s (`BG_TICK_MS` in `main/power.c`); die Wirkung auf den Verbrauch zeigt der nächste Messlauf.
+Hinweis (2026-10-19): Der Spielkern-Takt bei dunklem Bildschirm läuft nur, solange der Eltern-Timer läuft oder klingelt, alle 5 s statt alle 30 s (`BG_TICK_TIMER_MS` in `main/power.c`, Wunsch des Nutzers).
 
 Hinweis zum Mitlesen der Konsole: Das Öffnen der USB-Schnittstelle unter Linux setzt DTR und RTS; nimmt ein Programm DTR vor RTS zurück (pyserial), startet der ESP32-S3 neu (`reset reason: USB`). Zum Mitlesen ohne Neustart erst RTS, dann DTR zurücknehmen (2026-10-18).

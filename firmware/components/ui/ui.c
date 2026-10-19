@@ -829,6 +829,7 @@ static void pet_gesture(ui_react_t r, ui_sound_t snd)
 }
 
 static void timer_stop(void);
+static void alarm_off(void);
 
 /* Pre-stage (user, 2026-10-19): a tap on the gift box or picking it up unwraps it. */
 static void hatch_alone_end_cb(lv_timer_t *t)
@@ -875,9 +876,7 @@ static void kuboli_cb(lv_event_t *e)
         return;
     }
     if (code == LV_EVENT_RELEASED && u.alarm) { /* tapping Kuboli switches the alarm off */
-        timer_stop();
-        ui_kuboli_react(UI_REACT_PET);
-        sound(UI_SOUND_HAPPY);
+        alarm_off();
         return;
     }
     if (pet_unhatched(&u.s)) {
@@ -1126,6 +1125,10 @@ static void ring(void)
     }
     ui_kuboli_react(UI_REACT_ALARM);
     say_icon("Die Zeit ist um!", &icon_alarm_64, UI_COLOR_ENERGY, 0, false);
+    if (u.speech_timer) { /* the note stays until the alarm is switched off (user) */
+        lv_timer_delete(u.speech_timer);
+        u.speech_timer = NULL;
+    }
 }
 
 static void timer_tick(int64_t now)
@@ -1144,6 +1147,20 @@ static void timer_stop(void)
     u.timer_end_utc = 0;
     u.alarm = false;
     timer_hud(now_utc());
+}
+
+/* a tap while the timer rings: off, with a short confirmation (user) */
+static void alarm_off(void)
+{
+    timer_stop();
+    ui_kuboli_react(UI_REACT_PET);
+    sound(UI_SOUND_HAPPY);
+    say_icon("Timer aus!", &icon_alarm_64, UI_COLOR_ENERGY, 0, true); /* crossed-out clock */
+}
+
+bool ui_timer_active(void)
+{
+    return u.timer_end_utc != 0 || u.alarm;
 }
 
 /* from the parents' timer page: minutes > 0 starts, 0 stops */
@@ -1213,9 +1230,7 @@ static void reveal_cb(lv_event_t *e)
 {
     (void)e;
     if (u.alarm) { /* the first tap while the timer rings switches it off */
-        timer_stop();
-        ui_kuboli_react(UI_REACT_PET);
-        sound(UI_SOUND_HAPPY);
+        alarm_off();
     }
     controls_show(true);
 }

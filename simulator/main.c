@@ -583,13 +583,14 @@ static int scenes(const char *dir)
     run_for(1500);
     rc |= save(dir, "10g-timer-laeuft");
     ui_debug_start_timer(2);
-    run_for(3200);
+    run_for(8000); /* the note stays until the alarm is switched off (user) */
     rc |= save(dir, "10h-timer-abgelaufen");
     g.finger = (lv_point_t){240, 240}; /* a tap on Kuboli switches it off */
     g.finger_down = true;
     run_for(80);
     g.finger_down = false;
     run_for(500);
+    rc |= save(dir, "10i-timer-aus");
     if (ui_debug_timer_ringing()) {
         fprintf(stderr, "tapping Kuboli did not switch the timer alarm off\n");
         rc = 1;
