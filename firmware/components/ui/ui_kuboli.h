@@ -63,6 +63,8 @@ void ui_kuboli_set_orient(uint8_t quarter_turns);
  * out!"). ui_kuboli_unwrap() shakes it harder for a while, the lid flies off and the baby hops
  * out; done() is called when the baby is there. */
 void ui_kuboli_set_gift(bool in_gift);
+/* Birthday (user, 2026-10-19): a party hat on the head all day. */
+void ui_kuboli_set_party(bool party);
 void ui_kuboli_unwrap(void (*done)(void));
 bool ui_kuboli_unwrapping(void);
 bool ui_kuboli_gift_wiggling(void);

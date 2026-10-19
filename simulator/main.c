@@ -503,6 +503,31 @@ static int scenes(const char *dir)
     run_for(400);
     rc |= save(dir, "07-verwirrt");
 
+    /* birthday (user, 2026-10-19): monthly in the first year, then yearly; hat, note, confetti */
+    run_for(11000); /* the dizziness and the speech before are over */
+    s = pet_with(92, 80, 80, 80, 80, false);
+    s.hatch_utc = SCENE_T0 - 92 * DAY; /* 2026-07-19: three months old today */
+    ui_debug_set_state(&s);
+    ui_input_activity();
+    run_for(1300);
+    rc |= save(dir, "07b-geburtstag-monat");
+    s.hatch_utc = SCENE_T0 - 365 * DAY; /* 2025-10-19: first birthday */
+    s.age_s = 365 * DAY;
+    ui_debug_set_state(&s);
+    ui_debug_reset_birthday();
+    run_for(1300);
+    rc |= save(dir, "07c-geburtstag-jahr");
+    s.hatch_utc = SCENE_T0 - 14 * DAY; /* first weeks: weekly, two weeks old today */
+    s.age_s = 14 * DAY;
+    ui_debug_set_state(&s);
+    ui_debug_reset_birthday();
+    run_for(1300);
+    rc |= save(dir, "07d-geburtstag-woche");
+    s.hatch_utc = SCENE_T0 - 10 * DAY; /* no birthday: no hat */
+    s.age_s = 10 * DAY;
+    ui_debug_set_state(&s);
+    run_for(4000);
+
     at(SCENE_T0 + 14 * 3600); /* 22:00, night rest */
     s = pet_with(15, 70, 40, 60, 70, true);
     ui_debug_set_state(&s);

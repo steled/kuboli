@@ -111,5 +111,7 @@ void ui_debug_react(int which);
 void ui_debug_next_greeting(int variant);
 /* true while the waiting gift box wiggles (scenes catch that moment) */
 bool ui_debug_gift_wiggling(void);
+/* forget that today's birthday note was shown (scenes show it twice) */
+void ui_debug_reset_birthday(void);
 
 #endif

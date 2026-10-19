@@ -29,7 +29,11 @@
 #define BUBBLE_EVERY_PX 60
 #define BRUSH_PATH_PX                                                                              \
     3000 /* brushing at the mouth this far: teeth clean (user: more than washing) */
-#define BRUSH_REACH_PX 70   /* the toothbrush counts as at the mouth this close */
+#define BRUSH_REACH_PX 70 /* the toothbrush counts as at the mouth this close */
+#define CONFETTI 12
+#define CONFETTI_EVERY_MS                                                                          \
+    9000                    /* birthday: a burst of confetti this often while the screen is on     \
+                             */
 #define HATCH_ALONE_MS 4000 /* the new baby alone on the screen before bar and buttons (user) */
 #define BUBBLE_MS 700
 #define BUBBLE_RISE_PX 50
@@ -82,6 +86,10 @@ static struct {
     int32_t brush_path; /* px brushed at the mouth; kept until the teeth are clean */
     bool teeth_shown;   /* the wash button shows the toothbrush */
     bool hatch_alone;   /* just unwrapped: the baby is shown alone for a moment */
+    lv_obj_t *confetti[CONFETTI];
+    int birthday;          /* today: 0 none, -1..-4 weeks old, 1..11 months, 12, 24 (years) */
+    int32_t birthday_said; /* local date (yyyymmdd) the birthday note was shown */
+    uint32_t last_confetti;
     uint8_t next_bubble;
     bool dragging, drag_done;
     lv_timer_t *speech_timer;
@@ -943,6 +951,132 @@ static void idle_cb(lv_timer_t *t)
     }
 }
 
+/* ---- birthday (user, 2026-10-19) ------------------------------------------------------ */
+
+static uint8_t days_in_month(int32_t y, uint8_t m)
+{
+    static const uint8_t k_days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    const bool leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    return (uint8_t)(k_days[m - 1] + (m == 2 && leap));
+}
+
+/* Weekly in the first four weeks (user, 2026-10-19), then monthly in the first year on the
+ * hatching day (the last day if the month is shorter), then yearly. Returns -1..-4 (weeks) or
+ * the age in months on a birthday, else 0. Local dates. */
+static int birthday_months(int64_t now)
+{
+    if (pet_unhatched(&u.s)) {
+        return 0;
+    }
+    const int64_t off = (int64_t)u.cfg.utc_offset_min * 60;
+    const timeutil_civil_t t = timeutil_from_utc(now + off);
+    const timeutil_civil_t h = timeutil_from_utc(pet_hatch_utc(&u.s) + off);
+    const timeutil_civil_t t0 = {.year = t.year, .month = t.month, .day = t.day};
+    const timeutil_civil_t h0 = {.year = h.year, .month = h.month, .day = h.day};
+    const int64_t days = (timeutil_to_utc(&t0) - timeutil_to_utc(&h0)) / 86400;
+    if (days > 0 && days <= 28 && days % 7 == 0) {
+        return -(int)(days / 7);
+    }
+    const int months = (t.year - h.year) * 12 + (t.month - h.month);
+    if (months < 1) {
+        return 0;
+    }
+    const uint8_t last = days_in_month(t.year, t.month);
+    const bool day = t.day == h.day || (h.day > last && t.day == last);
+    if (!day || (months >= 12 && months % 12 != 0)) {
+        return 0;
+    }
+    return months;
+}
+
+static void confetti_done(lv_anim_t *a)
+{
+    lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
+}
+
+static void confetti_x(void *obj, int32_t v)
+{
+    lv_obj_set_style_translate_x(obj, v, 0);
+}
+
+static void confetti_y(void *obj, int32_t v)
+{
+    lv_obj_set_style_translate_y(obj, v, 0);
+}
+
+/* a burst of coloured paper bits falling across the screen */
+static void confetti(void)
+{
+    static const uint32_t k_col[] = {UI_COLOR_SATIETY, UI_COLOR_FUN,   UI_COLOR_HYGIENE,
+                                     UI_COLOR_ENERGY,  UI_COLOR_HEART, UI_COLOR_BODY_TOP};
+    for (int i = 0; i < CONFETTI; i++) {
+        lv_obj_t *c = u.confetti[i];
+        lv_anim_delete(c, NULL);
+        lv_obj_set_style_bg_color(c, lv_color_hex(k_col[i % 6]), 0);
+        lv_obj_set_size(c, (i & 1) ? 10 : 7, (i & 1) ? 6 : 11);
+        lv_obj_set_pos(c, (int32_t)lv_rand(60, 420), -12);
+        confetti_x(c, 0);
+        confetti_y(c, 0);
+        lv_obj_remove_flag(c, LV_OBJ_FLAG_HIDDEN);
+        lv_anim_t a;
+        lv_anim_init(&a);
+        lv_anim_set_var(&a, c);
+        lv_anim_set_delay(&a, lv_rand(0, 900));
+        lv_anim_set_duration(&a, lv_rand(1800, 2600));
+        lv_anim_set_exec_cb(&a, confetti_y);
+        lv_anim_set_values(&a, 0, 500);
+        lv_anim_set_path_cb(&a, lv_anim_path_linear);
+        lv_anim_set_completed_cb(&a, confetti_done);
+        lv_anim_start(&a);
+        lv_anim_t w; /* a gentle sway while falling */
+        lv_anim_init(&w);
+        lv_anim_set_var(&w, c);
+        lv_anim_set_exec_cb(&w, confetti_x);
+        lv_anim_set_values(&w, -14, 14);
+        lv_anim_set_duration(&w, lv_rand(350, 600));
+        lv_anim_set_reverse_duration(&w, lv_rand(350, 600));
+        lv_anim_set_repeat_count(&w, 3);
+        lv_anim_start(&w);
+    }
+}
+
+/* Called every tick: hat on/off, the note once a day, confetti now and then. */
+static void birthday_tick(int64_t now)
+{
+    const int months = birthday_months(now);
+    if (months != u.birthday) {
+        u.birthday = months;
+        ui_kuboli_set_party(months != 0);
+    }
+    if (months == 0 || !u.screen_on || u.s.asleep || ui_parents_is_open()) {
+        return;
+    }
+    const int64_t off = (int64_t)u.cfg.utc_offset_min * 60;
+    const timeutil_civil_t t = timeutil_from_utc(now + off);
+    const int32_t today = t.year * 10000 + t.month * 100 + t.day;
+    if (today != u.birthday_said) {
+        u.birthday_said = today;
+        static char text[48];
+        if (months < 0) {
+            snprintf(text, sizeof(text), "Hurra! Heute bin ich\n%d %s alt!", -months,
+                     months == -1 ? "Woche" : "Wochen");
+        } else if (months >= 12) {
+            snprintf(text, sizeof(text), "Heute ist mein\n%d. Geburtstag!", months / 12);
+        } else {
+            snprintf(text, sizeof(text), "Hurra! Heute bin ich\n%d %s alt!", months,
+                     months == 1 ? "Monat" : "Monate");
+        }
+        say_icon(text, &icon_partyhat_64, UI_COLOR_HEART, 0, false);
+        sound(UI_SOUND_HAPPY);
+        ui_kuboli_react(UI_REACT_HOP);
+        confetti();
+        u.last_confetti = lv_tick_get();
+    } else if (lv_tick_elaps(u.last_confetti) >= CONFETTI_EVERY_MS) {
+        u.last_confetti = lv_tick_get();
+        confetti();
+    }
+}
+
 static void tick_cb(lv_timer_t *t)
 {
     (void)t;
@@ -966,6 +1100,7 @@ static void tick_cb(lv_timer_t *t)
     }
     u.call_test = false; /* a test call blocked by sleep or night is dropped, not kept for later */
     refresh();
+    birthday_tick(now);
     battery_critical(now);
     /* the parents' and admin menus keep the screen on (user, 2026-10-17) */
     const uint32_t idle = ui_parents_is_open() ? 0 : lv_display_get_inactive_time(NULL);
@@ -1286,6 +1421,14 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_size(u.root, LV_PCT(100), LV_PCT(100));
 
     build_hud(u.root);
+    for (int i = 0; i < CONFETTI; i++) { /* birthday confetti, above everything on the screen */
+        lv_obj_t *c = u.confetti[i] = lv_obj_create(u.root);
+        lv_obj_remove_style_all(c);
+        lv_obj_remove_flag(c, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_bg_opa(c, LV_OPA_COVER, 0);
+        lv_obj_set_style_radius(c, 2, 0);
+        lv_obj_add_flag(c, LV_OBJ_FLAG_HIDDEN);
+    }
     u.batt_hud = lv_label_create(u.root); /* above the need bar, clear of the round corners */
     lv_label_set_text(u.batt_hud, LV_SYMBOL_BATTERY_1);
     lv_obj_set_style_text_font(u.batt_hud, &kuboli_font_24, 0);
@@ -1584,6 +1727,12 @@ void ui_debug_open_parents(void)
 void ui_debug_react_stroke(void)
 {
     pet_gesture(UI_REACT_STROKE, UI_SOUND_HAPPY);
+}
+
+void ui_debug_reset_birthday(void)
+{
+    u.birthday_said = 0;
+    tick_cb(NULL);
 }
 
 bool ui_debug_gift_wiggling(void)

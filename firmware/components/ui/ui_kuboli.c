@@ -88,6 +88,8 @@ static struct {
     bool reacting, initialized, teeth;
     uint8_t orient;        /* face turned by this many quarter turns clockwise (fallen over) */
     bool gift, unwrapping; /* pre-stage: the gift box is shown instead of Kuboli */
+    bool party;            /* birthday: party hat */
+    lv_obj_t *hat;
     lv_obj_t *box, *box_base, *box_band, *box_lid, *lid_band, *bow[2];
     lv_timer_t *box_wiggle;
     void (*unwrapped)(void);
@@ -107,6 +109,7 @@ static void set_ty(void *obj, int32_t v)
     lv_obj_set_style_translate_y(obj, v, 0);
     if (obj == k.body) {
         lv_obj_set_style_translate_y(k.curl, v, 0);
+        lv_obj_set_style_translate_y(k.hat, v, 0);
     }
 }
 
@@ -115,6 +118,7 @@ static void set_tx(void *obj, int32_t v)
     lv_obj_set_style_translate_x(obj, v, 0);
     if (obj == k.body) {
         lv_obj_set_style_translate_x(k.curl, v, 0);
+        lv_obj_set_style_translate_x(k.hat, v, 0);
     }
 }
 
@@ -364,7 +368,17 @@ static void apply_size(void)
     lv_obj_set_style_arc_width(k.curl, LV_MAX(4, REL(s, 65)), LV_PART_INDICATOR);
     place_part_at(k.curl, s / 2 - cd + REL(s, 30), -cd / 2 + REL(s, 30), cd, cd, 60, BODY_Y);
     arc_angles(k.curl, 150, 330); /* a hook-shaped lock of hair, open at the bottom */
-    if (k_face[k.stage].curl && !k.gift) {
+    /* the party hat sits on the head (upright only); the baby curl hides under it */
+    const lv_image_dsc_t *hat = k.stage == PET_STAGE_BABY ? &icon_partyhat_64 : &icon_partyhat_96;
+    lv_image_set_src(k.hat, hat);
+    lv_obj_set_pos(k.hat, 60 + s / 2 - (int32_t)hat->header.w / 2 + REL(s, 140),
+                   BODY_Y - (int32_t)hat->header.h * 85 / 100);
+    if (k.party && !k.gift && k.orient == 0) {
+        lv_obj_remove_flag(k.hat, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(k.hat, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (k_face[k.stage].curl && !k.gift && !k.party) {
         lv_obj_remove_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
@@ -513,6 +527,12 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         lv_obj_set_style_image_recolor_opa(k.heart[i], LV_OPA_COVER, 0);
         lv_obj_add_flag(k.heart[i], LV_OBJ_FLAG_HIDDEN);
     }
+
+    k.hat = lv_image_create(k.root); /* birthday party hat, above the body */
+    lv_obj_set_style_image_recolor(k.hat, lv_color_hex(UI_COLOR_HEART), 0);
+    lv_obj_set_style_image_recolor_opa(k.hat, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(k.hat, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(k.hat, LV_OBJ_FLAG_HIDDEN);
 
     k.box = lv_obj_create(k.root); /* pre-stage gift box, hidden once unwrapped */
     lv_obj_remove_style_all(k.box);
@@ -955,6 +975,15 @@ static void shake_done(lv_anim_t *a)
     lv_anim_set_duration(&f, 420);
     lv_anim_set_completed_cb(&f, lid_off_done);
     lv_anim_start(&f);
+}
+
+void ui_kuboli_set_party(bool party)
+{
+    if (!k.initialized || party == k.party) {
+        return;
+    }
+    k.party = party;
+    apply_size();
 }
 
 void ui_kuboli_set_gift(bool in_gift)
