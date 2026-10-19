@@ -62,6 +62,40 @@ static const struct {
     [PET_STAGE_ADULT] = {260, 140, 190, 460, 690, 200, 100, false, false},
 };
 #define UI_COLOR_CHEEK 0xFF7A8C
+#define UI_COLOR_EAR_IN 0xFFB3A8
+#define UI_COLOR_PUPPY_EAR 0xB8662A
+#define UI_COLOR_TONGUE 0xFF6B8A
+
+/* Themes (user, 2026-10-19, sketches approved): the cube stays; a theme adds ears, a nose,
+ * teeth or a tongue, or only changes the colours of the body. */
+typedef enum { EARS_NONE, EARS_ROUND, EARS_POINTY, EARS_FLOPPY } ears_t;
+static const struct {
+    uint32_t top, bottom;
+    uint8_t ears;  /* ears_t */
+    uint32_t nose; /* 0: none */
+    bool pouches, teeth, whiskers, tongue;
+} k_theme[PET_THEME_COUNT] = {
+    [PET_THEME_CLASSIC] = {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM, EARS_NONE, 0, false, false,
+                           false, false},
+    [PET_THEME_HAMSTER] = {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM, EARS_ROUND, 0, true, true,
+                           false, false},
+    [PET_THEME_KITTEN] = {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM, EARS_POINTY, UI_COLOR_CHEEK,
+                          false, false, true, false},
+    [PET_THEME_PUPPY] = {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM, EARS_FLOPPY, UI_COLOR_FACE, false,
+                         false, false, true},
+    [PET_THEME_BLUE] = {0x9AD8FF, 0x4A9CFF, EARS_NONE, 0, false, false, false, false},
+    [PET_THEME_GREEN] = {0xB6F08A, 0x4FC46B, EARS_NONE, 0, false, false, false, false},
+    [PET_THEME_PURPLE] = {0xE2B6FF, 0xA46BFF, EARS_NONE, 0, false, false, false, false},
+};
+
+/* Left ear in permille of the body (upright, top-left corner and size); the right one is
+ * mirrored. Round and pointy ears sit behind the head, floppy ones hang in front. */
+static const int16_t k_ear_box[4][4] = {
+    [EARS_NONE] = {0, 0, 0, 0},
+    [EARS_ROUND] = {20, -120, 300, 300},
+    [EARS_POINTY] = {40, -180, 300, 300},
+    [EARS_FLOPPY] = {-140, 40, 260, 620},
+};
 
 static struct {
     lv_obj_t *root, *halo, *arm[2], *stick[2], *hand[2], *finger[2][4], *body, *shine, *eye[2],
@@ -92,6 +126,9 @@ static struct {
     lv_obj_t *hat, *sign;  /* sign: the alarm clock held up when the timer runs out */
     lv_obj_t *box, *box_base, *box_band, *box_lid, *lid_band, *bow[2];
     lv_timer_t *box_wiggle;
+    pet_theme_t theme;
+    lv_obj_t *ear_back[2], *ear_in[2], *ear_front[2]; /* theme ears, outside the body */
+    lv_obj_t *nose, *whisker[4], *incisors, *teeth_gap, *tongue;
     void (*unwrapped)(void);
 } k;
 
@@ -110,6 +147,10 @@ static void set_ty(void *obj, int32_t v)
     if (obj == k.body) {
         lv_obj_set_style_translate_y(k.curl, v, 0);
         lv_obj_set_style_translate_y(k.hat, v, 0);
+        for (int i = 0; i < 2; i++) {
+            lv_obj_set_style_translate_y(k.ear_back[i], v, 0);
+            lv_obj_set_style_translate_y(k.ear_front[i], v, 0);
+        }
     }
 }
 
@@ -119,6 +160,10 @@ static void set_tx(void *obj, int32_t v)
     if (obj == k.body) {
         lv_obj_set_style_translate_x(k.curl, v, 0);
         lv_obj_set_style_translate_x(k.hat, v, 0);
+        for (int i = 0; i < 2; i++) {
+            lv_obj_set_style_translate_x(k.ear_back[i], v, 0);
+            lv_obj_set_style_translate_x(k.ear_front[i], v, 0);
+        }
     }
 }
 
@@ -208,6 +253,33 @@ static void layout_eyes(eyes_t e)
     }
 }
 
+/* Hamster teeth and puppy tongue hang from the lower edge of the mouth line (y = that edge);
+ * the line is drawn over their top. y < 0 hides them (open or frowning mouth). */
+static void layout_under_mouth(int32_t y)
+{
+    const int32_t s = k.size;
+    const bool teeth = k_theme[k.theme].teeth && y >= 0;
+    const bool tongue = k_theme[k.theme].tongue && y >= 0;
+    if (teeth) {
+        const int32_t w = REL(s, 120), h = REL(s, 85), gap = LV_MAX(2, REL(s, 14));
+        place_part(k.incisors, s / 2 - w / 2, y - REL(s, 30), w, h);
+        place_part(k.teeth_gap, s / 2 - gap / 2, y - REL(s, 30), gap, h);
+    }
+    if (tongue) {
+        const int32_t w = REL(s, 120), h = REL(s, 130);
+        place_part(k.tongue, s / 2 - w / 2, y - REL(s, 40), w, h);
+    }
+    lv_obj_t *const parts[3] = {k.incisors, k.teeth_gap, k.tongue};
+    const bool show[3] = {teeth, teeth, tongue};
+    for (int i = 0; i < 3; i++) {
+        if (show[i]) {
+            lv_obj_remove_flag(parts[i], LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(parts[i], LV_OBJ_FLAG_HIDDEN);
+        }
+    }
+}
+
 static void layout_mouth(mouth_t m)
 {
     const int32_t s = k.size;
@@ -222,21 +294,25 @@ static void layout_mouth(mouth_t m)
         lv_obj_add_flag(k.mouth, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(k.mouth_o, LV_OBJ_FLAG_HIDDEN);
         place_part(k.mouth_o, s / 2 - d / 2, REL(s, MOUTH_Y) - d / 2, d, d);
+        layout_under_mouth(-1);
         return;
     }
     case MOUTH_FLAT:
         arc_angles(k.mouth, 80, 100); /* short bottom stroke */
         place_part(k.mouth, s / 2 - w * 3 / 2, REL(s, MOUTH_Y) - w * 3 + REL(s, 20), w * 3, w * 3);
+        layout_under_mouth(REL(s, MOUTH_Y) + REL(s, 20));
         return;
     case MOUTH_FROWN:
         arc_angles(k.mouth, 220, 320);
         place_part(k.mouth, s / 2 - w / 2, REL(s, MOUTH_Y) - REL(s, 40), w, w);
+        layout_under_mouth(-1);
         return;
     case MOUTH_BIG:
     case MOUTH_SMILE:
     default:
         arc_angles(k.mouth, 30, 150);
         place_part(k.mouth, s / 2 - w / 2, REL(s, MOUTH_Y) - w / 2 - REL(s, 60), w, w);
+        layout_under_mouth(REL(s, MOUTH_Y) + w / 2 - REL(s, 60));
         return;
     }
 }
@@ -344,6 +420,103 @@ static void apply_face(void)
     }
 }
 
+/* Pointy ears are triangles, drawn turned with the face (k.orient). The object's user data
+ * says which side (1 = right: the tip leans outwards). */
+static void pointy_ear_draw_cb(lv_event_t *e)
+{
+    lv_obj_t *o = lv_event_get_target_obj(e);
+    if (lv_obj_get_style_bg_opa(o, 0) != LV_OPA_TRANSP) {
+        return; /* a round ear: drawn as a plain circle */
+    }
+    const uint8_t orient = *(const uint8_t *)lv_event_get_user_data(e);
+    const bool right = lv_obj_get_user_data(o) != NULL;
+    lv_area_t a;
+    lv_obj_get_coords(o, &a);
+    const int32_t w = lv_area_get_width(&a) - 1, h = lv_area_get_height(&a) - 1;
+    /* permille of the box, upright: outer tip and base, then the pink inside */
+    const int16_t tri[2][3][2] = {
+        {{right ? 650 : 350, 0}, {0, 1000}, {1000, 1000}},
+        {{right ? 610 : 390, 300}, {250, 1000}, {750, 1000}},
+    };
+    const uint32_t color[2] = {k_theme[PET_THEME_KITTEN].bottom, UI_COLOR_EAR_IN};
+    for (int t = 0; t < 2; t++) {
+        lv_draw_triangle_dsc_t d;
+        lv_draw_triangle_dsc_init(&d);
+        d.color = lv_color_hex(color[t]);
+        d.opa = LV_OPA_COVER;
+        for (int i = 0; i < 3; i++) {
+            int32_t x = tri[t][i][0], y = tri[t][i][1];
+            for (uint8_t q = 0; q < orient; q++) { /* a quarter turn clockwise */
+                const int32_t tmp = x;
+                x = 1000 - y;
+                y = tmp;
+            }
+            d.p[i].x = a.x1 + w * x / 1000;
+            d.p[i].y = a.y1 + h * y / 1000;
+        }
+        lv_draw_triangle(lv_event_get_layer(e), &d);
+    }
+}
+
+static void show(lv_obj_t *o, bool on)
+{
+    if (on) {
+        lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+/* Colours and the extra parts of the current theme, turned with the face. */
+static void layout_theme(void)
+{
+    const int32_t s = k.size;
+    const ears_t ears = (ears_t)k_theme[k.theme].ears;
+    const lv_color_t top = lv_color_hex(k_theme[k.theme].top);
+    const lv_color_t bottom = lv_color_hex(k_theme[k.theme].bottom);
+    lv_obj_set_style_bg_color(k.body, top, 0);
+    lv_obj_set_style_bg_grad_color(k.body, bottom, 0);
+    lv_obj_set_style_bg_color(k.halo, bottom, 0);
+    lv_obj_set_style_arc_color(k.curl, top, LV_PART_INDICATOR);
+    for (int i = 0; i < 2; i++) {
+        lv_obj_set_style_bg_color(k.stick[i], bottom, 0);
+        lv_obj_set_style_bg_color(k.hand[i], top, 0);
+        for (int f = 0; f < 4; f++) {
+            lv_obj_set_style_bg_color(k.finger[i][f], top, 0);
+        }
+        const int16_t *b = k_ear_box[ears];
+        const int32_t x = i ? 1000 - b[0] - b[2] : b[0];
+        lv_obj_t *ear = ears == EARS_FLOPPY ? k.ear_front[i] : k.ear_back[i];
+        if (ears != EARS_NONE) {
+            place_part_at(ear, REL(s, x), REL(s, b[1]), REL(s, b[2]), REL(s, b[3]), 60, BODY_Y);
+        }
+        lv_obj_set_style_bg_opa(k.ear_back[i], ears == EARS_ROUND ? LV_OPA_COVER : LV_OPA_TRANSP,
+                                0);
+        lv_obj_set_style_bg_color(k.ear_back[i], bottom, 0);
+        lv_obj_set_size(k.ear_in[i], REL(s, 170), REL(s, 170));
+        lv_obj_center(k.ear_in[i]);
+        show(k.ear_in[i], ears == EARS_ROUND);
+        show(k.ear_back[i], (ears == EARS_ROUND || ears == EARS_POINTY) && !k.gift);
+        show(k.ear_front[i], ears == EARS_FLOPPY && !k.gift);
+    }
+    /* nose between the eyes and the mouth, whiskers beside it */
+    const uint32_t nose = k_theme[k.theme].nose;
+    const int32_t ny = (EYE_Y + EYE_H / 2 + MOUTH_Y - 60) / 2; /* permille, centre */
+    const bool big = k.theme == PET_THEME_PUPPY;
+    const int32_t nw = REL(s, big ? 150 : 90), nh = REL(s, big ? 95 : 60);
+    if (nose) {
+        lv_obj_set_style_bg_color(k.nose, lv_color_hex(nose), 0);
+        place_part(k.nose, s / 2 - nw / 2, REL(s, ny) - nh / 2, nw, nh);
+    }
+    show(k.nose, nose != 0);
+    const int32_t wt = LV_MAX(2, REL(s, 18));
+    for (int i = 0; i < 4; i++) {
+        place_part(k.whisker[i], REL(s, i & 1 ? 780 : 0), REL(s, ny + (i < 2 ? 0 : 75)),
+                   REL(s, 220), wt);
+        show(k.whisker[i], k_theme[k.theme].whiskers);
+    }
+}
+
 static void apply_size(void)
 {
     const int32_t s = k.size = k_body_size[k.stage];
@@ -356,9 +529,15 @@ static void apply_size(void)
     lv_obj_set_size(k.halo, s + 24, s + 24);
     lv_obj_set_pos(k.halo, 60 - 12, BODY_Y - 12);
     lv_obj_set_style_radius(k.halo, radius + 12, 0);
-    for (int i = 0; i < 2; i++) { /* cheeks below the outer corners of the eyes */
-        place_part(k.cheek[i], REL(s, i ? 790 : 40), REL(s, 650), REL(s, 170), REL(s, 95));
-        if (k_face[k.stage].cheeks) {
+    const bool pouches = k_theme[k.theme].pouches; /* hamster: big cheek pouches */
+    for (int i = 0; i < 2; i++) {                  /* cheeks below the outer corners of the eyes */
+        if (pouches) {
+            place_part(k.cheek[i], REL(s, i ? 740 : 20), REL(s, 580), REL(s, 240), REL(s, 160));
+        } else {
+            place_part(k.cheek[i], REL(s, i ? 790 : 40), REL(s, 650), REL(s, 170), REL(s, 95));
+        }
+        lv_obj_set_style_bg_opa(k.cheek[i], pouches ? 140 : 110, 0);
+        if (k_face[k.stage].cheeks || pouches) {
             lv_obj_remove_flag(k.cheek[i], LV_OBJ_FLAG_HIDDEN);
         } else {
             lv_obj_add_flag(k.cheek[i], LV_OBJ_FLAG_HIDDEN);
@@ -379,11 +558,12 @@ static void apply_size(void)
     } else {
         lv_obj_add_flag(k.hat, LV_OBJ_FLAG_HIDDEN);
     }
-    if (k_face[k.stage].curl && !k.gift && !k.party) {
+    if (k_face[k.stage].curl && !k.gift && !k.party && k_theme[k.theme].ears == EARS_NONE) {
         lv_obj_remove_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
     }
+    layout_theme();
     place_part(k.shine, REL(s, 70), REL(s, 50), REL(s, 860), REL(s, 310)); /* light from above */
     lv_obj_set_style_radius(k.shine, LV_RADIUS_CIRCLE, 0);
     /* dirt spots (x, y, size in permille of the body), clear of eyes and mouth */
@@ -439,6 +619,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     k.root = lv_obj_create(parent);
     lv_obj_remove_style_all(k.root);
     lv_obj_remove_flag(k.root, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(k.root, LV_OBJ_FLAG_OVERFLOW_VISIBLE); /* theme ears when upside down */
 
     /* the "glow" of the logo: a faint larger shape behind the body. A real shadow (blur) costs
      * ~70 ms per frame in the software renderer on the ESP32-S3 (measured, docs/hardware.md). */
@@ -470,9 +651,23 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_obj_set_style_arc_opa(k.curl, LV_OPA_COVER, LV_PART_INDICATOR);
     lv_arc_set_bg_angles(k.curl, 0, 0);
     lv_arc_set_angles(k.curl, 150, 330); /* a hook-shaped lock of hair, open at the bottom */
+    for (int i = 0; i < 2; i++) {        /* theme ears behind the head: round or pointy */
+        k.ear_back[i] = plain(k.root, UI_COLOR_BODY_BOTTOM);
+        lv_obj_set_style_radius(k.ear_back[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_user_data(k.ear_back[i], (void *)(uintptr_t)i);
+        lv_obj_add_event_cb(k.ear_back[i], pointy_ear_draw_cb, LV_EVENT_DRAW_MAIN, &k.orient);
+        k.ear_in[i] = plain(k.ear_back[i], UI_COLOR_EAR_IN);
+        lv_obj_set_style_radius(k.ear_in[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_add_flag(k.ear_back[i], LV_OBJ_FLAG_HIDDEN);
+    }
     k.body = plain(k.root, UI_COLOR_BODY_TOP);
     lv_obj_set_style_bg_grad_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
     lv_obj_set_style_bg_grad_dir(k.body, LV_GRAD_DIR_VER, 0);
+    for (int i = 0; i < 2; i++) { /* floppy puppy ears hang in front of the head */
+        k.ear_front[i] = plain(k.root, UI_COLOR_PUPPY_EAR);
+        lv_obj_set_style_radius(k.ear_front[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_add_flag(k.ear_front[i], LV_OBJ_FLAG_HIDDEN);
+    }
 
     k.shine = plain(k.body, 0xFFFFFF);
     lv_obj_set_style_bg_opa(k.shine, 56, 0); /* .22 like the logo */
@@ -493,6 +688,18 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         k.spark[i] = plain(k.body, 0xFFFFFF);
         lv_obj_set_style_radius(k.spark[i], LV_RADIUS_CIRCLE, 0);
     }
+    k.nose = plain(k.body, UI_COLOR_FACE); /* theme parts; the mouth line covers their tops */
+    lv_obj_set_style_radius(k.nose, LV_RADIUS_CIRCLE, 0);
+    for (int i = 0; i < 4; i++) {
+        k.whisker[i] = plain(k.body, UI_COLOR_FACE);
+        lv_obj_set_style_bg_opa(k.whisker[i], 200, 0);
+        lv_obj_set_style_radius(k.whisker[i], LV_RADIUS_CIRCLE, 0);
+    }
+    k.incisors = plain(k.body, 0xFFFFFF);
+    lv_obj_set_style_radius(k.incisors, 3, 0);
+    k.teeth_gap = plain(k.body, UI_COLOR_FACE);
+    k.tongue = plain(k.body, UI_COLOR_TONGUE);
+    lv_obj_set_style_radius(k.tongue, LV_RADIUS_CIRCLE, 0);
     k.mouth = lv_arc_create(k.body);
     lv_obj_remove_style_all(k.mouth);
     lv_obj_remove_flag(k.mouth, LV_OBJ_FLAG_CLICKABLE);
@@ -1020,6 +1227,10 @@ void ui_kuboli_set_gift(bool in_gift)
         lv_obj_add_flag(k.body, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(k.halo, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
+        for (int i = 0; i < 2; i++) {
+            lv_obj_add_flag(k.ear_back[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(k.ear_front[i], LV_OBJ_FLAG_HIDDEN);
+        }
         lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
         set_fade(k.box, LV_OPA_COVER);
@@ -1349,10 +1560,11 @@ static void set_face_roll(void *obj, int32_t v)
 {
     (void)obj;
     const int32_t off = v <= k.size ? v : v - 2 * k.size;
-    lv_obj_t *const parts[] = {k.eye[0],       k.eye[1],       k.spark[0],     k.spark[1],
-                               k.mouth,        k.mouth_o,      k.cheek[0],     k.cheek[1],
-                               k.dirt_spot[0], k.dirt_spot[1], k.dirt_spot[2], k.dirt_spot[3],
-                               k.dirt_spot[4]};
+    lv_obj_t *const parts[] = {
+        k.eye[0],       k.eye[1],    k.spark[0],     k.spark[1],     k.mouth,        k.mouth_o,
+        k.cheek[0],     k.cheek[1],  k.dirt_spot[0], k.dirt_spot[1], k.dirt_spot[2], k.dirt_spot[3],
+        k.dirt_spot[4], k.nose,      k.whisker[0],   k.whisker[1],   k.whisker[2],   k.whisker[3],
+        k.incisors,     k.teeth_gap, k.tongue};
     for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
         lv_obj_set_style_translate_y(parts[i], off, 0);
     }
@@ -1381,6 +1593,125 @@ static void salto(void)
     lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
     lv_anim_set_completed_cb(&a, face_roll_done);
     lv_anim_start(&a);
+}
+
+void ui_kuboli_set_theme(pet_theme_t t)
+{
+    if (!k.initialized || t >= PET_THEME_COUNT || t == k.theme) {
+        return;
+    }
+    k.theme = t;
+    apply_size();
+    if (!k.reacting) {
+        apply_face();
+    } else {
+        layout_mouth(MOUTH_BIG);
+    }
+}
+
+lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, int32_t s)
+{
+    static const uint8_t k_upright = 0;
+    if (t >= PET_THEME_COUNT || stage >= PET_STAGE_COUNT) {
+        t = PET_THEME_CLASSIC;
+        stage = PET_STAGE_ADULT;
+    }
+    const ears_t ears = (ears_t)k_theme[t].ears;
+    lv_obj_t *c = lv_obj_create(parent);
+    lv_obj_remove_style_all(c);
+    lv_obj_remove_flag(c, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(c, s * 3 / 2, s * 3 / 2);
+    const int32_t bx = s / 4, by = s * 3 / 10;
+    lv_obj_t *ear[2] = {NULL, NULL};
+    for (int pass = 0; pass < 2; pass++) { /* ears behind the body first, floppy ones after */
+        if (pass == 1) {
+            lv_obj_t *body = plain(c, k_theme[t].top);
+            lv_obj_set_style_bg_grad_color(body, lv_color_hex(k_theme[t].bottom), 0);
+            lv_obj_set_style_bg_grad_dir(body, LV_GRAD_DIR_VER, 0);
+            lv_obj_set_style_radius(body, REL(s, k_face[stage].radius), 0);
+            lv_obj_set_size(body, s, s);
+            lv_obj_set_pos(body, bx, by);
+        }
+        if (ears == EARS_NONE || (pass == 0) == (ears == EARS_FLOPPY)) {
+            continue;
+        }
+        for (int i = 0; i < 2; i++) {
+            const int16_t *b = k_ear_box[ears];
+            lv_obj_t *o = ear[i] =
+                plain(c, ears == EARS_FLOPPY ? UI_COLOR_PUPPY_EAR : k_theme[t].bottom);
+            lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+            lv_obj_set_size(o, REL(s, b[2]), REL(s, b[3]));
+            lv_obj_set_pos(o, bx + REL(s, i ? 1000 - b[0] - b[2] : b[0]), by + REL(s, b[1]));
+            if (ears == EARS_POINTY) {
+                lv_obj_set_style_bg_opa(o, LV_OPA_TRANSP, 0);
+                lv_obj_set_user_data(o, (void *)(uintptr_t)i);
+                lv_obj_add_event_cb(o, pointy_ear_draw_cb, LV_EVENT_DRAW_MAIN, (void *)&k_upright);
+            } else if (ears == EARS_ROUND) {
+                lv_obj_t *in = plain(o, UI_COLOR_EAR_IN);
+                lv_obj_set_style_radius(in, LV_RADIUS_CIRCLE, 0);
+                lv_obj_set_size(in, REL(s, 170), REL(s, 170));
+                lv_obj_center(in);
+            }
+        }
+    }
+    /* the face on the body: the cube's parts are children of the container, at body offsets */
+    for (int i = 0; i < 2; i++) {
+        if (k_face[stage].cheeks || k_theme[t].pouches) {
+            lv_obj_t *ch = plain(c, UI_COLOR_CHEEK);
+            lv_obj_set_style_radius(ch, LV_RADIUS_CIRCLE, 0);
+            lv_obj_set_style_bg_opa(ch, k_theme[t].pouches ? 140 : 110, 0);
+            if (k_theme[t].pouches) {
+                lv_obj_set_size(ch, REL(s, 240), REL(s, 160));
+                lv_obj_set_pos(ch, bx + REL(s, i ? 740 : 20), by + REL(s, 580));
+            } else {
+                lv_obj_set_size(ch, REL(s, 170), REL(s, 95));
+                lv_obj_set_pos(ch, bx + REL(s, i ? 790 : 40), by + REL(s, 650));
+            }
+        }
+        const int32_t w = REL(s, k_face[stage].eye_w), h = REL(s, k_face[stage].eye_h);
+        lv_obj_t *eye = plain(c, UI_COLOR_FACE);
+        lv_obj_set_style_radius(eye, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_size(eye, w, h);
+        lv_obj_set_pos(eye, bx + REL(s, i ? EYE_X_R : EYE_X_L) - w / 2,
+                       by + REL(s, k_face[stage].eye_y) - h / 2);
+    }
+    const int32_t ny =
+        (k_face[stage].eye_y + k_face[stage].eye_h / 2 + k_face[stage].mouth_y - 60) / 2;
+    if (k_theme[t].nose) {
+        const bool big = t == PET_THEME_PUPPY;
+        const int32_t nw = REL(s, big ? 150 : 90), nh = REL(s, big ? 95 : 60);
+        lv_obj_t *n = plain(c, k_theme[t].nose);
+        lv_obj_set_style_radius(n, LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_size(n, nw, nh);
+        lv_obj_set_pos(n, bx + s / 2 - nw / 2, by + REL(s, ny) - nh / 2);
+    }
+    for (int i = 0; k_theme[t].whiskers && i < 4; i++) {
+        lv_obj_t *wh = plain(c, UI_COLOR_FACE);
+        lv_obj_set_style_bg_opa(wh, 200, 0);
+        lv_obj_set_size(wh, REL(s, 220), LV_MAX(2, REL(s, 18)));
+        lv_obj_set_pos(wh, bx + REL(s, i & 1 ? 780 : 0), by + REL(s, ny + (i < 2 ? 0 : 75)));
+    }
+    const int32_t w = REL(s, k_face[stage].mouth_w);
+    const int32_t mouth_bottom = REL(s, k_face[stage].mouth_y) + w / 2 - REL(s, 60);
+    if (k_theme[t].teeth || k_theme[t].tongue) {
+        const int32_t tw = REL(s, 120), th = REL(s, k_theme[t].teeth ? 85 : 130);
+        lv_obj_t *o = plain(c, k_theme[t].teeth ? 0xFFFFFF : UI_COLOR_TONGUE);
+        lv_obj_set_style_radius(o, k_theme[t].teeth ? 2 : LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_size(o, tw, th);
+        lv_obj_set_pos(o, bx + s / 2 - tw / 2, by + mouth_bottom - REL(s, 35));
+    }
+    lv_obj_t *m = lv_arc_create(c);
+    lv_obj_remove_style_all(m);
+    lv_obj_remove_flag(m, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_arc_color(m, lv_color_hex(UI_COLOR_FACE), LV_PART_INDICATOR);
+    lv_obj_set_style_arc_rounded(m, true, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_opa(m, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_obj_set_style_arc_width(m, LV_MAX(2, REL(s, 45)), LV_PART_INDICATOR);
+    lv_arc_set_bg_angles(m, 0, 0);
+    lv_arc_set_angles(m, 30, 150);
+    lv_obj_set_size(m, w, w);
+    lv_obj_set_pos(m, bx + s / 2 - w / 2, by + mouth_bottom - w);
+    return c;
 }
 
 void ui_kuboli_body_area(lv_area_t *out)

@@ -69,6 +69,11 @@ void ui_kuboli_set_party(bool party);
 void ui_kuboli_unwrap(void (*done)(void));
 bool ui_kuboli_unwrapping(void);
 bool ui_kuboli_gift_wiggling(void);
+/* Theme (user, 2026-10-19): body colours and ears, nose, teeth or tongue. */
+void ui_kuboli_set_theme(pet_theme_t t);
+/* A still picture of Kuboli in a theme for the children's menu: body size s px, returned
+ * object (not clickable) is 1.5 s square. */
+lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, int32_t s);
 /* Blinking on/off (off for reproducible simulator screenshots). */
 void ui_kuboli_set_blink(bool on);
 

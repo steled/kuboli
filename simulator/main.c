@@ -62,7 +62,8 @@ static void plat_display_on(void *ctx, bool on)
 static void plat_sound(void *ctx, ui_sound_t s)
 {
     (void)ctx;
-    static const char *const names[UI_SOUND_COUNT] = {"ok", "no", "happy", "giggle", "call", "sad"};
+    static const char *const names[UI_SOUND_COUNT] = {"ok",   "no",  "happy", "giggle",
+                                                      "call", "sad", "alarm", "star"};
     printf("sound: %s\n", s < UI_SOUND_COUNT ? names[s] : "?");
 }
 
@@ -184,6 +185,22 @@ static void move_to(lv_point_t b, uint32_t ms)
         g.finger.y = a.y + (b.y - a.y) * (int32_t)t / (int32_t)ms;
         run_for(20);
     }
+}
+
+static void tap(int32_t x, int32_t y)
+{
+    g.finger = (lv_point_t){x, y};
+    g.finger_down = true;
+    run_for(80);
+    g.finger_down = false;
+    run_for(40);
+}
+
+/* centre of a tile in the children's menu (4 + 3 tiles of 98 px, 10 px apart, from y 118) */
+static lv_point_t kids_tile(int t)
+{
+    const int row = t < 4 ? 0 : 1, col = t < 4 ? t : t - 4, n = row ? 3 : 4;
+    return (lv_point_t){240 + (2 * col - (n - 1)) * 108 / 2, 118 + row * 108 + 49};
 }
 
 static int scenes(const char *dir)
@@ -611,6 +628,117 @@ static int scenes(const char *dir)
     const ui_battery_t unplugged = {.pct = 100, .usb = false, .full = false};
     ui_set_battery(&unplugged);
     run_for(4500);
+
+    /* themes (user, 2026-10-19): ears, nose, teeth or tongue, or new colours */
+    static const char *const k_theme_name[PET_THEME_COUNT] = {
+        "klassisch", "hamster", "kaetzchen", "huendchen", "blau", "gruen", "lila"};
+    for (int t = 1; t < PET_THEME_COUNT; t++) {
+        s = pet_with(t == 1 ? 1 : 15, 80, 60, 65, 80, false);
+        s.themes = 0x7E;
+        s.theme = (uint8_t)t;
+        ui_debug_set_state(&s);
+        run_for(1500);
+        char name[64];
+        snprintf(name, sizeof(name), "40-theme-%s", k_theme_name[t]);
+        rc |= save(dir, name);
+    }
+    s = pet_with(4, 80, 60, 65, 80, false);
+    s.themes = 0x7E;
+    s.theme = PET_THEME_KITTEN;
+    ui_debug_set_state(&s);
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(-1000, 0, 0); /* fallen onto its right side: the ears turn along */
+        run_for(100);
+    }
+    run_for(800);
+    rc |= save(dir, "40h-kaetzchen-umgefallen");
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(0, -1000, 0);
+        run_for(100);
+    }
+    run_for(800);
+    rc |= save(dir, "40i-kaetzchen-kopf");
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(0, 1000, 0);
+        run_for(100);
+    }
+    s.theme = PET_THEME_CLASSIC;
+    ui_debug_set_state(&s);
+    run_for(500);
+
+    /* reward stars (user, 2026-10-19): a star earned yesterday waits big above Kuboli, a tap
+     * claims it and it flies into the top bar; the counter there opens the children's menu */
+    s = pet_with(15, 80, 60, 65, 80, false);
+    s.stars = 3;
+    s.star_pending = 1;
+    s.themes = 0;
+    s.theme = PET_THEME_CLASSIC;
+    s.theme_day = 0;
+    ui_debug_set_state(&s);
+    ui_input_activity();
+    run_for(1500);
+    rc |= save(dir, "41a-stern-wartet");
+    tap(240, 92 + 56);
+    run_for(300);
+    rc |= save(dir, "41b-stern-fliegt");
+    run_for(800);
+    rc |= save(dir, "41c-stern-angekommen");
+    if (ui_pet_state()->stars != 4 || ui_pet_state()->star_pending != 0) {
+        fprintf(stderr, "tapping the star did not claim it\n");
+        rc = 1;
+    }
+    lv_mem_monitor_t mon;
+    lv_mem_monitor(&mon);
+    printf("LVGL heap before the children's menu: %u bytes used\n",
+           (unsigned)(mon.total_size - mon.free_size));
+    tap(240, 17); /* the star counter */
+    run_for(400);
+    rc |= save(dir, "41d-kinder-menue");
+    lv_mem_monitor(&mon);
+    printf("LVGL heap with the children's menu open: %u bytes used, peak %u\n",
+           (unsigned)(mon.total_size - mon.free_size), (unsigned)mon.max_used);
+    if (!ui_debug_kids_is_open()) {
+        fprintf(stderr, "the star counter did not open the children's menu\n");
+        rc = 1;
+    }
+    lv_point_t p = kids_tile(PET_THEME_PURPLE); /* 2 stars: unlocked and put on */
+    tap(p.x, p.y);
+    run_for(300);
+    rc |= save(dir, "41e-kinder-menue-lila");
+    run_for(1500);
+    rc |= save(dir, "41f-lila");
+    if (ui_debug_kids_is_open() || ui_pet_state()->theme != PET_THEME_PURPLE ||
+        ui_pet_state()->stars != 2) {
+        fprintf(stderr, "unlocking purple failed (theme %d, stars %d)\n", ui_pet_state()->theme,
+                ui_pet_state()->stars);
+        rc = 1;
+    }
+    tap(240, 17);
+    run_for(300);
+    p = kids_tile(PET_THEME_KITTEN); /* 6 stars: not enough */
+    tap(p.x, p.y);
+    run_for(400);
+    rc |= save(dir, "41g-zu-wenig-sterne");
+    p = kids_tile(PET_THEME_BLUE); /* unlocked, but the look changed today already */
+    tap(p.x, p.y);
+    run_for(400);
+    rc |= save(dir, "41h-morgen-wieder");
+    if (ui_pet_state()->theme != PET_THEME_PURPLE || ui_pet_state()->stars != 0 ||
+        !pet_theme_unlocked(ui_pet_state(), PET_THEME_BLUE)) {
+        fprintf(stderr, "second change on one day: theme %d, stars %d\n", ui_pet_state()->theme,
+                ui_pet_state()->stars);
+        rc = 1;
+    }
+    tap(240, 480 - 26 - 36); /* close */
+    run_for(300);
+    if (ui_debug_kids_is_open()) {
+        fprintf(stderr, "the close button did not close the children's menu\n");
+        rc = 1;
+    }
+    s = *ui_pet_state();
+    s.theme = PET_THEME_CLASSIC;
+    ui_debug_set_state(&s);
+    run_for(500);
 
     ui_input_activity();
     ui_debug_open_parents();

@@ -6,6 +6,7 @@
 
 #include "assets/ui_icons.h"
 #include "timeutil.h"
+#include "ui_kids.h"
 #include "ui_kuboli.h"
 #include "ui_parents.h"
 #include "ui_theme.h"
@@ -64,6 +65,9 @@
 #define FALL_FLAT_MG 800       /* through the screen above this: lying flat, counts as upright */
 #define FALL_SAMPLES 30        /* ~3 s at 10 Hz on one edge: Kuboli falls over onto it */
 #define STAND_SAMPLES 10       /* ~1 s upright again: it gets back up */
+#define STAR_FLY_MS 700        /* the claimed star flies into the top bar (user, 2026-10-19) */
+#define STAR_BIG_Y 92          /* the big star waits above Kuboli's head */
+#define STAR_ZOOM 256          /* LVGL image scale 1:1 */
 
 typedef enum { BTN_FEED = 0, BTN_PLAY, BTN_CLEAN, BTN_SLEEP, BTN_COUNT } btn_t;
 
@@ -108,6 +112,10 @@ static struct {
     uint32_t hold_start, last_pet, last_tap;
     bool hold_armed;
     lv_obj_t *hud;
+    lv_obj_t *star_btn, *star_label; /* stars collected; opens the children's menu */
+    lv_obj_t *claim;                 /* a star earned yesterday, waiting to be tapped */
+    bool claim_shown, claim_flying, star_visible;
+    uint8_t theme_before; /* theme when the children's menu opened */
     int32_t stroke_path;
     uint8_t taps;
     bool pet_counted, greet_pending, called_once, call_test;
@@ -118,6 +126,11 @@ static struct {
 static int64_t now_utc(void)
 {
     return u.p.now_utc ? u.p.now_utc(u.p.ctx) : 0;
+}
+
+static bool menu_open(void)
+{
+    return ui_parents_is_open() || ui_kids_is_open();
 }
 
 static void sound(ui_sound_t s)
@@ -193,6 +206,11 @@ static void update_cells(void)
 {
     /* nothing to look after while still wrapped, and the new baby first appears alone */
     const bool gift = pet_unhatched(&u.s) || u.hatch_alone;
+    const bool star = !gift && u.controls_shown;
+    if (star != u.star_visible) {
+        u.star_visible = star;
+        fade(u.star_btn, star);
+    }
     for (int n = 0; n < PET_NEED_COUNT; n++) {
         const bool visible = !gift && (u.controls_shown || u.need_pulsing[n]);
         if (visible != u.cell_visible[n]) {
@@ -290,6 +308,7 @@ static void refresh(void)
     }
     ui_kuboli_set_teeth(teeth && !u.s.asleep);
     ui_kuboli_set_gift(pet_unhatched(&u.s));
+    ui_kuboli_set_theme((pet_theme_t)u.s.theme);
     const bool gift = pet_unhatched(&u.s) || u.hatch_alone;
     if (gift != lv_obj_has_flag(u.btn_box, LV_OBJ_FLAG_HIDDEN)) {
         if (gift) {
@@ -299,6 +318,9 @@ static void refresh(void)
         }
     }
     update_cells();
+    if (!u.claim_flying) { /* while a star flies, the counter goes up when it arrives */
+        lv_label_set_text_fmt(u.star_label, "%u", (unsigned)u.s.stars);
+    }
     ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), pet_need_to_show(&u.s));
 }
 
@@ -374,7 +396,7 @@ static void say_battery(const char *text, uint8_t pct, bool charging)
  * charger, at most every 30 min each. */
 static void battery_note(void)
 {
-    if (!u.screen_on || !u.batt_known || ui_parents_is_open()) {
+    if (!u.screen_on || !u.batt_known || menu_open()) {
         return;
     }
     const int64_t now = now_utc();
@@ -457,7 +479,7 @@ static void battery_hud(void)
 static void battery_critical(int64_t now)
 {
     if (!u.batt_known || u.battery.usb || u.battery.pct > BATT_CRITICAL_PCT || u.night ||
-        ui_parents_is_open() || now - u.batt_critical_utc < BATT_CRITICAL_REPEAT_S) {
+        menu_open() || now - u.batt_critical_utc < BATT_CRITICAL_REPEAT_S) {
         return;
     }
     u.batt_critical_utc = now;
@@ -832,6 +854,7 @@ static void pet_gesture(ui_react_t r, ui_sound_t snd)
 
 static void timer_stop(void);
 static void alarm_off(void);
+static void claim_tick(void);
 
 /* Pre-stage (user, 2026-10-19): a tap on the gift box or picking it up unwraps it. */
 static void hatch_alone_end_cb(lv_timer_t *t)
@@ -941,7 +964,7 @@ static void greet(void)
 static void idle_cb(lv_timer_t *t)
 {
     lv_timer_set_period(t, lv_rand(IDLE_MIN_MS, IDLE_MAX_MS));
-    if (!u.screen_on || u.s.asleep || ui_parents_is_open() || ui_kuboli_busy() || u.dragging ||
+    if (!u.screen_on || u.s.asleep || menu_open() || ui_kuboli_busy() || u.dragging ||
         pet_unhatched(&u.s)) {
         return;
     }
@@ -1067,7 +1090,7 @@ static void birthday_tick(int64_t now)
         u.birthday = months;
         ui_kuboli_set_party(months != 0);
     }
-    if (months == 0 || months == HATCH_DAY || !u.screen_on || u.s.asleep || ui_parents_is_open()) {
+    if (months == 0 || months == HATCH_DAY || !u.screen_on || u.s.asleep || menu_open()) {
         return; /* on the hatching day the hat is enough: it said hello when it hatched */
     }
     const int64_t off = (int64_t)u.cfg.utc_offset_min * 60;
@@ -1198,6 +1221,7 @@ static void tick_cb(lv_timer_t *t)
     }
     u.call_test = false; /* a test call blocked by sleep or night is dropped, not kept for later */
     refresh();
+    claim_tick();
     birthday_tick(now);
     timer_tick(now);
     battery_critical(now);
@@ -1283,6 +1307,11 @@ static void parents_admin(ui_admin_action_t a)
             u.p.toggle_power_save(u.p.ctx);
         }
         return;
+    case UI_ADMIN_STAR: /* shown big once the menu is closed (and it is day) */
+        if (u.s.star_pending < PET_STAR_PENDING_MAX) {
+            u.s.star_pending++;
+        }
+        break;
     case UI_ADMIN_RESET:
         pet_init(&u.s, &u.cfg, now_utc());
         u.called_once = false;
@@ -1300,13 +1329,18 @@ static void parents_info(char *buf, size_t len)
         o = strlen(buf);
     }
     const int64_t now = now_utc();
+    lv_mem_monitor_t mon; /* LVGL's own heap: 64 KB on the board (menus, layers) */
+    lv_mem_monitor(&mon);
     snprintf(buf + o, len - o,
-             "%sSatt %u%%  Energie %u%%  Spaß %u%%  Sauber %u%%\nStimmung %s, %s, %d Tage%s",
+             "%sSatt %u%%  Energie %u%%  Spaß %u%%  Sauber %u%%\nStimmung %s, %s, %d Tage%s\n"
+             "Sterne %u (+%u)  LVGL %u/%u KB, Spitze %u KB",
              o ? "\n" : "", pet_need_percent(&u.s, PET_NEED_SATIETY),
              pet_need_percent(&u.s, PET_NEED_ENERGY), pet_need_percent(&u.s, PET_NEED_FUN),
              pet_need_percent(&u.s, PET_NEED_HYGIENE), pet_mood_name(pet_mood(&u.s, now)),
              pet_stage_name(pet_stage(&u.s)), (int)(u.s.age_s / 86400),
-             u.s.put_to_bed ? ", ins Bett gebracht" : "");
+             u.s.put_to_bed ? ", ins Bett gebracht" : "", (unsigned)u.s.stars,
+             (unsigned)u.s.star_pending, (unsigned)((mon.total_size - mon.free_size) / 1024),
+             (unsigned)(mon.total_size / 1024), (unsigned)(mon.max_used / 1024));
 }
 
 /* Volume preview while the slider moves; "cancel" restores the saved value. */
@@ -1318,6 +1352,157 @@ static void parents_volume(uint8_t volume)
     if (u.p.play_sound && volume > 0) {
         u.p.play_sound(u.p.ctx, UI_SOUND_OK); /* also at night: a parent is listening */
     }
+}
+
+/* ---- stars and the children's menu (user, 2026-10-19) ---------------------------------- */
+
+static void kids_changed(void)
+{
+    refresh();
+    saved();
+}
+
+static void kids_closed(void)
+{
+    lv_obj_remove_flag(u.root, LV_OBJ_FLAG_HIDDEN);
+    refresh();
+    if (u.s.theme != u.theme_before) {
+        ui_kuboli_react(UI_REACT_GREET); /* shows off its new look */
+    }
+}
+
+static void kids_open(void)
+{
+    if (menu_open() || pet_unhatched(&u.s)) {
+        return;
+    }
+    u.theme_before = u.s.theme;
+    lv_obj_add_flag(u.root, LV_OBJ_FLAG_HIDDEN); /* nothing animates under the menu */
+    const ui_kids_t k = {.pet = &u.s,
+                         .cfg = &u.cfg,
+                         .now_utc = now_utc(),
+                         .changed = kids_changed,
+                         .sound = sound,
+                         .closed = kids_closed};
+    ui_kids_open(&k);
+}
+
+static void star_btn_cb(lv_event_t *e)
+{
+    (void)e;
+    kids_open();
+}
+
+static void claim_x(void *obj, int32_t v)
+{
+    lv_obj_set_x(obj, v);
+}
+
+static void claim_y(void *obj, int32_t v)
+{
+    lv_obj_set_y(obj, v);
+}
+
+static void claim_zoom(void *obj, int32_t v)
+{
+    lv_image_set_scale(obj, (uint32_t)v);
+}
+
+static void counter_pop(void *obj, int32_t v)
+{
+    lv_obj_set_style_translate_y(obj, -v, 0);
+}
+
+static void claim_landed(lv_anim_t *a)
+{
+    (void)a;
+    lv_obj_add_flag(u.claim, LV_OBJ_FLAG_HIDDEN);
+    u.claim_flying = false;
+    u.claim_shown = false;
+    lv_label_set_text_fmt(u.star_label, "%u", (unsigned)u.s.stars);
+    lv_anim_t p; /* the counter hops once */
+    lv_anim_init(&p);
+    lv_anim_set_var(&p, u.star_btn);
+    lv_anim_set_exec_cb(&p, counter_pop);
+    lv_anim_set_values(&p, 0, 10);
+    lv_anim_set_duration(&p, 140);
+    lv_anim_set_reverse_duration(&p, 160);
+    lv_anim_start(&p);
+    sound(UI_SOUND_STAR);
+}
+
+/* The child taps the big star: it is counted and flies into the top bar (user). */
+static void claim_cb(lv_event_t *e)
+{
+    (void)e;
+    if (u.claim_flying || pet_claim_star(&u.s) != PET_RESULT_OK) {
+        return;
+    }
+    saved();
+    u.claim_flying = true;
+    controls_show(true); /* the counter it flies to, and the bubble out of its way */
+    if (u.speech_timer) {
+        lv_timer_delete(u.speech_timer);
+        u.speech_timer = NULL;
+    }
+    lv_obj_fade_out(u.speech, FADE_MS, 0);
+    lv_anim_delete(u.claim, NULL);
+    lv_area_t to;
+    lv_obj_get_coords(lv_obj_get_child(u.star_btn, 0), &to); /* the small star */
+    const int32_t big = icon_star_112.header.w;
+    /* a scaled image keeps its size and zooms around its centre */
+    const int32_t tx = (to.x1 + to.x2) / 2 - big / 2, ty = (to.y1 + to.y2) / 2 - big / 2;
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, u.claim);
+    lv_anim_set_duration(&a, STAR_FLY_MS);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
+    lv_anim_set_exec_cb(&a, claim_x);
+    lv_anim_set_values(&a, lv_obj_get_x(u.claim), tx);
+    lv_anim_start(&a);
+    lv_anim_set_exec_cb(&a, claim_zoom);
+    lv_anim_set_values(&a, (int32_t)lv_image_get_scale(u.claim),
+                       STAR_ZOOM * (int32_t)icon_star_24.header.w / big);
+    lv_anim_start(&a);
+    lv_anim_set_exec_cb(&a, claim_y);
+    lv_anim_set_values(&a, lv_obj_get_y(u.claim), ty);
+    lv_anim_set_completed_cb(&a, claim_landed);
+    lv_anim_start(&a);
+    sound(UI_SOUND_OK);
+}
+
+/* A star earned yesterday appears big in the morning and waits until it is tapped. */
+static void claim_tick(void)
+{
+    if (u.claim_flying) {
+        return;
+    }
+    const bool show = u.s.star_pending > 0 && u.screen_on && !u.night && !u.s.asleep &&
+                      !menu_open() && !pet_unhatched(&u.s) && !u.hatch_alone && !u.alarm;
+    if (show == u.claim_shown) {
+        return;
+    }
+    u.claim_shown = show;
+    lv_anim_delete(u.claim, NULL);
+    if (!show) {
+        lv_obj_add_flag(u.claim, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    lv_obj_align(u.claim, LV_ALIGN_TOP_MID, 0, STAR_BIG_Y);
+    lv_obj_update_layout(u.claim);
+    lv_obj_remove_flag(u.claim, LV_OBJ_FLAG_HIDDEN);
+    lv_anim_t a; /* pops up, then breathes gently */
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, u.claim);
+    lv_anim_set_exec_cb(&a, claim_zoom);
+    lv_anim_set_values(&a, STAR_ZOOM * 85 / 100, STAR_ZOOM);
+    lv_anim_set_duration(&a, 600);
+    lv_anim_set_reverse_duration(&a, 600);
+    lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+    lv_anim_start(&a);
+    say_icon("Ein Stern für dich!", &icon_star_64, UI_COLOR_ENERGY, 0, false);
+    sound(UI_SOUND_STAR);
 }
 
 static void parents_open(void)
@@ -1549,7 +1734,7 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_flex_align(u.timer_hud, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(u.timer_hud, 4, 0);
-    lv_obj_align(u.timer_hud, LV_ALIGN_TOP_MID, 40, 2);
+    lv_obj_align(u.timer_hud, LV_ALIGN_TOP_MID, 100, 2); /* right of the star counter */
     u.timer_icon = lv_image_create(u.timer_hud);
     lv_image_set_src(u.timer_icon, &icon_hourglass_24);
     lv_obj_set_style_image_recolor(u.timer_icon, lv_color_hex(UI_COLOR_ENERGY), 0);
@@ -1562,8 +1747,28 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_label_set_text(u.batt_hud, LV_SYMBOL_BATTERY_1);
     lv_obj_set_style_text_font(u.batt_hud, &kuboli_font_24, 0);
     lv_obj_set_style_text_color(u.batt_hud, lv_color_hex(UI_COLOR_NO), 0);
-    lv_obj_align(u.batt_hud, LV_ALIGN_TOP_MID, -40, 2); /* the timer sits to its right */
+    lv_obj_align(u.batt_hud, LV_ALIGN_TOP_MID, -90, 2); /* left of the star counter */
     lv_obj_add_flag(u.batt_hud, LV_OBJ_FLAG_HIDDEN);
+    u.star_btn = lv_button_create(u.root); /* stars collected, at the top between the two */
+    lv_obj_remove_style_all(u.star_btn);
+    lv_obj_remove_flag(u.star_btn, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_size(u.star_btn, 84, 34);
+    lv_obj_set_ext_click_area(u.star_btn, 10);
+    lv_obj_align(u.star_btn, LV_ALIGN_TOP_MID, 0, 0);
+    lv_obj_set_flex_flow(u.star_btn, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(u.star_btn, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(u.star_btn, 4, 0);
+    lv_obj_add_event_cb(u.star_btn, star_btn_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *star_icon = lv_image_create(u.star_btn);
+    lv_image_set_src(star_icon, &icon_star_24);
+    lv_obj_set_style_image_recolor(star_icon, lv_color_hex(UI_COLOR_ENERGY), 0);
+    lv_obj_set_style_image_recolor_opa(star_icon, LV_OPA_COVER, 0);
+    u.star_label = lv_label_create(u.star_btn);
+    lv_obj_set_style_text_font(u.star_label, &kuboli_font_24, 0);
+    lv_obj_set_style_text_color(u.star_label, lv_color_hex(UI_COLOR_ENERGY), 0);
+    lv_label_set_text(u.star_label, "0");
+    u.star_visible = true;
     u.kuboli = ui_kuboli_create(u.root);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSING, NULL);
@@ -1595,6 +1800,13 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_add_event_cb(u.reveal_layer, reveal_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(u.reveal_layer, hud_hold_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(u.reveal_layer, hud_hold_cb, LV_EVENT_PRESSING, NULL);
+
+    u.claim = lv_image_create(scr); /* the earned star, above the reveal layer: one tap claims */
+    lv_image_set_src(u.claim, &icon_star_112);
+    lv_obj_set_style_image_recolor(u.claim, lv_color_hex(UI_COLOR_ENERGY), 0);
+    lv_obj_set_style_image_recolor_opa(u.claim, LV_OPA_COVER, 0);
+    lv_obj_add_flag(u.claim, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_event_cb(u.claim, claim_cb, LV_EVENT_PRESSED, NULL);
 
     u.wake_layer = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(u.wake_layer);
@@ -1634,6 +1846,7 @@ void ui_set_screen_on(bool on)
         battery_note();
     } else {
         lv_obj_remove_flag(u.wake_layer, LV_OBJ_FLAG_HIDDEN); /* next touch only wakes */
+        ui_kids_close();
         /* nothing is visible: animations keep running, but no frame is drawn (phase 8) */
         lv_display_enable_invalidation(NULL, false);
     }
@@ -1848,6 +2061,11 @@ void ui_debug_action(pet_action_t a)
 void ui_debug_blink(bool on)
 {
     ui_kuboli_set_blink(on);
+}
+
+bool ui_debug_kids_is_open(void)
+{
+    return ui_kids_is_open();
 }
 
 bool ui_debug_parents_is_open(void)
