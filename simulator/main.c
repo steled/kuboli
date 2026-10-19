@@ -226,7 +226,9 @@ static int scenes(const char *dir)
     rc |= save(dir, "00c-auspacken");
     run_for(800);
     rc |= save(dir, "00d-geschluepft");
-    run_for(2500);
+    run_for(900);
+    rc |= save(dir, "00d2-baby-winkt");
+    run_for(1600);
     rc |= save(dir, "00e-baby-allein"); /* alone for a moment, waving */
     run_for(3000);
     if (ui_pet_state()->unhatched) {

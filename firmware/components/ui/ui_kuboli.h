@@ -33,8 +33,8 @@ lv_point_t ui_kuboli_mouth(void);
 /* Applies face, size and thought bubble; cheap if nothing changed. */
 void ui_kuboli_update(pet_mood_t mood, pet_stage_t stage, pet_need_t lowest_need);
 void ui_kuboli_react(ui_react_t r);
-/* Simulator scenes: the variant of the next greeting (0 right wave, 1 left wave, 2 cheer,
- * 3 jump with hearts, 4 somersault); -1 = random again. */
+/* The variant of the next greeting (0 right wave, 1 left wave, 2 cheer, 3 jump with hearts,
+ * 4 somersault); -1 = random again. Used by simulator scenes and for the hatching wave. */
 void ui_kuboli_debug_next_greeting(int g);
 /* true while a reaction plays (idle actions wait for it) */
 bool ui_kuboli_busy(void);

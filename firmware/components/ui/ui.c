@@ -833,7 +833,8 @@ static void unwrapped_cb(void)
     u.hatch_alone = true; /* the baby alone for a moment, then bar and buttons (user) */
     lv_display_trigger_activity(NULL);
     refresh();
-    ui_kuboli_react(UI_REACT_GREET); /* hello! */
+    ui_kuboli_debug_next_greeting(0); /* a clear wave hello, not a random greeting (user) */
+    ui_kuboli_react(UI_REACT_GREET);
     lv_timer_t *t = lv_timer_create(hatch_alone_end_cb, HATCH_ALONE_MS, NULL);
     lv_timer_set_repeat_count(t, 1);
 }
