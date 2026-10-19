@@ -205,6 +205,14 @@ bool pet_unhatched(const pet_state_t *s)
     return s && s->unhatched;
 }
 
+int64_t pet_hatch_utc(const pet_state_t *s)
+{
+    if (!s) {
+        return 0;
+    }
+    return s->hatch_utc != 0 ? s->hatch_utc : s->last_utc - s->age_s;
+}
+
 bool pet_teeth_due(const pet_state_t *s)
 {
     return s && s->teeth_due;
@@ -297,6 +305,7 @@ pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a,
         }
         s->unhatched = 0;
         s->last_utc = now_utc; /* its life starts now */
+        s->hatch_utc = now_utc;
         s->asleep = pet_is_night(cfg, now_utc) ? 1 : 0;
         return PET_RESULT_OK;
     }

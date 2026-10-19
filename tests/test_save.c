@@ -110,6 +110,7 @@ static save_data_t sample(int k)
     d.pet.teeth_due = (uint8_t)((k >> 2) & 1);
     d.pet.meal_apples = (uint8_t)(k % 4);
     d.pet.unhatched = (uint8_t)((k >> 3) & 1);
+    d.pet.hatch_utc = 1790000000LL + k;
     d.pet.meal_window_utc = 1792368000LL - k;
     d.settings.auto_dst = k & 1;
     d.settings.fixed_offset_min = (int16_t)(k % 2 ? -720 : 840);
@@ -135,6 +136,7 @@ static bool same(const save_data_t *a, const save_data_t *b)
            a->pet.asleep == b->pet.asleep && a->pet.put_to_bed == b->pet.put_to_bed &&
            a->pet.play_count == b->pet.play_count && a->pet.teeth_due == b->pet.teeth_due &&
            a->pet.meal_apples == b->pet.meal_apples && a->pet.unhatched == b->pet.unhatched &&
+           a->pet.hatch_utc == b->pet.hatch_utc &&
            a->pet.meal_window_utc == b->pet.meal_window_utc &&
            a->settings.auto_dst == b->settings.auto_dst &&
            a->settings.fixed_offset_min == b->settings.fixed_offset_min &&
@@ -208,7 +210,14 @@ static void test_format(void)
     reseal(old);
     CHECK(save_decode(old, SAVE_HEADER_LEN + SAVE_PAYLOAD_V1_LEN, &out, NULL) == SAVE_OK);
     CHECK(out.pet.teeth_due == 0 && out.pet.meal_apples == 0 && out.pet.meal_window_utc == 0 &&
-          out.pet.unhatched == 0);
+          out.pet.unhatched == 0 && out.pet.hatch_utc == 0);
+    /* a record from the morning (96-byte payload): teeth fields read, hatch time unknown */
+    uint8_t mid[SAVE_RECORD_MAX];
+    memcpy(mid, buf, SAVE_HEADER_LEN + 96);
+    mid[6] = 96;
+    reseal(mid);
+    CHECK(save_decode(mid, SAVE_HEADER_LEN + 96, &out, NULL) == SAVE_OK);
+    CHECK(out.pet.teeth_due == d.pet.teeth_due && out.pet.hatch_utc == 0);
     CHECK(out.pet.need[0] == d.pet.need[0] && out.saved_utc == d.saved_utc);
 
     /* values out of range are rejected even with a correct CRC */

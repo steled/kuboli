@@ -653,12 +653,19 @@ static void test_gift(void)
     CHECK(pet_wash(&s, &c, 1000, AT(14, 0)) == PET_RESULT_INVALID);
     CHECK(pet_action(&s, &c, PET_ACTION_HATCH, AT(14, 0)) == PET_RESULT_OK);
     CHECK(!pet_unhatched(&s) && !s.asleep && s.last_utc == AT(14, 0));
+    CHECK(s.hatch_utc == AT(14, 0) && pet_hatch_utc(&s) == AT(14, 0));
     CHECK(pet_action(&s, &c, PET_ACTION_HATCH, AT(14, 0)) == PET_RESULT_INVALID); /* once */
     pet_advance(&s, &c, AT(15, 0));
     CHECK(s.age_s == HOUR && s.need[PET_NEED_SATIETY] < PET_NEED_MAX); /* life has begun */
     /* unwrapped during the night rest: the baby falls asleep at once */
     pet_init(&s, &c, AT(22, 0));
     CHECK(pet_action(&s, &c, PET_ACTION_HATCH, AT(22, 0)) == PET_RESULT_OK && s.asleep);
+    /* a save from before the hatch time existed: estimated from the age */
+    s.hatch_utc = 0;
+    s.last_utc = AT(48, 0);
+    s.age_s = 2 * DAY;
+    CHECK(pet_hatch_utc(&s) == AT(0, 0));
+    CHECK(pet_hatch_utc(NULL) == 0);
 }
 
 void test_pet(void)

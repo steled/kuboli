@@ -83,6 +83,7 @@ typedef struct {
     uint8_t teeth_due;            /* 1: teeth want brushing (after the night, after a meal) */
     uint8_t meal_apples;          /* apples eaten since meal_window_utc */
     uint8_t unhatched;            /* 1: a new Kuboli still waits in its gift box */
+    int64_t hatch_utc;            /* when it was unwrapped (birthday); 0 = unknown (old saves) */
     int64_t meal_window_utc;      /* start of the current meal (0 = none) */
 } pet_state_t;
 
@@ -128,6 +129,11 @@ bool pet_teeth_due(const pet_state_t *s);
 
 /* true while the new Kuboli still waits in its gift box */
 bool pet_unhatched(const pet_state_t *s);
+
+/* The hatching time for birthdays. Saves from before 2026-10-19 lack it: then it is estimated
+ * as last_utc - age_s (the age grows by at most 24 h per switch-off, so it may be a little
+ * late). */
+int64_t pet_hatch_utc(const pet_state_t *s);
 
 /* true if Kuboli is clean enough that washing is declined (PET_RESULT_FULL) */
 bool pet_is_clean(const pet_state_t *s);
