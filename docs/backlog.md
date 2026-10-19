@@ -46,10 +46,8 @@ Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |
 |---|---|
+| Belohnungs-Sterne und Themes | **Entschieden (Nutzer, 2026-10-19):** ein Stern pro gut versorgtem Tag; Sterne schalten Themes frei (einmal freigeschaltet, bleibt es); Themes für den Anfang: Hamster, Kätzchen, Hund, neue Farben (Würfelform bleibt, Logo ist ein Würfel); Wechsel höchstens einmal am Tag über ein Kinder-Menü (Sterne-Symbol). Offen: genaue Regel für „gut versorgt“, Preise der Themes (Skizzen folgen) |
 | Schmutzig werden nachvollziehbar machen: heute sinkt Sauberkeit mit der Zeit und beim Essen (−1 % pro Apfel); Spielen könnte ebenfalls etwas schmutzig machen | Anmerkung des Nutzers zum Vorlesetext (2026-10-18); Balancing prüfen |
-| Belohnungs-Sterne (z. B. ein Stern pro gut versorgtem Tag) | müssen Neustarts überleben |
-| Themes für Kubolis Aussehen in einem Kinder-Menü, Wechsel nur eingeschränkt (z. B. mit Sternen freischalten, höchstens 1 × am Tag) | Idee des Nutzers |
-| Hamster-Look | als Theme, nicht als Änderung des Grunddesigns (Logo ist ein Würfel) |
 | Minispiel beim Spielen (z. B. Sterne fangen) | vom Nutzer zurückgestellt |
 
 ## Offene Frage: Urheber-Nachweis (Idee des Nutzers, 2026-10-18)
