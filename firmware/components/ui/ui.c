@@ -31,6 +31,7 @@
     3000 /* brushing at the mouth this far: teeth clean (user: more than washing) */
 #define BRUSH_REACH_PX 70 /* the toothbrush counts as at the mouth this close */
 #define CONFETTI 12
+#define HATCH_DAY 1000 /* birthday code for the hatching day itself: hat only */
 #define CONFETTI_EVERY_MS                                                                          \
     9000                    /* birthday: a burst of confetti this often while the screen is on     \
                              */
@@ -843,6 +844,7 @@ static void unwrapped_cb(void)
     refresh();
     ui_kuboli_debug_next_greeting(0); /* a clear wave hello, not a random greeting (user) */
     ui_kuboli_react(UI_REACT_GREET);
+    say_icon("Hallo, ich bin\nKuboli!", NULL, 0, 0, false); /* introduces itself (user) */
     lv_timer_t *t = lv_timer_create(hatch_alone_end_cb, HATCH_ALONE_MS, NULL);
     lv_timer_set_repeat_count(t, 1);
 }
@@ -974,6 +976,9 @@ static int birthday_months(int64_t now)
     const timeutil_civil_t t0 = {.year = t.year, .month = t.month, .day = t.day};
     const timeutil_civil_t h0 = {.year = h.year, .month = h.month, .day = h.day};
     const int64_t days = (timeutil_to_utc(&t0) - timeutil_to_utc(&h0)) / 86400;
+    if (days == 0) {
+        return HATCH_DAY; /* the day it hatched: the party hat all day (user) */
+    }
     if (days > 0 && days <= 28 && days % 7 == 0) {
         return -(int)(days / 7);
     }
@@ -1048,8 +1053,8 @@ static void birthday_tick(int64_t now)
         u.birthday = months;
         ui_kuboli_set_party(months != 0);
     }
-    if (months == 0 || !u.screen_on || u.s.asleep || ui_parents_is_open()) {
-        return;
+    if (months == 0 || months == HATCH_DAY || !u.screen_on || u.s.asleep || ui_parents_is_open()) {
+        return; /* on the hatching day the hat is enough: it said hello when it hatched */
     }
     const int64_t off = (int64_t)u.cfg.utc_offset_min * 60;
     const timeutil_civil_t t = timeutil_from_utc(now + off);

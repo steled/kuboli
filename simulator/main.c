@@ -133,6 +133,7 @@ static pet_state_t pet_with(int64_t age_days, int sat, int energy, int fun, int 
 {
     pet_state_t s = *ui_pet_state();
     s.unhatched = 0; /* scenes of a Kuboli that has left its gift box */
+    s.hatch_utc = SCENE_T0 - (age_days + 3) * DAY; /* no birthday unless a scene sets one */
     s.age_s = age_days * DAY;
     s.need[PET_NEED_SATIETY] = sat * 1000;
     s.need[PET_NEED_ENERGY] = energy * 1000;
