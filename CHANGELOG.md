@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Timer im Eltern-Menü (z. B. für die Tablet-Zeit): Sanduhr mit Restzeit, bei Ablauf ruft Kuboli mit Wecker-Schild alle 15 s, bis es angetippt wird.
 - Beim Auspacken sagt Kuboli „Hallo, ich bin Kuboli!“; am Schlüpftag trägt es den ganzen Tag das Partyhütchen.
 - Geburtstag: in den ersten 4 Wochen wöchentlich, im ersten Jahr monatlich, dann jährlich: Partyhut, Konfetti, Sprechblase; Schlüpfzeit im Spielstand.
 - Vor-Phase: Ein neues Kuboli wartet in einem wackelnden Geschenkpaket und schlüpft beim Antippen oder Hochheben. Fixes: Zurückdrehen vom Kopf zeigt die Fall-Animation; die Babylocke bleibt an ihrem Platz.

@@ -5,7 +5,7 @@ Protokoll aller Assets (Quelle, Lizenz).
 | Datei | Quelle | Lizenz |
 |---|---|---|
 | branding/*.svg, branding/drafts/*.svg | selbst gezeichnet (steled mit Claude), Vektorformen | CC BY 4.0 |
-| assets/icons/*.svg (Apfel, Ball, Blitz, Tropfen, Mond, Seife, Stern, Herz, Zahnbürste, Partyhut) | selbst gezeichnet (Claude für steled, 2026-10-17; Zahnbürste und Partyhut 2026-10-19), einfache Vektorformen | CC BY 4.0 |
+| assets/icons/*.svg (Apfel, Ball, Blitz, Tropfen, Mond, Seife, Stern, Herz, Zahnbürste, Partyhut, Wecker, Sanduhr) | selbst gezeichnet (Claude für steled, 2026-10-17; Zahnbürste, Partyhut, Wecker und Sanduhr 2026-10-19), einfache Vektorformen | CC BY 4.0 |
 | firmware/components/ui/assets/icon_*.c | daraus erzeugt mit tools/assets/build_icons.py (cairosvg + LVGLImage.py aus LVGL 9.5.0) | CC BY 4.0 |
 | firmware/components/ui/assets/kuboli_font_14.c, kuboli_font_24.c | erzeugt mit tools/assets/build_fonts.sh (lv_font_conv 1.5.3) aus `Montserrat-Medium.ttf` (The Montserrat Project Authors, https://github.com/JulietaUla/Montserrat) und `FontAwesome5-Solid+Brands+Regular.woff` (Fonticons, Inc.), beide aus `scripts/built_in_font/` von LVGL 9.5.0, SHA-256 im Skript geprüft ([ADR 0017](docs/adr/0017-schrift-pipeline.md)) | SIL OFL 1.1 ([licenses/OFL-Montserrat.txt](licenses/OFL-Montserrat.txt), [licenses/LICENSE-FontAwesome5.txt](licenses/LICENSE-FontAwesome5.txt)) |
 | docs/images/kuboli-*.png | Bildschirmfotos aus dem PC-Simulator (`kuboli_sim --scenes`), verkleinert mit tools/assets/readme_shots.py; zeigen die eigenen Grafiken und die Schriften oben | CC BY 4.0 (Schriften darin SIL OFL 1.1) |
