@@ -3,6 +3,8 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix: Der abgeholte Stern flog nach rechts statt zum Zähler in der Mitte. Kinder-Menü und „+1 Stern“ starteten Kuboli neu (LVGL-Heap voll durch beschnittene Kacheln; Stack der Sound-Task zu klein beim Öffnen des Audios). LVGL-Heap jetzt 96 KB, Sound-Task 4 KB Stack.
+- Belohnungs-Sterne und Themes: Für jeden gut versorgten Tag wartet morgens ein großer Stern über Kuboli, das Kind tippt ihn an und er fliegt in die Leiste oben; der Sterne-Zähler öffnet das Kinder-Menü mit Bildern aller Looks (Hamster, Kätzchen, Hündchen, Blau, Grün, Lila; gesperrte dunkel mit Preis), Freischalten kostet Sterne, Wechsel höchstens einmal am Tag. Ohren drehen beim Umfallen mit. Spielstand um die Felder erweitert (alte Spielstände bleiben lesbar); Admin-Seite: „+1 Stern“ und LVGL-Speicher.
 - Lieferkette: Renovate zieht bei LVGL- und gitleaks-Updates die Prüfsummen (Simulator-Archiv, gitleaks) selbst nach (`tools/sync-pinned-hashes.sh`, `postUpgradeTasks`).
 - Lieferkette: SBOM um die UI-Assets (Schriften, Symbole) und den Waveshare-Anteil erweitert; Renovate überwacht jetzt auch IDF-Komponenten, Werkzeug-Images, pre-commit und gitleaks; CI prüft, dass die LVGL-Version im Simulator zur Firmware passt.
 - Fix: Das Eltern-Menü öffnet sich zuverlässig über die ganze Symbolleiste (die Balken schluckten den langen Druck, ebenso die Ebene bei ausgeblendeten Knöpfen).

@@ -23,6 +23,7 @@ typedef enum {
     UI_ADMIN_RESET,         /* parents' page: a new Kuboli after the safety question */
     UI_ADMIN_POWER_LOG,     /* battery log on the TF card on/off (phase 8 discharge tests) */
     UI_ADMIN_POWER_SAVE,    /* sleep and clock scaling on/off (phase 8 comparisons) */
+    UI_ADMIN_STAR,          /* a reward star waits to be tapped (tests without waiting a day) */
 } ui_admin_action_t;
 typedef void (*ui_parents_admin_cb_t)(ui_admin_action_t a);
 typedef void (*ui_parents_info_cb_t)(char *buf, size_t len); /* text for the admin page */

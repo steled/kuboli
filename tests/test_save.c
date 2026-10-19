@@ -112,6 +112,13 @@ static save_data_t sample(int k)
     d.pet.unhatched = (uint8_t)((k >> 3) & 1);
     d.pet.hatch_utc = 1790000000LL + k;
     d.pet.meal_window_utc = 1792368000LL - k;
+    d.pet.stars = (uint16_t)(k * 3);
+    d.pet.themes = (uint16_t)((k * 37) & 0x7E);
+    d.pet.theme = (uint8_t)(d.pet.themes & 0x02 ? PET_THEME_HAMSTER : PET_THEME_CLASSIC);
+    d.pet.star_pending = (uint8_t)(k % (PET_STAR_PENDING_MAX + 1));
+    d.pet.day_sad = (uint8_t)((k >> 4) & 1);
+    d.pet.day_cared = (uint8_t)((k >> 5) & 1);
+    d.pet.theme_day = 20740 + k;
     d.settings.auto_dst = k & 1;
     d.settings.fixed_offset_min = (int16_t)(k % 2 ? -720 : 840);
     d.settings.night_start_min = (uint16_t)(19 * 60 + 30 + k % 60);
@@ -137,7 +144,10 @@ static bool same(const save_data_t *a, const save_data_t *b)
            a->pet.play_count == b->pet.play_count && a->pet.teeth_due == b->pet.teeth_due &&
            a->pet.meal_apples == b->pet.meal_apples && a->pet.unhatched == b->pet.unhatched &&
            a->pet.hatch_utc == b->pet.hatch_utc &&
-           a->pet.meal_window_utc == b->pet.meal_window_utc &&
+           a->pet.meal_window_utc == b->pet.meal_window_utc && a->pet.stars == b->pet.stars &&
+           a->pet.themes == b->pet.themes && a->pet.theme == b->pet.theme &&
+           a->pet.star_pending == b->pet.star_pending && a->pet.day_sad == b->pet.day_sad &&
+           a->pet.day_cared == b->pet.day_cared && a->pet.theme_day == b->pet.theme_day &&
            a->settings.auto_dst == b->settings.auto_dst &&
            a->settings.fixed_offset_min == b->settings.fixed_offset_min &&
            a->settings.night_start_min == b->settings.night_start_min &&
@@ -219,24 +229,38 @@ static void test_format(void)
     CHECK(save_decode(mid, SAVE_HEADER_LEN + 96, &out, NULL) == SAVE_OK);
     CHECK(out.pet.teeth_due == d.pet.teeth_due && out.pet.hatch_utc == 0);
     CHECK(out.pet.need[0] == d.pet.need[0] && out.saved_utc == d.saved_utc);
+    CHECK(out.pet.stars == 0 && out.pet.themes == 0 && out.pet.theme == PET_THEME_CLASSIC);
+    /* a record with the hatch time (104-byte payload): stars and themes start at 0 */
+    memcpy(mid, buf, SAVE_HEADER_LEN + 104);
+    mid[6] = 104;
+    reseal(mid);
+    CHECK(save_decode(mid, SAVE_HEADER_LEN + 104, &out, NULL) == SAVE_OK);
+    CHECK(out.pet.hatch_utc == d.pet.hatch_utc && out.pet.stars == 0 && out.pet.star_pending == 0 &&
+          out.pet.theme_day == 0);
 
     /* values out of range are rejected even with a correct CRC */
     static const struct {
         size_t off;
         uint8_t v;
     } bad[] = {
-        {SAVE_HEADER_LEN + 3, 0x80},  /* need[0] negative */
-        {SAVE_HEADER_LEN + 2, 0x02},  /* need[0] = 131072 + ... > PET_NEED_MAX */
-        {SAVE_HEADER_LEN + 31, 0x80}, /* age negative */
-        {SAVE_HEADER_LEN + 64, 2},    /* asleep */
-        {SAVE_HEADER_LEN + 65, 2},    /* put_to_bed */
-        {SAVE_HEADER_LEN + 68, 2},    /* auto_dst */
-        {SAVE_HEADER_LEN + 69, 101},  /* volume */
-        {SAVE_HEADER_LEN + 73, 0x06}, /* night start >= 1440 */
-        {SAVE_HEADER_LEN + 75, 0x06}, /* night end >= 1440 */
-        {SAVE_HEADER_LEN + 71, 0x04}, /* offset 1024+ minutes */
-        {SAVE_HEADER_LEN + 84, 2},    /* teeth_due */
-        {SAVE_HEADER_LEN + 86, 2},    /* unhatched */
+        {SAVE_HEADER_LEN + 3, 0x80},              /* need[0] negative */
+        {SAVE_HEADER_LEN + 2, 0x02},              /* need[0] = 131072 + ... > PET_NEED_MAX */
+        {SAVE_HEADER_LEN + 31, 0x80},             /* age negative */
+        {SAVE_HEADER_LEN + 64, 2},                /* asleep */
+        {SAVE_HEADER_LEN + 65, 2},                /* put_to_bed */
+        {SAVE_HEADER_LEN + 68, 2},                /* auto_dst */
+        {SAVE_HEADER_LEN + 69, 101},              /* volume */
+        {SAVE_HEADER_LEN + 73, 0x06},             /* night start >= 1440 */
+        {SAVE_HEADER_LEN + 75, 0x06},             /* night end >= 1440 */
+        {SAVE_HEADER_LEN + 71, 0x04},             /* offset 1024+ minutes */
+        {SAVE_HEADER_LEN + 84, 2},                /* teeth_due */
+        {SAVE_HEADER_LEN + 86, 2},                /* unhatched */
+        {SAVE_HEADER_LEN + 106, 0x80},            /* themes: unknown theme bit */
+        {SAVE_HEADER_LEN + 108, PET_THEME_COUNT}, /* theme out of range */
+        {SAVE_HEADER_LEN + 109, PET_STAR_PENDING_MAX + 1}, /* star_pending */
+        {SAVE_HEADER_LEN + 108, PET_THEME_BLUE}, /* selected but not unlocked (sample 3) */
+        {SAVE_HEADER_LEN + 110, 2},              /* day_sad */
+        {SAVE_HEADER_LEN + 111, 2},              /* day_cared */
     };
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         uint8_t r[SAVE_RECORD_MAX];

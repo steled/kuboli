@@ -198,7 +198,7 @@ static void admin_open(void)
         } k_btn[] = {
             {"Bedürfn. 25 %", UI_ADMIN_NEEDS_LOW}, {"+1 Stunde", UI_ADMIN_PLUS_HOUR},
             {"+1 Tag Alter", UI_ADMIN_PLUS_DAY},   {"Akku-Log", UI_ADMIN_POWER_LOG},
-            {"Stromsparen", UI_ADMIN_POWER_SAVE},
+            {"Stromsparen", UI_ADMIN_POWER_SAVE},  {"+1 Stern", UI_ADMIN_STAR},
         };
         for (size_t i = 0; i < sizeof(k_btn) / sizeof(k_btn[0]); i++) {
             lv_obj_t *b = button(r, k_btn[i].text, UI_COLOR_SATIETY, admin_action_cb);

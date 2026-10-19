@@ -23,6 +23,8 @@ CONFIG_LV_USE_LOG=y
 CONFIG_LV_LOG_PRINTF=y
 # Refresh every 16 ms (render takes ~15 ms after phase 6 optimizations)
 CONFIG_LV_DEF_REFR_PERIOD=16
+# LVGL heap: 64 KB ran out with the children's menu open (2026-10-19); internal RAM has room
+CONFIG_LV_MEM_SIZE_KILOBYTES=96
 # Phase 7: a hung task restarts the board instead of freezing it (the save game survives)
 CONFIG_ESP_TASK_WDT_PANIC=y
 # Phase 8: clock scaling and automatic light sleep (docs/power.md); used only on battery

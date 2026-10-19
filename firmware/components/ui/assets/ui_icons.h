@@ -30,6 +30,8 @@ LV_IMAGE_DECLARE(icon_soap_64);
 LV_IMAGE_DECLARE(icon_soap_112);
 LV_IMAGE_DECLARE(icon_star_40);
 LV_IMAGE_DECLARE(icon_star_64);
+LV_IMAGE_DECLARE(icon_star_24);
+LV_IMAGE_DECLARE(icon_star_112);
 LV_IMAGE_DECLARE(icon_toothbrush_40);
 LV_IMAGE_DECLARE(icon_toothbrush_64);
 LV_IMAGE_DECLARE(icon_toothbrush_112);

@@ -15,6 +15,8 @@
  * Appended 2026-10-19 (payload 96 bytes; a payload of 84 bytes reads these as 0):
  *   84 teeth_due u8, meal_apples u8, unhatched u8, reserved u8 | 88 meal_window_utc i64
  *   96 hatch_utc i64 (payload 104; shorter payloads read it as 0 = unknown)
+ *   104 stars u16, themes u16 | 108 theme, star_pending, day_sad, day_cared u8
+ *   112 theme_day i32 (payload 116, stars and themes; shorter payloads read 0 = classic look)
  * A newer firmware may append fields; longer payloads are accepted and the tail is ignored. */
 
 static void put16(uint8_t *p, uint16_t v)
@@ -89,6 +91,13 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     p[86] = d->pet.unhatched;
     put64(p + 88, (uint64_t)d->pet.meal_window_utc);
     put64(p + 96, (uint64_t)d->pet.hatch_utc);
+    put16(p + 104, d->pet.stars);
+    put16(p + 106, d->pet.themes);
+    p[108] = d->pet.theme;
+    p[109] = d->pet.star_pending;
+    p[110] = d->pet.day_sad;
+    p[111] = d->pet.day_cared;
+    put32(p + 112, (uint32_t)d->pet.theme_day);
 
     put32(buf, SAVE_MAGIC);
     put16(buf + 4, SAVE_VERSION);
@@ -104,6 +113,12 @@ static bool valid(const save_data_t *d)
         if (d->pet.need[n] < 0 || d->pet.need[n] > PET_NEED_MAX) {
             return false;
         }
+    }
+    const pet_state_t *p = &d->pet;
+    if (p->themes >> PET_THEME_COUNT || p->theme >= PET_THEME_COUNT ||
+        (p->theme != PET_THEME_CLASSIC && !((p->themes >> p->theme) & 1u)) ||
+        p->star_pending > PET_STAR_PENDING_MAX || p->day_sad > 1 || p->day_cared > 1) {
+        return false;
     }
     const save_settings_t *s = &d->settings;
     return d->pet.age_s >= 0 && d->pet.asleep <= 1 && d->pet.put_to_bed <= 1 &&
@@ -152,6 +167,15 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
     }
     if (plen >= 104) {
         d.pet.hatch_utc = (int64_t)get64(p + 96);
+    }
+    if (plen >= 116) {
+        d.pet.stars = get16(p + 104);
+        d.pet.themes = get16(p + 106);
+        d.pet.theme = p[108];
+        d.pet.star_pending = p[109];
+        d.pet.day_sad = p[110];
+        d.pet.day_cared = p[111];
+        d.pet.theme_day = (int32_t)get32(p + 112);
     }
     if (p[68] > 1) {
         return SAVE_INVALID;

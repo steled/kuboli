@@ -6,7 +6,7 @@ cssselect2==0.10.1
 defusedxml==0.7.1
 lz4==4.4.5
 pillow==13.0.0
-pycparser==3.0
+pycparser==3.11
 pypng==0.20220715.0
 tinycss2==1.5.1
 webencodings==0.6.1
