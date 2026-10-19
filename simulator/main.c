@@ -218,6 +218,7 @@ static int scenes(const char *dir)
     }
     run_for(150);
     rc |= save(dir, "00b-geschenk-wackelt");
+    ui_debug_blink(true); /* as on the board: a blink once stopped the hatching (2026-10-19) */
     g.finger = (lv_point_t){240, 260};
     g.finger_down = true;
     run_for(80);
@@ -231,6 +232,7 @@ static int scenes(const char *dir)
     run_for(1600);
     rc |= save(dir, "00e-baby-allein"); /* alone for a moment, waving */
     run_for(3000);
+    ui_debug_blink(false);
     if (ui_pet_state()->unhatched) {
         fprintf(stderr, "a tap did not unwrap the gift box\n");
         rc = 1;

@@ -246,8 +246,8 @@ static void bob(bool sleeping)
 
 static void apply_face(void)
 {
-    if (k.gift) {
-        return; /* still wrapped: no face to show */
+    if (k.gift || k.unwrapping) {
+        return; /* still wrapped, or hopping out of the box: nothing may stop that now */
     }
     const pet_mood_t m = k.mood;
     lv_anim_delete(k.body, set_tx);
@@ -883,18 +883,43 @@ static void set_fade(void *obj, int32_t v)
     lv_obj_set_style_opa(obj, (lv_opa_t)v, 0);
 }
 
-static void baby_out_done(lv_anim_t *a)
+/* the hop out of the box: its own callback, so bob() (set_ty) cannot delete it */
+static void hatch_hop(void *obj, int32_t v)
 {
-    (void)a;
+    lv_obj_set_style_translate_y(obj, v, 0);
+}
+
+static void hatched(void)
+{
+    if (!k.unwrapping) {
+        return; /* already done (animation end or the safety timer) */
+    }
     k.unwrapping = false;
+    lv_obj_set_style_translate_y(k.root, 0, 0);
+    apply_face();
     if (k.unwrapped) {
         k.unwrapped();
     }
 }
 
+static void baby_out_done(lv_anim_t *a)
+{
+    (void)a;
+    hatched();
+}
+
+static void hatch_safety_cb(lv_timer_t *t)
+{
+    (void)t;
+    hatched(); /* in case the hop animation was stopped: the baby must not stay "in the box" */
+}
+
 static void lid_off_done(lv_anim_t *a)
 {
     (void)a;
+    if (!k.gift) {
+        return; /* already open (fade end or the safety timer) */
+    }
     lv_obj_add_flag(k.box, LV_OBJ_FLAG_HIDDEN);
     k.gift = false;
     lv_obj_remove_flag(k.body, LV_OBJ_FLAG_HIDDEN); /* the baby hops out */
@@ -905,12 +930,14 @@ static void lid_off_done(lv_anim_t *a)
     lv_anim_t b;
     lv_anim_init(&b);
     lv_anim_set_var(&b, k.root);
-    lv_anim_set_exec_cb(&b, set_ty);
+    lv_anim_set_exec_cb(&b, hatch_hop);
     lv_anim_set_values(&b, REL(k.size, 500), 0);
     lv_anim_set_duration(&b, 600);
     lv_anim_set_path_cb(&b, lv_anim_path_overshoot);
     lv_anim_set_completed_cb(&b, baby_out_done);
     lv_anim_start(&b);
+    lv_timer_t *t = lv_timer_create(hatch_safety_cb, 1500, NULL);
+    lv_timer_set_repeat_count(t, 1);
     hearts();
 }
 
@@ -957,6 +984,14 @@ void ui_kuboli_set_gift(bool in_gift)
     }
 }
 
+static void unwrap_safety_cb(lv_timer_t *t)
+{
+    (void)t;
+    if (k.unwrapping && k.gift) {
+        lid_off_done(NULL); /* the shake or fade was stopped: open the box anyway */
+    }
+}
+
 void ui_kuboli_unwrap(void (*done)(void))
 {
     if (!k.initialized || !k.gift || k.unwrapping) {
@@ -975,6 +1010,8 @@ void ui_kuboli_unwrap(void (*done)(void))
     lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
     lv_anim_set_completed_cb(&a, shake_done);
     lv_anim_start(&a);
+    lv_timer_t *t = lv_timer_create(unwrap_safety_cb, UNWRAP_SHAKE_MS + 1200, NULL);
+    lv_timer_set_repeat_count(t, 1);
 }
 
 bool ui_kuboli_gift_wiggling(void)
