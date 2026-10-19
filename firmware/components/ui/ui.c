@@ -17,11 +17,12 @@
 #define BTN_STEP 102
 #define CONTROLS_HIDE_MS 8000 /* buttons and bars fade out without touch (ADR 0016) */
 #define FADE_MS 300
-#define SPEECH_MS 3500   /* how long a spoken line stays */
-#define SPEECH_Y 14      /* over the need bar: Kuboli and its bubble stay free */
-#define DRAG_START_PX 24 /* a press on the apple that travels this far becomes a drag */
-#define DRAG_LIFT_PX 85  /* the dragged apple floats above the finger, so it stays visible */
-#define DRAG_INSET_PX 40 /* drop zone: Kuboli's touch area, a bit smaller */
+#define SPEECH_MS 3500    /* how long a spoken line stays */
+#define SPEECH_Y 14       /* over the need bar: Kuboli and its bubble stay free */
+#define DRAG_START_PX 24  /* a press on the apple that travels this far becomes a drag */
+#define DRAG_LIFT_PX 85   /* the dragged apple floats above the finger, so it stays visible */
+#define DRAG_OVER_PX 20   /* the dragged item counts as over Kuboli this close to its body */
+#define MOUTH_REACH_PX 45 /* the apple this close to the mouth is eaten at once (user) */
 #define DRAG_BACK_MS 250
 #define RUB_PATH_PX 2000 /* rubbing this far washes 0 % to 100 % (user: 900 felt too quick) */
 #define BUBBLES 8
@@ -401,17 +402,27 @@ static void do_action(pet_action_t a)
  * The soap is rubbed back and forth over Kuboli: bubbles rise, the dirt fades and after enough
  * rubbing Kuboli is clean. Let go elsewhere (or the soap too early), the item flies back.
  * A plain tap on either button still works as before. */
-static bool over_kuboli(const lv_point_t *p)
-{
-    lv_area_t a;
-    lv_obj_get_coords(u.kuboli, &a);
-    lv_area_increase(&a, -DRAG_INSET_PX, -DRAG_INSET_PX);
-    return p->x >= a.x1 && p->x <= a.x2 && p->y >= a.y1 && p->y <= a.y2;
-}
-
 static lv_point_t drag_icon_centre(const lv_point_t *p)
 {
     return (lv_point_t){p->x, p->y - DRAG_LIFT_PX}; /* above the finger, so it stays visible */
+}
+
+/* What counts is where the dragged apple or soap is, not the finger below it (user,
+ * 2026-10-19): p is the finger, the item floats DRAG_LIFT_PX above it. */
+static bool over_kuboli(const lv_point_t *p)
+{
+    const lv_point_t c = drag_icon_centre(p);
+    lv_area_t a;
+    ui_kuboli_body_area(&a);
+    lv_area_increase(&a, DRAG_OVER_PX, DRAG_OVER_PX);
+    return c.x >= a.x1 && c.x <= a.x2 && c.y >= a.y1 && c.y <= a.y2;
+}
+
+static bool at_mouth(const lv_point_t *p)
+{
+    const lv_point_t c = drag_icon_centre(p), m = ui_kuboli_mouth();
+    const int32_t dx = c.x - m.x, dy = c.y - m.y;
+    return dx * dx + dy * dy <= MOUTH_REACH_PX * MOUTH_REACH_PX;
 }
 
 static void drag_place(const lv_point_t *p)
@@ -596,6 +607,10 @@ static void tool_drag_cb(lv_event_t *e)
                 return;
             }
             if (u.drag_btn == BTN_FEED) {
+                if (at_mouth(&p)) {
+                    drag_end(btn, true); /* the apple reached the mouth: eaten right away */
+                    return;
+                }
                 ui_kuboli_set_anticipate(over ? UI_ANTICIPATE_FOOD : UI_ANTICIPATE_NONE);
             } else {
                 ui_kuboli_set_anticipate(over ? UI_ANTICIPATE_SOAP : UI_ANTICIPATE_NONE);

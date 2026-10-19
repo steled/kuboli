@@ -295,12 +295,16 @@ static int scenes(const char *dir)
     s = pet_with(15, 50, 80, 80, 80, false); /* feeding by dragging (backlog #8) */
     ui_debug_set_state(&s);
     ui_input_activity(); /* buttons shown, as after a first touch */
-    run_for(1500);
-    drag((lv_point_t){87, 410}, (lv_point_t){240, 250}, 600, false);
+    run_for(2500);       /* the munching of the scene before is over */
+    /* the apple counts, not the finger below it: held over Kuboli it opens its mouth, at the
+     * mouth it is eaten at once (user, 2026-10-19) */
+    drag((lv_point_t){87, 410}, (lv_point_t){240, 300}, 600, false);
     rc |= save(dir, "05b-apfel-ziehen");
-    g.finger_down = false;
+    move_to((lv_point_t){240, 400}, 300);
     run_for(250);
     rc |= save(dir, "05c-apfel-gefressen");
+    g.finger_down = false;
+    run_for(100);
     if (ui_pet_state()->need[PET_NEED_SATIETY] <= 50 * 1000) {
         fprintf(stderr, "dragging the apple to Kuboli did not feed it\n");
         rc = 1;
@@ -309,11 +313,12 @@ static int scenes(const char *dir)
     ui_debug_set_state(&s);
     ui_input_activity();
     run_for(1500);
-    drag((lv_point_t){87, 410}, (lv_point_t){240, 250}, 600, false);
+    drag((lv_point_t){87, 410}, (lv_point_t){240, 300}, 600, false);
     rc |= save(dir, "05h-baby-apfel");
-    g.finger_down = false;
+    move_to((lv_point_t){240, 390}, 300);
     run_for(450);
     rc |= save(dir, "05i-baby-frisst");
+    g.finger_down = false;
     run_for(250);
     rc |= save(dir, "05j-baby-kaut");
     s = pet_with(15, 80, 80, 80, 15, false); /* dirty (backlog #9) */

@@ -938,6 +938,18 @@ static void salto(void)
     lv_anim_start(&a);
 }
 
+void ui_kuboli_body_area(lv_area_t *out)
+{
+    lv_obj_get_coords(k.body, out);
+}
+
+lv_point_t ui_kuboli_mouth(void)
+{
+    lv_area_t a;
+    lv_obj_get_coords(k.body, &a);
+    return (lv_point_t){(a.x1 + a.x2) / 2, a.y1 + REL(k.size, MOUTH_Y)};
+}
+
 void ui_kuboli_debug_next_greeting(int g)
 {
     k.forced_greeting = (int8_t)(g >= 0 && g < GREETINGS ? g : -1);

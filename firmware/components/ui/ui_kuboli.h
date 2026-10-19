@@ -26,6 +26,9 @@ typedef enum {
 
 /* Returns the touch area (stroking, tickling); the figure positions itself (centred). */
 lv_obj_t *ui_kuboli_create(lv_obj_t *parent);
+/* Screen coordinates of the body and of the middle of the mouth (care by dragging). */
+void ui_kuboli_body_area(lv_area_t *out);
+lv_point_t ui_kuboli_mouth(void);
 /* Applies face, size and thought bubble; cheap if nothing changed. */
 void ui_kuboli_update(pet_mood_t mood, pet_stage_t stage, pet_need_t lowest_need);
 void ui_kuboli_react(ui_react_t r);

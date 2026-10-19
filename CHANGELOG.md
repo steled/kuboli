@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Oberfläche: Beim Ziehen zählt der Apfel bzw. die Seife, nicht der Finger darunter; am Mund frisst Kuboli den Apfel sofort.
 - Phase 8: Ladegrenze 4,1 V statt 4,2 V (Akkupflege, etwa doppelte Lebensdauer bei ~14 % weniger Kapazität).
 - Phase 8: Fix: Der Audio-Kanal blieb dauerhaft offen und verhinderte jeden Light Sleep (~73 mA in Bereitschaft); Audio ist jetzt nur während Tönen offen. Diagnose-Befehle über USB (`PM`, `EVENTS`, `LOG`).
 - Oberfläche: Salto vor Freude als fünfte Begrüßung beim Hochheben.
