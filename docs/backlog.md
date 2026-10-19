@@ -73,6 +73,12 @@ Alle Abhängigkeiten in einer SBOM und alle von Renovate auf Updates überwacht.
 | gitleaks in der CI | – | ✔ Regex-Manager (GitHub-Releases); die SHA-256-Zeile zieht `tools/sync-pinned-hashes.sh` aus den offiziellen Release-Checksums nach |
 | apt-Pakete der CI (cppcheck, clang, SDL2 …) | – | ✘ bewusst ungepinnt (Ubuntu-Runner-Pakete); Ergebnis über die CI geprüft |
 
+Erster Renovate-Lauf (2026-10-19), 9 PRs; in allen liefen alle CI-Prüfungen, 7 grün, 2 rot:
+- **Offen: Lockfile bei IDF-Komponenten.** Renovate ändert nur `idf_component.yml`, nicht `firmware/dependencies.lock`. #9/#10 (esp_codec_dev 1.6.2, esp_lvgl_port 2.9.0) deshalb lokal mit neu erzeugtem Lockfile übernommen (Board-Test bestanden). Idee: Lockfile per `postUpgradeTasks` aus der Registry-API nachziehen, oder die CI schlägt bei veraltetem Lockfile fehl.
+- **Offen: LVGL 9.6.0 (#11)** – 9.6 markiert `lv_obj_add_flag`/`lv_obj_remove_flag` als veraltet, mit `-Werror` bricht der Simulator-Build; Umstieg auf die neuen Setter (`lv_obj_set_hidden()` …) und Board-Test nötig.
+- **Offen: esp_codec_dev 2.x (#14)** – neue Konfigurationsstruktur des ES8311 (`hw_gain`), `board_audio.c` baut nicht; anpassen und Ton am Board objektiv prüfen.
+- Erledigt: #8 (renovate action), #13 (pycparser), #15 (pillow 13, nur Python ≥ 3.11 – wir nutzen 3.12), #16 (pre-commit 4.7.0; keine `python_venv`-Hooks) gemergt; #12 (pre-commit 3.8) als überholt geschlossen; #9/#10 lokal mit Lockfile übernommen, Board-Test bestanden (Bild, Touch, Töne). Grüne PRs darf Claude selbst mergen (Nutzer, 2026-10-19).
+
 ## Dokumentation (Ideen des Nutzers, 2026-10-17)
 | Idee | Notiz |
 |---|---|
