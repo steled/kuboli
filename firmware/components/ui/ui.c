@@ -29,7 +29,8 @@
 #define BUBBLE_EVERY_PX 60
 #define BRUSH_PATH_PX                                                                              \
     3000 /* brushing at the mouth this far: teeth clean (user: more than washing) */
-#define BRUSH_REACH_PX 70 /* the toothbrush counts as at the mouth this close */
+#define BRUSH_REACH_PX 70   /* the toothbrush counts as at the mouth this close */
+#define HATCH_ALONE_MS 4000 /* the new baby alone on the screen before bar and buttons (user) */
 #define BUBBLE_MS 700
 #define BUBBLE_RISE_PX 50
 #define STROKE_PATH_PX 50 /* a press that travels this far over Kuboli is a stroke */
@@ -80,6 +81,7 @@ static struct {
     int32_t wash_from;  /* hygiene when the soap was picked up */
     int32_t brush_path; /* px brushed at the mouth; kept until the teeth are clean */
     bool teeth_shown;   /* the wash button shows the toothbrush */
+    bool hatch_alone;   /* just unwrapped: the baby is shown alone for a moment */
     uint8_t next_bubble;
     bool dragging, drag_done;
     lv_timer_t *speech_timer;
@@ -173,7 +175,8 @@ static void fade(lv_obj_t *obj, bool in)
 /* Need cells stay visible while their need is low, even with the controls hidden. */
 static void update_cells(void)
 {
-    const bool gift = pet_unhatched(&u.s); /* nothing to look after while still wrapped */
+    /* nothing to look after while still wrapped, and the new baby first appears alone */
+    const bool gift = pet_unhatched(&u.s) || u.hatch_alone;
     for (int n = 0; n < PET_NEED_COUNT; n++) {
         const bool visible = !gift && (u.controls_shown || u.need_pulsing[n]);
         if (visible != u.cell_visible[n]) {
@@ -270,8 +273,8 @@ static void refresh(void)
         lv_image_set_src(img, teeth ? &icon_toothbrush_64 : &icon_soap_64);
     }
     ui_kuboli_set_teeth(teeth && !u.s.asleep);
-    const bool gift = pet_unhatched(&u.s);
-    ui_kuboli_set_gift(gift);
+    ui_kuboli_set_gift(pet_unhatched(&u.s));
+    const bool gift = pet_unhatched(&u.s) || u.hatch_alone;
     if (gift != lv_obj_has_flag(u.btn_box, LV_OBJ_FLAG_HIDDEN)) {
         if (gift) {
             lv_obj_add_flag(u.btn_box, LV_OBJ_FLAG_HIDDEN);
@@ -812,15 +815,27 @@ static void pet_gesture(ui_react_t r, ui_sound_t snd)
 }
 
 /* Pre-stage (user, 2026-10-19): a tap on the gift box or picking it up unwraps it. */
+static void hatch_alone_end_cb(lv_timer_t *t)
+{
+    (void)t;
+    u.hatch_alone = false;
+    lv_display_trigger_activity(NULL);
+    refresh();
+    controls_show(true);
+}
+
 static void unwrapped_cb(void)
 {
     const int64_t now = now_utc();
     pet_action(&u.s, &u.cfg, PET_ACTION_HATCH, now);
     saved();
     sound(UI_SOUND_HAPPY);
+    u.hatch_alone = true; /* the baby alone for a moment, then bar and buttons (user) */
     lv_display_trigger_activity(NULL);
     refresh();
-    controls_show(true);
+    ui_kuboli_react(UI_REACT_GREET); /* hello! */
+    lv_timer_t *t = lv_timer_create(hatch_alone_end_cb, HATCH_ALONE_MS, NULL);
+    lv_timer_set_repeat_count(t, 1);
 }
 
 static bool unwrap(void)
