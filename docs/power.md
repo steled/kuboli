@@ -28,3 +28,5 @@ LiPo 3,7 V, 1000 mAh laut Etikett, Stecker MX1.25 ([hardware.md](hardware.md)). 
 
 ## Diagnose über USB
 `tools/set-clock.py` öffnet die Schnittstelle ohne Reset; dieselbe Funktion nutzen kleine Befehle der Firmware (`usbcmd.c`): `PM` gibt die Zeit wach / im Light Sleep seit dem Start und alle Stromspar-Sperren aus (`CONFIG_PM_PROFILING`), `EVENTS` den Ereignisspeicher, `LOG` die Datei `KUBOPWR.CSV` von der TF-Karte. Ablauf eines Tests auf Akku: USB ab, warten, USB an, dann `PM`/`EVENTS`/`LOG` abfragen.
+
+Hinweis (2026-10-19): Der Spielkern-Takt bei dunklem Bildschirm läuft für den Eltern-Timer alle 5 s statt alle 30 s (`BG_TICK_MS` in `main/power.c`); die Wirkung auf den Verbrauch zeigt der nächste Messlauf.
