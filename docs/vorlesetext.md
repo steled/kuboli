@@ -10,7 +10,7 @@ Diesen Text können Sie Ihrem Kind vorlesen, bevor es Kuboli zum ersten Mal in d
 - **Kuboli kann nicht sterben und läuft nie weg.** Wird es eine Weile vergessen, ist es höchstens traurig und freut sich, wenn man sich wieder kümmert.
 - **Nachtruhe:** Von 19:30 bis 7:00 Uhr schläft Kuboli. Der Bildschirm wird dunkler, Töne gibt es dann keine. Die Zeiten lassen sich im Eltern-Menü ändern: dafür drei Sekunden lang auf die Leiste mit den Symbolen oben drücken.
 - **Kuboli braucht nicht viel:** Drei- bis viermal am Tag ein paar Minuten genügen. Spielt Ihr Kind sehr lange am Stück, möchte Kuboli eine Pause machen. So soll das sein.
-- **Akku:** Kuboli hält mit einer Ladung etwa zwei bis drei Tage (Ziel, wird noch gemessen). Ist der Akku fast leer, sagt Kuboli „Ich brauche Strom!“ und zeigt eine rote Batterie. Beim Einstecken des Kabels bedankt es sich, und wenn es voll ist, sagt es „Das Kabel darf ab.“ Bitte nicht unbeaufsichtigt laden.
+- **Akku:** Kuboli hält mit einer Ladung etwa zwei bis drei Tage (Ziel, wird noch gemessen). Ist der Akku fast leer, sagt Kuboli „Ich brauche Strom!“ und zeigt eine rote Batterie; solange er knapp ist, bleibt oben ein kleines rotes Batteriesymbol. Unter 10 % meldet sich Kuboli alle zehn Minuten von selbst (nicht nachts). Beim Einstecken des Kabels bedankt es sich, und wenn es voll ist, sagt es „Das Kabel darf ab.“ Bitte nicht unbeaufsichtigt laden.
 
 ---
 

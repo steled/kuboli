@@ -66,7 +66,8 @@ static struct {
     lv_obj_t *batt, *batt_fill, *batt_bolt; /* battery drawn in the speech bubble (phase 8) */
     ui_battery_t battery;
     bool batt_known, batt_low, batt_low_pending, batt_full_pending;
-    int64_t batt_said_utc;
+    int64_t batt_said_utc, batt_critical_utc;
+    lv_obj_t *batt_hud;  /* small red battery at the top while the battery is low */
     lv_obj_t *drag_icon; /* the apple or soap that follows the finger (care by dragging) */
     lv_obj_t *bubble[BUBBLES];
     lv_point_t drag_start, drag_last;
@@ -132,6 +133,11 @@ static void brightness(void)
 static void set_opa(void *obj, int32_t v)
 {
     lv_obj_set_style_image_opa(obj, (lv_opa_t)v, 0);
+}
+
+static void set_label_opa(void *obj, int32_t v)
+{
+    lv_obj_set_style_text_opa(obj, (lv_opa_t)v, 0);
 }
 
 static void update_offset(int64_t now)
@@ -308,6 +314,10 @@ static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, ui
 #define BATT_OK_PCT 25 /* hysteresis: the fuel gauge jumps by a few percent */
 #define BATT_REPEAT_S (30 * 60)
 #define BATT_FILL_W 40
+#define BATT_CRITICAL_PCT 10
+#define BATT_CRITICAL_REPEAT_S (10 * 60) /* critical: screen on and a call, every 10 min */
+
+static void battery_hud(void);
 
 static void say_battery(const char *text, uint8_t pct, bool charging)
 {
@@ -381,7 +391,48 @@ void ui_set_battery(const ui_battery_t *b)
     if (!b->usb) {
         u.batt_full_pending = false;
     }
+    battery_hud();
     battery_note();
+}
+
+/* Low battery stays visible: a small red battery above the need bar (not only a short note). */
+static void battery_hud(void)
+{
+    const bool show = u.batt_known && u.batt_low && !u.battery.usb;
+    if (show == !lv_obj_has_flag(u.batt_hud, LV_OBJ_FLAG_HIDDEN)) {
+        return;
+    }
+    if (show) {
+        lv_obj_remove_flag(u.batt_hud, LV_OBJ_FLAG_HIDDEN);
+        lv_anim_t a;
+        lv_anim_init(&a);
+        lv_anim_set_var(&a, u.batt_hud);
+        lv_anim_set_exec_cb(&a, set_label_opa);
+        lv_anim_set_values(&a, LV_OPA_COVER, LV_OPA_30);
+        lv_anim_set_duration(&a, 900);
+        lv_anim_set_reverse_duration(&a, 900);
+        lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+        lv_anim_start(&a);
+    } else {
+        lv_anim_delete(u.batt_hud, set_label_opa);
+        lv_obj_add_flag(u.batt_hud, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
+/* Critical battery on its own (user, 2026-10-19): every BATT_CRITICAL_REPEAT_S the screen comes
+ * on, Kuboli calls softly and asks for power; never during night rest. Called every tick. */
+static void battery_critical(int64_t now)
+{
+    if (!u.batt_known || u.battery.usb || u.battery.pct > BATT_CRITICAL_PCT || u.night ||
+        ui_parents_is_open() || now - u.batt_critical_utc < BATT_CRITICAL_REPEAT_S) {
+        return;
+    }
+    u.batt_critical_utc = now;
+    u.batt_said_utc = now;
+    ui_set_screen_on(true);
+    sound(UI_SOUND_CALL);
+    ui_kuboli_react(UI_REACT_YAWN);
+    say_battery("Ich brauche ganz\ndringend Strom!", u.battery.pct, false);
 }
 
 const ui_battery_t *ui_battery(void)
@@ -854,6 +905,7 @@ static void tick_cb(lv_timer_t *t)
     }
     u.call_test = false; /* a test call blocked by sleep or night is dropped, not kept for later */
     refresh();
+    battery_critical(now);
     /* the parents' and admin menus keep the screen on (user, 2026-10-17) */
     const uint32_t idle = ui_parents_is_open() ? 0 : lv_display_get_inactive_time(NULL);
     if (u.controls_shown && idle > CONTROLS_HIDE_MS) {
@@ -1173,6 +1225,12 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_size(u.root, LV_PCT(100), LV_PCT(100));
 
     build_hud(u.root);
+    u.batt_hud = lv_label_create(u.root); /* above the need bar, clear of the round corners */
+    lv_label_set_text(u.batt_hud, LV_SYMBOL_BATTERY_1);
+    lv_obj_set_style_text_font(u.batt_hud, &kuboli_font_24, 0);
+    lv_obj_set_style_text_color(u.batt_hud, lv_color_hex(UI_COLOR_NO), 0);
+    lv_obj_align(u.batt_hud, LV_ALIGN_TOP_MID, 0, 2);
+    lv_obj_add_flag(u.batt_hud, LV_OBJ_FLAG_HIDDEN);
     u.kuboli = ui_kuboli_create(u.root);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSING, NULL);

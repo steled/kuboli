@@ -466,6 +466,20 @@ static int scenes(const char *dir)
     ui_set_battery(&full);
     run_for(800);
     rc |= save(dir, "10d-akku-voll");
+    /* critical battery (user, 2026-10-19): with the screen off, it comes on by itself, Kuboli
+     * calls and asks for power; a small red battery stays at the top while low */
+    ui_set_screen_on(false);
+    run_for(500);
+    const ui_battery_t critical = {.pct = 8, .usb = false, .full = false};
+    ui_set_battery(&critical);
+    run_for(1500); /* the next tick notices it */
+    rc |= save(dir, "10e-akku-kritisch");
+    if (!ui_screen_is_on()) {
+        fprintf(stderr, "a critical battery did not switch the screen on\n");
+        rc = 1;
+    }
+    run_for(4000);
+    rc |= save(dir, "10f-akku-symbol");
     const ui_battery_t unplugged = {.pct = 100, .usb = false, .full = false};
     ui_set_battery(&unplugged);
     run_for(4500);
