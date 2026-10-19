@@ -7,8 +7,8 @@ Stand: 2026-10-19. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 Als Nächstes:
 1. **Messlauf auswerten:** USB einstecken, `PM` (Anteil Light Sleep), `EVENTS` und `LOG` über USB abfragen (ohne Reset lesen, siehe [power.md](power.md)), mittleren Strom berechnen und eintragen. Liegt er weit über ~5 mA: weitere Verbraucher im Schlaf suchen (Display, Touch, IMU-Abfrage mit 10 Hz; Wake-on-Motion des IMU prüfen). Danach Laufzeit aktiv messen und Phase 8 mit Bericht abschließen (DoD: Werte in power.md).
-2. **Themes und Belohnungs-Sterne:** umgesetzt (2026-10-19, Spielkern, Spielstand 116 Byte, Stern zum Antippen, Kinder-Menü, sechs Themes; Simulator-Szenen `40-*`, `41-*` mit Prüfungen). Offen: Test am Board (Admin „+1 Stern“, dann Menü schließen; LVGL-Spitze auf der Admin-Seite ablesen, Heap 64 KB).
-3. **Renovate:** Der erste Lauf (2026-10-19) hat 9 PRs angelegt (#8–#16, u. a. LVGL 9.6.0, esp_lvgl_port 2.9.0, esp_codec_dev 1.6.2 und 2.x, pillow 13, pre-commit 4). Einzeln prüfen; Major-Sprünge (esp_codec_dev 2, pillow 13, pre-commit 4) nicht ungeprüft mergen, LVGL 9.6 nur mit Board-Test.
+2. **Themes und Belohnungs-Sterne:** umgesetzt (2026-10-19, Spielkern, Spielstand 116 Byte, Stern zum Antippen, Kinder-Menü, sechs Themes; Simulator-Szenen `40-*`, `41-*` mit Prüfungen). Am Board getestet (2026-10-19): Stern abholen, Freischalten, „Erst morgen wieder“; LVGL-Heap 96 KB, Spitze 45 KB.
+3. **Renovate:** Erster Lauf erledigt (2026-10-19): #8, #13, #15, #16 gemergt, #12 geschlossen, #9/#10 mit Lockfile übernommen und am Board getestet. Offen: LVGL 9.6 (#11, veraltete Flag-Funktionen), esp_codec_dev 2 (#14, neue ES8311-Konfiguration), Lockfile-Automatik (siehe [backlog.md](backlog.md)).
 
 Arbeitsweise am Board: Konsole immer ohne Reset lesen (erst RTS, dann DTR zurücknehmen; Skript-Muster in `tools/set-clock.py`), nach jedem Ab-/Anstecken usbipd neu anhängen (BUSID wechselt). Simulator-Szenen nach UI-Änderungen laufen lassen (`~/kuboli-sim-build/kuboli_sim --scenes DIR`), sie enthalten Prüfungen (Füttern, Zähne, Auspacken, Timer, Eltern-Menü).
 
