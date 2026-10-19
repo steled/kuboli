@@ -123,7 +123,7 @@ void power_event(const char *fmt, ...)
     taskEXIT_CRITICAL(&s_event_mux);
 }
 
-static void dump_events(void)
+void power_dump_events(void)
 {
     ESP_LOGI(TAG, "last events:");
     for (int i = 0; i < EVENTS; i++) {
@@ -180,9 +180,10 @@ static void power_task(void *arg)
             if (s_usb) {
                 /* WSL needs a moment to attach the USB device again: dump twice */
                 vTaskDelay(pdMS_TO_TICKS(20000));
-                dump_events();
+                power_dump_events();
+                esp_pm_dump_locks(stdout); /* CONFIG_PM_PROFILING: awake vs. light sleep */
                 vTaskDelay(pdMS_TO_TICKS(40000));
-                dump_events();
+                power_dump_events();
             }
         }
         since_tick += CHECK_MS;

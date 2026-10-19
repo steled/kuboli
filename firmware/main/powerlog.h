@@ -15,5 +15,8 @@ void powerlog_toggle(int64_t (*now_utc)(void));
 bool powerlog_enabled(void);
 void powerlog_screen(bool on); /* counts the screen-on time */
 const char *powerlog_status(void);
+/* Prints POWERLOG_FILE as log lines "usbcmd: LOG <line>" and "usbcmd: OK LOG <n> lines"
+ * (mounts the card if needed). */
+void powerlog_dump(void);
 
 #endif

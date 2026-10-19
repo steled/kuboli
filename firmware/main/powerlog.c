@@ -1,6 +1,7 @@
 #include "powerlog.h"
 
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 
 #include "board_pmu.h"
@@ -104,6 +105,35 @@ void powerlog_toggle(int64_t (*now_utc)(void))
     } else {
         xTaskNotifyGive(s_task); /* first line right away */
     }
+}
+
+void powerlog_dump(void)
+{
+    if (!s_mounted) {
+        board_sd_info_t info;
+        if (board_sd_mount(&info) != ESP_OK) {
+            ESP_LOGW("usbcmd", "ERR LOG no TF card");
+            return;
+        }
+        s_mounted = true;
+    }
+    FILE *f = fopen(POWERLOG_FILE, "r");
+    if (!f) {
+        ESP_LOGW("usbcmd", "ERR LOG no file");
+        return;
+    }
+    char line[128];
+    unsigned n = 0;
+    while (fgets(line, sizeof(line), f)) {
+        line[strcspn(line, "\r\n")] = 0;
+        ESP_LOGI("usbcmd", "LOG %s", line);
+        n++;
+        if (n % 20 == 0) {
+            vTaskDelay(pdMS_TO_TICKS(20)); /* let the USB console drain */
+        }
+    }
+    fclose(f);
+    ESP_LOGI("usbcmd", "OK LOG %u lines", n);
 }
 
 bool powerlog_enabled(void)

@@ -19,5 +19,6 @@ const char *power_status(void);
 /* Event memory for tests on battery (no console): the last events with a timestamp, printed to
  * the console when USB is plugged in again. Also logged at once. */
 void power_event(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+void power_dump_events(void);
 
 #endif

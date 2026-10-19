@@ -1,6 +1,7 @@
 #include "board_audio.h"
 
 #include <math.h>
+#include <stdbool.h>
 
 #include "board_i2c.h"
 #include "board_pins.h"
@@ -15,6 +16,32 @@
 
 static esp_codec_dev_handle_t s_dev;
 static uint32_t s_rate;
+static bool s_open;
+static int s_volume = BOARD_AUDIO_DEFAULT_VOLUME;
+
+/* Audio is only open while sounds play (phase 8): an enabled I2S channel holds an APB_FREQ_MAX
+ * power lock and keeps the chip out of light sleep (measured: 100 % of the time, ~73 mA on
+ * standby); closing also switches the codec and the amplifier off. */
+static esp_err_t audio_open(void)
+{
+    if (s_open) {
+        return ESP_OK;
+    }
+    esp_codec_dev_sample_info_t fs = {.bits_per_sample = 16, .channel = 1, .sample_rate = s_rate};
+    if (esp_codec_dev_open(s_dev, &fs) != ESP_CODEC_DEV_OK) {
+        return ESP_FAIL;
+    }
+    s_open = true;
+    return esp_codec_dev_set_out_vol(s_dev, s_volume) == ESP_CODEC_DEV_OK ? ESP_OK : ESP_FAIL;
+}
+
+void board_audio_idle(void)
+{
+    if (s_dev && s_open) {
+        esp_codec_dev_close(s_dev);
+        s_open = false;
+    }
+}
 
 esp_err_t board_audio_init(uint32_t sample_rate_hz)
 {
@@ -45,10 +72,7 @@ esp_err_t board_audio_init(uint32_t sample_rate_hz)
                 .din = I2S_GPIO_UNUSED, /* ES7210 input follows in phase 13 */
             },
     };
-    err = i2s_channel_init_std_mode(tx, &std_cfg);
-    if (err == ESP_OK) {
-        err = i2s_channel_enable(tx);
-    }
+    err = i2s_channel_init_std_mode(tx, &std_cfg); /* enabled by esp_codec_dev_open() */
     if (err != ESP_OK) {
         return err;
     }
@@ -85,13 +109,10 @@ esp_err_t board_audio_init(uint32_t sample_rate_hz)
     if (!s_dev) {
         return ESP_FAIL;
     }
-    esp_codec_dev_sample_info_t fs = {
-        .bits_per_sample = 16, .channel = 1, .sample_rate = sample_rate_hz};
-    if (esp_codec_dev_open(s_dev, &fs) != ESP_CODEC_DEV_OK) {
-        return ESP_FAIL;
-    }
     s_rate = sample_rate_hz;
-    return board_audio_set_volume(BOARD_AUDIO_DEFAULT_VOLUME);
+    err = audio_open(); /* once, to check the codec answers; then idle until a sound plays */
+    board_audio_idle();
+    return err;
 }
 
 esp_err_t board_audio_set_volume(int volume)
@@ -105,6 +126,10 @@ esp_err_t board_audio_set_volume(int volume)
     if (volume > BOARD_AUDIO_MAX_VOLUME) {
         volume = BOARD_AUDIO_MAX_VOLUME;
     }
+    s_volume = volume; /* applied on the next open */
+    if (!s_open) {
+        return ESP_OK;
+    }
     return esp_codec_dev_set_out_vol(s_dev, volume) == ESP_CODEC_DEV_OK ? ESP_OK : ESP_FAIL;
 }
 
@@ -112,6 +137,9 @@ esp_err_t board_audio_tone(uint16_t freq_hz, uint16_t duration_ms)
 {
     if (!s_dev || freq_hz == 0) {
         return ESP_ERR_INVALID_STATE;
+    }
+    if (audio_open() != ESP_OK) {
+        return ESP_FAIL;
     }
     int16_t buf[TONE_CHUNK];
     const uint32_t total = s_rate * duration_ms / 1000;

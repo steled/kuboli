@@ -6,6 +6,9 @@
 /* Commands from a PC over the USB cable (phase 8, docs/power.md): one text line each.
  *   TIME <unix seconds UTC>   set the clock (2026..2099), e.g. tools/set-clock.py
  *   TIME?                     report the clock
+ *   LOG                       print the battery log from the TF card (docs/power.md)
+ *   PM                        power statistics: awake vs. light sleep, locks
+ *   EVENTS                    the event memory (power.c)
  * Replies are log lines "usbcmd: OK ..." or "usbcmd: ERR ...". No network involved. */
 void usbcmd_start(void (*set_utc)(int64_t utc), int64_t (*now_utc)(void));
 

@@ -300,6 +300,7 @@ static void sound_task(void *arg)
             if (s == UI_SOUND_CALL) {
                 board_audio_set_volume(s_volume);
             }
+            board_audio_idle(); /* the open I2S channel would block light sleep */
         }
     }
 }

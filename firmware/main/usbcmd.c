@@ -6,8 +6,11 @@
 
 #include "driver/usb_serial_jtag.h"
 #include "esp_log.h"
+#include "esp_pm.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "power.h"
+#include "powerlog.h"
 #include "timeutil.h"
 
 static const char *TAG = "usbcmd";
@@ -46,6 +49,20 @@ static void handle(const char *line)
         }
         s_set_utc(v);
         report("TIME SET", v);
+        return;
+    }
+    if (strcmp(line, "PM") == 0) { /* time awake vs. light sleep since boot, power locks */
+        esp_pm_dump_locks(stdout);
+        ESP_LOGI(TAG, "OK PM");
+        return;
+    }
+    if (strcmp(line, "EVENTS") == 0) {
+        power_dump_events();
+        ESP_LOGI(TAG, "OK EVENTS");
+        return;
+    }
+    if (strcmp(line, "LOG") == 0) {
+        powerlog_dump(); /* the battery log from the TF card, line by line */
         return;
     }
     ESP_LOGW(TAG, "ERR unknown command");
