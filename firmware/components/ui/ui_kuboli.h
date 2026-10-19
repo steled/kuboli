@@ -59,6 +59,13 @@ void ui_kuboli_set_teeth(bool due);
 /* Fallen onto a side (user, 2026-10-19): the face turns by quarter turns clockwise (0 upright,
  * 1 lying on its left side, 2 on its head, 3 on its right side) with a little plop. */
 void ui_kuboli_set_orient(uint8_t quarter_turns);
+/* Pre-stage (user, 2026-10-19): instead of Kuboli a gift box that wiggles now and then ("let me
+ * out!"). ui_kuboli_unwrap() shakes it harder for a while, the lid flies off and the baby hops
+ * out; done() is called when the baby is there. */
+void ui_kuboli_set_gift(bool in_gift);
+void ui_kuboli_unwrap(void (*done)(void));
+bool ui_kuboli_unwrapping(void);
+bool ui_kuboli_gift_wiggling(void);
 /* Blinking on/off (off for reproducible simulator screenshots). */
 void ui_kuboli_set_blink(bool on);
 

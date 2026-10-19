@@ -132,6 +132,7 @@ static int save(const char *dir, const char *name)
 static pet_state_t pet_with(int64_t age_days, int sat, int energy, int fun, int hyg, bool asleep)
 {
     pet_state_t s = *ui_pet_state();
+    s.unhatched = 0; /* scenes of a Kuboli that has left its gift box */
     s.age_s = age_days * DAY;
     s.need[PET_NEED_SATIETY] = sat * 1000;
     s.need[PET_NEED_ENERGY] = energy * 1000;
@@ -207,7 +208,29 @@ static int scenes(const char *dir)
     int rc = 0;
     pet_state_t s;
 
+    /* pre-stage (user, 2026-10-19): a new Kuboli waits in a gift box that wiggles now and then;
+     * a tap unwraps it: it shakes harder, the lid flies off and the baby hops out */
+    run_for(1000);
+    rc |= save(dir, "00a-geschenk");
+    run_for(2000);
+    for (int i = 0; i < 30 && !ui_debug_gift_wiggling(); i++) {
+        run_for(100);
+    }
+    run_for(150);
+    rc |= save(dir, "00b-geschenk-wackelt");
+    g.finger = (lv_point_t){240, 260};
+    g.finger_down = true;
+    run_for(80);
+    g.finger_down = false;
+    run_for(1800);
+    rc |= save(dir, "00c-auspacken");
+    run_for(800);
+    rc |= save(dir, "00d-geschluepft");
     run_for(1500);
+    if (ui_pet_state()->unhatched) {
+        fprintf(stderr, "a tap did not unwrap the gift box\n");
+        rc = 1;
+    }
     rc |= save(dir, "01-baby-froehlich");
 
     s = pet_with(3, 22, 80, 75, 70, false);
@@ -241,6 +264,17 @@ static int scenes(const char *dir)
     }
     run_for(300);
     rc |= save(dir, "04m-umgefallen-kopf");
+    for (int i = 0; i < 12; i++) { /* turned back from the head: it falls onto its feet */
+        ui_input_tilt(0, 1000, 0);
+        run_for(100);
+        if (i == 10) {
+            rc |= save(dir, "04m1-zurueck-landet");
+        }
+    }
+    for (int i = 0; i < 40; i++) { /* and onto its head again for the scenes below */
+        ui_input_tilt(0, -1000, 0);
+        run_for(100);
+    }
     for (int i = 0; i < 40; i++) {
         ui_input_tilt(-1000, 0, 0); /* right edge down */
         run_for(100);

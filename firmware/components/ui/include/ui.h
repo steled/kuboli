@@ -109,5 +109,7 @@ void ui_debug_react_stroke(void);
 void ui_debug_react(int which);
 /* the variant of the next greeting (0..4, see ui_kuboli_debug_next_greeting) */
 void ui_debug_next_greeting(int variant);
+/* true while the waiting gift box wiggles (scenes catch that moment) */
+bool ui_debug_gift_wiggling(void);
 
 #endif

@@ -173,8 +173,9 @@ static void fade(lv_obj_t *obj, bool in)
 /* Need cells stay visible while their need is low, even with the controls hidden. */
 static void update_cells(void)
 {
+    const bool gift = pet_unhatched(&u.s); /* nothing to look after while still wrapped */
     for (int n = 0; n < PET_NEED_COUNT; n++) {
-        const bool visible = u.controls_shown || u.need_pulsing[n];
+        const bool visible = !gift && (u.controls_shown || u.need_pulsing[n]);
         if (visible != u.cell_visible[n]) {
             u.cell_visible[n] = visible;
             fade(u.need_cell[n], visible);
@@ -269,6 +270,15 @@ static void refresh(void)
         lv_image_set_src(img, teeth ? &icon_toothbrush_64 : &icon_soap_64);
     }
     ui_kuboli_set_teeth(teeth && !u.s.asleep);
+    const bool gift = pet_unhatched(&u.s);
+    ui_kuboli_set_gift(gift);
+    if (gift != lv_obj_has_flag(u.btn_box, LV_OBJ_FLAG_HIDDEN)) {
+        if (gift) {
+            lv_obj_add_flag(u.btn_box, LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_remove_flag(u.btn_box, LV_OBJ_FLAG_HIDDEN);
+        }
+    }
     update_cells();
     ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), pet_need_to_show(&u.s));
 }
@@ -801,9 +811,39 @@ static void pet_gesture(ui_react_t r, ui_sound_t snd)
     refresh();
 }
 
+/* Pre-stage (user, 2026-10-19): a tap on the gift box or picking it up unwraps it. */
+static void unwrapped_cb(void)
+{
+    const int64_t now = now_utc();
+    pet_action(&u.s, &u.cfg, PET_ACTION_HATCH, now);
+    saved();
+    sound(UI_SOUND_HAPPY);
+    lv_display_trigger_activity(NULL);
+    refresh();
+    controls_show(true);
+}
+
+static bool unwrap(void)
+{
+    if (!pet_unhatched(&u.s)) {
+        return false;
+    }
+    if (!ui_kuboli_unwrapping()) {
+        sound(UI_SOUND_GIGGLE);
+        ui_kuboli_unwrap(unwrapped_cb);
+    }
+    return true;
+}
+
 static void kuboli_cb(lv_event_t *e)
 {
     const lv_event_code_t code = lv_event_get_code(e);
+    if (code == LV_EVENT_RELEASED && unwrap()) {
+        return;
+    }
+    if (pet_unhatched(&u.s)) {
+        return;
+    }
     if (code == LV_EVENT_PRESSED) {
         u.stroke_path = 0;
     } else if (code == LV_EVENT_PRESSING) {
@@ -861,7 +901,8 @@ static void greet(void)
 static void idle_cb(lv_timer_t *t)
 {
     lv_timer_set_period(t, lv_rand(IDLE_MIN_MS, IDLE_MAX_MS));
-    if (!u.screen_on || u.s.asleep || ui_parents_is_open() || ui_kuboli_busy() || u.dragging) {
+    if (!u.screen_on || u.s.asleep || ui_parents_is_open() || ui_kuboli_busy() || u.dragging ||
+        pet_unhatched(&u.s)) {
         return;
     }
     const pet_mood_t mood = pet_mood(&u.s, now_utc());
@@ -1417,7 +1458,7 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
         cand_count++;
         if (cand_count >= (cand == 0 ? STAND_SAMPLES : FALL_SAMPLES)) {
             orient = cand;
-            if (orient != 0 && upside) { /* settled on the new floor: no more surprise */
+            if (upside) { /* settled on the new floor (also back upright): no more surprise */
                 upside = false;
                 upside_count = 0;
                 ui_kuboli_set_upside(false);
@@ -1477,6 +1518,11 @@ ui_pickup_t ui_input_pickup(void)
     if (!u.ready) {
         return UI_PICKUP_NOT_READY;
     }
+    if (pet_unhatched(&u.s)) { /* picking up the gift box unwraps it */
+        ui_input_activity();
+        unwrap();
+        return UI_PICKUP_GREETED;
+    }
     if (u.s.asleep) {
         return UI_PICKUP_ASLEEP; /* a sleeping Kuboli is woken by a key only */
     }
@@ -1522,6 +1568,11 @@ void ui_debug_open_parents(void)
 void ui_debug_react_stroke(void)
 {
     pet_gesture(UI_REACT_STROKE, UI_SOUND_HAPPY);
+}
+
+bool ui_debug_gift_wiggling(void)
+{
+    return ui_kuboli_gift_wiggling();
 }
 
 void ui_debug_next_greeting(int variant)

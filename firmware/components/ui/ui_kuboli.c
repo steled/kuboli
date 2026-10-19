@@ -25,6 +25,11 @@
 #define HEART_MS 900
 #define WAVE_MS 1600
 #define GREETINGS 5
+#define BOX_WIGGLE_MS 2600   /* the closed box wiggles this often: "let me out!" */
+#define UNWRAP_SHAKE_MS 2200 /* after a tap it shakes harder and harder for this long */
+#define UI_COLOR_BOX 0xFF6B5A
+#define UI_COLOR_BOX_LID 0xFF8A7A
+#define UI_COLOR_RIBBON 0x5AB8FF
 #define SALTO_MS 700 /* one turn while jumping (user idea, 2026-10-18) */
 #define SALTO_JUMP_PX 70
 /* how the raised arm moves (backlog #18, #19) */
@@ -81,11 +86,17 @@ static struct {
     pet_need_t lowest;
     eyes_t eyes;
     bool reacting, initialized, teeth;
-    uint8_t orient; /* face turned by this many quarter turns clockwise (fallen over) */
+    uint8_t orient;        /* face turned by this many quarter turns clockwise (fallen over) */
+    bool gift, unwrapping; /* pre-stage: the gift box is shown instead of Kuboli */
+    lv_obj_t *box, *box_base, *box_band, *box_lid, *lid_band, *bow[2];
+    lv_timer_t *box_wiggle;
+    void (*unwrapped)(void);
 } k;
 
 static void glide_cb(lv_timer_t *t);
 static void hearts(void);
+static void box_layout(void);
+static void box_wiggle_cb(lv_timer_t *t);
 static void chew(void);
 static void greet(void);
 static void arm_up(int side);
@@ -127,7 +138,17 @@ static void anim(void *obj, lv_anim_exec_xcb_t cb, int32_t from, int32_t to, uin
 /* Kuboli fallen onto a side (user, 2026-10-19): the cube looks the same after a quarter turn,
  * so only the face is laid out turned. place_part() takes an upright layout (top-left x/y and size
  * in body coordinates) and turns it around the body centre by k.orient quarter turns. */
+static void place_part_at(lv_obj_t *o, int32_t x, int32_t y, int32_t w, int32_t h, int32_t ox,
+                          int32_t oy);
+
 static void place_part(lv_obj_t *o, int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    place_part_at(o, x, y, w, h, 0, 0);
+}
+
+/* the same for a part outside the body (the curl in the root): ox/oy = body origin there */
+static void place_part_at(lv_obj_t *o, int32_t x, int32_t y, int32_t w, int32_t h, int32_t ox,
+                          int32_t oy)
 {
     const int32_t c = k.size / 2;
     int32_t dx = x + w / 2 - c, dy = y + h / 2 - c;
@@ -142,7 +163,7 @@ static void place_part(lv_obj_t *o, int32_t x, int32_t y, int32_t w, int32_t h)
         h = t;
     }
     lv_obj_set_size(o, w, h);
-    lv_obj_set_pos(o, c + dx - w / 2, c + dy - h / 2);
+    lv_obj_set_pos(o, ox + c + dx - w / 2, oy + c + dy - h / 2);
 }
 
 /* Arc angles (clockwise from 3 o'clock) turned with the face. */
@@ -225,6 +246,9 @@ static void bob(bool sleeping)
 
 static void apply_face(void)
 {
+    if (k.gift) {
+        return; /* still wrapped: no face to show */
+    }
     const pet_mood_t m = k.mood;
     lv_anim_delete(k.body, set_tx);
     set_tx(k.body, 0);
@@ -338,10 +362,9 @@ static void apply_size(void)
     const int32_t cd = REL(s, 340); /* the curl: half a ring rising from the top edge */
     lv_obj_set_size(k.curl, cd, cd);
     lv_obj_set_style_arc_width(k.curl, LV_MAX(4, REL(s, 65)), LV_PART_INDICATOR);
-    place_part(k.curl, s / 2 - cd + REL(s, 30), -cd / 2 + REL(s, 30), cd, cd); /* body coords ... */
-    lv_obj_set_pos(k.curl, lv_obj_get_x(k.curl) + 60, lv_obj_get_y(k.curl) + BODY_Y); /* root */
+    place_part_at(k.curl, s / 2 - cd + REL(s, 30), -cd / 2 + REL(s, 30), cd, cd, 60, BODY_Y);
     arc_angles(k.curl, 150, 330); /* a hook-shaped lock of hair, open at the bottom */
-    if (k_face[k.stage].curl) {
+    if (k_face[k.stage].curl && !k.gift) {
         lv_obj_remove_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
@@ -360,6 +383,9 @@ static void apply_size(void)
     lv_obj_set_size(k.touch, s + 120, s + 90);
     lv_obj_set_pos(k.touch, 0, k.top_pad); /* the need bar above stays free for its touches */
     lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y - k.top_pad / 2); /* body stays centred */
+    if (k.gift) {
+        box_layout();
+    }
 }
 
 static void blink_cb(lv_timer_t *t)
@@ -488,6 +514,28 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         lv_obj_add_flag(k.heart[i], LV_OBJ_FLAG_HIDDEN);
     }
 
+    k.box = lv_obj_create(k.root); /* pre-stage gift box, hidden once unwrapped */
+    lv_obj_remove_style_all(k.box);
+    lv_obj_remove_flag(k.box, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    k.box_base = plain(k.box, UI_COLOR_BOX);
+    lv_obj_set_style_radius(k.box_base, 10, 0);
+    k.box_band = plain(k.box, UI_COLOR_RIBBON);
+    k.box_lid = plain(k.box, UI_COLOR_BOX_LID);
+    lv_obj_set_style_radius(k.box_lid, 10, 0);
+    k.lid_band = plain(k.box_lid, UI_COLOR_RIBBON);
+    for (int i = 0; i < 2; i++) {
+        k.bow[i] = lv_arc_create(k.box);
+        lv_obj_remove_style_all(k.bow[i]);
+        lv_obj_remove_flag(k.bow[i], LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_arc_color(k.bow[i], lv_color_hex(UI_COLOR_RIBBON), LV_PART_INDICATOR);
+        lv_obj_set_style_arc_rounded(k.bow[i], true, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_opa(k.bow[i], LV_OPA_COVER, LV_PART_INDICATOR);
+        lv_arc_set_bg_angles(k.bow[i], 0, 0);
+        lv_arc_set_angles(k.bow[i], 0, 360);
+    }
+    lv_obj_add_flag(k.box, LV_OBJ_FLAG_HIDDEN);
+    k.box_wiggle = lv_timer_create(box_wiggle_cb, BOX_WIGGLE_MS, NULL);
+
     k.blink = lv_timer_create(blink_cb, 3000, NULL);
     k.react_end = lv_timer_create(react_end_cb, REACT_MS, NULL);
     lv_timer_pause(k.react_end);
@@ -553,7 +601,7 @@ bool ui_kuboli_busy(void)
 
 void ui_kuboli_react(ui_react_t r)
 {
-    if (!k.initialized) {
+    if (!k.initialized || k.gift) {
         return;
     }
     k.reacting = true;
@@ -766,6 +814,177 @@ void ui_kuboli_set_anticipate(ui_anticipate_t a)
     if (!k.reacting) {
         apply_face();
     }
+}
+
+/* ---- pre-stage: the gift box (user, 2026-10-19) ---------------------------------------- */
+
+static void box_layout(void)
+{
+    const int32_t s = k.size;
+    const int32_t w = REL(s, 1150), h = REL(s, 800), lid_h = REL(s, 230);
+    /* headroom inside the box object: the hopping lid and bow stay within it (a child moved
+     * out of its translated parent was clipped despite OVERFLOW_VISIBLE) */
+    const int32_t room = REL(s, 900);
+    const int32_t lid_y = room, base_y = room + lid_h - REL(s, 30);
+    lv_obj_set_size(k.box, w + REL(s, 120), base_y + h);
+    lv_obj_set_pos(k.box, 60 + s / 2 - lv_obj_get_width(k.box) / 2, BODY_Y + s - base_y - h);
+    lv_obj_set_size(k.box_base, w, h);
+    lv_obj_set_pos(k.box_base, REL(s, 60), base_y);
+    lv_obj_set_size(k.box_band, REL(s, 160), h);
+    lv_obj_set_pos(k.box_band, REL(s, 60) + w / 2 - REL(s, 80), base_y);
+    lv_obj_set_size(k.box_lid, w + REL(s, 120), lid_h);
+    lv_obj_set_pos(k.box_lid, 0, lid_y);
+    lv_obj_set_size(k.lid_band, REL(s, 160), lid_h);
+    lv_obj_set_pos(k.lid_band, w / 2 + REL(s, 60) - REL(s, 80), 0);
+    for (int i = 0; i < 2; i++) { /* the bow: two rings on the lid */
+        const int32_t d = REL(s, 300);
+        lv_obj_set_size(k.bow[i], d, d);
+        lv_obj_set_style_arc_width(k.bow[i], LV_MAX(4, REL(s, 70)), LV_PART_INDICATOR);
+        lv_obj_set_pos(k.bow[i], lv_obj_get_width(k.box) / 2 + (i ? REL(s, 10) : -d - REL(s, 10)),
+                       lid_y - d + REL(s, 40));
+    }
+}
+
+static void box_shake(void *obj, int32_t v)
+{
+    lv_obj_set_style_translate_x(obj, v, 0);
+}
+
+static void lid_hop(void *obj, int32_t v)
+{
+    lv_obj_set_style_translate_y(obj, -v, 0);
+    for (int i = 0; i < 2; i++) {
+        lv_obj_set_style_translate_y(k.bow[i], -v, 0);
+    }
+}
+
+static void box_wiggle_cb(lv_timer_t *t)
+{
+    lv_timer_set_period(t, BOX_WIGGLE_MS + lv_rand(0, 1400));
+    if (!k.gift || k.unwrapping) {
+        return;
+    }
+    anim(k.box, box_shake, -7, 7, 90, 3, true, lv_anim_path_ease_in_out); /* "let me out!" */
+    anim(k.box_lid, lid_hop, 0, REL(k.size, 120), 140, 1, true, lv_anim_path_ease_out);
+}
+
+/* v: 0..1000 over UNWRAP_SHAKE_MS: the box shakes harder and harder, the lid bounces */
+static void unwrap_shake(void *obj, int32_t v)
+{
+    (void)obj;
+    const int32_t amp = 3 + 14 * v / 1000;
+    const int32_t phase = (v * 23 / 1000) & 1; /* ~23 swings */
+    lv_obj_set_style_translate_x(k.box, phase ? amp : -amp, 0);
+    lid_hop(k.box_lid, (v * 31 / 1000) & 1 ? REL(k.size, 60) + REL(k.size, 120) * v / 1000 : 0);
+}
+
+static void set_fade(void *obj, int32_t v)
+{
+    lv_obj_set_style_opa(obj, (lv_opa_t)v, 0);
+}
+
+static void baby_out_done(lv_anim_t *a)
+{
+    (void)a;
+    k.unwrapping = false;
+    if (k.unwrapped) {
+        k.unwrapped();
+    }
+}
+
+static void lid_off_done(lv_anim_t *a)
+{
+    (void)a;
+    lv_obj_add_flag(k.box, LV_OBJ_FLAG_HIDDEN);
+    k.gift = false;
+    lv_obj_remove_flag(k.body, LV_OBJ_FLAG_HIDDEN); /* the baby hops out */
+    lv_obj_remove_flag(k.halo, LV_OBJ_FLAG_HIDDEN);
+    apply_size();
+    layout_eyes(EYES_OPEN);
+    layout_mouth(MOUTH_BIG);
+    lv_anim_t b;
+    lv_anim_init(&b);
+    lv_anim_set_var(&b, k.root);
+    lv_anim_set_exec_cb(&b, set_ty);
+    lv_anim_set_values(&b, REL(k.size, 500), 0);
+    lv_anim_set_duration(&b, 600);
+    lv_anim_set_path_cb(&b, lv_anim_path_overshoot);
+    lv_anim_set_completed_cb(&b, baby_out_done);
+    lv_anim_start(&b);
+    hearts();
+}
+
+static void shake_done(lv_anim_t *a)
+{
+    (void)a;
+    lv_obj_set_style_translate_x(k.box, 0, 0);
+    /* the lid flies off up and away, the box fades */
+    anim(k.box_lid, lid_hop, 0, REL(k.size, 900), 420, 0, false, lv_anim_path_ease_out);
+    lv_anim_t f;
+    lv_anim_init(&f);
+    lv_anim_set_var(&f, k.box);
+    lv_anim_set_exec_cb(&f, set_fade);
+    lv_anim_set_values(&f, LV_OPA_COVER, LV_OPA_TRANSP);
+    lv_anim_set_duration(&f, 420);
+    lv_anim_set_completed_cb(&f, lid_off_done);
+    lv_anim_start(&f);
+}
+
+void ui_kuboli_set_gift(bool in_gift)
+{
+    if (!k.initialized || in_gift == k.gift || k.unwrapping) {
+        return;
+    }
+    k.gift = in_gift;
+    if (in_gift) {
+        lv_anim_delete(k.root, set_ty);
+        lv_obj_set_style_translate_y(k.root, 0, 0);
+        lv_obj_add_flag(k.body, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(k.halo, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
+        set_fade(k.box, LV_OPA_COVER);
+        lid_hop(k.box_lid, 0);
+        box_layout();
+        lv_obj_remove_flag(k.box, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(k.box, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(k.body, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(k.halo, LV_OBJ_FLAG_HIDDEN);
+        apply_size();
+        apply_face();
+    }
+}
+
+void ui_kuboli_unwrap(void (*done)(void))
+{
+    if (!k.initialized || !k.gift || k.unwrapping) {
+        return;
+    }
+    k.unwrapping = true;
+    k.unwrapped = done;
+    lv_anim_delete(k.box, NULL);
+    lv_anim_delete(k.box_lid, NULL);
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, k.box);
+    lv_anim_set_exec_cb(&a, unwrap_shake);
+    lv_anim_set_values(&a, 0, 1000);
+    lv_anim_set_duration(&a, UNWRAP_SHAKE_MS);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
+    lv_anim_set_completed_cb(&a, shake_done);
+    lv_anim_start(&a);
+}
+
+bool ui_kuboli_gift_wiggling(void)
+{
+    return k.gift && lv_anim_get(k.box, box_shake) != NULL;
+}
+
+bool ui_kuboli_unwrapping(void)
+{
+    return k.unwrapping;
 }
 
 /* Falling over (user: "a better plop"): the body first tips towards the new floor, then the
