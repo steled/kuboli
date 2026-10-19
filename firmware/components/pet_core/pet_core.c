@@ -10,7 +10,7 @@
 
 int pet_core_api_version(void)
 {
-    return 4; /* 3: teeth brushing, 4: gift box pre-stage (PET_ACTION_HATCH) */
+    return 5; /* 3: teeth brushing, 4: gift box pre-stage, 5: stars and themes */
 }
 
 int64_t pet_core_clamp_offline_seconds(int64_t last_utc, int64_t now_utc, int64_t max_seconds)
@@ -90,6 +90,8 @@ pet_stage_t pet_stage(const pet_state_t *s)
 }
 
 /* One simulated minute at time t (start of the minute). */
+static bool sad_awake(const pet_state_t *s, int64_t now_utc);
+
 static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, bool *was_night)
 {
     const pet_balance_t *b = &k_pet_balance;
@@ -103,6 +105,21 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
         s->put_to_bed = 0;
         s->teeth_due = 1; /* first thing in the morning: brush the teeth */
         ev |= PET_EVENT_WOKE_UP;
+    }
+    if (night && !*was_night) { /* the day ends: was it a well cared-for one? (user) */
+        bool low = false;
+        for (int n = 0; n < PET_NEED_COUNT; n++) {
+            low |= pet_need_low(s, (pet_need_t)n);
+        }
+        if (!s->day_sad && s->day_cared && !low &&
+            s->star_pending < k_pet_balance.star_pending_max) {
+            s->star_pending++;
+        }
+        s->day_sad = 0;
+        s->day_cared = 0;
+    }
+    if (!night && !s->asleep && !s->day_sad && sad_awake(s, t)) {
+        s->day_sad = 1;
     }
     *was_night = night;
 
@@ -205,6 +222,67 @@ static bool is_care(pet_action_t a)
 
 static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int64_t now_utc);
 
+pet_result_t pet_claim_star(pet_state_t *s)
+{
+    if (!s || s->star_pending == 0) {
+        return PET_RESULT_INVALID;
+    }
+    s->star_pending--;
+    if (s->stars < UINT16_MAX) {
+        s->stars++;
+    }
+    return PET_RESULT_OK;
+}
+
+int pet_theme_price(pet_theme_t t)
+{
+    return t < PET_THEME_COUNT ? k_pet_balance.theme_price[t] : -1;
+}
+
+bool pet_theme_unlocked(const pet_state_t *s, pet_theme_t t)
+{
+    return s && t < PET_THEME_COUNT && (t == PET_THEME_CLASSIC || (s->themes >> t) & 1u);
+}
+
+pet_result_t pet_unlock_theme(pet_state_t *s, pet_theme_t t)
+{
+    if (!s || t >= PET_THEME_COUNT || pet_theme_unlocked(s, t)) {
+        return PET_RESULT_INVALID;
+    }
+    const int price = pet_theme_price(t);
+    if (s->stars < price) {
+        return PET_RESULT_NO_STARS;
+    }
+    s->stars = (uint16_t)(s->stars - price);
+    s->themes |= (uint16_t)(1u << t);
+    return PET_RESULT_OK;
+}
+
+static int32_t local_day(const pet_config_t *cfg, int64_t utc)
+{
+    const int64_t l = utc + (int64_t)cfg->utc_offset_min * 60;
+    return (int32_t)(l >= 0 ? l / SECONDS_PER_DAY
+                            : -((-l + SECONDS_PER_DAY - 1) / SECONDS_PER_DAY));
+}
+
+pet_result_t pet_select_theme(pet_state_t *s, const pet_config_t *cfg, pet_theme_t t,
+                              int64_t now_utc)
+{
+    if (!s || !cfg || !pet_theme_unlocked(s, t)) {
+        return PET_RESULT_INVALID;
+    }
+    if (t == s->theme) {
+        return PET_RESULT_OK;
+    }
+    const int32_t today = local_day(cfg, now_utc);
+    if (s->theme_day == today) {
+        return PET_RESULT_TOMORROW; /* once per day (user) */
+    }
+    s->theme = (uint8_t)t;
+    s->theme_day = today;
+    return PET_RESULT_OK;
+}
+
 bool pet_unhatched(const pet_state_t *s)
 {
     return s && s->unhatched;
@@ -296,6 +374,7 @@ pet_result_t pet_wash(pet_state_t *s, const pet_config_t *cfg, int32_t amount, i
     wake_from_nap(s);
     add_need(s, PET_NEED_HYGIENE, amount);
     comfort(s, was_sad, now_utc);
+    s->day_cared = 1;
     return PET_RESULT_OK;
 }
 
@@ -319,6 +398,7 @@ pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a,
     pet_result_t r = apply_action(s, pet_is_night(cfg, now_utc), a, now_utc);
     if (r == PET_RESULT_OK && is_care(a)) {
         comfort(s, was_sad, now_utc);
+        s->day_cared = 1;
     }
     /* stroking (incl. its comfort bonus) fills fun only up to pet_fun_cap; above, only play */
     if (r == PET_RESULT_OK && a == PET_ACTION_PET) {

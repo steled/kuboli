@@ -66,7 +66,7 @@ static void test_night_window(void)
 
 static void test_init_and_percent(void)
 {
-    CHECK(pet_core_api_version() == 4);
+    CHECK(pet_core_api_version() == 5);
     pet_config_t c = pet_default_config();
     pet_state_t s;
     new_pet(&s, &c, AT(10, 0));
@@ -672,6 +672,62 @@ static void test_gift(void)
     CHECK(s.hatch_utc == AT(0, 0) && pet_hatch_utc(&s) == AT(0, 0));
 }
 
+/* Stars and themes (user, 2026-10-19). */
+static void test_stars_themes(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(19, 0));
+    /* a well cared-for day (its last half hour): fed, never sad, nothing low at 19:30 */
+    s.need[PET_NEED_SATIETY] = 60 * 1000;
+    CHECK(pet_action(&s, &c, PET_ACTION_FEED, AT(19, 0)) == PET_RESULT_OK && s.day_cared);
+    pet_advance(&s, &c, AT(19, 31));
+    CHECK(s.star_pending == 1 && s.stars == 0 && !s.day_cared && !s.day_sad);
+    CHECK(pet_claim_star(&s) == PET_RESULT_OK && s.stars == 1 && s.star_pending == 0);
+    CHECK(pet_claim_star(&s) == PET_RESULT_INVALID);
+
+    /* a day without any care: no star (and it gets hungry and sad anyway) */
+    pet_advance(&s, &c, AT(24 + 19, 31));
+    CHECK(s.star_pending == 0);
+
+    /* a sad day: no star even with care */
+    pet_advance(&s, &c, AT(48 + 8, 0));
+    pet_action(&s, &c, PET_ACTION_PET, AT(48 + 8, 0));
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s.need[n] = 2 * 1000; /* sad */
+    }
+    pet_advance(&s, &c, AT(48 + 8, 5));
+    CHECK(s.day_sad);
+    pet_advance(&s, &c, AT(48 + 19, 31));
+    CHECK(s.star_pending == 0 && !s.day_sad);
+
+    /* themes: classic is free, the others cost stars and are spent */
+    CHECK(pet_theme_unlocked(&s, PET_THEME_CLASSIC) && !pet_theme_unlocked(&s, PET_THEME_HAMSTER));
+    CHECK(pet_theme_price(PET_THEME_HAMSTER) == 4 && pet_theme_price(PET_THEME_COUNT) == -1);
+    s.stars = 3;
+    CHECK(pet_unlock_theme(&s, PET_THEME_HAMSTER) == PET_RESULT_NO_STARS && s.stars == 3);
+    s.stars = 5;
+    CHECK(pet_unlock_theme(&s, PET_THEME_HAMSTER) == PET_RESULT_OK && s.stars == 1);
+    CHECK(pet_unlock_theme(&s, PET_THEME_HAMSTER) == PET_RESULT_INVALID); /* already */
+    CHECK(pet_select_theme(&s, &c, PET_THEME_KITTEN, AT(72 + 9, 0)) == PET_RESULT_INVALID);
+    CHECK(pet_select_theme(&s, &c, PET_THEME_HAMSTER, AT(72 + 9, 0)) == PET_RESULT_OK &&
+          s.theme == PET_THEME_HAMSTER);
+    CHECK(pet_select_theme(&s, &c, PET_THEME_CLASSIC, AT(72 + 18, 0)) == PET_RESULT_TOMORROW);
+    CHECK(pet_select_theme(&s, &c, PET_THEME_HAMSTER, AT(72 + 18, 0)) == PET_RESULT_OK); /* same */
+    CHECK(pet_select_theme(&s, &c, PET_THEME_CLASSIC, AT(96 + 0, 1)) == PET_RESULT_OK &&
+          s.theme == PET_THEME_CLASSIC); /* the next day */
+    /* unclaimed stars are kept, up to a limit */
+    s.star_pending = B->star_pending_max;
+    pet_advance(&s, &c, AT(96 + 19, 0));
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s.need[n] = PET_NEED_MAX;
+    }
+    s.day_cared = 1;
+    s.day_sad = 0;
+    pet_advance(&s, &c, AT(96 + 19, 31));
+    CHECK(s.star_pending == B->star_pending_max);
+}
+
 void test_pet(void)
 {
     test_night_window();
@@ -691,6 +747,7 @@ void test_pet(void)
     test_wash_partial();
     test_teeth();
     test_gift();
+    test_stars_themes();
     test_moods();
     test_balance_table();
 }

@@ -48,4 +48,12 @@ const pet_balance_t k_pet_balance = {
     .brush_hygiene = PCT(20), /* a night costs ~24 % cleanliness: brushing makes up most */
     .meal_apples = 3,
     .meal_window_s = 30 * 60,
+    .star_pending_max = PET_STAR_PENDING_MAX,
+    .theme_price = {[PET_THEME_CLASSIC] = 0,
+                    [PET_THEME_HAMSTER] = 4,
+                    [PET_THEME_KITTEN] = 6,
+                    [PET_THEME_PUPPY] = 6,
+                    [PET_THEME_BLUE] = 2,
+                    [PET_THEME_GREEN] = 2,
+                    [PET_THEME_PURPLE] = 2},
 };

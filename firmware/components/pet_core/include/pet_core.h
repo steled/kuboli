@@ -22,6 +22,20 @@ typedef enum {
     PET_NEED_COUNT
 } pet_need_t;
 
+/* Looks Kuboli can wear (user, 2026-10-19); unlocked with stars, see pet_theme_price(). */
+typedef enum {
+    PET_THEME_CLASSIC = 0,
+    PET_THEME_HAMSTER,
+    PET_THEME_KITTEN,
+    PET_THEME_PUPPY,
+    PET_THEME_BLUE,
+    PET_THEME_GREEN,
+    PET_THEME_PURPLE,
+    PET_THEME_COUNT
+} pet_theme_t;
+
+#define PET_STAR_PENDING_MAX 7 /* earned stars waiting to be tapped, at most one week */
+
 typedef enum { PET_STAGE_BABY = 0, PET_STAGE_CHILD, PET_STAGE_ADULT, PET_STAGE_COUNT } pet_stage_t;
 
 typedef enum {
@@ -58,6 +72,8 @@ typedef enum {
     PET_RESULT_NIGHT,     /* night rest: action declined */
     PET_RESULT_RESTING,   /* played too much: needs a break from playing (user, 2026-10-17) */
     PET_RESULT_INVALID,
+    PET_RESULT_NO_STARS, /* not enough stars to unlock this theme */
+    PET_RESULT_TOMORROW, /* the theme was already changed today */
 } pet_result_t;
 
 /* Events reported by pet_advance(), as a bit mask. */
@@ -84,6 +100,13 @@ typedef struct {
     uint8_t meal_apples;          /* apples eaten since meal_window_utc */
     uint8_t unhatched;            /* 1: a new Kuboli still waits in its gift box */
     int64_t hatch_utc;            /* when it was unwrapped (birthday); 0 = unknown (old saves) */
+    uint16_t stars;               /* reward stars to spend on themes */
+    uint16_t themes;              /* unlocked themes, bit per pet_theme_t (classic always) */
+    uint8_t theme;                /* pet_theme_t worn now */
+    uint8_t star_pending;         /* stars earned and waiting to be tapped by the child */
+    uint8_t day_sad;              /* this day: was sad while awake */
+    uint8_t day_cared;            /* this day: got care at least once */
+    int32_t theme_day;            /* local day number of the last theme change (0 = never) */
     int64_t meal_window_utc;      /* start of the current meal (0 = none) */
 } pet_state_t;
 
@@ -126,6 +149,17 @@ uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n);
 /* true while the teeth want brushing: from the end of the night rest and after a big meal
  * until PET_ACTION_BRUSH (user, 2026-10-18/19) */
 bool pet_teeth_due(const pet_state_t *s);
+
+/* Reward stars and themes (user, 2026-10-19). A well cared-for day earns a star at the start
+ * of the night rest: Kuboli was never sad while awake, got care at least once and no need is
+ * low. The star waits in star_pending until the child taps it (pet_claim_star()). Stars are
+ * spent on themes; the theme may change once per local day. */
+pet_result_t pet_claim_star(pet_state_t *s);
+int pet_theme_price(pet_theme_t t);
+bool pet_theme_unlocked(const pet_state_t *s, pet_theme_t t);
+pet_result_t pet_unlock_theme(pet_state_t *s, pet_theme_t t);
+pet_result_t pet_select_theme(pet_state_t *s, const pet_config_t *cfg, pet_theme_t t,
+                              int64_t now_utc);
 
 /* true while the new Kuboli still waits in its gift box */
 bool pet_unhatched(const pet_state_t *s);
