@@ -176,7 +176,6 @@ void ui_kids_open(const ui_kids_t *k)
         lv_obj_set_style_bg_color(tile, lv_color_hex(UI_COLOR_PANEL), 0);
         lv_obj_set_style_bg_opa(tile, LV_OPA_COVER, 0);
         lv_obj_set_style_bg_color(tile, lv_color_hex(UI_COLOR_LINE), LV_STATE_PRESSED);
-        lv_obj_set_style_clip_corner(tile, true, 0);
         lv_obj_add_event_cb(tile, tile_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)t);
         lv_obj_t *pic = ui_kuboli_preview(tile, (pet_theme_t)t, stage, PREVIEW);
         lv_obj_align(pic, LV_ALIGN_CENTER, 0, -2);
@@ -186,6 +185,7 @@ void ui_kids_open(const ui_kids_t *k)
         lv_obj_set_size(lock, LV_PCT(100), LV_PCT(100));
         lv_obj_set_style_bg_color(lock, lv_color_hex(UI_COLOR_BG), 0);
         lv_obj_set_style_bg_opa(lock, LOCK_OPA, 0);
+        lv_obj_set_style_radius(lock, 22, 0); /* no clip_corner: that needs a layer per tile */
         lv_obj_t *price = star_count(lock, &icon_star_24, 4);
         lv_label_set_text_fmt(price, "%d", pet_theme_price((pet_theme_t)t));
         lv_obj_center(lv_obj_get_parent(price));

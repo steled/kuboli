@@ -440,7 +440,7 @@ void app_main(void)
     const bool diag = board_key_pressed(BOARD_KEY_3); /* hold KEY3 while booting */
     s_game = !diag && err == ESP_OK;
     s_sounds = xQueueCreate(4, sizeof(ui_sound_t));
-    xTaskCreate(sound_task, "sound", 3072, NULL, 4, NULL);
+    xTaskCreate(sound_task, "sound", 4096, NULL, 4, NULL); /* 3 KB overflowed opening audio */
     xTaskCreate(input_task, "input", 4096, NULL, 5, NULL);
     if (!s_game) {
         ESP_LOGI(TAG, "diagnostic mode");
