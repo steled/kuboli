@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix: Das Eltern-Menü öffnet sich zuverlässig über die ganze Symbolleiste (die Balken schluckten den langen Druck, ebenso die Ebene bei ausgeblendeten Knöpfen).
 - Timer im Eltern-Menü (z. B. für die Tablet-Zeit): Sanduhr mit Restzeit, bei Ablauf ruft Kuboli mit Wecker-Schild alle 15 s, bis es angetippt wird.
 - Beim Auspacken sagt Kuboli „Hallo, ich bin Kuboli!“; am Schlüpftag trägt es den ganzen Tag das Partyhütchen.
 - Geburtstag: in den ersten 4 Wochen wöchentlich, im ersten Jahr monatlich, dann jährlich: Partyhut, Konfetti, Sprechblase; Schlüpfzeit im Spielstand.

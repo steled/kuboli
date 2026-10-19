@@ -106,6 +106,8 @@ static struct {
     bool screen_on, night, brightness_set, controls_shown;
     uint8_t shift;
     uint32_t hold_start, last_pet, last_tap;
+    bool hold_armed;
+    lv_obj_t *hud;
     int32_t stroke_path;
     uint8_t taps;
     bool pet_counted, greet_pending, called_once, call_test;
@@ -1325,13 +1327,20 @@ static void parents_open(void)
                     parents_volume, u.timer_end_utc, parents_timer);
 }
 
+/* The long press on the need bar opens the parents' menu. It also counts when the buttons
+ * are hidden and the reveal layer gets the press, as long as it starts over the bar. */
 static void hud_hold_cb(lv_event_t *e)
 {
     if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
+        lv_point_t pt;
+        lv_area_t a;
+        lv_indev_get_point(lv_indev_active(), &pt);
+        lv_obj_get_coords(u.hud, &a);
+        u.hold_armed = pt.x >= a.x1 && pt.x <= a.x2 && pt.y >= a.y1 && pt.y <= a.y2;
         u.hold_start = lv_tick_get();
-    } else if (lv_tick_elaps(u.hold_start) >= PARENTS_HOLD_MS) {
+    } else if (u.hold_armed && lv_tick_elaps(u.hold_start) >= PARENTS_HOLD_MS) {
+        u.hold_armed = false; /* once per press */
         parents_open();
-        u.hold_start = lv_tick_get() + 100000; /* once per press */
     }
 }
 
@@ -1341,7 +1350,7 @@ static void build_hud(lv_obj_t *parent)
                                                                  &icon_star_40, &icon_drop_40};
     static const uint32_t k_color[PET_NEED_COUNT] = {UI_COLOR_SATIETY, UI_COLOR_ENERGY,
                                                      UI_COLOR_FUN, UI_COLOR_HYGIENE};
-    lv_obj_t *hud = lv_obj_create(parent);
+    lv_obj_t *hud = u.hud = lv_obj_create(parent);
     lv_obj_remove_flag(hud, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_remove_style_all(hud);
     lv_obj_set_size(hud, 360, 72);
@@ -1368,6 +1377,9 @@ static void build_hud(lv_obj_t *parent)
         lv_obj_set_style_image_recolor_opa(u.need_icon[n], LV_OPA_COVER, 0);
         lv_obj_align(u.need_icon[n], LV_ALIGN_TOP_MID, 0, 0);
         u.need_bar[n] = lv_bar_create(cell);
+        /* bars are clickable by default and swallowed the long press for the parents' menu
+         * (user: "harder to open", 2026-10-19) */
+        lv_obj_remove_flag(u.need_bar[n], LV_OBJ_FLAG_CLICKABLE);
         lv_obj_set_size(u.need_bar[n], 56, 10);
         lv_obj_align(u.need_bar[n], LV_ALIGN_BOTTOM_MID, 0, -6);
         lv_bar_set_range(u.need_bar[n], 0, 100);
@@ -1581,6 +1593,8 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_size(u.reveal_layer, LV_PCT(100), LV_PCT(100));
     lv_obj_add_flag(u.reveal_layer, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_event_cb(u.reveal_layer, reveal_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(u.reveal_layer, hud_hold_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(u.reveal_layer, hud_hold_cb, LV_EVENT_PRESSING, NULL);
 
     u.wake_layer = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(u.wake_layer);
@@ -1834,6 +1848,17 @@ void ui_debug_action(pet_action_t a)
 void ui_debug_blink(bool on)
 {
     ui_kuboli_set_blink(on);
+}
+
+bool ui_debug_parents_is_open(void)
+{
+    return ui_parents_is_open();
+}
+
+void ui_debug_close_parents(void)
+{
+    ui_parents_close();
+    lv_obj_remove_flag(u.root, LV_OBJ_FLAG_HIDDEN);
 }
 
 void ui_debug_open_parents(void)

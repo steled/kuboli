@@ -541,6 +541,19 @@ static int scenes(const char *dir)
     ui_input_activity();
     run_for(9500);
     rc |= save(dir, "09-ruhe-ausgeblendet");
+    /* the parents' menu: a 3 s press on a bar of the need bar, while the buttons are hidden
+     * (the bars swallowed the press before, user 2026-10-19) */
+    g.finger = (lv_point_t){150, 90};
+    g.finger_down = true;
+    run_for(3500);
+    g.finger_down = false;
+    run_for(200);
+    if (!ui_debug_parents_is_open()) {
+        fprintf(stderr, "holding the need bar did not open the parents' menu\n");
+        rc = 1;
+    }
+    ui_debug_close_parents();
+    run_for(300);
 
     s = pet_with(15, 80, 80, 80, 80, false);
     ui_debug_set_state(&s);

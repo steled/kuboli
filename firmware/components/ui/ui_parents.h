@@ -35,5 +35,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
                      ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume),
                      int64_t timer_end_utc, ui_parents_timer_cb_t timer);
 bool ui_parents_is_open(void);
+/* closes the menu without saving (simulator scenes) */
+void ui_parents_close(void);
 
 #endif

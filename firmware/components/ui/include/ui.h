@@ -106,6 +106,8 @@ void ui_debug_set_state(const pet_state_t *s);
 void ui_debug_action(pet_action_t a);
 void ui_debug_blink(bool on);
 void ui_debug_open_parents(void);
+bool ui_debug_parents_is_open(void);
+void ui_debug_close_parents(void);
 void ui_debug_react_stroke(void);
 #define UI_DEBUG_REACT_YAWN 0
 #define UI_DEBUG_REACT_GREET 1

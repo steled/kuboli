@@ -536,3 +536,8 @@ bool ui_parents_is_open(void)
 {
     return p.panel != NULL;
 }
+
+void ui_parents_close(void)
+{
+    close_panel();
+}
