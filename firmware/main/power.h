@@ -11,6 +11,10 @@
 void power_init(void);
 void power_start(void); /* after the UI exists: background tick and USB check */
 void power_screen(bool on);
+/* Before the screen comes on: undoes the deep sleep of long darkness (touch controller). */
+void power_wake(void);
+/* Tests (USB command DEEP): the deep sleep follows within 2 s of darkness. */
+void power_deep_soon(void);
 void power_toggle_save(void);
 bool power_saving(void);
 uint32_t power_input_period_ms(void); /* sensor polling: slower while the screen is off */

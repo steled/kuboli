@@ -208,6 +208,9 @@ static void plat_display_on(void *ctx, bool on)
 {
     (void)ctx;
     const int64_t t0 = esp_timer_get_time();
+    if (on) {
+        power_wake(); /* touch controller back from deep sleep (if it was) */
+    }
     board_display_set_on(on);
     TaskHandle_t lvgl = xTaskGetHandle("taskLVGL");
     power_event("screen %s, panel %lld ms, lvgl stack free %u", on ? "on" : "off",

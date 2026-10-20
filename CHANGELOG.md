@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Phase 8: Tiefschlaf nach 10 min dunklem Bildschirm (Panel Deep Standby, Touch-Controller schläft; Wecken per Taste oder Hochheben, ~1,4 s); USB-Befehl `DEEP` für Tests.
 - CI: Der Firmware-Job räumt vor dem Build ungenutzte Runner-Werkzeuge weg (Festplatte lief seit LVGL 9.6 beim Linken voll).
 - Fix: Beim Hochheben fehlte manchmal die Begrüßung („busy“): Eine Reaktion, die beim Ausgehen des Bildschirms noch lief, blieb mit der angehaltenen Oberfläche als „läuft“ stehen. Jetzt blockiert nur noch der Kopfstand die Begrüßung; Simulator prüft Hochheben nach dunklem Bildschirm.
 - Renovate: keine Vorabversionen (Alpha/Beta/RC) mehr aus der ESP Component Registry (esp_codec_dev 2.0.0-beta5 war vorgeschlagen worden).

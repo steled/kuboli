@@ -156,5 +156,6 @@ Der weiche Schatten (`shadow_width` 40 px) um den großen abgerundeten Körper k
 - Ladekondensator des RTC-Quarzes (CAP_SEL 7 pF oder 12,5 pF) gegen den Quarztyp prüfen; Gangabweichung im Langzeittest messen.
 - Akkustecker GH1.25 oder MX1.25 am Board prüfen.
 - Datenblatt CST9220 fehlt (Chip am Board als 0x9220 identifiziert).
+- **CST9220 schlafen legen** (2026-10-20): Befehle aus SensorLib `TouchDrvCST92xx::sleep()`/`wakeup()` im Waveshare-Repo (`examples/arduino/libraries/SensorLib/src/touch/TouchDrvCST92xx.cpp`, Register in `REG/CST9xxConstants.h`, Commit `225a62b`): 16-Bit-Befehl `0xD101` (Befehlsmodus), dann `0xD105` (Schlaf); Wecken per Reset (RST GPIO40). Am Board [M]: Beim Einschlafen löst die INT-Leitung aus, ein Lesen danach scheitert (der Controller antwortet nicht) und der LVGL-Port bricht ab; deshalb vorher Interrupt und Eingabegerät abschalten. Stromaufnahme im Schlaf: nicht dokumentiert, Messung folgt.
 - Funktion der unbeschrifteten Pads J3 (GND/DATA/GND) und J5–J8 unklar.
 - Ladeschluss für „80 %“ anhand der Zellkennlinie festlegen (Phase 8).

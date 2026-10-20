@@ -6,6 +6,7 @@
 #include "board_display.h"
 #include "board_pins.h"
 #include "board_pmu.h"
+#include "board_touch.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
 #include "esp_pm.h"
@@ -19,8 +20,9 @@ static const char *TAG = "power";
 
 #define FREQ_MAX_MHZ 240
 #define FREQ_MIN_MHZ 80
-#define CHECK_MS 2000         /* USB plugged in or not: the "thanks" comes within 2 s */
-#define BG_TICK_MS 30000      /* game tick while LVGL is paused */
+#define DEEP_AFTER_MS (10 * 60 * 1000) /* dark this long: panel deep standby, touch asleep */
+#define CHECK_MS 2000                  /* USB plugged in or not: the "thanks" comes within 2 s */
+#define BG_TICK_MS 30000               /* game tick while LVGL is paused */
 #define BG_TICK_TIMER_MS 5000 /* ... while the parents' timer runs: the alarm comes within 5 s */
 #define INPUT_ON_MS 20        /* 50 Hz, as gesture_shake was tuned */
 #define INPUT_OFF_MS 100      /* 10 Hz while dark: pick-up still wakes, sleep fits in between */
@@ -32,6 +34,8 @@ static uint8_t s_event_next;
 static portMUX_TYPE s_event_mux = portMUX_INITIALIZER_UNLOCKED;
 
 static volatile bool s_save = true, s_screen_on = true, s_paused, s_usb, s_sleep_on;
+static volatile bool s_deep;        /* panel deep standby and touch asleep (long darkness) */
+static volatile uint32_t s_dark_ms; /* how long the screen has been dark */
 
 static void apply(void)
 {
@@ -66,6 +70,36 @@ void power_init(void)
     apply();
 }
 
+/* Before the screen comes on (display lock held): the touch controller wakes up again; the
+ * panel itself is re-initialised by board_display_set_on(). */
+void power_wake(void)
+{
+    if (!s_deep) {
+        return;
+    }
+    s_deep = false;
+    board_touch_sleep(false);
+    gpio_wakeup_enable(BOARD_TOUCH_INT, GPIO_INTR_LOW_LEVEL);
+}
+
+/* Long darkness (phase 8, ~28 mA asleep, 2026-10-20): the panel's deep standby and a sleeping
+ * touch controller are expected to save most; waking takes ~1.4 s, which is fine after 10 min
+ * of lying still (keys and pickup wake it; touch does not while asleep). */
+static void deep_sleep(void)
+{
+    /* what the touch INT line does while the controller sleeps is unknown: no wake source */
+    gpio_wakeup_disable(BOARD_TOUCH_INT);
+    const esp_err_t t = board_touch_sleep(true);
+    const esp_err_t d = board_display_deep_sleep();
+    s_deep = true;
+    power_event("deep sleep: touch %s, panel %s", esp_err_to_name(t), esp_err_to_name(d));
+}
+
+void power_deep_soon(void)
+{
+    s_dark_ms = DEEP_AFTER_MS;
+}
+
 /* Called from the UI (LVGL task, display lock held). */
 void power_screen(bool on)
 {
@@ -73,6 +107,9 @@ void power_screen(bool on)
         return;
     }
     s_screen_on = on;
+    if (on) {
+        s_dark_ms = 0;
+    }
     if (on) {
         esp_pm_lock_acquire(s_screen_lock);
         pause_display(false);
@@ -185,6 +222,15 @@ static void power_task(void *arg)
                 esp_pm_dump_locks(stdout); /* CONFIG_PM_PROFILING: awake vs. light sleep */
                 vTaskDelay(pdMS_TO_TICKS(40000));
                 power_dump_events();
+            }
+        }
+        if (!s_screen_on && s_save && !s_deep) {
+            s_dark_ms += CHECK_MS;
+            if (s_dark_ms >= DEEP_AFTER_MS && board_display_lock(1000)) {
+                if (!s_screen_on) { /* it may have come on while waiting for the lock */
+                    deep_sleep();
+                }
+                board_display_unlock();
             }
         }
         since_tick += CHECK_MS;

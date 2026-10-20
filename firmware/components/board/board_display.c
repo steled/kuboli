@@ -161,11 +161,29 @@ static esp_err_t panel_cmd(uint8_t cmd)
 /* Off: display off and normal panel sleep (phase 8). Not esp_lcd_panel_disp_sleep(): the driver
  * puts the panel into deep standby, and waking needs a reset and a full init (1.37 s measured,
  * docs/power.md). Sleep out takes SLEEP_SETTLE_MS. */
+static bool s_deep;
+
+esp_err_t board_display_deep_sleep(void)
+{
+    if (!s_panel) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    /* the driver sends SLPIN (again; harmless) and DSTBON, and remembers to re-init on wake */
+    const esp_err_t err = esp_lcd_panel_disp_sleep(s_panel, true);
+    s_deep = err == ESP_OK;
+    return err;
+}
+
 esp_err_t board_display_set_on(bool on)
 {
     static int64_t s_slept_us;
     if (!s_panel || !s_io) {
         return ESP_ERR_INVALID_STATE;
+    }
+    if (on && s_deep) { /* reset and full init by the driver, then on */
+        s_deep = false;
+        const esp_err_t err = esp_lcd_panel_disp_sleep(s_panel, false);
+        return err == ESP_OK ? esp_lcd_panel_disp_on_off(s_panel, true) : err;
     }
     if (on) {
         const int64_t since_ms = (esp_timer_get_time() - s_slept_us) / 1000;

@@ -61,6 +61,11 @@ static void handle(const char *line)
         ESP_LOGI(TAG, "OK EVENTS");
         return;
     }
+    if (strcmp(line, "DEEP") == 0) { /* tests: deep sleep at the next check, once it is dark */
+        power_deep_soon();
+        ESP_LOGI(TAG, "OK DEEP");
+        return;
+    }
     if (strcmp(line, "LOG") == 0) {
         powerlog_dump(); /* the battery log from the TF card, line by line */
         return;
