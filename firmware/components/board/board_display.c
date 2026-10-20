@@ -60,21 +60,23 @@ static void rounder_cb(lv_area_t *area)
     area->y2 = ((area->y2 >> 1) << 1) + 1;
 }
 
+/* Largest single SPI transfer. The SPI driver copies a PSRAM frame buffer chunk by chunk into
+ * internal DMA RAM before sending (DMA straight from PSRAM underflows at this bus speed,
+ * "DMA TX underflow", 2026-10-20). With whole-frame chunks (450 KB) a full redraw needed one
+ * huge internal block; with the TF card mounted it failed, the transfer was lost and LVGL hung.
+ * 16 lines = 15 KB per chunk, at most 3 queued. */
+#define LCD_CHUNK_BYTES (BOARD_LCD_H_RES * 16 * 2)
+
 static esp_err_t panel_init(void)
 {
-    const spi_bus_config_t bus =
-        CO5300_PANEL_BUS_QSPI_CONFIG(BOARD_LCD_SCLK, BOARD_LCD_D0, BOARD_LCD_D1, BOARD_LCD_D2,
-                                     BOARD_LCD_D3, BOARD_LCD_H_RES * LVGL_BUF_LINES * 2);
+    const spi_bus_config_t bus = CO5300_PANEL_BUS_QSPI_CONFIG(
+        BOARD_LCD_SCLK, BOARD_LCD_D0, BOARD_LCD_D1, BOARD_LCD_D2, BOARD_LCD_D3, LCD_CHUNK_BYTES);
     esp_err_t err = spi_bus_initialize(LCD_SPI_HOST, &bus, SPI_DMA_CH_AUTO);
     if (err != ESP_OK) {
         return err;
     }
     esp_lcd_panel_io_spi_config_t io_cfg = CO5300_PANEL_IO_QSPI_CONFIG(BOARD_LCD_CS, NULL, NULL);
     io_cfg.trans_queue_depth = 3;
-    /* DMA straight from the PSRAM frame buffers. Without it every transfer was first copied into
-     * internal DMA RAM; with the TF card mounted that allocation failed, the transfer was lost
-     * and LVGL waited forever (watchdog, 2026-10-20: "Failed to allocate priv TX buffer"). */
-    io_cfg.flags.psram_dma_direct = 1;
     err = esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_SPI_HOST, &io_cfg, &s_io);
     if (err != ESP_OK) {
         return err;
