@@ -31,14 +31,14 @@ static void diag_screen_create(void)
     lv_obj_set_style_border_color(frame, lv_color_hex(0x00FFFF), 0);
     lv_obj_set_style_border_width(frame, 2, 0);
     lv_obj_set_style_border_opa(frame, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(frame, LV_OBJ_FLAG_CLICKABLE); /* let touches reach the screen */
+    lv_obj_set_clickable(frame, false); /* let touches reach the screen */
     lv_obj_t *corner = lv_obj_create(scr);
     lv_obj_remove_style_all(corner);
     lv_obj_set_size(corner, 20, 20);
     lv_obj_set_style_bg_color(corner, lv_color_hex(0xFF00FF), 0);
     lv_obj_set_style_bg_opa(corner, LV_OPA_COVER, 0);
     lv_obj_align(corner, LV_ALIGN_TOP_LEFT, 0, 0);
-    lv_obj_remove_flag(corner, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(corner, false);
     lv_obj_t *title = lv_label_create(scr);
     lv_label_set_text(title, "Kuboli Diagnose");
     lv_obj_set_style_text_font(title, &kuboli_font_24, 0);
@@ -64,7 +64,7 @@ static void touch_event_cb(lv_event_t *e)
     lv_point_t p;
     lv_indev_get_point(indev, &p);
     lv_obj_set_pos(s_touch_dot, p.x - 15, p.y - 15);
-    lv_obj_remove_flag(s_touch_dot, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(s_touch_dot, false);
     lv_label_set_text_fmt(s_touch_label, "Touch: %d / %d", (int)p.x, (int)p.y);
     if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
         ESP_LOGI(TAG, "touch pressed at x=%d y=%d", (int)p.x, (int)p.y);
@@ -74,7 +74,7 @@ static void touch_event_cb(lv_event_t *e)
 static void touch_test_create(void)
 {
     lv_obj_t *scr = lv_screen_active();
-    lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(scr, true);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(scr, touch_event_cb, LV_EVENT_PRESSING, NULL);
     s_touch_label = lv_label_create(scr);
@@ -88,8 +88,8 @@ static void touch_test_create(void)
     lv_obj_set_style_radius(s_touch_dot, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(s_touch_dot, lv_color_hex(0xFF4040), 0);
     lv_obj_set_style_bg_opa(s_touch_dot, LV_OPA_COVER, 0);
-    lv_obj_add_flag(s_touch_dot, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(s_touch_dot, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_hidden(s_touch_dot, true);
+    lv_obj_set_clickable(s_touch_dot, false);
 }
 
 static void diag_screen_update(const char *text)

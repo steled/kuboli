@@ -73,7 +73,7 @@ static lv_obj_t *page(lv_obj_t *parent)
 {
     lv_obj_t *pg = lv_obj_create(parent);
     lv_obj_remove_style_all(pg);
-    lv_obj_remove_flag(pg, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(pg, false);
     lv_obj_set_size(pg, LV_PCT(100), LV_PCT(100));
     /* keep clear of the rounded display corners */
     lv_obj_set_style_pad_hor(pg, 48, 0);
@@ -86,22 +86,22 @@ static lv_obj_t *page(lv_obj_t *parent)
 static void next_cb(lv_event_t *e)
 {
     (void)e;
-    lv_obj_add_flag(p.page1, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.page1, true);
+    lv_obj_set_hidden(p.page2, false);
 }
 
 static void back_cb(lv_event_t *e)
 {
     (void)e;
-    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(p.page1, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.page2, true);
+    lv_obj_set_hidden(p.page1, false);
 }
 
 static lv_obj_t *row(lv_obj_t *parent, const char *title)
 {
     lv_obj_t *r = lv_obj_create(parent);
     lv_obj_remove_style_all(r);
-    lv_obj_remove_flag(r, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(r, false);
     lv_obj_set_size(r, LV_PCT(100), LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -139,9 +139,9 @@ static void auto_dst_cb(lv_event_t *e)
 {
     (void)e;
     if (lv_obj_has_state(p.auto_dst, LV_STATE_CHECKED)) {
-        lv_obj_add_flag(p.offset_row, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(p.offset_row, true);
     } else {
-        lv_obj_remove_flag(p.offset_row, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(p.offset_row, false);
     }
 }
 
@@ -181,7 +181,7 @@ static void admin_action_cb(lv_event_t *e)
 static void admin_tick_cb(lv_timer_t *t)
 {
     (void)t;
-    if (p.page3 && !lv_obj_has_flag(p.page3, LV_OBJ_FLAG_HIDDEN)) {
+    if (p.page3 && !lv_obj_is_hidden(p.page3)) {
         admin_refresh();
     }
 }
@@ -189,8 +189,8 @@ static void admin_tick_cb(lv_timer_t *t)
 static void admin_back_cb(lv_event_t *e)
 {
     (void)e;
-    lv_obj_add_flag(p.page3, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(p.page1, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.page3, true);
+    lv_obj_set_hidden(p.page1, false);
 }
 
 static lv_obj_t *button(lv_obj_t *parent, const char *text, uint32_t color, lv_event_cb_t cb);
@@ -226,9 +226,9 @@ static void admin_open(void)
     if (!p.admin_timer) {
         p.admin_timer = lv_timer_create(admin_tick_cb, 1000, NULL);
     }
-    lv_obj_add_flag(p.page1, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(p.page3, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.page1, true);
+    lv_obj_set_hidden(p.page2, true);
+    lv_obj_set_hidden(p.page3, false);
 }
 
 /* Admin page behind 5 quick taps on the title (harder to reach than the parents' menu). */
@@ -267,8 +267,8 @@ static void volume_cb(lv_event_t *e)
 static void reset_no_cb(lv_event_t *e)
 {
     (void)e;
-    lv_obj_add_flag(p.page4, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.page4, true);
+    lv_obj_set_hidden(p.page2, false);
 }
 
 static void reset_yes_cb(lv_event_t *e)
@@ -302,8 +302,8 @@ static void reset_ask_cb(lv_event_t *e)
         button(r, "Nein", UI_COLOR_FUN, reset_no_cb);
         button(r, "Ja, neu", UI_COLOR_NO, reset_yes_cb);
     }
-    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(p.page4, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.page2, true);
+    lv_obj_set_hidden(p.page4, false);
 }
 
 static void cancel_cb(lv_event_t *e)
@@ -405,8 +405,8 @@ static void timer_stop_cb(lv_event_t *e)
 static void timer_back_cb(lv_event_t *e)
 {
     (void)e;
-    lv_obj_add_flag(p.page5, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.page5, true);
+    lv_obj_set_hidden(p.page2, false);
 }
 
 static void timer_page_cb(lv_event_t *e)
@@ -438,8 +438,8 @@ static void timer_page_cb(lv_event_t *e)
             button(r, "Start", UI_COLOR_FUN, timer_start_cb);
         }
     }
-    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(p.page5, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.page2, true);
+    lv_obj_set_hidden(p.page5, false);
 }
 
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
@@ -470,7 +470,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
      * which stutters on the board (user test, 2026-10-17). */
     p.panel = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(p.panel);
-    lv_obj_remove_flag(p.panel, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(p.panel, false);
     lv_obj_set_size(p.panel, LV_PCT(100), LV_PCT(100));
     lv_obj_set_style_bg_color(p.panel, lv_color_hex(UI_COLOR_BG), 0);
     lv_obj_set_style_bg_opa(p.panel, LV_OPA_COVER, 0);
@@ -478,7 +478,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     lv_obj_set_style_text_font(p.panel, &kuboli_font_24, 0);
     p.page1 = page(p.panel);
     p.page2 = page(p.panel);
-    lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(p.page2, true);
 
     lv_obj_t *title = label(p.page1, "");
     lv_label_set_text_fmt(title, "Eltern – Kuboli %d Tage, %s", (int)(pet->age_s / 86400),
@@ -486,7 +486,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
                           : pet_stage(pet) == PET_STAGE_CHILD ? "Kind"
                                                               : "groß");
     lv_obj_set_style_text_color(title, lv_color_hex(UI_COLOR_BODY_TOP), 0);
-    lv_obj_add_flag(title, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(title, true);
     /* a tap counts when the finger lands (no clean release on the thin text needed), in a
      * margin around the text */
     lv_obj_set_ext_click_area(title, 20);

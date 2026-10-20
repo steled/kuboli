@@ -246,9 +246,9 @@ static void layout_eyes(eyes_t e)
         place_part(k.spark[i], REL(s, i ? EYE_X_R : EYE_X_L) + REL(s, 25) - sp / 2 + gx,
                    REL(s, EYE_Y) - REL(s, 35) - sp / 2 + gy, sp, sp);
         if (e == EYES_OPEN) {
-            lv_obj_remove_flag(k.spark[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(k.spark[i], false);
         } else {
-            lv_obj_add_flag(k.spark[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(k.spark[i], true);
         }
     }
 }
@@ -273,9 +273,9 @@ static void layout_under_mouth(int32_t y)
     const bool show[3] = {teeth, teeth, tongue};
     for (int i = 0; i < 3; i++) {
         if (show[i]) {
-            lv_obj_remove_flag(parts[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(parts[i], false);
         } else {
-            lv_obj_add_flag(parts[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(parts[i], true);
         }
     }
 }
@@ -285,14 +285,14 @@ static void layout_mouth(mouth_t m)
     const int32_t s = k.size;
     const int32_t mw = k_face[k.stage].mouth_w;
     const int32_t w = REL(s, m == MOUTH_BIG ? mw * 3 / 2 : mw);
-    lv_obj_add_flag(k.mouth_o, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_remove_flag(k.mouth, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(k.mouth_o, true);
+    lv_obj_set_hidden(k.mouth, false);
     lv_obj_set_style_arc_width(k.mouth, LV_MAX(4, REL(s, 45)), LV_PART_INDICATOR);
     switch (m) {
     case MOUTH_O: {
         const int32_t d = REL(s, OPEN(110));
-        lv_obj_add_flag(k.mouth, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(k.mouth_o, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.mouth, true);
+        lv_obj_set_hidden(k.mouth_o, false);
         place_part(k.mouth_o, s / 2 - d / 2, REL(s, MOUTH_Y) - d / 2, d, d);
         layout_under_mouth(-1);
         return;
@@ -329,16 +329,16 @@ static void apply_face(void)
     if (k.gift || k.unwrapping) {
         return; /* still wrapped, or hopping out of the box: nothing may stop that now */
     }
-    lv_obj_add_flag(k.sign, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(k.sign, true);
     const pet_mood_t m = k.mood;
     lv_anim_delete(k.body, set_tx);
     set_tx(k.body, 0);
-    lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(k.zzz, true);
     if (k.upside && m != PET_MOOD_SLEEPING) { /* "whoa, upside down!" */
         layout_eyes(EYES_OPEN);
         layout_mouth(MOUTH_O);
         anim(k.body, set_tx, -9, 9, 140, LV_ANIM_REPEAT_INFINITE, true, lv_anim_path_ease_in_out);
-        lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.bubble, true);
         bob(false);
         return;
     }
@@ -383,7 +383,7 @@ static void apply_face(void)
     case PET_MOOD_SLEEPING:
         layout_eyes(EYES_CLOSED);
         layout_mouth(MOUTH_FLAT);
-        lv_obj_remove_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.zzz, false);
         break;
     case PET_MOOD_DIZZY:
         layout_eyes(EYES_RING);
@@ -410,13 +410,13 @@ static void apply_face(void)
     if (need_mood && k.lowest < PET_NEED_COUNT) {
         lv_image_set_src(k.bubble_icon, k_need_icon[k.lowest]);
         lv_obj_set_style_image_recolor(k.bubble_icon, lv_color_hex(k_need_color[k.lowest]), 0);
-        lv_obj_remove_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.bubble, false);
     } else if (k.teeth && m != PET_MOOD_SLEEPING && m != PET_MOOD_DIZZY) {
         lv_image_set_src(k.bubble_icon, &icon_toothbrush_40); /* brush my teeth, please */
         lv_obj_set_style_image_recolor(k.bubble_icon, lv_color_hex(UI_COLOR_HYGIENE), 0);
-        lv_obj_remove_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.bubble, false);
     } else {
-        lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.bubble, true);
     }
 }
 
@@ -460,11 +460,7 @@ static void pointy_ear_draw_cb(lv_event_t *e)
 
 static void show(lv_obj_t *o, bool on)
 {
-    if (on) {
-        lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
-    } else {
-        lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN);
-    }
+    lv_obj_set_hidden(o, !on);
 }
 
 /* Colours and the extra parts of the current theme, turned with the face. */
@@ -538,9 +534,9 @@ static void apply_size(void)
         }
         lv_obj_set_style_bg_opa(k.cheek[i], pouches ? 140 : 110, 0);
         if (k_face[k.stage].cheeks || pouches) {
-            lv_obj_remove_flag(k.cheek[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(k.cheek[i], false);
         } else {
-            lv_obj_add_flag(k.cheek[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(k.cheek[i], true);
         }
     }
     const int32_t cd = REL(s, 340); /* the curl: half a ring rising from the top edge */
@@ -554,14 +550,14 @@ static void apply_size(void)
     lv_obj_set_pos(k.hat, 60 + s / 2 - (int32_t)hat->header.w / 2 + REL(s, 140),
                    BODY_Y - (int32_t)hat->header.h * 85 / 100);
     if (k.party && !k.gift && k.orient == 0) {
-        lv_obj_remove_flag(k.hat, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.hat, false);
     } else {
-        lv_obj_add_flag(k.hat, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.hat, true);
     }
     if (k_face[k.stage].curl && !k.gift && !k.party && k_theme[k.theme].ears == EARS_NONE) {
-        lv_obj_remove_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.curl, false);
     } else {
-        lv_obj_add_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.curl, true);
     }
     layout_theme();
     place_part(k.shine, REL(s, 70), REL(s, 50), REL(s, 860), REL(s, 310)); /* light from above */
@@ -608,7 +604,8 @@ static lv_obj_t *plain(lv_obj_t *parent, uint32_t color)
 {
     lv_obj_t *o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
-    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_scrollable(o, false);
     lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
     return o;
@@ -618,8 +615,8 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
 {
     k.root = lv_obj_create(parent);
     lv_obj_remove_style_all(k.root);
-    lv_obj_remove_flag(k.root, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_flag(k.root, LV_OBJ_FLAG_OVERFLOW_VISIBLE); /* theme ears when upside down */
+    lv_obj_set_scrollable(k.root, false);
+    lv_obj_set_overflow_visible(k.root, true); /* theme ears when upside down */
 
     /* the "glow" of the logo: a faint larger shape behind the body. A real shadow (blur) costs
      * ~70 ms per frame in the software renderer on the ESP32-S3 (measured, docs/hardware.md). */
@@ -631,7 +628,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         /* a transparent box that holds the whole arm and hand, so moving it redraws all */
         k.arm[i] = plain(k.root, UI_COLOR_BODY_BOTTOM);
         lv_obj_set_style_bg_opa(k.arm[i], LV_OPA_TRANSP, 0);
-        lv_obj_add_flag(k.arm[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.arm[i], true);
         k.stick[i] = plain(k.arm[i], UI_COLOR_BODY_BOTTOM);
         lv_obj_set_style_radius(k.stick[i], LV_RADIUS_CIRCLE, 0);
         for (int f = 0; f < 4; f++) {
@@ -645,7 +642,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     k.forced_greeting = -1;
     k.curl = lv_arc_create(k.root); /* baby curl behind the body; follows it in set_tx/set_ty */
     lv_obj_remove_style_all(k.curl);
-    lv_obj_remove_flag(k.curl, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(k.curl, false);
     lv_obj_set_style_arc_color(k.curl, lv_color_hex(UI_COLOR_BODY_TOP), LV_PART_INDICATOR);
     lv_obj_set_style_arc_rounded(k.curl, true, LV_PART_INDICATOR);
     lv_obj_set_style_arc_opa(k.curl, LV_OPA_COVER, LV_PART_INDICATOR);
@@ -658,7 +655,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         lv_obj_add_event_cb(k.ear_back[i], pointy_ear_draw_cb, LV_EVENT_DRAW_MAIN, &k.orient);
         k.ear_in[i] = plain(k.ear_back[i], UI_COLOR_EAR_IN);
         lv_obj_set_style_radius(k.ear_in[i], LV_RADIUS_CIRCLE, 0);
-        lv_obj_add_flag(k.ear_back[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.ear_back[i], true);
     }
     k.body = plain(k.root, UI_COLOR_BODY_TOP);
     lv_obj_set_style_bg_grad_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
@@ -666,7 +663,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     for (int i = 0; i < 2; i++) { /* floppy puppy ears hang in front of the head */
         k.ear_front[i] = plain(k.root, UI_COLOR_PUPPY_EAR);
         lv_obj_set_style_radius(k.ear_front[i], LV_RADIUS_CIRCLE, 0);
-        lv_obj_add_flag(k.ear_front[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.ear_front[i], true);
     }
 
     k.shine = plain(k.body, 0xFFFFFF);
@@ -674,7 +671,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     for (int i = 0; i < DIRT_SPOTS; i++) {   /* shown when Kuboli needs a wash (user, 2026-10-18) */
         k.dirt_spot[i] = plain(k.body, UI_COLOR_DIRT);
         lv_obj_set_style_radius(k.dirt_spot[i], LV_RADIUS_CIRCLE, 0);
-        lv_obj_add_flag(k.dirt_spot[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.dirt_spot[i], true);
     }
     for (int i = 0; i < 2; i++) {
         k.cheek[i] = plain(k.body, UI_COLOR_CHEEK);
@@ -702,7 +699,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_obj_set_style_radius(k.tongue, LV_RADIUS_CIRCLE, 0);
     k.mouth = lv_arc_create(k.body);
     lv_obj_remove_style_all(k.mouth);
-    lv_obj_remove_flag(k.mouth, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(k.mouth, false);
     lv_obj_set_style_arc_color(k.mouth, lv_color_hex(UI_COLOR_FACE), LV_PART_INDICATOR);
     lv_obj_set_style_arc_rounded(k.mouth, true, LV_PART_INDICATOR);
     lv_obj_set_style_arc_opa(k.mouth, LV_OPA_COVER, LV_PART_INDICATOR);
@@ -726,32 +723,33 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     for (int i = 0; i < CRUMBS; i++) { /* apple crumbs while munching, in front of the body */
         k.crumb[i] = plain(k.root, UI_COLOR_CRUMB);
         lv_obj_set_style_radius(k.crumb[i], LV_RADIUS_CIRCLE, 0);
-        lv_obj_add_flag(k.crumb[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.crumb[i], true);
     }
     for (int i = 0; i < HEARTS; i++) {
         k.heart[i] = lv_image_create(k.root);
         lv_image_set_src(k.heart[i], &icon_heart_40);
         lv_obj_set_style_image_recolor(k.heart[i], lv_color_hex(UI_COLOR_HEART), 0);
         lv_obj_set_style_image_recolor_opa(k.heart[i], LV_OPA_COVER, 0);
-        lv_obj_add_flag(k.heart[i], LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.heart[i], true);
     }
 
     k.sign = lv_image_create(k.root); /* the timer's alarm clock, held up */
     lv_image_set_src(k.sign, &icon_alarm_96);
     lv_obj_set_style_image_recolor(k.sign, lv_color_hex(UI_COLOR_ENERGY), 0);
     lv_obj_set_style_image_recolor_opa(k.sign, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(k.sign, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(k.sign, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(k.sign, false);
+    lv_obj_set_hidden(k.sign, true);
 
     k.hat = lv_image_create(k.root); /* birthday party hat, above the body */
     lv_obj_set_style_image_recolor(k.hat, lv_color_hex(UI_COLOR_HEART), 0);
     lv_obj_set_style_image_recolor_opa(k.hat, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(k.hat, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_flag(k.hat, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_clickable(k.hat, false);
+    lv_obj_set_hidden(k.hat, true);
 
     k.box = lv_obj_create(k.root); /* pre-stage gift box, hidden once unwrapped */
     lv_obj_remove_style_all(k.box);
-    lv_obj_remove_flag(k.box, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(k.box, false);
+    lv_obj_set_clickable(k.box, false);
     k.box_base = plain(k.box, UI_COLOR_BOX);
     lv_obj_set_style_radius(k.box_base, 10, 0);
     k.box_band = plain(k.box, UI_COLOR_RIBBON);
@@ -761,14 +759,14 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     for (int i = 0; i < 2; i++) {
         k.bow[i] = lv_arc_create(k.box);
         lv_obj_remove_style_all(k.bow[i]);
-        lv_obj_remove_flag(k.bow[i], LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(k.bow[i], false);
         lv_obj_set_style_arc_color(k.bow[i], lv_color_hex(UI_COLOR_RIBBON), LV_PART_INDICATOR);
         lv_obj_set_style_arc_rounded(k.bow[i], true, LV_PART_INDICATOR);
         lv_obj_set_style_arc_opa(k.bow[i], LV_OPA_COVER, LV_PART_INDICATOR);
         lv_arc_set_bg_angles(k.bow[i], 0, 0);
         lv_arc_set_angles(k.bow[i], 0, 360);
     }
-    lv_obj_add_flag(k.box, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(k.box, true);
     k.box_wiggle = lv_timer_create(box_wiggle_cb, BOX_WIGGLE_MS, NULL);
 
     k.blink = lv_timer_create(blink_cb, 3000, NULL);
@@ -782,7 +780,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     k.lowest = PET_NEED_COUNT;
     k.touch = lv_obj_create(k.root); /* on top of everything, transparent */
     lv_obj_remove_style_all(k.touch);
-    lv_obj_remove_flag(k.touch, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(k.touch, false);
     apply_size();
     apply_face();
     k.initialized = true;
@@ -848,8 +846,8 @@ void ui_kuboli_react(ui_react_t r)
     lv_anim_delete(k.body, set_ty);
     set_tx(k.body, 0);
     set_ty(k.body, 0);
-    lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(k.zzz, true);
+    lv_obj_set_hidden(k.bubble, true);
     switch (r) {
     case UI_REACT_EAT: /* munching: the mouth opens and closes, crumbs fall (user) */
         layout_eyes(EYES_CLOSED);
@@ -927,7 +925,7 @@ void ui_kuboli_react(ui_react_t r)
         k.arm_mode = ARM_SLOW;
         arm_up(0);                       /* the left hand: the bubble on the right stays free */
         if (k.lowest < PET_NEED_COUNT) { /* show what is missing */
-            lv_obj_remove_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(k.bubble, false);
             anim(k.bubble, set_ty, 0, -12, 250, 3, true, lv_anim_path_ease_out);
         }
         duration = WAVE_MS + 100;
@@ -947,7 +945,7 @@ void ui_kuboli_react(ui_react_t r)
         arm_up(1);
         const int32_t sw = (int32_t)icon_alarm_96.header.w;
         lv_obj_set_pos(k.sign, 60 + k.size - sw / 3, BODY_Y - sw / 4);
-        lv_obj_remove_flag(k.sign, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.sign, false);
         anim(k.sign, set_ty, 0, -14, 160, 5, true, lv_anim_path_ease_out);
         anim(k.body, set_ty, 0, -16, 160, 5, true, lv_anim_path_ease_out);
         duration = WAVE_MS + 400;
@@ -1169,10 +1167,10 @@ static void lid_off_done(lv_anim_t *a)
     if (!k.gift) {
         return; /* already open (fade end or the safety timer) */
     }
-    lv_obj_add_flag(k.box, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(k.box, true);
     k.gift = false;
-    lv_obj_remove_flag(k.body, LV_OBJ_FLAG_HIDDEN); /* the baby hops out */
-    lv_obj_remove_flag(k.halo, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(k.body, false); /* the baby hops out */
+    lv_obj_set_hidden(k.halo, false);
     apply_size();
     layout_eyes(EYES_OPEN);
     layout_mouth(MOUTH_BIG);
@@ -1224,23 +1222,23 @@ void ui_kuboli_set_gift(bool in_gift)
     if (in_gift) {
         lv_anim_delete(k.root, set_ty);
         lv_obj_set_style_translate_y(k.root, 0, 0);
-        lv_obj_add_flag(k.body, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(k.halo, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(k.curl, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.body, true);
+        lv_obj_set_hidden(k.halo, true);
+        lv_obj_set_hidden(k.curl, true);
         for (int i = 0; i < 2; i++) {
-            lv_obj_add_flag(k.ear_back[i], LV_OBJ_FLAG_HIDDEN);
-            lv_obj_add_flag(k.ear_front[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(k.ear_back[i], true);
+            lv_obj_set_hidden(k.ear_front[i], true);
         }
-        lv_obj_add_flag(k.bubble, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(k.zzz, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.bubble, true);
+        lv_obj_set_hidden(k.zzz, true);
         set_fade(k.box, LV_OPA_COVER);
         lid_hop(k.box_lid, 0);
         box_layout();
-        lv_obj_remove_flag(k.box, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.box, false);
     } else {
-        lv_obj_add_flag(k.box, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(k.body, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_remove_flag(k.halo, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(k.box, true);
+        lv_obj_set_hidden(k.body, false);
+        lv_obj_set_hidden(k.halo, false);
         apply_size();
         apply_face();
     }
@@ -1385,9 +1383,9 @@ void ui_kuboli_set_dirt(uint8_t level)
     for (int i = 0; i < DIRT_SPOTS; i++) {
         lv_obj_set_style_bg_opa(k.dirt_spot[i], level, 0);
         if (level) {
-            lv_obj_remove_flag(k.dirt_spot[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(k.dirt_spot[i], false);
         } else {
-            lv_obj_add_flag(k.dirt_spot[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(k.dirt_spot[i], true);
         }
     }
 }
@@ -1399,7 +1397,7 @@ static void heart_opa(void *obj, int32_t v)
 
 static void heart_done(lv_anim_t *a)
 {
-    lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(a->var, true);
 }
 
 /* Three hearts rise from Kuboli's head and fade out. */
@@ -1417,7 +1415,7 @@ static void crumb_opa(void *obj, int32_t v)
 
 static void crumb_done(lv_anim_t *a)
 {
-    lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(a->var, true);
 }
 
 static void chew(void)
@@ -1433,7 +1431,7 @@ static void chew(void)
                        BODY_Y + REL(k.size, MOUTH_Y) + REL(k.size, 60));
         lv_obj_set_style_translate_y(c, 0, 0);
         crumb_opa(c, LV_OPA_COVER);
-        lv_obj_remove_flag(c, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(c, false);
         lv_anim_t a;
         lv_anim_init(&a);
         lv_anim_set_var(&a, c);
@@ -1459,7 +1457,7 @@ static void hearts(void)
         lv_obj_align_to(h, k.body, LV_ALIGN_OUT_TOP_MID, k_dx[i], 20);
         lv_obj_set_style_translate_y(h, 0, 0);
         heart_opa(h, LV_OPA_COVER);
-        lv_obj_remove_flag(h, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_hidden(h, false);
         lv_anim_t a;
         lv_anim_init(&a);
         lv_anim_set_var(&a, h);
@@ -1510,7 +1508,7 @@ static void arm_cb(void *obj, int32_t t)
 
 static void arm_done(lv_anim_t *a)
 {
-    lv_obj_add_flag(a->var, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(a->var, true);
 }
 
 /* side 0 = screen left, 1 = screen right; the thumb points towards the head (backlog #15) */
@@ -1539,7 +1537,7 @@ static void arm_up(int side)
     lv_obj_set_size(th, thumb, thumb);
     lv_obj_set_pos(th, side ? 0 : cw - thumb, py + palm / 2 - thumb / 3);
     arm_cb(arm, 0);
-    lv_obj_remove_flag(arm, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(arm, false);
     lv_anim_t a;
     lv_anim_init(&a);
     lv_anim_set_var(&a, arm);
@@ -1619,7 +1617,8 @@ lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, 
     const ears_t ears = (ears_t)k_theme[t].ears;
     lv_obj_t *c = lv_obj_create(parent);
     lv_obj_remove_style_all(c);
-    lv_obj_remove_flag(c, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(c, false);
+    lv_obj_set_scrollable(c, false);
     lv_obj_set_size(c, s * 3 / 2, s * 3 / 2);
     const int32_t bx = s / 4, by = s * 3 / 10;
     lv_obj_t *ear[2] = {NULL, NULL};
@@ -1702,7 +1701,7 @@ lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, 
     }
     lv_obj_t *m = lv_arc_create(c);
     lv_obj_remove_style_all(m);
-    lv_obj_remove_flag(m, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(m, false);
     lv_obj_set_style_arc_color(m, lv_color_hex(UI_COLOR_FACE), LV_PART_INDICATOR);
     lv_obj_set_style_arc_rounded(m, true, LV_PART_INDICATOR);
     lv_obj_set_style_arc_opa(m, LV_OPA_COVER, LV_PART_INDICATOR);
