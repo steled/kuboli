@@ -199,10 +199,19 @@ static void admin_open(void)
 {
     if (!p.page3) {
         p.page3 = page(p.panel);
-        lv_obj_set_style_pad_row(p.page3, 10, 0);
-        lv_obj_t *t = label(p.page3, "Admin");
+        lv_obj_set_style_pad_row(p.page3, 8, 0);
+        /* back button beside the title: at the bottom it ended up in the rounded corner once the
+         * info grew (watchdog note, 2026-10-20) */
+        lv_obj_t *head = row(p.page3, NULL);
+        lv_obj_set_flex_align(head, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER,
+                              LV_FLEX_ALIGN_CENTER);
+        lv_obj_t *t = label(head, "Admin");
         lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_SATIETY), 0);
+        lv_obj_set_size(button(head, LV_SYMBOL_LEFT " Eltern", UI_COLOR_MUTED, admin_back_cb), 150,
+                        48);
         p.info_label = label(p.page3, "");
+        lv_obj_set_width(p.info_label, LV_PCT(100)); /* long lines wrap */
+        lv_label_set_long_mode(p.info_label, LV_LABEL_LONG_MODE_WRAP);
         lv_obj_set_style_text_font(p.info_label, &kuboli_font_14, 0);
         lv_obj_t *r = row(p.page3, NULL);
         static const struct {
@@ -218,9 +227,8 @@ static void admin_open(void)
             lv_obj_remove_event_cb(b, admin_action_cb);
             lv_obj_add_event_cb(b, admin_action_cb, LV_EVENT_CLICKED,
                                 (void *)(uintptr_t)k_btn[i].a);
-            lv_obj_set_size(b, 188, 56);
+            lv_obj_set_size(b, 188, 52);
         }
-        button(r, LV_SYMBOL_LEFT " Eltern", UI_COLOR_MUTED, admin_back_cb);
     }
     admin_refresh();
     if (!p.admin_timer) {

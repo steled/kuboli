@@ -181,6 +181,11 @@ static void set_utc_from_usb(int64_t utc)
     plat_set_utc(NULL, utc); /* the pet rebases on its next tick if the clock went back */
 }
 
+static void lvgl_log(lv_log_level_t level, const char *buf)
+{
+    crashinfo_lvgl_log(level, buf);
+}
+
 /* Admin page: firmware, battery, memory and robustness at a glance. */
 static void plat_diag_info(void *ctx, char *buf, size_t len)
 {
@@ -439,6 +444,7 @@ void app_main(void)
     lv_display_t *disp = NULL;
     err = board_display_init(&disp);
     ESP_LOGI(TAG, "display init: %s", esp_err_to_name(err));
+    lv_log_register_print_cb(lvgl_log); /* the watchdog note shows the last LVGL warning */
     const esp_err_t terr = err == ESP_OK ? board_touch_init(disp, NULL) : err;
     ESP_LOGI(TAG, "touch init: %s", esp_err_to_name(terr));
 

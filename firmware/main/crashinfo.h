@@ -10,3 +10,5 @@ void crashinfo_boot(void);
 void crashinfo_step(const char *step);
 /* The note from before the last reset, "" if there was none. */
 const char *crashinfo_last(void);
+/* For lv_log_register_print_cb(): keeps the last LVGL warning (level >= LV_LOG_LEVEL_WARN). */
+void crashinfo_lvgl_log(int level, const char *buf);

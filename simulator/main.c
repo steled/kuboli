@@ -77,8 +77,13 @@ static void plat_set_utc(void *ctx, int64_t utc)
 static void plat_diag_info(void *ctx, char *buf, size_t len)
 {
     (void)ctx;
-    snprintf(buf, len, "Simulator (LVGL %d.%d.%d)", LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR,
-             LVGL_VERSION_PATCH);
+    /* as long as the board's text (main.c plat_diag_info), so the admin page layout is tested */
+    snprintf(
+        buf, len,
+        "FW sim (LVGL %d.%d.%d)  Akku 4036 mV 81%% (USB)\nRAM frei 148 KB  PSRAM frei 7300 KB\n"
+        "Neustart: Watchdog  Gespeichert: 12\nAkku-Log: an  Stromsparen: an\n"
+        "WDT hing: input IDLE0 | lief: taskLVGL IDLE1 | LVGL: No memory: 98x22, cf: 16",
+        LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH);
 }
 
 static const ui_platform_t k_platform = {
