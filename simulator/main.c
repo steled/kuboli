@@ -765,8 +765,19 @@ static int scenes(const char *dir)
     lv_obj_send_event(lv_obj_get_child(lv_obj_get_child(page5, -1), 0), LV_EVENT_CLICKED, NULL);
     run_for(300); /* back to page 2 */
     lv_obj_t *title = lv_obj_get_child(page1, 0);
-    for (int i = 0; i < 5; i++) {
-        lv_obj_send_event(title, LV_EVENT_CLICKED, NULL);
+    g.finger = (lv_point_t){120, 345}; /* "< Uhr": back to page 1 with the title */
+    g.finger_down = true;
+    run_for(60);
+    g.finger_down = false;
+    run_for(300);
+    for (int i = 0; i < 5; i++) { /* real taps just below the text (margin) */
+        lv_area_t ta;
+        lv_obj_get_coords(title, &ta);
+        g.finger = (lv_point_t){(ta.x1 + ta.x2) / 2, ta.y2 + 12};
+        g.finger_down = true;
+        run_for(60);
+        g.finger_down = false;
+        run_for(250);
     }
     run_for(300);
     rc |= save(dir, "13-admin");

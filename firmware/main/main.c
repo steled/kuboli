@@ -11,6 +11,7 @@
 #include "board_pmu.h"
 #include "board_rtc.h"
 #include "board_touch.h"
+#include "crashinfo.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -188,13 +189,13 @@ static void plat_diag_info(void *ctx, char *buf, size_t len)
     board_pmu_read(&pmu);
     snprintf(buf, len,
              "FW %s  Akku %u mV %u%%%s\nRAM frei %u KB  PSRAM frei %u KB\nNeustart: %s  "
-             "Gespeichert: %u\nAkku-Log: %s  Stromsparen: %s",
+             "Gespeichert: %u\nAkku-Log: %s  Stromsparen: %s%s%s",
              esp_app_get_description()->version, pmu.vbat_mv, pmu.battery_pct,
              pmu.vbus_good ? " (USB)" : "",
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
              reset_reason_name(esp_reset_reason()), (unsigned)persist_write_count(),
-             powerlog_status(), power_status());
+             powerlog_status(), power_status(), crashinfo_last()[0] ? "\n" : "", crashinfo_last());
 }
 
 static void plat_brightness(void *ctx, uint8_t level)
@@ -425,6 +426,7 @@ void app_main(void)
     power_init();
     ESP_ERROR_CHECK(board_rtc_init());
     ESP_LOGI(TAG, "reset reason: %s", reset_reason_name(esp_reset_reason()));
+    crashinfo_boot();
     save_data_t saved;
     const bool have_save = persist_init(&saved, save_now);
     clock_init(have_save ? saved.saved_utc : 0);

@@ -6,6 +6,7 @@
 
 #include "board_pmu.h"
 #include "board_sd.h"
+#include "crashinfo.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
@@ -45,11 +46,14 @@ static int64_t screen_total_s(void)
 static void write_line(void)
 {
     board_pmu_status_t pmu = {0};
+    crashinfo_step("pmu read");
     const esp_err_t perr = board_pmu_read(&pmu);
+    crashinfo_step("sd open");
     FILE *f = fopen(POWERLOG_FILE, "a");
     if (!f) {
         s_status = "Schreibfehler";
         ESP_LOGE(TAG, "cannot open %s", POWERLOG_FILE);
+        crashinfo_step(NULL);
         return;
     }
     if (ftell(f) == 0) {
@@ -61,9 +65,11 @@ static void write_line(void)
             (long long)(esp_timer_get_time() / 1000000), pmu.vbat_mv, pmu.battery_pct,
             pmu.vbus_good, board_pmu_dir_name(pmu.direction), (long long)screen_total_s(),
             perr == ESP_OK, power_saving());
+    crashinfo_step("sd write");
     fflush(f);
     fsync(fileno(f)); /* the last line must survive the battery running empty */
     fclose(f);
+    crashinfo_step(NULL);
     s_status = "an";
     ESP_LOGI(TAG, "logged: %u mV, %u %%", pmu.vbat_mv, pmu.battery_pct);
 }
@@ -80,7 +86,9 @@ static bool ensure_mounted(void)
     xSemaphoreTake(s_lock, portMAX_DELAY);
     if (!s_mounted) {
         board_sd_info_t info;
+        crashinfo_step("sd mount");
         const esp_err_t err = board_sd_mount(&info);
+        crashinfo_step(NULL);
         if (err == ESP_OK) {
             s_mounted = true;
         } else {

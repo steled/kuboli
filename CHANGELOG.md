@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Admin-Seite leichter erreichbar: Die 5 Tipps auf die Eltern-Überschrift zählen beim Aufsetzen, mit Rand um den Text und bis 0,9 s Abstand. Diagnose: Ein Watchdog-Neustart merkt sich, welche Aufgabe hing und bei welchem Schritt; die Admin-Seite zeigt es (auf Akku gibt es keine Konsole).
 - Fix: Einschalten des Akku-Logs konnte Kuboli neu starten (Watchdog): Die TF-Karte wird jetzt in der Log-Task eingebunden, nicht mehr in der Oberfläche.
 - Abhängigkeiten: esp_lvgl_port 2.9.0, esp_codec_dev 1.6.2 (Renovate #9, #10; Lockfile neu erzeugt).
 - Fix: Der abgeholte Stern flog nach rechts statt zum Zähler in der Mitte. Kinder-Menü und „+1 Stern“ starteten Kuboli neu (LVGL-Heap voll durch beschnittene Kacheln; Stack der Sound-Task zu klein beim Öffnen des Audios). LVGL-Heap jetzt 96 KB, Sound-Task 4 KB Stack.

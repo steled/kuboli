@@ -153,7 +153,7 @@ static void close_panel(void)
 }
 
 #define ADMIN_TAPS 5
-#define ADMIN_TAP_GAP_MS 600
+#define ADMIN_TAP_GAP_MS 900 /* user: hard to hit with 600 ms (2026-10-20) */
 
 static void admin_refresh(void)
 {
@@ -471,7 +471,10 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
                                                               : "groß");
     lv_obj_set_style_text_color(title, lv_color_hex(UI_COLOR_BODY_TOP), 0);
     lv_obj_add_flag(title, LV_OBJ_FLAG_CLICKABLE);
-    lv_obj_add_event_cb(title, title_cb, LV_EVENT_CLICKED, NULL);
+    /* a tap counts when the finger lands (no clean release on the thin text needed), in a
+     * margin around the text */
+    lv_obj_set_ext_click_area(title, 20);
+    lv_obj_add_event_cb(title, title_cb, LV_EVENT_PRESSED, NULL);
     /* one row: day, month, year | hour, minute (fits 384 px between the corner margins) */
     lv_obj_t *r = row(p.page1, "Datum und Uhrzeit");
     p.day = roller(r, s_days, now.day - 1, 62);
