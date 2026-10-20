@@ -2048,7 +2048,11 @@ ui_pickup_t ui_input_pickup(void)
     if (!was_off) {
         return UI_PICKUP_SCREEN_ON;
     }
-    if (ui_kuboli_busy()) {
+    /* A reaction that was running when the screen went dark froze with LVGL (paused while
+     * dark, phase 8) and still counts as running; nothing of it was visible, so it must not
+     * swallow the greeting (user, 2026-10-20: "the greeting is gone"). Only the upside-down
+     * face keeps priority. */
+    if (ui_kuboli_upside()) {
         return UI_PICKUP_BUSY;
     }
     greet();

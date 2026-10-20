@@ -39,6 +39,8 @@ void ui_kuboli_react(ui_react_t r);
 void ui_kuboli_debug_next_greeting(int g);
 /* true while a reaction plays (idle actions wait for it) */
 bool ui_kuboli_busy(void);
+/* true while it is held upside down (its own surprised face) */
+bool ui_kuboli_upside(void);
 /* Where Kuboli looks: x -1000 (left) .. 1000 (right), y -1000 (up) .. 1000 (down), and how far
  * it slides (px) towards the low side. */
 void ui_kuboli_set_gaze(int16_t gaze, int16_t gaze_y, int16_t slide_x, int16_t slide_y);

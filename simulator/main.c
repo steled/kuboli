@@ -629,6 +629,36 @@ static int scenes(const char *dir)
     ui_set_battery(&unplugged);
     run_for(4500);
 
+    /* picked up after the screen went dark: Kuboli greets every time (user, 2026-10-20: the
+     * greeting went missing after a few pickups, "busy") */
+    s = pet_with(15, 80, 60, 65, 80, false);
+    ui_debug_set_state(&s);
+    for (int i = 0; i < 4; i++) {
+        ui_input_activity();
+        run_for(UI_SCREEN_TIMEOUT_MS + 2000);
+        run_for(5000);
+        const ui_pickup_t r = ui_input_pickup();
+        if (r != UI_PICKUP_GREETED) {
+            fprintf(stderr, "pickup %d after the screen went dark: result %d, not greeted\n", i, r);
+            rc = 1;
+        }
+        run_for(3000);
+    }
+    /* on the board LVGL is paused while dark: a reaction running when the screen went off
+     * stays "running" until the next frame; it must not swallow the greeting */
+    ui_input_activity();
+    run_for(UI_SCREEN_TIMEOUT_MS - 300);
+    ui_debug_react(UI_DEBUG_REACT_YAWN); /* a yawn starts ... */
+    run_for(1300);                       /* ... and the screen goes dark while it runs */
+    {
+        const ui_pickup_t r = ui_screen_is_on() ? UI_PICKUP_SCREEN_ON : ui_input_pickup();
+        if (r != UI_PICKUP_GREETED) {
+            fprintf(stderr, "pickup during a frozen reaction: result %d, not greeted\n", r);
+            rc = 1;
+        }
+    }
+    run_for(3000);
+
     /* themes (user, 2026-10-19): ears, nose, teeth or tongue, or new colours */
     static const char *const k_theme_name[PET_THEME_COUNT] = {
         "klassisch", "hamster", "kaetzchen", "huendchen", "blau", "gruen", "lila"};

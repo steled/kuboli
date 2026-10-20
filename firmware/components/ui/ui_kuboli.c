@@ -832,6 +832,11 @@ bool ui_kuboli_busy(void)
     return k.reacting || k.upside;
 }
 
+bool ui_kuboli_upside(void)
+{
+    return k.upside;
+}
+
 void ui_kuboli_react(ui_react_t r)
 {
     if (!k.initialized || k.gift) {
