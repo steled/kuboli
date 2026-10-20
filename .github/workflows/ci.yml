@@ -117,6 +117,9 @@ jobs:
           df -h /
       # Build, size report, network gate and SBOM, identical to a local run.
       - run: tools/build.sh
+      # the build resolves the components: a changed lockfile means it does not match the
+      # idf_component.yml manifests (fix: tools/update-lockfile.sh; Renovate PRs: lockfile workflow)
+      - run: git diff --exit-code -- firmware/dependencies.lock
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware

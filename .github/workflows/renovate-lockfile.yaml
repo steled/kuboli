@@ -1,0 +1,36 @@
+name: 🔒 Lockfile
+# Renovate updates idf_component.yml but cannot regenerate firmware/dependencies.lock (that needs
+# the ESP-IDF component manager). This job does it in the pinned ESP-IDF container and commits
+# the result to the Renovate branch as the bot, which re-runs the CI on the new commit.
+on:
+  pull_request:
+    paths: ['firmware/**/idf_component.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  lockfile:
+    # only Renovate's own branches in this repository: the bot token may push there
+    if: startsWith(github.head_ref, 'renovate/') && github.event.pull_request.head.repo.full_name == github.repository
+    name: 🔒 lockfile
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.RENOVATE_TOKEN }}
+      # the ESP-IDF image unpacks to ~15 GB (see ci.yml)
+      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - run: tools/update-lockfile.sh
+      - name: Commit the lockfile as the Renovate bot (Renovate keeps managing the PR)
+        run: |
+          if git diff --quiet -- firmware/dependencies.lock; then
+            echo "dependencies.lock is up to date"
+            exit 0
+          fi
+          git config user.name cheeky-badger-bot
+          git config user.email 219245588+cheeky-badger-bot@users.noreply.github.com
+          git add firmware/dependencies.lock
+          git commit -m "chore(deps): update firmware/dependencies.lock"
+          git push

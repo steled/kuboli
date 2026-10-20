@@ -2,7 +2,8 @@
 # Runs INSIDE the ESP-IDF container (called by tools/build.sh).
 set -euo pipefail
 OWNER="${1:-0:0}"
-trap 'chown -R "$OWNER" /work/firmware/build /work/firmware/sdkconfig 2>/dev/null || true' EXIT
+trap 'chown -R "$OWNER" /work/firmware/build /work/firmware/sdkconfig /work/firmware/dependencies.lock \
+    /work/firmware/managed_components 2>/dev/null || true' EXIT
 
 cd /work/firmware
 idf.py build

@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Lieferkette: Renovate-PRs für IDF-Komponenten bekommen den passenden `dependencies.lock` automatisch (Workflow „Lockfile“, `tools/update-lockfile.sh`); die CI schlägt fehl, wenn Lockfile und Manifeste nicht zusammenpassen.
 - Fix: Neustart (Watchdog) beim Umschalten des Akku-Logs: Laut Core Dump wartete LVGL in einer Endlosschleife auf das Ende einer Display-Übertragung, deren Fertig-Meldung ausblieb. LVGL wartet jetzt mit Pausen und höchstens 500 ms; solche Fälle zählt die Admin-Seite („Flush-Timeouts“). Ursache: Der SPI-Treiber kopiert jedes Bild aus dem PSRAM in internes DMA-RAM, bisher in Stücken bis zur vollen Bildgröße (450 KB); mit eingebundener TF-Karte scheiterte das bei großen Neuzeichnungen („Failed to allocate priv TX buffer“). Jetzt Stücke von 16 Zeilen (15 KB). DMA direkt aus dem PSRAM (`psram_dma_direct`) ging nicht: „DMA TX underflow“, schwarzer Bildschirm.
 - Diagnose: Core Dump in eine eigene Partition `coredump` (128 KB ab 0x420000, hinter dem Spielstand; dessen Lage bleibt): Ein Absturz oder Watchdog speichert den Zustand aller Tasks beider Kerne, auslesbar per USB.
 - Diagnose: Die Watchdog-Notiz nennt auch die letzte LVGL-Warnung (z. B. „No memory“) und die Rücksprung-Adressen der hängenden Task (Admin-Seite „BT …“, USB-Befehl `CRASH`), und ist kürzer; Admin-Seite: „< Eltern“ oben neben der Überschrift, Info-Text bricht um (der Knopf war unten abgeschnitten).

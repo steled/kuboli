@@ -16,3 +16,5 @@ Builds müssen lokal und in der CI identisch und reproduzierbar sein (Arbeitsreg
 ## Konsequenzen
 - Lokaler Build braucht Docker. Das Skript wurde bisher nicht ausgeführt, weil auf dem Entwicklungsrechner kein Docker installiert ist.
 - `esp-idf-sbom` und die apt-Pakete in der CI sind nicht gehasht. Die Schwachstellenpolitik ist nach dem ersten echten Lauf festzulegen.
+
+**Nachtrag 2026-10-20:** Lockfile `firmware/dependencies.lock`: Die CI prüft nach dem Build, dass er zu den Manifesten passt (`git diff --exit-code`). Für Renovate-PRs erzeugt der Workflow „Lockfile“ ihn im gepinnten IDF-Container neu (`tools/update-lockfile.sh`) und committet als Renovate-Bot (Token `RENOVATE_TOKEN`, nur auf `renovate/*`-Branches dieses Repos). Der Firmware-Job räumt vor dem Build ungenutzte Runner-Werkzeuge weg, weil das IDF-Image entpackt ~15 GB belegt.
