@@ -226,7 +226,7 @@ static void plat_toggle_power_save(void *ctx)
 static void plat_toggle_power_log(void *ctx)
 {
     (void)ctx;
-    powerlog_toggle(save_now); /* mounting the card takes a moment; only from the admin page */
+    powerlog_toggle(save_now); /* returns at once: the log task mounts the card */
 }
 
 static void plat_state_changed(void *ctx, const pet_state_t *s)

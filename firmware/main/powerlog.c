@@ -9,6 +9,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "power.h"
 
@@ -67,10 +68,37 @@ static void write_line(void)
     ESP_LOGI(TAG, "logged: %u mV, %u %%", pmu.vbat_mv, pmu.battery_pct);
 }
 
+/* Mounting can take a while (a slow card): never from the LVGL task, whose blocking tripped the
+ * task watchdog when the log was switched on (2026-10-19). Serialized with the USB dump. */
+static bool ensure_mounted(void)
+{
+    static StaticSemaphore_t s_lock_buf;
+    static SemaphoreHandle_t s_lock;
+    if (!s_lock) {
+        s_lock = xSemaphoreCreateMutexStatic(&s_lock_buf); /* first use comes from one task */
+    }
+    xSemaphoreTake(s_lock, portMAX_DELAY);
+    if (!s_mounted) {
+        board_sd_info_t info;
+        const esp_err_t err = board_sd_mount(&info);
+        if (err == ESP_OK) {
+            s_mounted = true;
+        } else {
+            ESP_LOGE(TAG, "mount: %s", esp_err_to_name(err));
+        }
+    }
+    xSemaphoreGive(s_lock);
+    return s_mounted;
+}
+
 static void log_task(void *arg)
 {
     (void)arg;
     for (;;) {
+        if (s_on && !ensure_mounted()) {
+            s_on = false;
+            s_status = "keine TF-Karte";
+        }
         if (s_on) {
             write_line();
         }
@@ -87,18 +115,8 @@ void powerlog_toggle(int64_t (*now_utc)(void))
         ESP_LOGI(TAG, "off");
         return;
     }
-    if (!s_mounted) {
-        board_sd_info_t info;
-        const esp_err_t err = board_sd_mount(&info);
-        if (err != ESP_OK) {
-            s_status = "keine TF-Karte";
-            ESP_LOGE(TAG, "mount: %s", esp_err_to_name(err));
-            return;
-        }
-        s_mounted = true;
-    }
     s_on = true;
-    s_status = "an";
+    s_status = "startet …"; /* the task mounts the card and writes the first line */
     ESP_LOGI(TAG, "on, every %d s to %s", POWERLOG_PERIOD_S, POWERLOG_FILE);
     if (!s_task) {
         xTaskCreate(log_task, "powerlog", 4096, NULL, 2, &s_task);
@@ -109,13 +127,9 @@ void powerlog_toggle(int64_t (*now_utc)(void))
 
 void powerlog_dump(void)
 {
-    if (!s_mounted) {
-        board_sd_info_t info;
-        if (board_sd_mount(&info) != ESP_OK) {
-            ESP_LOGW("usbcmd", "ERR LOG no TF card");
-            return;
-        }
-        s_mounted = true;
+    if (!ensure_mounted()) {
+        ESP_LOGW("usbcmd", "ERR LOG no TF card");
+        return;
     }
     FILE *f = fopen(POWERLOG_FILE, "r");
     if (!f) {
