@@ -20,9 +20,10 @@ static const char *TAG = "power";
 
 #define FREQ_MAX_MHZ 240
 #define FREQ_MIN_MHZ 80
-#define DEEP_AFTER_MS (10 * 60 * 1000) /* dark this long: panel deep standby, touch asleep */
-#define CHECK_MS 2000                  /* USB plugged in or not: the "thanks" comes within 2 s */
-#define BG_TICK_MS 30000               /* game tick while LVGL is paused */
+#define DEEP_AFTER_MS                                                                              \
+    (30 * 60 * 1000)          /* dark this long: panel deep standby, touch asleep (user: 30 min) */
+#define CHECK_MS 2000         /* USB plugged in or not: the "thanks" comes within 2 s */
+#define BG_TICK_MS 30000      /* game tick while LVGL is paused */
 #define BG_TICK_TIMER_MS 5000 /* ... while the parents' timer runs: the alarm comes within 5 s */
 #define INPUT_ON_MS 20        /* 50 Hz, as gesture_shake was tuned */
 #define INPUT_OFF_MS 100      /* 10 Hz while dark: pick-up still wakes, sleep fits in between */
@@ -83,7 +84,7 @@ void power_wake(void)
 }
 
 /* Long darkness (phase 8, ~28 mA asleep, 2026-10-20): the panel's deep standby and a sleeping
- * touch controller are expected to save most; waking takes ~1.4 s, which is fine after 10 min
+ * touch controller are expected to save most; waking takes ~1.4 s, which is fine after 30 min
  * of lying still (keys and pickup wake it; touch does not while asleep). */
 static void deep_sleep(void)
 {
