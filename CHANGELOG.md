@@ -3,7 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
-- Fix: Neustart (Watchdog) beim Umschalten des Akku-Logs: Laut Core Dump wartete LVGL in einer Endlosschleife auf das Ende einer Display-Übertragung, deren Fertig-Meldung ausblieb. LVGL wartet jetzt mit Pausen und höchstens 500 ms; solche Fälle zählt die Admin-Seite („Flush-Timeouts“). Die eigentliche Ursache des verlorenen Transfers ist noch offen.
+- Fix: Neustart (Watchdog) beim Umschalten des Akku-Logs: Laut Core Dump wartete LVGL in einer Endlosschleife auf das Ende einer Display-Übertragung, deren Fertig-Meldung ausblieb. LVGL wartet jetzt mit Pausen und höchstens 500 ms; solche Fälle zählt die Admin-Seite („Flush-Timeouts“). Ursache: Ohne `psram_dma_direct` kopierte der SPI-Treiber jedes Bild aus dem PSRAM in internes DMA-RAM; mit eingebundener TF-Karte reichte das nicht mehr („Failed to allocate priv TX buffer“). Jetzt sendet die DMA direkt aus dem PSRAM.
 - Diagnose: Core Dump in eine eigene Partition `coredump` (128 KB ab 0x420000, hinter dem Spielstand; dessen Lage bleibt): Ein Absturz oder Watchdog speichert den Zustand aller Tasks beider Kerne, auslesbar per USB.
 - Diagnose: Die Watchdog-Notiz nennt auch die letzte LVGL-Warnung (z. B. „No memory“) und die Rücksprung-Adressen der hängenden Task (Admin-Seite „BT …“, USB-Befehl `CRASH`), und ist kürzer; Admin-Seite: „< Eltern“ oben neben der Überschrift, Info-Text bricht um (der Knopf war unten abgeschnitten).
 - Phase 8: Tiefschlaf nach 30 min dunklem Bildschirm (Nutzer) (Panel Deep Standby, Touch-Controller schläft; Wecken per Taste oder Hochheben, ~1,4 s); USB-Befehl `DEEP` für Tests.

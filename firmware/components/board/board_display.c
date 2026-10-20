@@ -71,6 +71,10 @@ static esp_err_t panel_init(void)
     }
     esp_lcd_panel_io_spi_config_t io_cfg = CO5300_PANEL_IO_QSPI_CONFIG(BOARD_LCD_CS, NULL, NULL);
     io_cfg.trans_queue_depth = 3;
+    /* DMA straight from the PSRAM frame buffers. Without it every transfer was first copied into
+     * internal DMA RAM; with the TF card mounted that allocation failed, the transfer was lost
+     * and LVGL waited forever (watchdog, 2026-10-20: "Failed to allocate priv TX buffer"). */
+    io_cfg.flags.psram_dma_direct = 1;
     err = esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)LCD_SPI_HOST, &io_cfg, &s_io);
     if (err != ESP_OK) {
         return err;
