@@ -41,9 +41,9 @@ static void update(void)
         lv_obj_set_style_border_color(m.tile[t], lv_color_hex(on ? STAR_COLOR : UI_COLOR_LINE), 0);
         lv_obj_set_style_border_width(m.tile[t], on ? 5 : 3, 0);
         if (pet_theme_unlocked(s, (pet_theme_t)t)) {
-            lv_obj_add_flag(m.lock[t], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(m.lock[t], true);
         } else {
-            lv_obj_remove_flag(m.lock[t], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_hidden(m.lock[t], false);
         }
     }
 }
@@ -132,7 +132,8 @@ static lv_obj_t *star_count(lv_obj_t *parent, const lv_image_dsc_t *icon, int32_
 {
     lv_obj_t *row = lv_obj_create(parent);
     lv_obj_remove_style_all(row);
-    lv_obj_remove_flag(row, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_scrollable(row, false);
+    lv_obj_set_clickable(row, false);
     lv_obj_set_size(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -155,7 +156,7 @@ void ui_kids_open(const ui_kids_t *k)
     m.k = *k;
     m.panel = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(m.panel);
-    lv_obj_remove_flag(m.panel, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(m.panel, false);
     lv_obj_set_size(m.panel, LV_PCT(100), LV_PCT(100));
     lv_obj_set_style_bg_color(m.panel, lv_color_hex(UI_COLOR_BG), 0);
     lv_obj_set_style_bg_opa(m.panel, LV_OPA_COVER, 0);
@@ -168,7 +169,7 @@ void ui_kids_open(const ui_kids_t *k)
         const int row = t < 4 ? 0 : 1, col = t < 4 ? t : t - 4, n = row ? 3 : 4;
         lv_obj_t *tile = m.tile[t] = lv_button_create(m.panel);
         lv_obj_remove_style_all(tile);
-        lv_obj_remove_flag(tile, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_set_scrollable(tile, false);
         lv_obj_set_size(tile, TILE, TILE);
         lv_obj_align(tile, LV_ALIGN_TOP_MID, (2 * col - (n - 1)) * (TILE + TILE_GAP) / 2,
                      TILES_Y + row * (TILE + TILE_GAP));
@@ -181,7 +182,8 @@ void ui_kids_open(const ui_kids_t *k)
         lv_obj_align(pic, LV_ALIGN_CENTER, 0, -2);
         lv_obj_t *lock = m.lock[t] = lv_obj_create(tile); /* dark veil with the price */
         lv_obj_remove_style_all(lock);
-        lv_obj_remove_flag(lock, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_scrollable(lock, false);
+        lv_obj_set_clickable(lock, false);
         lv_obj_set_size(lock, LV_PCT(100), LV_PCT(100));
         lv_obj_set_style_bg_color(lock, lv_color_hex(UI_COLOR_BG), 0);
         lv_obj_set_style_bg_opa(lock, LOCK_OPA, 0);

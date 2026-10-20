@@ -843,7 +843,7 @@ static int interactive(void)
 
     lv_group_t *grp = lv_group_create();
     lv_obj_t *keys = lv_obj_create(lv_layer_sys());
-    lv_obj_add_flag(keys, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_hidden(keys, true);
     lv_group_add_obj(grp, keys);
     lv_indev_set_group(kb, grp);
     lv_obj_add_event_cb(keys, key_cb, LV_EVENT_KEY, NULL);
