@@ -5,10 +5,14 @@
 #include "esp_lcd_co5300.h"
 #include "esp_lcd_panel_io.h"
 #include "esp_lcd_panel_ops.h"
+#include "esp_log.h"
 #include "esp_lvgl_port.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "src/display/lv_display_private.h" /* the flushing flag (flush_wait_cb) */
+
+static const char *TAG = "display";
 
 #define LCD_SPI_HOST SPI2_HOST
 #define LCD_BITS_PER_PIXEL 16
@@ -95,6 +99,36 @@ static esp_err_t panel_init(void)
     return err;
 }
 
+#define FLUSH_TIMEOUT_MS 500
+
+static volatile uint32_t s_flush_timeouts;
+
+/* LVGL waits for the end of a transfer to the panel in a bare busy loop. Once a transfer's
+ * "done" callback never came (core dump 2026-10-20, while switching the battery log): the
+ * LVGL task spun forever and the task watchdog reset the board. This wait yields and gives up
+ * after FLUSH_TIMEOUT_MS; LVGL then carries on (one frame may stay incomplete). */
+static void flush_wait_cb(lv_display_t *disp)
+{
+    const int64_t until = esp_timer_get_time() + (int64_t)FLUSH_TIMEOUT_MS * 1000;
+    for (;;) {
+        if (!disp->flushing) { /* cleared by lv_display_flush_ready() from the done callback */
+            return;
+        }
+        if (esp_timer_get_time() > until) {
+            s_flush_timeouts++;
+            ESP_LOGW(TAG, "flush did not finish within %d ms (%u so far)", FLUSH_TIMEOUT_MS,
+                     (unsigned)s_flush_timeouts);
+            return;
+        }
+        vTaskDelay(1);
+    }
+}
+
+uint32_t board_display_flush_timeouts(void)
+{
+    return s_flush_timeouts;
+}
+
 /* LVGL time from esp_timer: keeps running while the port is paused (phase 8), so timeouts and
  * animations measure real time. */
 static uint32_t tick_ms(void)
@@ -132,6 +166,7 @@ esp_err_t board_display_init(lv_display_t **out)
         return ESP_FAIL;
     }
     lv_tick_set_cb(tick_ms);
+    lv_display_set_flush_wait_cb(disp, flush_wait_cb);
     if (out) {
         *out = disp;
     }

@@ -22,6 +22,8 @@ esp_err_t board_display_set_on(bool on);
 /* While off: deep standby of the panel (phase 8, long darkness). The next
  * board_display_set_on(true) resets and re-initialises it (~1.4 s instead of 117 ms). */
 esp_err_t board_display_deep_sleep(void);
+/* Transfers to the panel whose end never came; LVGL waited 500 ms and went on (diagnosis). */
+uint32_t board_display_flush_timeouts(void);
 /* Stops (true) or resumes the LVGL tick and timers. Touch input is interrupt driven and still
  * reaches LVGL while paused. */
 void board_display_pause(bool pause);
