@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- CI: Der Firmware-Job räumt vor dem Build ungenutzte Runner-Werkzeuge weg (Festplatte lief seit LVGL 9.6 beim Linken voll).
 - Fix: Beim Hochheben fehlte manchmal die Begrüßung („busy“): Eine Reaktion, die beim Ausgehen des Bildschirms noch lief, blieb mit der angehaltenen Oberfläche als „läuft“ stehen. Jetzt blockiert nur noch der Kopfstand die Begrüßung; Simulator prüft Hochheben nach dunklem Bildschirm.
 - Renovate: keine Vorabversionen (Alpha/Beta/RC) mehr aus der ESP Component Registry (esp_codec_dev 2.0.0-beta5 war vorgeschlagen worden).
 - Abhängigkeiten: LVGL 9.6.0 (Renovate #11) mit Umstellung auf die neuen Flaggen-Setter; LVGL-Heap jetzt als `CONFIG_LV_MEM_SIZE=98304`.
