@@ -18,3 +18,5 @@ Builds müssen lokal und in der CI identisch und reproduzierbar sein (Arbeitsreg
 - `esp-idf-sbom` und die apt-Pakete in der CI sind nicht gehasht. Die Schwachstellenpolitik ist nach dem ersten echten Lauf festzulegen.
 
 **Nachtrag 2026-10-20:** Lockfile `firmware/dependencies.lock`: Die CI prüft nach dem Build, dass er zu den Manifesten passt (`git diff --exit-code`). Für Renovate-PRs erzeugt der Workflow „Lockfile“ ihn im gepinnten IDF-Container neu (`tools/update-lockfile.sh`) und committet als Renovate-Bot (Token `RENOVATE_TOKEN`, nur auf `renovate/*`-Branches dieses Repos). Der Firmware-Job räumt vor dem Build ungenutzte Runner-Werkzeuge weg, weil das IDF-Image entpackt ~15 GB belegt.
+
+**Nachtrag 2026-10-20 (Runner-Minuten):** Das Repo ist privat und nutzt die kostenlosen Actions-Minuten. Gemessen: ein voller CI-Lauf ~23 min (Firmware ~10–11, Simulator 3–4, Fuzzing 3, pre-commit 2, Rest je ~1), der Lockfile-Workflow ~7 min. Deshalb: Filter je Job im Job `changes` (Änderungen an der CI selbst, Tags und manuelle Läufe starten alles), `concurrency` mit Abbruch älterer Läufe, und Pushes werden gebündelt statt nach jedem Fix.

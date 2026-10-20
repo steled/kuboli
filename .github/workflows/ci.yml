@@ -9,35 +9,46 @@ on:
 permissions:
   contents: read
 
+# a newer push to the same branch or PR makes an older run pointless (runner minutes)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
   changes:
     name: 🧭 changes
     runs-on: ubuntu-26.04
     outputs:
-      code: ${{ steps.filter.outputs.code }}
+      firmware: ${{ steps.filter.outputs.firmware }}
+      simulator: ${{ steps.filter.outputs.simulator }}
+      tests: ${{ steps.filter.outputs.tests }}
+      fuzz: ${{ steps.filter.outputs.fuzz }}
+      static: ${{ steps.filter.outputs.static }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
-      # "code" = anything that can change the built firmware, tests or the pipeline itself
-      # (assets/ feeds the generated icon arrays). Docs, branding, ADRs and Renovate config skip
-      # the heavy jobs. Tags and manual
-      # runs always run everything.
+      # Runner minutes are limited (free tier, 2026-10-20): each job runs only when files it
+      # depends on changed. Changes to the pipeline itself, tags and manual runs run everything.
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          code=true
+          all=true
+          files=""
           if [[ "$EVENT" != workflow_dispatch && "$REF" != refs/tags/* && -n "$BASE" && ! "$BASE" =~ ^0+$ ]] \
              && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if git diff --name-only "$BASE" HEAD | grep -qE '^(firmware|tests|tools|simulator|assets)/|^\.github/workflows/|^\.pre-commit-config\.yaml$|^\.clang-format$|^\.gitleaks\.toml$'; then
-              code=true
-            else
-              code=false
-            fi
+            files=$(git diff --name-only "$BASE" HEAD)
+            grep -qE '^\.github/workflows/ci\.yml$|^\.pre-commit-config\.yaml$|^\.clang-format$' <<<"$files" || all=false
           fi
-          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+          match() { [[ $all == true ]] || grep -qE "$1" <<<"$files"; }
+          out() { if match "$2"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"; }
+          out firmware '^firmware/|^tools/(build|container-build|network-gate|size-budget|update-lockfile)\.sh$|^tools/idf-image\.env$'
+          out simulator '^firmware/components/(ui|pet_core|timeutil)/|^firmware/components/[^/]+/idf_component\.yml$|^simulator/|^assets/|^tools/assets/|^tools/check-lvgl-pins\.sh$'
+          out tests '^firmware/components/(pet_core|storage|gesture|timeutil)/|^tests/|^tools/pet_sim/'
+          out fuzz '^firmware/components/storage/|^tests/fuzz/|^tools/fuzz\.sh$'
+          out static '^firmware/|^tests/'
 
   pre-commit:
     name: 🧹 pre-commit
@@ -49,7 +60,7 @@ jobs:
 
   host-tests:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.tests == 'true'
     name: 🧪 host-tests
     runs-on: ubuntu-26.04
     steps:
@@ -59,7 +70,7 @@ jobs:
 
   fuzz:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.fuzz == 'true'
     name: 🐛 fuzz
     runs-on: ubuntu-26.04
     steps:
@@ -72,7 +83,7 @@ jobs:
 
   static-analysis:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.static == 'true'
     name: 🔍 static-analysis
     runs-on: ubuntu-26.04
     steps:
@@ -103,7 +114,7 @@ jobs:
 
   firmware:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.firmware == 'true'
     name: 🔧 firmware
     runs-on: ubuntu-26.04
     steps:
@@ -135,7 +146,7 @@ jobs:
 
   simulator:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: needs.changes.outputs.simulator == 'true'
     name: 🖥️ simulator
     runs-on: ubuntu-26.04
     steps:
