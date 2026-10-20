@@ -194,13 +194,14 @@ static void plat_diag_info(void *ctx, char *buf, size_t len)
     board_pmu_read(&pmu);
     snprintf(buf, len,
              "FW %s  Akku %u mV %u%%%s\nRAM frei %u KB  PSRAM frei %u KB\nNeustart: %s  "
-             "Gespeichert: %u\nAkku-Log: %s  Stromsparen: %s%s%s",
+             "Gespeichert: %u\nAkku-Log: %s  Stromsparen: %s%s%s%s%s",
              esp_app_get_description()->version, pmu.vbat_mv, pmu.battery_pct,
              pmu.vbus_good ? " (USB)" : "",
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
              (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
              reset_reason_name(esp_reset_reason()), (unsigned)persist_write_count(),
-             powerlog_status(), power_status(), crashinfo_last()[0] ? "\n" : "", crashinfo_last());
+             powerlog_status(), power_status(), crashinfo_last()[0] ? "\n" : "", crashinfo_last(),
+             crashinfo_backtrace()[0] ? "\nBT " : "", crashinfo_backtrace());
 }
 
 static void plat_brightness(void *ctx, uint8_t level)

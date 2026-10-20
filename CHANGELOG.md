@@ -3,7 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
-- Diagnose: Die Watchdog-Notiz nennt auch die letzte LVGL-Warnung (z. B. „No memory“) und ist kürzer; Admin-Seite: „< Eltern“ oben neben der Überschrift, Info-Text bricht um (der Knopf war unten abgeschnitten).
+- Diagnose: Die Watchdog-Notiz nennt auch die letzte LVGL-Warnung (z. B. „No memory“) und die Rücksprung-Adressen der hängenden Task (Admin-Seite „BT …“, USB-Befehl `CRASH`), und ist kürzer; Admin-Seite: „< Eltern“ oben neben der Überschrift, Info-Text bricht um (der Knopf war unten abgeschnitten).
 - Phase 8: Tiefschlaf nach 30 min dunklem Bildschirm (Nutzer) (Panel Deep Standby, Touch-Controller schläft; Wecken per Taste oder Hochheben, ~1,4 s); USB-Befehl `DEEP` für Tests.
 - CI: Der Firmware-Job räumt vor dem Build ungenutzte Runner-Werkzeuge weg (Festplatte lief seit LVGL 9.6 beim Linken voll).
 - Fix: Beim Hochheben fehlte manchmal die Begrüßung („busy“): Eine Reaktion, die beim Ausgehen des Bildschirms noch lief, blieb mit der angehaltenen Oberfläche als „läuft“ stehen. Jetzt blockiert nur noch der Kopfstand die Begrüßung; Simulator prüft Hochheben nach dunklem Bildschirm.

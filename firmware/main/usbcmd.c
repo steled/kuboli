@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "crashinfo.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_log.h"
 #include "esp_pm.h"
@@ -59,6 +60,12 @@ static void handle(const char *line)
     if (strcmp(line, "EVENTS") == 0) {
         power_dump_events();
         ESP_LOGI(TAG, "OK EVENTS");
+        return;
+    }
+    if (strcmp(line, "CRASH") == 0) { /* the watchdog note from before the last reset */
+        ESP_LOGI(TAG, "CRASH %s", crashinfo_last());
+        ESP_LOGI(TAG, "CRASH backtrace %s", crashinfo_backtrace());
+        ESP_LOGI(TAG, "OK CRASH");
         return;
     }
     if (strcmp(line, "DEEP") == 0) { /* tests: deep sleep at the next check, once it is dark */

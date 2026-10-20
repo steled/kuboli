@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "esp_attr.h"
+#include "esp_cpu_utils.h"
+#include "esp_debug_helpers.h"
 #include "esp_log.h"
 #include "esp_task_wdt.h"
 #include "freertos/FreeRTOS.h"
@@ -10,13 +12,16 @@
 
 #define CRASHINFO_MAGIC 0x4B57444Fu /* "KWDO" */
 #define NOTE_LEN 96
+#define PCS 10 /* backtrace depth kept from the watchdog ISR */
 
 static const char *TAG = "crashinfo";
 
 RTC_NOINIT_ATTR static uint32_t s_magic;
 RTC_NOINIT_ATTR static char s_note[NOTE_LEN];
-static char s_lv_last[56];          /* the last LVGL warning or error (e.g. "No memory") */
-static const char *volatile s_step; /* points to a literal in flash */
+RTC_NOINIT_ATTR static uint32_t s_pc[PCS]; /* where the core of the watchdog ISR was */
+static char s_pcs[PCS * 11 + 1];           /* the same as text, from before the reset */
+static char s_lv_last[56];                 /* the last LVGL warning or error (e.g. "No memory") */
+static const char *volatile s_step;        /* points to a literal in flash */
 static char s_last[NOTE_LEN];
 
 static void append(const char *text)
@@ -60,6 +65,18 @@ void esp_task_wdt_isr_user_handler(void)
         append(" | LVGL: ");
         append(s_lv_last);
     }
+    /* the interrupted task's call chain on this core (the ISR frames come first) */
+    esp_backtrace_frame_t f = {0};
+    esp_backtrace_get_start(&f.pc, &f.sp, &f.next_pc);
+    for (int i = 0; i < PCS; i++) {
+        s_pc[i] = esp_cpu_process_stack_pc(f.pc);
+        if (!esp_backtrace_get_next_frame(&f)) {
+            for (int j = i + 1; j < PCS; j++) {
+                s_pc[j] = 0;
+            }
+            break;
+        }
+    }
     s_magic = CRASHINFO_MAGIC;
 }
 
@@ -68,7 +85,13 @@ void crashinfo_boot(void)
     if (s_magic == CRASHINFO_MAGIC) {
         s_note[NOTE_LEN - 1] = '\0';
         memcpy(s_last, s_note, sizeof(s_last));
+        size_t o = 0;
+        for (int i = 0; i < PCS && s_pc[i]; i++) {
+            o += (size_t)snprintf(s_pcs + o, sizeof(s_pcs) - o, "%s%08lx", i ? " " : "",
+                                  (unsigned long)s_pc[i]);
+        }
         ESP_LOGW(TAG, "before the reset: %s", s_last);
+        ESP_LOGW(TAG, "backtrace: %s", s_pcs);
     }
     s_magic = 0;
 }
@@ -83,11 +106,16 @@ const char *crashinfo_last(void)
     return s_last;
 }
 
+const char *crashinfo_backtrace(void)
+{
+    return s_pcs;
+}
+
 /* LVGL log hook: remembers the last warning or error for the watchdog note. LVGL still prints
  * the line itself (LV_LOG_PRINTF). The text after "] " is kept, without the file and line. */
 void crashinfo_lvgl_log(int level, const char *buf)
 {
-    if (level < 2) { /* LV_LOG_LEVEL_WARN */
+    if (level < 2 || level > 3) { /* WARN and ERROR; USER is the performance monitor */
         return;
     }
     const char *t = strstr(buf, "\t ");
