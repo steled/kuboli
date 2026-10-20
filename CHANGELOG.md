@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Renovate: keine Vorabversionen (Alpha/Beta/RC) mehr aus der ESP Component Registry (esp_codec_dev 2.0.0-beta5 war vorgeschlagen worden).
 - Abhängigkeiten: LVGL 9.6.0 (Renovate #11) mit Umstellung auf die neuen Flaggen-Setter; LVGL-Heap jetzt als `CONFIG_LV_MEM_SIZE=98304`.
 - Admin-Seite aktualisiert sich jede Sekunde (Akku-Log blieb sonst bei „startet …“ stehen). Admin-Seite leichter erreichbar: Die 5 Tipps auf die Eltern-Überschrift zählen beim Aufsetzen, mit Rand um den Text und bis 0,9 s Abstand. Diagnose: Ein Watchdog-Neustart merkt sich, welche Aufgabe hing und bei welchem Schritt; die Admin-Seite zeigt es (auf Akku gibt es keine Konsole).
 - Fix: Einschalten des Akku-Logs konnte Kuboli neu starten (Watchdog): Die TF-Karte wird jetzt in der Log-Task eingebunden, nicht mehr in der Oberfläche.

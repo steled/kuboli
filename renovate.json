@@ -94,6 +94,13 @@
   ],
   "packageRules": [
     {
+      "description": "No pre-releases from the ESP Component Registry (loose versioning does not see them): esp_codec_dev 2.0.0-beta5 was proposed as #14",
+      "matchDatasources": [
+        "custom.espressif-components"
+      ],
+      "allowedVersions": "!/[-.](alpha|beta|rc|dev|pre)/i"
+    },
+    {
       "description": "Stay on ESP-IDF 5.5.x (ADR 0001); a new minor/major needs an ADR",
       "matchDatasources": [
         "docker"
