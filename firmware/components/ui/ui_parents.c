@@ -20,6 +20,7 @@ static struct {
     void (*volume_preview)(uint8_t volume);
     lv_obj_t *volume, *volume_label;
     lv_obj_t *page3, *info_label, *page4, *page5, *timer_roller;
+    lv_timer_t *admin_timer; /* keeps the admin info current (e.g. battery log status) */
     ui_parents_timer_cb_t timer;
     int64_t now_utc, timer_end_utc;
     uint8_t title_taps;
@@ -146,6 +147,10 @@ static void auto_dst_cb(lv_event_t *e)
 
 static void close_panel(void)
 {
+    if (p.admin_timer) {
+        lv_timer_delete(p.admin_timer);
+        p.admin_timer = NULL;
+    }
     if (p.panel) {
         lv_obj_delete(p.panel);
         p.panel = NULL;
@@ -157,7 +162,7 @@ static void close_panel(void)
 
 static void admin_refresh(void)
 {
-    static char buf[320];
+    static char buf[448];
     buf[0] = 0;
     if (p.info) {
         p.info(buf, sizeof(buf));
@@ -171,6 +176,14 @@ static void admin_action_cb(lv_event_t *e)
         p.admin((ui_admin_action_t)(uintptr_t)lv_event_get_user_data(e));
     }
     admin_refresh();
+}
+
+static void admin_tick_cb(lv_timer_t *t)
+{
+    (void)t;
+    if (p.page3 && !lv_obj_has_flag(p.page3, LV_OBJ_FLAG_HIDDEN)) {
+        admin_refresh();
+    }
 }
 
 static void admin_back_cb(lv_event_t *e)
@@ -210,6 +223,9 @@ static void admin_open(void)
         button(r, LV_SYMBOL_LEFT " Eltern", UI_COLOR_MUTED, admin_back_cb);
     }
     admin_refresh();
+    if (!p.admin_timer) {
+        p.admin_timer = lv_timer_create(admin_tick_cb, 1000, NULL);
+    }
     lv_obj_add_flag(p.page1, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(p.page2, LV_OBJ_FLAG_HIDDEN);
     lv_obj_remove_flag(p.page3, LV_OBJ_FLAG_HIDDEN);
