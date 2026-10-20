@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Diagnose: Core Dump in eine eigene Partition `coredump` (128 KB ab 0x420000, hinter dem Spielstand; dessen Lage bleibt): Ein Absturz oder Watchdog speichert den Zustand aller Tasks beider Kerne, auslesbar per USB.
 - Diagnose: Die Watchdog-Notiz nennt auch die letzte LVGL-Warnung (z. B. „No memory“) und die Rücksprung-Adressen der hängenden Task (Admin-Seite „BT …“, USB-Befehl `CRASH`), und ist kürzer; Admin-Seite: „< Eltern“ oben neben der Überschrift, Info-Text bricht um (der Knopf war unten abgeschnitten).
 - Phase 8: Tiefschlaf nach 30 min dunklem Bildschirm (Nutzer) (Panel Deep Standby, Touch-Controller schläft; Wecken per Taste oder Hochheben, ~1,4 s); USB-Befehl `DEEP` für Tests.
 - CI: Der Firmware-Job räumt vor dem Build ungenutzte Runner-Werkzeuge weg (Festplatte lief seit LVGL 9.6 beim Linken voll).

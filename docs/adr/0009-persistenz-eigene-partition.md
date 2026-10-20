@@ -13,3 +13,5 @@ Eigene Partition mit zwei Slots (A/B), Versionsnummer und CRC, atomares Schreibe
 
 ## Konsequenzen
 Eigener Parser, der gefuzzt wird (Phase 7); Migrationslogik nötig.
+
+**Nachtrag 2026-10-20:** Hinter `save` (0x410000) liegt jetzt die Partition `coredump` (0x420000, 128 KB) für Absturzdiagnosen. Lage und Größe von `save` bleiben unverändert; ein Flashen der neuen Partitionstabelle lässt den Spielstand stehen (am Board geprüft: `persist: load: ok`).
