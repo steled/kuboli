@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "board_pmu.h"
 #include "crashinfo.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_log.h"
@@ -60,6 +61,14 @@ static void handle(const char *line)
     if (strcmp(line, "EVENTS") == 0) {
         power_dump_events();
         ESP_LOGI(TAG, "OK EVENTS");
+        return;
+    }
+    if (strcmp(line, "ALDO1 0") == 0 || strcmp(line, "ALDO1 1") == 0) { /* phase 8 test */
+        const esp_err_t err = board_pmu_set_aldo1(line[6] == '1');
+        uint8_t dcdc = 0, ldo0 = 0, ldo1 = 0;
+        board_pmu_rails(&dcdc, &ldo0, &ldo1);
+        ESP_LOGI(TAG, "%s %s: DCDC 0x%02x LDO 0x%02x 0x%02x", err == ESP_OK ? "OK" : "ERR", line,
+                 dcdc, ldo0, ldo1);
         return;
     }
     if (strcmp(line, "CRASH") == 0) { /* the watchdog note from before the last reset */

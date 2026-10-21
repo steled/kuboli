@@ -59,4 +59,9 @@ esp_err_t board_pmu_power_info(board_pmu_power_info_t *out);
 const char *board_pmu_charge_name(board_pmu_charge_t c);
 const char *board_pmu_dir_name(board_pmu_dir_t d);
 
+/* ALDO1 (analog supply of both audio codecs) on or off; read back and checked. */
+esp_err_t board_pmu_set_aldo1(bool on);
+/* Enable registers of the outputs: DCDC (0x80), LDO (0x90, 0x91). */
+esp_err_t board_pmu_rails(uint8_t *dcdc, uint8_t *ldo0, uint8_t *ldo1);
+
 #endif

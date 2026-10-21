@@ -12,6 +12,9 @@
 #define REG_VBAT_H 0x34     /* [5:0] vbat[13:8]; read high byte first (section 6.10) */
 #define REG_BAT_PCT 0xA4    /* fuel gauge battery percentage */
 #define REG_CV_CHG 0x64     /* [2:0] charge voltage: 1 = 4.0 V, 2 = 4.1 V, 3 = 4.2 V (POR) */
+#define REG_DCDC_EN 0x80    /* [4:0] DCDC5..1 enable */
+#define REG_LDO_EN0 0x90    /* [0] ALDO1 ... (section 6.13.2.75; bit 4 is BLDO1, misprinted) */
+#define REG_LDO_EN1 0x91    /* [0] DLDO2 */
 
 #define I2C_FREQ_HZ 400000
 #define I2C_TIMEOUT_MS 50
@@ -136,4 +139,40 @@ const char *board_pmu_dir_name(board_pmu_dir_t d)
 {
     static const char *const names[] = {"standby", "charge", "discharge", "unknown"};
     return names[d <= BOARD_PMU_DIR_UNKNOWN ? d : BOARD_PMU_DIR_UNKNOWN];
+}
+
+/* Phase 8 test (2026-10-21): ALDO1 feeds only the analog part of the ES8311 and ES7210 (A3V3,
+ * docs/hardware.md). Switched off, no sound comes out; does the board then draw less? */
+esp_err_t board_pmu_set_aldo1(bool on)
+{
+    if (!s_dev) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    uint8_t v = 0;
+    esp_err_t err = read_regs(REG_LDO_EN0, &v, 1);
+    if (err != ESP_OK) {
+        return err;
+    }
+    const uint8_t want = on ? (uint8_t)(v | 0x01u) : (uint8_t)(v & ~0x01u);
+    const uint8_t w[2] = {REG_LDO_EN0, want};
+    err = i2c_master_transmit(s_dev, w, sizeof(w), I2C_TIMEOUT_MS);
+    if (err == ESP_OK) {
+        err = read_regs(REG_LDO_EN0, &v, 1);
+    }
+    return err == ESP_OK && v != want ? ESP_FAIL : err;
+}
+
+esp_err_t board_pmu_rails(uint8_t *dcdc, uint8_t *ldo0, uint8_t *ldo1)
+{
+    if (!s_dev || !dcdc || !ldo0 || !ldo1) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    esp_err_t err = read_regs(REG_DCDC_EN, dcdc, 1);
+    if (err == ESP_OK) {
+        err = read_regs(REG_LDO_EN0, ldo0, 1);
+    }
+    if (err == ESP_OK) {
+        err = read_regs(REG_LDO_EN1, ldo1, 1);
+    }
+    return err;
 }

@@ -427,6 +427,12 @@ void app_main(void)
      * (docs/backlog.md, user decision 2026-10-18) */
     ESP_LOGI(TAG, "charge voltage %d mV: %s", CHARGE_MV,
              esp_err_to_name(board_pmu_set_charge_voltage(CHARGE_MV)));
+    {
+        uint8_t dcdc = 0, ldo0 = 0, ldo1 = 0; /* which outputs are on (phase 8, unused ones?) */
+        if (board_pmu_rails(&dcdc, &ldo0, &ldo1) == ESP_OK) {
+            ESP_LOGI(TAG, "pmu rails: DCDC 0x%02x, LDO 0x%02x 0x%02x", dcdc, ldo0, ldo1);
+        }
+    }
     board_pmu_power_info_t pi;
     if (board_pmu_power_info(&pi) == ESP_OK) {
         ESP_LOGI(TAG, "pmu power: on_src=0x%02x off_src=0x%02x on=%u ms off=%u ms irq=%u ms",
