@@ -622,6 +622,9 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_obj_remove_style_all(k.root);
     lv_obj_set_scrollable(k.root, false);
     lv_obj_set_overflow_visible(k.root, true); /* theme ears when upside down */
+    /* the root reaches up into the need bar (room for raised hands) and swallowed the long
+     * press for the parents' menu; touches on Kuboli go to k.touch */
+    lv_obj_set_clickable(k.root, false);
 
     /* the "glow" of the logo: a faint larger shape behind the body. A real shadow (blur) costs
      * ~70 ms per frame in the software renderer on the ESP32-S3 (measured, docs/hardware.md). */

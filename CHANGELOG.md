@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix: Eltern-Menü per Langdruck wieder überall auf der Leiste: Der Sterne-Zähler (Tippfläche reichte in die Leiste) und Kubolis Container (reicht beim großen Kuboli in die Leiste) nahmen den Druck an. Der Sterne-Zähler öffnet das Kinder-Menü nur noch per kurzem Tipp; der Simulator prüft den Langdruck an 7 Stellen. Admin „+1 Tag Alter“ verschiebt auch das Schlüpfdatum, damit Geburtstage mitwandern.
 - Fix: Der Partyhut dreht beim Umfallen mit dem Gesicht mit (auch beim Kippen); das Baby trägt die Locke auch unter dem Partyhut (Nutzer).
 - Phase 8: Test-Befehle über USB: `RAILS 0` schaltet die unbenutzten PMU-Ausgänge ab (DCDC2–4 ohne Spule, alle LDOs außer ALDO1), `ALDO1 0`/`ALDO1 1` (Analogversorgung der Audio-Chips), Ausgabe der eingeschalteten PMU-Schienen beim Start.
 - CI spart Runner-Minuten (Free Tier): Jeder Job läuft nur, wenn sich Dateien geändert haben, von denen er abhängt (Firmware, Simulator, Tests, Fuzzing, statische Analyse); ein neuer Push bricht ältere Läufe desselben Branches ab. Ein voller Lauf kostet ~23 min, der Firmware-Build allein ~10 min.

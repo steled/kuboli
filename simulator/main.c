@@ -803,6 +803,29 @@ static int scenes(const char *dir)
     ui_debug_set_state(&s);
     run_for(500);
 
+    /* the parents' menu opens after holding the need bar for 3 s, wherever on the bar, also
+     * while the controls are hidden (user, 2026-10-21: "harder to open again") */
+    static const lv_point_t k_hold[] = {{240, 40}, {240, 64}, {240, 92}, {140, 60},
+                                        {340, 60}, {200, 30}, {280, 30}};
+    for (size_t i = 0; i < sizeof(k_hold) / sizeof(k_hold[0]); i++) {
+        for (int hidden = 0; hidden < 2; hidden++) {
+            ui_input_activity();
+            run_for(hidden ? 9000 : 300); /* the controls fade out after 8 s */
+            g.finger = k_hold[i];
+            g.finger_down = true;
+            run_for(3300);
+            g.finger_down = false;
+            run_for(300);
+            if (!ui_debug_parents_is_open()) {
+                fprintf(stderr, "holding the need bar at %d,%d (%s) did not open the menu\n",
+                        (int)k_hold[i].x, (int)k_hold[i].y, hidden ? "controls hidden" : "shown");
+                rc = 1;
+            }
+            ui_debug_close_parents();
+            run_for(300);
+        }
+    }
+
     ui_input_activity();
     ui_debug_open_parents();
     run_for(500);

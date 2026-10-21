@@ -1297,6 +1297,10 @@ static void parents_admin(ui_admin_action_t a)
         break;
     case UI_ADMIN_PLUS_DAY:
         u.s.age_s += 86400;
+        /* birthdays follow the hatching date: it moves back with the age (user, 2026-10-21:
+         * no party hat at 7 days after "+1 Tag Alter") */
+        u.s.hatch_utc = pet_hatch_utc(&u.s) - 86400;
+        u.birthday_said = 0;
         break;
     case UI_ADMIN_POWER_LOG:
         if (u.p.toggle_power_log) {
@@ -1527,6 +1531,9 @@ static void hud_hold_cb(lv_event_t *e)
         lv_indev_get_point(lv_indev_active(), &pt);
         lv_obj_get_coords(u.hud, &a);
         u.hold_armed = pt.x >= a.x1 && pt.x <= a.x2 && pt.y >= a.y1 && pt.y <= a.y2;
+        /* the star counter above the bar reaches into it: holding it counts too (user,
+         * 2026-10-21: "harder to open again"); a short tap there opens the children's menu */
+        u.hold_armed |= lv_event_get_target_obj(e) == u.star_btn;
         u.hold_start = lv_tick_get();
     } else if (u.hold_armed && lv_tick_elaps(u.hold_start) >= PARENTS_HOLD_MS) {
         u.hold_armed = false; /* once per press */
@@ -1770,7 +1777,9 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_flex_align(u.star_btn, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER,
                           LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_column(u.star_btn, 4, 0);
-    lv_obj_add_event_cb(u.star_btn, star_btn_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(u.star_btn, star_btn_cb, LV_EVENT_SHORT_CLICKED, NULL);
+    lv_obj_add_event_cb(u.star_btn, hud_hold_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(u.star_btn, hud_hold_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_t *star_icon = lv_image_create(u.star_btn);
     lv_image_set_src(star_icon, &icon_star_24);
     lv_obj_set_style_image_recolor(star_icon, lv_color_hex(UI_COLOR_ENERGY), 0);
