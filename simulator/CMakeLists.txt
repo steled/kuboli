@@ -33,6 +33,7 @@ if(KUBOLI_SIM_ASAN)
 endif()
 
 find_package(SDL2 REQUIRED)
+find_package(ZLIB REQUIRED) # PNG screenshots
 target_link_libraries(lvgl PUBLIC SDL2::SDL2)
 
 set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/components)
@@ -47,4 +48,6 @@ target_include_directories(kuboli_sim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${FW}/
     ${FW}/timeutil/include)
 target_compile_definitions(kuboli_sim PRIVATE LV_LVGL_H_INCLUDE_SIMPLE)
 target_compile_options(kuboli_sim PRIVATE -Wall -Wextra -Werror)
-target_link_libraries(kuboli_sim PRIVATE lvgl SDL2::SDL2 m)
+target_link_libraries(kuboli_sim PRIVATE lvgl SDL2::SDL2 ZLIB::ZLIB m)
+# the reference hashes of the screenshots (ADR 0019, step 7)
+target_compile_definitions(kuboli_sim PRIVATE KUBOLI_SIM_GOLDEN="${CMAKE_CURRENT_SOURCE_DIR}/golden.txt")

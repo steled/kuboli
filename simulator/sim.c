@@ -301,9 +301,6 @@ void shot(const char *name)
 {
     lv_refr_now(NULL);
     sim_check_screen(name);
-    if (!g.out_dir) {
-        return;
-    }
     static uint8_t rgb[W * H * 3];
     const uint32_t level = g.display_on ? g.brightness : 0;
     for (int i = 0; i < W * H; i++) {
@@ -311,6 +308,14 @@ void shot(const char *name)
         rgb[i * 3 + 0] = (uint8_t)((((c >> 11) & 0x1F) * 255 / 31) * level / 255);
         rgb[i * 3 + 1] = (uint8_t)((((c >> 5) & 0x3F) * 255 / 63) * level / 255);
         rgb[i * 3 + 2] = (uint8_t)(((c & 0x1F) * 255 / 31) * level / 255);
+    }
+    uint64_t h = 1469598103934665603ull; /* FNV-1a of what the screen shows */
+    for (size_t i = 0; i < sizeof(rgb); i++) {
+        h = (h ^ rgb[i]) * 1099511628211ull;
+    }
+    printf("golden %s %016llx\n", name, (unsigned long long)h); /* the runner compares it */
+    if (!g.out_dir) {
+        return;
     }
     char path[512];
     snprintf(path, sizeof(path), "%s/%s.png", g.out_dir, name);
@@ -393,6 +398,107 @@ char *fresh_snapshot(void (*setup)(void))
     close(fd[0]);
     waitpid(pid, NULL, 0);
     return buf;
+}
+
+/* ---- reference images (ADR 0019, step 7) ---------------------------------------------------- */
+
+/* simulator/golden.txt: one line "NAME HASH" per screenshot; what the screen showed when the
+ * look was last confirmed */
+#define MAX_GOLDEN 4096
+typedef struct {
+    char name[96];
+    unsigned long long hash;
+    bool seen;
+} golden_t;
+static golden_t s_golden[MAX_GOLDEN];
+static int s_golden_count;
+
+static golden_t *golden_find(const char *name)
+{
+    for (int i = 0; i < s_golden_count; i++) {
+        if (!strcmp(s_golden[i].name, name)) {
+            return &s_golden[i];
+        }
+    }
+    return NULL;
+}
+
+static void golden_load(const char *path)
+{
+    FILE *f = fopen(path, "r");
+    if (!f) {
+        return;
+    }
+    char name[96];
+    unsigned long long hash;
+    while (s_golden_count < MAX_GOLDEN && fscanf(f, "%95s %llx", name, &hash) == 2) {
+        snprintf(s_golden[s_golden_count].name, sizeof(s_golden[0].name), "%s", name);
+        s_golden[s_golden_count].hash = hash;
+        s_golden_count++;
+    }
+    fclose(f);
+}
+
+static int golden_cmp(const void *a, const void *b)
+{
+    return strcmp(((const golden_t *)a)->name, ((const golden_t *)b)->name);
+}
+
+/* all: every test ran, so screenshots no test made any more are dropped */
+static int golden_save(const char *path, bool all)
+{
+    if (all) {
+        int n = 0;
+        for (int i = 0; i < s_golden_count; i++) {
+            if (s_golden[i].seen) {
+                s_golden[n++] = s_golden[i];
+            }
+        }
+        s_golden_count = n;
+    }
+    qsort(s_golden, (size_t)s_golden_count, sizeof(s_golden[0]), golden_cmp);
+    FILE *f = fopen(path, "w");
+    if (!f) {
+        perror(path);
+        return 1;
+    }
+    for (int i = 0; i < s_golden_count; i++) {
+        fprintf(f, "%s %016llx\n", s_golden[i].name, s_golden[i].hash);
+    }
+    return fclose(f) ? 1 : 0;
+}
+
+/* compares the "golden NAME HASH" lines of a test's log; returns the number of differences */
+static int golden_check(FILE *log, const char *test, bool update)
+{
+    rewind(log);
+    char line[256];
+    int diffs = 0;
+    while (fgets(line, sizeof(line), log)) {
+        char name[96];
+        unsigned long long hash;
+        if (sscanf(line, "golden %95s %llx", name, &hash) != 2) {
+            continue;
+        }
+        golden_t *gd = golden_find(name);
+        if (update) {
+            if (!gd && s_golden_count < MAX_GOLDEN) {
+                gd = &s_golden[s_golden_count++];
+                snprintf(gd->name, sizeof(gd->name), "%s", name);
+            }
+            if (gd) {
+                gd->hash = hash;
+                gd->seen = true;
+            }
+        } else if (!gd) {
+            printf("      %s: new screenshot %s (not in golden.txt)\n", test, name);
+            diffs++;
+        } else if (gd->hash != hash) {
+            printf("      %s: screenshot %s looks different\n", test, name);
+            diffs++;
+        }
+    }
+    return diffs;
 }
 
 /* ---- runner --------------------------------------------------------------------------------- */
@@ -480,7 +586,8 @@ static void dump(FILE *f)
 int sim_run_tests(int argc, char **argv)
 {
     int jobs = (int)sysconf(_SC_NPROCESSORS_ONLN);
-    bool verbose = false, list = false;
+    bool verbose = false, list = false, update = false, golden = true;
+    const char *golden_path = KUBOLI_SIM_GOLDEN;
     char *filters[64];
     int nf = 0;
     for (int i = 0; i < argc; i++) {
@@ -490,6 +597,12 @@ int sim_run_tests(int argc, char **argv)
             verbose = true;
         } else if (!strcmp(argv[i], "--list")) {
             list = true;
+        } else if (!strcmp(argv[i], "--update-golden")) {
+            update = true;
+        } else if (!strcmp(argv[i], "--no-golden")) {
+            golden = false;
+        } else if (!strcmp(argv[i], "--golden") && i + 1 < argc) {
+            golden_path = argv[++i];
         } else if (!strcmp(argv[i], "--out") && i + 1 < argc) {
             g.out_dir = argv[++i];
             if (mkdir(g.out_dir, 0755) != 0 && errno != EEXIST) {
@@ -511,11 +624,15 @@ int sim_run_tests(int argc, char **argv)
         }
         return 0;
     }
+    if (golden || update) {
+        golden_load(golden_path);
+    }
     struct {
         pid_t pid;
         FILE *log;
         double start;
     } run[MAX_TESTS] = {0};
+    int golden_diffs = 0;
     int next = 0, running = 0, failed = 0, passed = 0;
     const double t0 = mono_s();
     fflush(stdout);
@@ -553,7 +670,10 @@ int sim_run_tests(int argc, char **argv)
             if (run[i].pid != pid) {
                 continue;
             }
-            const bool ok = WIFEXITED(status) && WEXITSTATUS(status) == 0;
+            const int diffs =
+                golden || update ? golden_check(run[i].log, s_tests[i].name, update) : 0;
+            golden_diffs += diffs;
+            const bool ok = WIFEXITED(status) && WEXITSTATUS(status) == 0 && diffs == 0;
             const double secs = mono_s() - run[i].start;
             if (ok) {
                 passed++;
@@ -577,5 +697,14 @@ int sim_run_tests(int argc, char **argv)
         }
     }
     printf("%d passed, %d failed (%.1f s)\n", passed, failed, mono_s() - t0);
+    if (update) {
+        printf("golden.txt updated (%d screenshots)\n", s_golden_count);
+        return golden_save(golden_path, nf == 0) || failed ? 1 : 0;
+    }
+    if (golden_diffs) {
+        printf("%d screenshots differ from golden.txt: look at them (tools/sim-golden-diff.sh), "
+               "then confirm with --update-golden\n",
+               golden_diffs);
+    }
     return failed ? 1 : (passed ? 0 : 2);
 }

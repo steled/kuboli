@@ -70,7 +70,12 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
    - Zusätzlich bei jedem Bild: nichts bleibt verschoben, wenn keine Animation es mehr bewegt. Ausnahmen: gedrückte Knöpfe sinken ein, `ui_mark_offset()` für Kubolis Gleiten beim Kippen.
    - Funde: Der Sternezähler im Kinder-Menü blieb nach dem „Nein“-Wackeln 8 px links, das Geschenk nach dem Wackeln 7 px.
    - Gegenproben, Lehre daraus: Erst prüfen, dass die veränderte Firmware überhaupt baut; sonst testet man das alte Programm.
-7. **Bildvergleich:** Jedes Szenenbild wird mit einem Referenzbild verglichen. Ungewollte Änderungen fallen auf; gewollte bestätigt man mit einer Gegenüberstellung vorher/nachher.
+7. **Bildvergleich** (umgesetzt 2026-10-21): Jedes Szenenbild wird mit einem Referenzbild verglichen. Ungewollte Änderungen fallen auf; gewollte bestätigt man mit einer Gegenüberstellung vorher/nachher.
+   - Im Repo steht nur ein Hash je Bild (`simulator/golden.txt`, FNV-1a über das, was der Bildschirm zeigt, 793 Bilder). Der Simulator ist deterministisch: zwei Läufe ergeben dieselben Bilder.
+   - Weicht ein Bild ab, schlägt sein Test fehl. `tools/sim-golden-diff.sh [REF]` baut den alten Stand in einem Git-Worktree, rendert beide und schreibt für jedes geänderte Bild „alt | neu | Unterschied rot“.
+   - Nach dem Ansehen: `kuboli_sim --test --update-golden`. Bei einem vollen Lauf fallen Einträge weg, zu denen kein Bild mehr entsteht.
+   - Die PNGs sind jetzt mit zlib komprimiert (vorher 690 KB je Bild, ein voller Lauf 524 MB).
+   - Offen: Ob der CI-Runner dieselben Hashes erzeugt, zeigt der nächste Lauf.
 8. **Zufallstest:**
    - Tausende zufällige Berührungen, Kippbewegungen, Schütteln und Uhrzeiten über simulierte Wochen.
    - Geprüft wird: kein Absturz, kein dauerhaft „beschäftigtes“ Kuboli, kein wachsender Speicher, Menüs schließen.

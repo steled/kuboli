@@ -55,6 +55,8 @@ sim-build/kuboli_sim                 # Fenster
 sim-build/kuboli_sim --test          # alle Tests, parallel, je Test ein eigener Prozess
 sim-build/kuboli_sim --test pin      # nur Tests, deren Name „pin“ enthält
 sim-build/kuboli_sim --test --out o  # dazu die Szenenbilder als PNG nach o/
+tools/sim-golden-diff.sh             # geänderte Bilder: alt | neu | Unterschied
+sim-build/kuboli_sim --test --update-golden   # neues Aussehen bestätigen
 ```
 
 Teststrategie: [ADR 0019](docs/adr/0019-teststrategie.md).

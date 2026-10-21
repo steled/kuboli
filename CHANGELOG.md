@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Tests: Bildvergleich. Jedes der 793 Simulator-Bilder hat einen Referenz-Hash (`simulator/golden.txt`); weicht ein Bild ab, schlägt der Test fehl, `tools/sim-golden-diff.sh` zeigt alt/neu/Unterschied. PNGs jetzt komprimiert (690 KB → wenige KB).
 - Tests: Bedienung unter Störungen (Füttern, Waschen, Zähneputzen, Spielen, Streicheln und Eltern-Langdruck bei Konfetti, Torte, Wecker, Akku-Hinweis, wartendem Stern, auf der Seite, im Kopfstand, verwirrt), mit Board-Zeit im Simulator (Zeichnen kostet Zeit wie am Board); „alles wieder normal“ nach jeder Reaktion in allen Stufen und Lagen; nichts bleibt nach einer Animation verschoben. Die Oberfläche meldet Pflege-Ergebnisse in der Ereignisspur (`action feed ok`).
 - Fix (von den neuen Prüfungen gefunden): Der Sternezähler im Kinder-Menü blieb nach dem „Nein“-Wackeln 8 px nach links verschoben, das wartende Geschenk nach dem Wackeln 7 px.
 - Tests: Kombinationstest aller Lebensstufen × Themes × Stimmung × Partyhut × Lage (durch Kippen erreicht, 631 Bilder); bei jedem Bild wird geprüft, dass Kubolis Teile zusammenhängen (Hut auf dem Kopf und mitgedreht, Locke beim Baby, Ohren oben, Augen über dem Mund). Fix: Beim schlafenden Hündchen lag „z Z“ auf dem Schlappohr.

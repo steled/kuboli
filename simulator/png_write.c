@@ -1,10 +1,11 @@
-/* Minimal PNG writer (8-bit RGB, uncompressed deflate blocks) so the headless simulator needs no
- * image library. Output is larger than necessary but valid and byte-for-byte reproducible. */
+/* Minimal PNG writer (8-bit RGB, deflate by zlib) so the headless simulator needs no image
+ * library. Byte-for-byte reproducible with the same zlib. */
 #include "png_write.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <zlib.h>
 
 static uint32_t crc_table[256];
 
@@ -63,34 +64,14 @@ int png_write_rgb(const char *path, const uint8_t *rgb, uint32_t w, uint32_t h)
         raw[y * (1 + w * 3)] = 0; /* filter: none */
         memcpy(raw + y * (1 + w * 3) + 1, rgb + (size_t)y * w * 3, (size_t)w * 3);
     }
-    const size_t blocks = (raw_len + 65534) / 65535;
-    const size_t z_len = 2 + raw_len + blocks * 5 + 4;
+    uLongf z_len = compressBound((uLong)raw_len);
     uint8_t *z = malloc(z_len);
-    if (!z) {
+    if (!z || compress2(z, &z_len, raw, (uLong)raw_len, 6) != Z_OK) {
         free(raw);
+        free(z);
         return -1;
     }
-    size_t o = 0;
-    z[o++] = 0x78; /* zlib header, no compression */
-    z[o++] = 0x01;
-    uint32_t a = 1, b = 0;
-    for (size_t pos = 0; pos < raw_len;) {
-        size_t n = raw_len - pos > 65535 ? 65535 : raw_len - pos;
-        z[o++] = pos + n == raw_len ? 1 : 0;
-        z[o++] = (uint8_t)n;
-        z[o++] = (uint8_t)(n >> 8);
-        z[o++] = (uint8_t)~n;
-        z[o++] = (uint8_t)(~n >> 8);
-        memcpy(z + o, raw + pos, n);
-        for (size_t i = 0; i < n; i++) {
-            a = (a + raw[pos + i]) % 65521;
-            b = (b + a) % 65521;
-        }
-        o += n;
-        pos += n;
-    }
-    put32(z + o, (b << 16) | a);
-    o += 4;
+    const size_t o = z_len;
 
     FILE *f = fopen(path, "wb");
     if (!f) {
