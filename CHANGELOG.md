@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix: Der Partyhut dreht beim Umfallen mit dem Gesicht mit (auch beim Kippen); das Baby trägt die Locke auch unter dem Partyhut (Nutzer).
 - Phase 8: Test-Befehl `ALDO1 0`/`ALDO1 1` über USB (Analogversorgung der Audio-Chips), Ausgabe der eingeschalteten PMU-Schienen beim Start.
 - CI spart Runner-Minuten (Free Tier): Jeder Job läuft nur, wenn sich Dateien geändert haben, von denen er abhängt (Firmware, Simulator, Tests, Fuzzing, statische Analyse); ein neuer Push bricht ältere Läufe desselben Branches ab. Ein voller Lauf kostet ~23 min, der Firmware-Build allein ~10 min.
 - Lieferkette: Renovate-PRs für IDF-Komponenten bekommen den passenden `dependencies.lock` automatisch (Workflow „Lockfile“, `tools/update-lockfile.sh`); die CI schlägt fehl, wenn Lockfile und Manifeste nicht zusammenpassen.

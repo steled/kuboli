@@ -49,8 +49,8 @@ Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 | Am Wochenende mehr Spielzeit (Idee des Nutzers, 2026-10-21) | Heute: Spielpause nach 4 × Spielen in 30 min für 45 min. Vorschlag: Sa/So z. B. 6 × oder kürzere Pause; Wochentag aus der lokalen Zeit; Werte in `pet_balance.c` |
 | Timer individuell einstellbar (Idee des Nutzers, 2026-10-21) | Heute feste Auswahl 5–60 min. Vorschlag: Minuten frei wählbar (Roller 1–120 min) |
 | Nachtlicht: Helligkeit per Tippen einstellbar (Idee des Nutzers, 2026-10-21) | Verbraucht Strom (Bildschirm bleibt an); Vorschlag: eigener Modus über das Eltern- oder Kinder-Menü, warmes gedimmtes Licht, Tippen = heller/dunkler, Zeitlimit; vorher Verbrauch bewerten (Phase 8) |
-| **Fehler:** Partyhut wandert bei Drehungen nicht mit (Nutzer, 2026-10-21) | Der Hut hängt an der Wurzel und folgt nur `set_tx`/`set_ty`; beim Umfallen (Kippen, Squash) und Salto bleibt er stehen. Prüfen und beheben |
-| **Fehler:** Baby trägt mit Partyhut keine Locke (Nutzer, 2026-10-21) | Bisher absichtlich: Die Locke „versteckt sich“ unter dem Hut (#27). Nutzer wünscht die Locke auch mit Hut: Locke neben/unter dem Hut sichtbar lassen |
+| ✔ 2026-10-21 **Fehler:** Partyhut wandert bei Drehungen nicht mit (Nutzer) | Behoben: Der Hut wird wie Gesichtsteile mit `place_part_at()` gedreht platziert und gedreht gezeichnet; beim Kippen folgen Hut, Locke und Ohren dem Körper. Szenen `07e`–`07h`; Board-Test steht aus |
+| ✔ 2026-10-21 **Fehler:** Baby trägt mit Partyhut keine Locke (Nutzer) | Behoben: Die Locke bleibt neben dem Hut sichtbar (vorher absichtlich darunter versteckt, #27) |
 
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |

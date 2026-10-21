@@ -546,6 +546,34 @@ static int scenes(const char *dir)
     ui_debug_reset_birthday();
     run_for(1300);
     rc |= save(dir, "07d-geburtstag-woche");
+    /* the baby on its hatching day: party hat with the curl beside it, and the hat turns with
+     * the face when it has fallen over (user, 2026-10-21) */
+    s = pet_with(0, 80, 80, 80, 80, false);
+    s.hatch_utc = SCENE_T0 - 2 * 3600;
+    s.age_s = 2 * 3600;
+    ui_debug_set_state(&s);
+    ui_debug_reset_birthday();
+    run_for(1300);
+    rc |= save(dir, "07e-schluepftag-baby-hut");
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(-1000, 0, 0); /* right edge down */
+        run_for(100);
+        if (i == 31) {
+            rc |= save(dir, "07f-hut-kippt");
+        }
+    }
+    run_for(800);
+    rc |= save(dir, "07g-hut-umgefallen");
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(0, -1000, 0);
+        run_for(100);
+    }
+    run_for(800);
+    rc |= save(dir, "07h-hut-kopfstand");
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(0, 1000, 0);
+        run_for(100);
+    }
     s.hatch_utc = SCENE_T0 - 10 * DAY; /* no birthday: no hat */
     s.age_s = 10 * DAY;
     ui_debug_set_state(&s);

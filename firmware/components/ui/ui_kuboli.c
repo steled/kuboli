@@ -547,14 +547,19 @@ static void apply_size(void)
     /* the party hat sits on the head (upright only); the baby curl hides under it */
     const lv_image_dsc_t *hat = k.stage == PET_STAGE_BABY ? &icon_partyhat_64 : &icon_partyhat_96;
     lv_image_set_src(k.hat, hat);
-    lv_obj_set_pos(k.hat, 60 + s / 2 - (int32_t)hat->header.w / 2 + REL(s, 140),
-                   BODY_Y - (int32_t)hat->header.h * 85 / 100);
-    if (k.party && !k.gift && k.orient == 0) {
+    /* the hat sits on the head and turns with the face when Kuboli has fallen over (user,
+     * 2026-10-21); the icon is square, so place_part_at() keeps its size */
+    const int32_t hw = (int32_t)hat->header.w, hh = (int32_t)hat->header.h;
+    place_part_at(k.hat, s / 2 - hw / 2 + REL(s, 140), -hh * 85 / 100, hw, hh, 60, BODY_Y);
+    lv_image_set_pivot(k.hat, hw / 2, hh / 2);
+    lv_image_set_rotation(k.hat, k.orient * 900);
+    if (k.party && !k.gift) {
         lv_obj_set_hidden(k.hat, false);
     } else {
         lv_obj_set_hidden(k.hat, true);
     }
-    if (k_face[k.stage].curl && !k.gift && !k.party && k_theme[k.theme].ears == EARS_NONE) {
+    /* the baby keeps its curl under the party hat (user, 2026-10-21) */
+    if (k_face[k.stage].curl && !k.gift && k_theme[k.theme].ears == EARS_NONE) {
         lv_obj_set_hidden(k.curl, false);
     } else {
         lv_obj_set_hidden(k.curl, true);
@@ -1317,8 +1322,10 @@ static void set_squash(void *obj, int32_t v)
 /* its own exec callback: apply_face() stops set_tx/set_ty animations, not this one */
 static void set_tip(void *obj, int32_t v)
 {
-    lv_obj_set_style_translate_x(obj, k_floor_dx[s_fall_to] * v, 0);
-    lv_obj_set_style_translate_y(obj, k_floor_dy[s_fall_to] * v, 0);
+    (void)obj;
+    /* hat, curl and ears tip over with the body (set_tx/set_ty mirror them) */
+    set_tx(k.body, k_floor_dx[s_fall_to] * v);
+    set_ty(k.body, k_floor_dy[s_fall_to] * v);
 }
 
 static void land_done(lv_anim_t *a)
