@@ -105,6 +105,7 @@ static struct {
     lv_timer_t *blink, *react_end, *glide;
     int32_t size;
     int32_t top_pad;          /* room above the body for raised hands (not touchable) */
+    int32_t bottom_pad;       /* room below for the party hat or ears when upside down */
     int16_t gaze, gaze_y;     /* -1000 (left/up) .. 1000 (right/down) */
     int16_t look;             /* idle glance, added to gaze */
     int16_t slide_x, slide_y; /* target slide, px */
@@ -517,7 +518,10 @@ static void apply_size(void)
 {
     const int32_t s = k.size = k_body_size[k.stage];
     k.top_pad = REL(s, 220);
-    lv_obj_set_size(k.root, s + 120, s + 90 + k.top_pad);
+    /* the root clipped the hat when Kuboli lay on its head (user, 2026-10-21); the body stays
+     * where it was, the root only grows downwards */
+    k.bottom_pad = REL(s, 450) & ~1; /* even: the root centre moves by half of it */
+    lv_obj_set_size(k.root, s + 120, s + 90 + k.top_pad + k.bottom_pad);
     lv_obj_set_size(k.body, s, s);
     lv_obj_set_pos(k.body, 60, BODY_Y);
     const int32_t radius = REL(s, k_face[k.stage].radius);
@@ -545,7 +549,10 @@ static void apply_size(void)
     place_part_at(k.curl, s / 2 - cd + REL(s, 30), -cd / 2 + REL(s, 30), cd, cd, 60, BODY_Y);
     arc_angles(k.curl, 150, 330); /* a hook-shaped lock of hair, open at the bottom */
     /* the party hat sits on the head (upright only); the baby curl hides under it */
-    const lv_image_dsc_t *hat = k.stage == PET_STAGE_BABY ? &icon_partyhat_64 : &icon_partyhat_96;
+    /* about 45 % of the body width at every stage (user: the hat looked too big on the child) */
+    const lv_image_dsc_t *hat = k.stage == PET_STAGE_BABY    ? &icon_partyhat_64
+                                : k.stage == PET_STAGE_CHILD ? &icon_partyhat_80
+                                                             : &icon_partyhat_96;
     lv_image_set_src(k.hat, hat);
     /* the hat sits on the head and turns with the face when Kuboli has fallen over (user,
      * 2026-10-21); the icon is square, so place_part_at() keeps its size */
@@ -578,7 +585,7 @@ static void apply_size(void)
     lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 30, 20);
     lv_obj_set_size(k.touch, s + 120, s + 90);
     lv_obj_set_pos(k.touch, 0, k.top_pad); /* the need bar above stays free for its touches */
-    lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y - k.top_pad / 2); /* body stays centred */
+    lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y - k.top_pad / 2 + k.bottom_pad / 2);
     if (k.gift) {
         box_layout();
     }
@@ -1013,7 +1020,7 @@ static void place(void)
     k.pos_x = glide(k.pos_x, k.slide_x);
     k.pos_y = glide(k.pos_y, ty);
     lv_obj_set_style_translate_x(k.root, k.pos_x, 0);
-    lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y - k.top_pad / 2);
+    lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y - k.top_pad / 2 + k.bottom_pad / 2);
     if (k.pos_x == k.slide_x && k.pos_y == ty) {
         lv_timer_pause(k.glide);
     }

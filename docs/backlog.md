@@ -51,6 +51,7 @@ Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 | Nachtlicht: Helligkeit per Tippen einstellbar (Idee des Nutzers, 2026-10-21) | Verbraucht Strom (Bildschirm bleibt an); Vorschlag: eigener Modus über das Eltern- oder Kinder-Menü, warmes gedimmtes Licht, Tippen = heller/dunkler, Zeitlimit; vorher Verbrauch bewerten (Phase 8) |
 | ✔ 2026-10-21 **Fehler:** Partyhut wandert bei Drehungen nicht mit (Nutzer) | Behoben: Der Hut wird wie Gesichtsteile mit `place_part_at()` gedreht platziert und gedreht gezeichnet; beim Kippen folgen Hut, Locke und Ohren dem Körper. Szenen `07e`–`07h`; Board-Test steht aus |
 | ✔ 2026-10-21 **Fehler:** Baby trägt mit Partyhut keine Locke (Nutzer) | Behoben: Die Locke bleibt neben dem Hut sichtbar (vorher absichtlich darunter versteckt, #27) |
+| Wachsen mit Feier: Baby → Kind am 1. Wochen-Geburtstag (Tag 7), Kind → groß am 1. Monats-Geburtstag; Kuboli glüht und wackelt, ein Stern/Geschenk erscheint, das Kind tippt, Kuboli dreht sich im Funkenwirbel und ist größer; ohne Tippen wartet Kuboli mit dem Wachsen (Idee und Entscheidungen des Nutzers, 2026-10-21) | **Entschieden**, Umsetzung offen. Heute wächst Kuboli ohne Feier nach Alter (Kind ab 2 Tagen, groß ab 14 Tagen, `stage_start_s`). Nötig: Stufe nicht mehr nur aus dem Alter, sondern ein „gewachsen“-Merker im Spielstand (angehängtes Feld, ADR 0018), Animation wie beim Auspacken, Balancing und Wochensimulation anpassen |
 
 ## Nach Phase 7 (Spielstand nötig)
 | Idee | Notiz |

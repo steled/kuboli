@@ -24,6 +24,7 @@ LV_IMAGE_DECLARE(icon_moon_40);
 LV_IMAGE_DECLARE(icon_moon_64);
 LV_IMAGE_DECLARE(icon_partyhat_40);
 LV_IMAGE_DECLARE(icon_partyhat_64);
+LV_IMAGE_DECLARE(icon_partyhat_80);
 LV_IMAGE_DECLARE(icon_partyhat_96);
 LV_IMAGE_DECLARE(icon_soap_40);
 LV_IMAGE_DECLARE(icon_soap_64);

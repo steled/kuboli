@@ -568,8 +568,14 @@ static int scenes(const char *dir)
         ui_input_tilt(0, -1000, 0);
         run_for(100);
     }
-    run_for(800);
+    run_for(9000); /* the controls fade out: the whole hat must be visible */
     rc |= save(dir, "07h-hut-kopfstand");
+    s = *ui_pet_state();
+    s.age_s = 20 * DAY; /* the big Kuboli on its head with the hat */
+    s.hatch_utc = SCENE_T0 - 2 * 3600;
+    ui_debug_set_state(&s);
+    run_for(1500);
+    rc |= save(dir, "07i-hut-gross-kopfstand");
     for (int i = 0; i < 40; i++) {
         ui_input_tilt(0, 1000, 0);
         run_for(100);
