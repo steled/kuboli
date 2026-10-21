@@ -1125,7 +1125,10 @@ static void birthday_tick(int64_t now)
         ui_kuboli_react(UI_REACT_HOP);
         confetti();
         u.last_confetti = lv_tick_get();
-    } else if (lv_tick_elaps(u.last_confetti) >= CONFETTI_EVERY_MS) {
+    } else if (lv_tick_elaps(u.last_confetti) >= CONFETTI_EVERY_MS && !u.dragging &&
+               !ui_kuboli_busy()) {
+        /* not while an apple, the soap or the toothbrush is dragged or Kuboli reacts: the
+         * falling confetti got in the way of washing (user, 2026-10-21) */
         u.last_confetti = lv_tick_get();
         confetti();
     }
