@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix: Partyhut auch auf der Seite liegend ganz zu sehen (Kubolis Container hat seitlich Platz); der Bildschirm geht nicht mehr mitten in einer Animation aus (Reaktion, Umkippen, Auspacken); Langdruck fürs Eltern-Menü zählt auch dort, wo Kubolis Berührungsfläche in die Leiste reicht.
 - Fix: Im Kopfstand war der Partyhut abgeschnitten (Kubolis Container hat jetzt unten Platz); das Kind trägt einen 80-px-Hut (alle Stufen ~45 % der Körperbreite).
 - Fix: Eltern-Menü per Langdruck wieder überall auf der Leiste: Der Sterne-Zähler (Tippfläche reichte in die Leiste) und Kubolis Container (reicht beim großen Kuboli in die Leiste) nahmen den Druck an. Der Sterne-Zähler öffnet das Kinder-Menü nur noch per kurzem Tipp; der Simulator prüft den Langdruck an 7 Stellen. Admin „+1 Tag Alter“ verschiebt auch das Schlüpfdatum, damit Geburtstage mitwandern.
 - Fix: Der Partyhut dreht beim Umfallen mit dem Gesicht mit (auch beim Kippen); das Baby trägt die Locke auch unter dem Partyhut (Nutzer).

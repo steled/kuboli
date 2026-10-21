@@ -15,7 +15,8 @@
 /* open mouth size: bigger for the small baby so it stays visible (user, 2026-10-18) */
 #define OPEN(pm) ((pm) * k_face[k.stage].open / 100)
 #define REL(s, permille) ((int32_t)(s) * (permille) / 1000)
-#define BODY_Y (70 + k.top_pad) /* body top inside the root */
+#define BODY_Y (70 + k.top_pad)  /* body top inside the root */
+#define BODY_X (60 + k.side_pad) /* body left edge inside the root */
 
 #define BOB_MS 1400
 #define BOB_SLEEP_MS 2400
@@ -106,6 +107,7 @@ static struct {
     int32_t size;
     int32_t top_pad;          /* room above the body for raised hands (not touchable) */
     int32_t bottom_pad;       /* room below for the party hat or ears when upside down */
+    int32_t side_pad;         /* room beside it for the hat when it has fallen over */
     int16_t gaze, gaze_y;     /* -1000 (left/up) .. 1000 (right/down) */
     int16_t look;             /* idle glance, added to gaze */
     int16_t slide_x, slide_y; /* target slide, px */
@@ -485,7 +487,7 @@ static void layout_theme(void)
         const int32_t x = i ? 1000 - b[0] - b[2] : b[0];
         lv_obj_t *ear = ears == EARS_FLOPPY ? k.ear_front[i] : k.ear_back[i];
         if (ears != EARS_NONE) {
-            place_part_at(ear, REL(s, x), REL(s, b[1]), REL(s, b[2]), REL(s, b[3]), 60, BODY_Y);
+            place_part_at(ear, REL(s, x), REL(s, b[1]), REL(s, b[2]), REL(s, b[3]), BODY_X, BODY_Y);
         }
         lv_obj_set_style_bg_opa(k.ear_back[i], ears == EARS_ROUND ? LV_OPA_COVER : LV_OPA_TRANSP,
                                 0);
@@ -521,13 +523,14 @@ static void apply_size(void)
     /* the root clipped the hat when Kuboli lay on its head (user, 2026-10-21); the body stays
      * where it was, the root only grows downwards */
     k.bottom_pad = REL(s, 450) & ~1; /* even: the root centre moves by half of it */
-    lv_obj_set_size(k.root, s + 120, s + 90 + k.top_pad + k.bottom_pad);
+    k.side_pad = REL(s, 450) / 2;    /* the hat lies ~0.4 S beside the body when fallen over */
+    lv_obj_set_size(k.root, s + 120 + 2 * k.side_pad, s + 90 + k.top_pad + k.bottom_pad);
     lv_obj_set_size(k.body, s, s);
-    lv_obj_set_pos(k.body, 60, BODY_Y);
+    lv_obj_set_pos(k.body, BODY_X, BODY_Y);
     const int32_t radius = REL(s, k_face[k.stage].radius);
     lv_obj_set_style_radius(k.body, radius, 0);
     lv_obj_set_size(k.halo, s + 24, s + 24);
-    lv_obj_set_pos(k.halo, 60 - 12, BODY_Y - 12);
+    lv_obj_set_pos(k.halo, BODY_X - 12, BODY_Y - 12);
     lv_obj_set_style_radius(k.halo, radius + 12, 0);
     const bool pouches = k_theme[k.theme].pouches; /* hamster: big cheek pouches */
     for (int i = 0; i < 2; i++) {                  /* cheeks below the outer corners of the eyes */
@@ -546,7 +549,7 @@ static void apply_size(void)
     const int32_t cd = REL(s, 340); /* the curl: half a ring rising from the top edge */
     lv_obj_set_size(k.curl, cd, cd);
     lv_obj_set_style_arc_width(k.curl, LV_MAX(4, REL(s, 65)), LV_PART_INDICATOR);
-    place_part_at(k.curl, s / 2 - cd + REL(s, 30), -cd / 2 + REL(s, 30), cd, cd, 60, BODY_Y);
+    place_part_at(k.curl, s / 2 - cd + REL(s, 30), -cd / 2 + REL(s, 30), cd, cd, BODY_X, BODY_Y);
     arc_angles(k.curl, 150, 330); /* a hook-shaped lock of hair, open at the bottom */
     /* the party hat sits on the head (upright only); the baby curl hides under it */
     /* about 45 % of the body width at every stage (user: the hat looked too big on the child) */
@@ -557,7 +560,7 @@ static void apply_size(void)
     /* the hat sits on the head and turns with the face when Kuboli has fallen over (user,
      * 2026-10-21); the icon is square, so place_part_at() keeps its size */
     const int32_t hw = (int32_t)hat->header.w, hh = (int32_t)hat->header.h;
-    place_part_at(k.hat, s / 2 - hw / 2 + REL(s, 140), -hh * 85 / 100, hw, hh, 60, BODY_Y);
+    place_part_at(k.hat, s / 2 - hw / 2 + REL(s, 140), -hh * 85 / 100, hw, hh, BODY_X, BODY_Y);
     lv_image_set_pivot(k.hat, hw / 2, hh / 2);
     lv_image_set_rotation(k.hat, k.orient * 900);
     if (k.party && !k.gift) {
@@ -584,7 +587,8 @@ static void apply_size(void)
     lv_obj_align_to(k.bubble, k.body, LV_ALIGN_OUT_TOP_RIGHT, 50, 30);
     lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 30, 20);
     lv_obj_set_size(k.touch, s + 120, s + 90);
-    lv_obj_set_pos(k.touch, 0, k.top_pad); /* the need bar above stays free for its touches */
+    lv_obj_set_pos(k.touch, k.side_pad,
+                   k.top_pad); /* the need bar above stays free for its touches */
     lv_obj_align(k.root, LV_ALIGN_CENTER, 0, k.pos_y - k.top_pad / 2 + k.bottom_pad / 2);
     if (k.gift) {
         box_layout();
@@ -964,7 +968,7 @@ void ui_kuboli_react(ui_react_t r)
         k.arm_mode = ARM_CHEER;
         arm_up(1);
         const int32_t sw = (int32_t)icon_alarm_96.header.w;
-        lv_obj_set_pos(k.sign, 60 + k.size - sw / 3, BODY_Y - sw / 4);
+        lv_obj_set_pos(k.sign, BODY_X + k.size - sw / 3, BODY_Y - sw / 4);
         lv_obj_set_hidden(k.sign, false);
         anim(k.sign, set_ty, 0, -14, 160, 5, true, lv_anim_path_ease_out);
         anim(k.body, set_ty, 0, -16, 160, 5, true, lv_anim_path_ease_out);
@@ -1094,7 +1098,7 @@ static void box_layout(void)
     const int32_t room = REL(s, 900);
     const int32_t lid_y = room, base_y = room + lid_h - REL(s, 30);
     lv_obj_set_size(k.box, w + REL(s, 120), base_y + h);
-    lv_obj_set_pos(k.box, 60 + s / 2 - lv_obj_get_width(k.box) / 2, BODY_Y + s - base_y - h);
+    lv_obj_set_pos(k.box, BODY_X + s / 2 - lv_obj_get_width(k.box) / 2, BODY_Y + s - base_y - h);
     lv_obj_set_size(k.box_base, w, h);
     lv_obj_set_pos(k.box_base, REL(s, 60), base_y);
     lv_obj_set_size(k.box_band, REL(s, 160), h);
@@ -1324,9 +1328,9 @@ static void set_squash(void *obj, int32_t v)
     const int32_t dx = (s - w) / 2 + k_floor_dx[k.orient] * (s - w) / 2;
     const int32_t dy = (s - h) / 2 + k_floor_dy[k.orient] * (s - h) / 2;
     lv_obj_set_size(k.body, w, h);
-    lv_obj_set_pos(k.body, 60 + dx, BODY_Y + dy);
+    lv_obj_set_pos(k.body, BODY_X + dx, BODY_Y + dy);
     lv_obj_set_size(k.halo, w + 24, h + 24);
-    lv_obj_set_pos(k.halo, 60 + dx - 12, BODY_Y + dy - 12);
+    lv_obj_set_pos(k.halo, BODY_X + dx - 12, BODY_Y + dy - 12);
 }
 
 /* its own exec callback: apply_face() stops set_tx/set_ty animations, not this one */
@@ -1449,7 +1453,7 @@ static void chew(void)
         lv_anim_delete(c, NULL);
         const int32_t d = LV_MAX(6, REL(k.size, 60));
         lv_obj_set_size(c, d, d);
-        lv_obj_set_pos(c, 60 + k.size / 2 + REL(k.size, k_dx[i]) - d / 2,
+        lv_obj_set_pos(c, BODY_X + k.size / 2 + REL(k.size, k_dx[i]) - d / 2,
                        BODY_Y + REL(k.size, MOUTH_Y) + REL(k.size, 60));
         lv_obj_set_style_translate_y(c, 0, 0);
         crumb_opa(c, LV_OPA_COVER);
@@ -1543,7 +1547,7 @@ static void arm_up(int side)
     lv_anim_delete(arm, arm_cb);
     lv_obj_set_size(arm, cw, top + palm / 2 + h);
     /* the arm beside the upper corner of the body, raised; arm_cb lowers it behind the body */
-    const int32_t x = side ? 60 + sz : 60;
+    const int32_t x = side ? BODY_X + sz : BODY_X;
     lv_obj_set_pos(arm, x - cw / 2, BODY_Y - h / 5 - top - palm / 2);
     lv_obj_set_size(k.stick[side], w, h);
     lv_obj_set_pos(k.stick[side], cw / 2 - w / 2, top + palm / 2);
@@ -1788,4 +1792,10 @@ static void greet(void)
         hearts();
         break;
     }
+}
+
+bool ui_kuboli_animating(void)
+{
+    return k.reacting || k.unwrapping || lv_anim_get(k.body, set_tip) != NULL ||
+           lv_anim_get(k.body, set_squash) != NULL;
 }

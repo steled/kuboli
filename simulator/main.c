@@ -576,6 +576,16 @@ static int scenes(const char *dir)
     ui_debug_set_state(&s);
     run_for(1500);
     rc |= save(dir, "07i-hut-gross-kopfstand");
+    for (int i = 0; i < 40; i++) { /* the big one on its side with the hat */
+        ui_input_tilt(-1000, 0, 0);
+        run_for(100);
+    }
+    run_for(1500);
+    rc |= save(dir, "07j-hut-gross-seite");
+    for (int i = 0; i < 40; i++) {
+        ui_input_tilt(0, 1000, 0);
+        run_for(100);
+    }
     for (int i = 0; i < 40; i++) {
         ui_input_tilt(0, 1000, 0);
         run_for(100);
@@ -683,12 +693,14 @@ static int scenes(const char *dir)
         }
         run_for(3000);
     }
-    /* on the board LVGL is paused while dark: a reaction running when the screen went off
-     * stays "running" until the next frame; it must not swallow the greeting */
+    /* on the board LVGL is paused while dark: a reaction running when the screen went off would
+     * stay "running"; the screen now waits for the end of a reaction, and a pickup greets */
     ui_input_activity();
     run_for(UI_SCREEN_TIMEOUT_MS - 300);
-    ui_debug_react(UI_DEBUG_REACT_YAWN); /* a yawn starts ... */
-    run_for(1300);                       /* ... and the screen goes dark while it runs */
+    ui_debug_react(UI_DEBUG_REACT_YAWN); /* a yawn starts just before the screen timeout: */
+    for (int i = 0; i < 50 && ui_screen_is_on(); i++) { /* the screen waits for its end */
+        run_for(100);
+    }
     {
         const ui_pickup_t r = ui_screen_is_on() ? UI_PICKUP_SCREEN_ON : ui_input_pickup();
         if (r != UI_PICKUP_GREETED) {

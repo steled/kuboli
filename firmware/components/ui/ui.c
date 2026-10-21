@@ -1232,7 +1232,8 @@ static void tick_cb(lv_timer_t *t)
         controls_show(false);
     }
     const uint32_t timeout = u.s.asleep ? UI_SCREEN_TIMEOUT_ASLEEP_MS : UI_SCREEN_TIMEOUT_MS;
-    if (u.screen_on && idle > timeout) {
+    /* not in the middle of an animation: it would freeze half-way while dark (user, 2026-10-21) */
+    if (u.screen_on && idle > timeout && !ui_kuboli_animating()) {
         ui_set_screen_on(false);
     }
 }
@@ -1791,6 +1792,9 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     u.star_visible = true;
     u.kuboli = ui_kuboli_create(u.root);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSED, NULL);
+    /* the big Kuboli's touch area reaches 12 px into the need bar: a hold there still counts */
+    lv_obj_add_event_cb(u.kuboli, hud_hold_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(u.kuboli, hud_hold_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_RELEASED, NULL);
     build_buttons(u.root);
