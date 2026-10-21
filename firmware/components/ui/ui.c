@@ -855,6 +855,8 @@ static void pet_gesture(ui_react_t r, ui_sound_t snd)
 static void timer_stop(void);
 static void alarm_off(void);
 static void claim_tick(void);
+static void grow_tick(void);
+static void grow_tapped(void);
 
 /* Pre-stage (user, 2026-10-19): a tap on the gift box or picking it up unwraps it. */
 static void hatch_alone_end_cb(lv_timer_t *t)
@@ -905,6 +907,10 @@ static void kuboli_cb(lv_event_t *e)
         return;
     }
     if (pet_unhatched(&u.s)) {
+        return;
+    }
+    if (code == LV_EVENT_RELEASED && ui_kuboli_growing()) { /* tapping Kuboli works like the cake */
+        grow_tapped();
         return;
     }
     if (code == LV_EVENT_PRESSED) {
@@ -1222,6 +1228,7 @@ static void tick_cb(lv_timer_t *t)
     u.call_test = false; /* a test call blocked by sleep or night is dropped, not kept for later */
     refresh();
     claim_tick();
+    grow_tick();
     birthday_tick(now);
     timer_tick(now);
     battery_critical(now);
@@ -1482,6 +1489,57 @@ static void claim_cb(lv_event_t *e)
 }
 
 /* A star earned yesterday appears big in the morning and waits until it is tapped. */
+/* Growing up (user, 2026-10-21): on the 7th day and on the first monthly birthday a cake waits
+ * beside Kuboli until the child taps it; then Kuboli grows one stage. */
+static void grow_step(void)
+{
+    const int64_t now = now_utc();
+    if (pet_grow(&u.s, &u.cfg, now) == PET_RESULT_OK) {
+        saved();
+        refresh(); /* the new stage: Kuboli takes its new size */
+        say_icon(pet_stage(&u.s) == PET_STAGE_ADULT ? "Jetzt bin ich groß!" : "Ich bin gewachsen!",
+                 &icon_partyhat_64, UI_COLOR_HEART, 600, false);
+        sound_later(UI_SOUND_HAPPY, 600);
+    }
+}
+
+static void grow_tapped(void)
+{
+    ui_input_activity();
+    sound(UI_SOUND_STAR);
+    ui_kuboli_grow(grow_step);
+}
+
+static void grow_say_cb(lv_timer_t *t)
+{
+    (void)t;
+    if (ui_kuboli_growing()) {
+        say_icon("Ich glaube, ich wachse!", &icon_partyhat_64, UI_COLOR_HEART, 0, false);
+        sound(UI_SOUND_HAPPY);
+    }
+}
+
+static void grow_tick(void)
+{
+    static bool said;
+    const int64_t now = now_utc();
+    const bool due = pet_stage_due(&u.s, &u.cfg, now) > pet_stage(&u.s);
+    const bool show = due && u.screen_on && !u.night && !u.s.asleep && !menu_open() &&
+                      !pet_unhatched(&u.s) && !u.hatch_alone && !u.alarm && !u.claim_shown;
+    if (!due) {
+        said = false; /* grown: the next birthday may say it again */
+    }
+    if (show == ui_kuboli_growing()) {
+        return;
+    }
+    ui_kuboli_set_growing(show, grow_tapped);
+    if (show && !said) { /* once per wait, after the birthday note of the same moment */
+        said = true;
+        lv_timer_t *t = lv_timer_create(grow_say_cb, SPEECH_MS + 800, NULL);
+        lv_timer_set_repeat_count(t, 1);
+    }
+}
+
 static void claim_tick(void)
 {
     if (u.claim_flying) {
@@ -2150,4 +2208,9 @@ void ui_debug_next_greeting(int variant)
 void ui_debug_react(int which)
 {
     ui_kuboli_react(which == UI_DEBUG_REACT_GREET ? greet_react() : UI_REACT_YAWN);
+}
+
+bool ui_debug_growing(void)
+{
+    return ui_kuboli_growing();
 }

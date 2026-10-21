@@ -79,6 +79,13 @@ void ui_kuboli_set_theme(pet_theme_t t);
 /* A still picture of Kuboli in a theme for the children's menu: body size s px, returned
  * object (not clickable) is 1.5 s square. */
 lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, int32_t s);
+/* Growing up (user, 2026-10-21): a three-tier birthday cake stands beside Kuboli, which glows
+ * and wiggles; tapping the cake (or Kuboli) calls tapped(). ui_kuboli_grow() then blows out
+ * the candle, swirls sparks and calls step() halfway, where the caller lets the pet grow; the
+ * new size follows with a hop. */
+void ui_kuboli_set_growing(bool on, void (*tapped)(void));
+bool ui_kuboli_growing(void);
+void ui_kuboli_grow(void (*step)(void));
 /* Blinking on/off (off for reproducible simulator screenshots). */
 void ui_kuboli_set_blink(bool on);
 

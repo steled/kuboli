@@ -50,6 +50,7 @@ Unten sind vier runde Knöpfe. Wenn du sie nicht siehst, tipp einfach einmal auf
 
 - **Streicheln:** Streich mit dem Finger sanft über mich. Dann freue ich mich, und kleine Herzen steigen auf.
 - **Kitzeln:** Tipp ganz schnell dreimal auf mich. Hihi, das kitzelt!
+- **Wachsen 🎂:** Ich bleibe nicht immer ein Baby! An meinem ersten Wochen-Geburtstag und an meinem ersten Monats-Geburtstag steht eine bunte Torte neben mir. Wenn du sie antippst, puste ich die Kerze aus, es funkelt um mich herum, und schwupps, bin ich ein Stück größer.
 - **Sterne ⭐:** Wenn du gut für mich gesorgt hast, wartet am nächsten Morgen ein großer Stern auf dich. Tipp ihn an, dann fliegt er nach oben zu deinen Sternen. Tippst du oben auf die Sterne, siehst du, wie ich mich verkleiden kann: als Hamster, Kätzchen oder Hündchen oder in einer neuen Farbe. Die dunklen Bilder kannst du mit deinen Sternen freischalten. Umziehen kann ich mich einmal am Tag.
 - **Hochheben:** Wenn ich eine Weile gelegen habe und mein Bildschirm aus ist, begrüße ich dich, wenn du mich hochhebst. Manchmal winke ich, manchmal jubele ich mit beiden Armen, und manchmal mache ich einen Freudensprung. Wenn ich etwas brauche, winke ich ganz langsam und zeige dir in meiner Gedankenblase, was mir fehlt.
 - **Kippen:** Wenn du mich schräg hältst, rutsche ich ein bisschen zur Seite und schaue dorthin. Und wenn du mich auf den Kopf stellst … oh! Dann staune ich!

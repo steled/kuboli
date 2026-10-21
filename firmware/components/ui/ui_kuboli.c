@@ -37,6 +37,11 @@
 enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define DIRT_SPOTS 5
 #define CRUMBS 4
+#define SPARKS 12
+#define CAKE_PARTS 9        /* three tiers, three cream tops, ribbon, candle, flame */
+#define GROW_WIGGLE_MS 2600 /* waiting to grow: a little wiggle this often */
+#define GROW_SPARK_MS 1400
+#define UI_COLOR_CAKE_CREAM 0xFFF3E6
 #define CHEW_MS 260 /* one bite: mouth open and closed again */
 #define CHEWS 3
 #define UI_COLOR_CRUMB UI_COLOR_SATIETY /* bits of apple peel */
@@ -127,6 +132,12 @@ static struct {
     bool gift, unwrapping; /* pre-stage: the gift box is shown instead of Kuboli */
     bool party;            /* birthday: party hat */
     lv_obj_t *hat, *sign;  /* sign: the alarm clock held up when the timer runs out */
+    /* growing up (user, 2026-10-21): a three-tier birthday cake beside Kuboli */
+    lv_obj_t *cake, *cake_part[CAKE_PARTS], *flame, *smoke, *glitter[SPARKS];
+    bool growing, grow_playing;
+    lv_timer_t *grow_wiggle;
+    void (*grow_tapped)(void);
+    void (*grow_step)(void);
     lv_obj_t *box, *box_base, *box_band, *box_lid, *lid_band, *bow[2];
     lv_timer_t *box_wiggle;
     pet_theme_t theme;
@@ -136,6 +147,9 @@ static struct {
 } k;
 
 static void glide_cb(lv_timer_t *t);
+static void cake_create(void);
+static void cake_layout(void);
+static void set_squash(void *obj, int32_t v);
 static void hearts(void);
 static void box_layout(void);
 static void box_wiggle_cb(lv_timer_t *t);
@@ -523,7 +537,8 @@ static void apply_size(void)
     /* the root clipped the hat when Kuboli lay on its head (user, 2026-10-21); the body stays
      * where it was, the root only grows downwards */
     k.bottom_pad = REL(s, 450) & ~1; /* even: the root centre moves by half of it */
-    k.side_pad = REL(s, 450) / 2;    /* the hat lies ~0.4 S beside the body when fallen over */
+    /* the hat lies ~0.4 S beside the body when fallen over, the birthday cake ~0.6 S */
+    k.side_pad = REL(s, 360);
     lv_obj_set_size(k.root, s + 120 + 2 * k.side_pad, s + 90 + k.top_pad + k.bottom_pad);
     lv_obj_set_size(k.body, s, s);
     lv_obj_set_pos(k.body, BODY_X, BODY_Y);
@@ -787,6 +802,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     }
     lv_obj_set_hidden(k.box, true);
     k.box_wiggle = lv_timer_create(box_wiggle_cb, BOX_WIGGLE_MS, NULL);
+    cake_create();
 
     k.blink = lv_timer_create(blink_cb, 3000, NULL);
     k.react_end = lv_timer_create(react_end_cb, REACT_MS, NULL);
@@ -1798,4 +1814,226 @@ bool ui_kuboli_animating(void)
 {
     return k.reacting || k.unwrapping || lv_anim_get(k.body, set_tip) != NULL ||
            lv_anim_get(k.body, set_squash) != NULL;
+}
+
+/* ---- growing up: the birthday cake (user, 2026-10-21) ---------------------------------- */
+
+static void cake_layout(void)
+{
+    const int32_t s = k.size;
+    const int32_t w = REL(s, 600), h = w * 100 / 82;
+    /* beside the body on the right, standing on the same floor */
+    lv_obj_set_size(k.cake, w, h);
+    lv_obj_set_pos(k.cake, BODY_X + s + REL(s, 40), BODY_Y + s - h);
+    static const int16_t k_tier[3][3] = {{1000, 260, 0}, {760, 220, 250}, {520, 190, 460}};
+    for (int i = 0; i < 3; i++) { /* width, height, bottom in permille of the cake */
+        const int32_t tw = w * k_tier[i][0] / 1000, th = h * k_tier[i][1] / 1000;
+        const int32_t ty = h - h * k_tier[i][2] / 1000 - th;
+        lv_obj_set_size(k.cake_part[i], tw, th);
+        lv_obj_set_pos(k.cake_part[i], (w - tw) / 2, ty);
+        lv_obj_set_size(k.cake_part[3 + i], tw, th * 32 / 100); /* cream on top */
+        lv_obj_set_pos(k.cake_part[3 + i], (w - tw) / 2, ty);
+    }
+    lv_obj_set_size(k.cake_part[6], w * 84 / 100, LV_MAX(2, h * 3 / 100)); /* ribbon */
+    lv_obj_set_pos(k.cake_part[6], w * 8 / 100, h - h * 9 / 100);
+    const int32_t cw = LV_MAX(3, w * 6 / 100), ch = h * 17 / 100; /* candle */
+    lv_obj_set_size(k.cake_part[7], cw, ch);
+    lv_obj_set_pos(k.cake_part[7], (w - cw) / 2, h - h * 65 / 100 - ch);
+    const int32_t fw = LV_MAX(4, w * 10 / 100), fh = fw * 3 / 2; /* flame */
+    lv_obj_set_size(k.flame, fw, fh);
+    lv_obj_set_pos(k.flame, (w - fw) / 2, h - h * 65 / 100 - ch - fh + 2);
+    lv_obj_set_size(k.smoke, fw, fw);
+    lv_obj_set_pos(k.smoke, (w - fw) / 2, h - h * 65 / 100 - ch - fw);
+}
+
+static void cake_opa(void *obj, int32_t v)
+{
+    (void)obj;
+    for (int i = 0; i < CAKE_PARTS; i++) { /* part by part: a faded container needs a layer */
+        lv_obj_set_style_bg_opa(k.cake_part[i], (lv_opa_t)v, 0);
+    }
+}
+
+static void flame_flicker(void *obj, int32_t v)
+{
+    lv_obj_set_style_bg_opa(obj, (lv_opa_t)v, 0);
+}
+
+static void halo_glow(void *obj, int32_t v)
+{
+    lv_obj_set_style_bg_opa(obj, (lv_opa_t)v, 0);
+}
+
+static void grow_wiggle_cb(lv_timer_t *t)
+{
+    (void)t;
+    if (k.growing && !k.grow_playing && !k.reacting) {
+        anim(k.body, set_tx, -6, 6, 90, 3, true, lv_anim_path_ease_in_out);
+    }
+}
+
+static void cake_tapped_cb(lv_event_t *e)
+{
+    (void)e;
+    if (k.growing && !k.grow_playing && k.grow_tapped) {
+        k.grow_tapped();
+    }
+}
+
+static void cake_create(void)
+{
+    k.cake = lv_obj_create(k.root);
+    lv_obj_remove_style_all(k.cake);
+    lv_obj_set_scrollable(k.cake, false);
+    lv_obj_set_ext_click_area(k.cake, 16);
+    lv_obj_add_event_cb(k.cake, cake_tapped_cb, LV_EVENT_PRESSED, NULL);
+    static const uint32_t k_color[CAKE_PARTS] = {0xFF8AA0,
+                                                 0xA46BFF,
+                                                 0x5AB8FF, /* tiers */
+                                                 UI_COLOR_CAKE_CREAM,
+                                                 UI_COLOR_CAKE_CREAM,
+                                                 UI_COLOR_CAKE_CREAM, /* cream tops */
+                                                 UI_COLOR_ENERGY,     /* ribbon */
+                                                 UI_COLOR_SATIETY,    /* candle */
+                                                 UI_COLOR_ENERGY};    /* flame */
+    for (int i = 0; i < CAKE_PARTS; i++) {
+        k.cake_part[i] = plain(k.cake, k_color[i]);
+        lv_obj_set_style_radius(k.cake_part[i], i == 8 ? LV_RADIUS_CIRCLE : 6, 0);
+    }
+    k.flame = k.cake_part[8];
+    k.smoke = plain(k.cake, UI_COLOR_MUTED);
+    lv_obj_set_style_radius(k.smoke, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_hidden(k.smoke, true);
+    lv_obj_set_hidden(k.cake, true);
+    for (int i = 0; i < SPARKS; i++) { /* the swirl of sparks while it grows */
+        k.glitter[i] = plain(k.root, UI_COLOR_ENERGY);
+        lv_obj_set_style_radius(k.glitter[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_hidden(k.glitter[i], true);
+    }
+    k.grow_wiggle = lv_timer_create(grow_wiggle_cb, GROW_WIGGLE_MS, NULL);
+}
+
+void ui_kuboli_set_growing(bool on, void (*tapped)(void))
+{
+    if (!k.initialized || on == k.growing || k.grow_playing) {
+        return;
+    }
+    k.growing = on;
+    k.grow_tapped = tapped;
+    lv_anim_delete(k.halo, halo_glow);
+    lv_anim_delete(k.flame, flame_flicker);
+    lv_obj_set_style_bg_opa(k.halo, 38, 0);
+    if (!on) {
+        lv_obj_set_hidden(k.cake, true);
+        return;
+    }
+    cake_layout();
+    cake_opa(NULL, LV_OPA_COVER);
+    lv_obj_set_hidden(k.smoke, true);
+    lv_obj_set_hidden(k.cake, false);
+    anim(k.halo, halo_glow, 38, 150, 800, LV_ANIM_REPEAT_INFINITE, true, lv_anim_path_ease_in_out);
+    anim(k.flame, flame_flicker, LV_OPA_COVER, LV_OPA_60, 260, LV_ANIM_REPEAT_INFINITE, true,
+         lv_anim_path_ease_in_out);
+}
+
+bool ui_kuboli_growing(void)
+{
+    return k.growing;
+}
+
+/* v 0..1000: the sparks circle outwards around the body, 1.4 turns, and fade at the end */
+static void spark_swirl(void *obj, int32_t v)
+{
+    (void)obj;
+    const int32_t s = k.size, cx = BODY_X + s / 2, cy = BODY_Y + s / 2;
+    const int32_t r = s * 50 / 100 + s * 30 / 100 * v / 1000, d = LV_MAX(6, REL(s, 70));
+    for (int i = 0; i < SPARKS; i++) {
+        const int32_t a = (int32_t)(i * 3600 / SPARKS) + v * 504 / 100; /* 0.1 degrees */
+        const int32_t x = cx + r * lv_trigo_cos((int16_t)((a / 10) % 360)) / LV_TRIGO_SIN_MAX;
+        const int32_t y = cy + r * lv_trigo_sin((int16_t)((a / 10) % 360)) / LV_TRIGO_SIN_MAX;
+        lv_obj_set_size(k.glitter[i], d, d);
+        lv_obj_set_pos(k.glitter[i], x - d / 2, y - d / 2);
+        lv_obj_set_style_bg_opa(k.glitter[i],
+                                v < 700 ? LV_OPA_COVER : (lv_opa_t)(255 * (1000 - v) / 300), 0);
+        lv_obj_set_hidden(k.glitter[i], v >= 1000);
+    }
+}
+
+static void smoke_rise(void *obj, int32_t v)
+{
+    lv_obj_set_style_translate_y(obj, -v * REL(k.size, 300) / 1000, 0);
+    lv_obj_set_style_bg_opa(obj, (lv_opa_t)(180 * (1000 - v) / 1000), 0);
+}
+
+static void grow_done(lv_anim_t *a)
+{
+    (void)a;
+    k.grow_playing = false;
+    k.reacting = false;
+    apply_face();
+}
+
+static void grow_bigger_cb(lv_timer_t *t)
+{
+    (void)t;
+    lv_obj_set_hidden(k.cake, true);
+    k.growing = false;
+    if (k.grow_step) {
+        k.grow_step(); /* the pet grows: ui_kuboli_update() takes the new size */
+    }
+    /* a hop with squash and stretch: no rotation (it would need a full-size layer) */
+    lv_anim_delete(k.root, set_ty);
+    anim(k.root, set_ty, 0, -REL(k.size, 300), 260, 0, true, lv_anim_path_ease_out);
+    lv_anim_t q;
+    lv_anim_init(&q);
+    lv_anim_set_var(&q, k.body);
+    lv_anim_set_exec_cb(&q, set_squash);
+    lv_anim_set_values(&q, 760, 1000);
+    lv_anim_set_delay(&q, 520);
+    lv_anim_set_duration(&q, LAND_MS);
+    lv_anim_set_path_cb(&q, lv_anim_path_overshoot);
+    lv_anim_set_completed_cb(&q, grow_done);
+    lv_anim_start(&q);
+    layout_eyes(EYES_OPEN);
+    layout_mouth(MOUTH_BIG);
+    hearts();
+}
+
+void ui_kuboli_grow(void (*step)(void))
+{
+    if (!k.initialized || !k.growing || k.grow_playing) {
+        return;
+    }
+    k.grow_playing = true;
+    k.reacting = true; /* idle actions and blinking wait */
+    k.grow_step = step;
+    lv_anim_delete(k.halo, halo_glow);
+    lv_anim_delete(k.flame, flame_flicker);
+    lv_anim_delete(k.body, set_tx);
+    set_tx(k.body, 0);
+    layout_eyes(EYES_OPEN);
+    layout_mouth(MOUTH_O);
+    lv_obj_set_style_bg_opa(k.flame, LV_OPA_TRANSP, 0); /* blown out */
+    lv_obj_set_hidden(k.smoke, false);
+    anim(k.smoke, smoke_rise, 0, 1000, 900, 0, false, lv_anim_path_ease_out);
+    lv_anim_t f;
+    lv_anim_init(&f);
+    lv_anim_set_var(&f, k.cake);
+    lv_anim_set_exec_cb(&f, cake_opa);
+    lv_anim_set_values(&f, LV_OPA_COVER, LV_OPA_TRANSP);
+    lv_anim_set_delay(&f, 250);
+    lv_anim_set_duration(&f, 400);
+    lv_anim_start(&f);
+    lv_anim_t sp;
+    lv_anim_init(&sp);
+    lv_anim_set_var(&sp, k.root);
+    lv_anim_set_exec_cb(&sp, spark_swirl);
+    lv_anim_set_values(&sp, 0, 1000);
+    lv_anim_set_delay(&sp, 500);
+    lv_anim_set_duration(&sp, GROW_SPARK_MS);
+    lv_anim_set_path_cb(&sp, lv_anim_path_ease_out);
+    lv_anim_start(&sp);
+    /* the moment it grows: in the middle of the swirl */
+    lv_timer_t *t = lv_timer_create(grow_bigger_cb, 800, NULL);
+    lv_timer_set_repeat_count(t, 1);
 }

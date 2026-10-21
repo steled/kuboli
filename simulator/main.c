@@ -711,6 +711,35 @@ static int scenes(const char *dir)
     }
     run_for(3000);
 
+    /* growing up (user, 2026-10-21): on the 7th day a three-tier cake waits beside the baby; a
+     * tap blows out the candle, sparks swirl and it grows into a child; the same again from
+     * child to adult on the first monthly birthday */
+    for (int step = 0; step < 2; step++) {
+        s = pet_with(step ? 31 : 7, 80, 80, 80, 80, false);
+        s.hatch_utc = SCENE_T0 - (step ? 31 : 7) * DAY - 3600;
+        s.grown = step ? PET_STAGE_CHILD + 1 : PET_STAGE_BABY + 1;
+        ui_debug_set_state(&s);
+        ui_input_activity();
+        run_for(5500); /* the birthday note first, then "Ich glaube, ich wachse!" */
+        rc |= save(dir, step ? "45d-wachsen-torte-kind" : "45a-wachsen-torte");
+        if (!ui_debug_growing()) {
+            fprintf(stderr, "growing step %d: no cake on the birthday\n", step);
+            rc = 1;
+        }
+        tap(240, 260); /* the child taps Kuboli (or the cake) */
+        run_for(600);
+        rc |= save(dir, step ? "45e-wachsen-funken-kind" : "45b-wachsen-funken");
+        run_for(2000);
+        rc |= save(dir, step ? "45f-gewachsen-gross" : "45c-gewachsen-kind");
+        if (pet_stage(ui_pet_state()) != (step ? PET_STAGE_ADULT : PET_STAGE_CHILD) ||
+            ui_debug_growing()) {
+            fprintf(stderr, "growing step %d: stage %d after the tap\n", step,
+                    pet_stage(ui_pet_state()));
+            rc = 1;
+        }
+        run_for(3000);
+    }
+
     /* themes (user, 2026-10-19): ears, nose, teeth or tongue, or new colours */
     static const char *const k_theme_name[PET_THEME_COUNT] = {
         "klassisch", "hamster", "kaetzchen", "huendchen", "blau", "gruen", "lila"};

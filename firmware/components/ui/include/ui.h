@@ -121,6 +121,7 @@ bool ui_debug_gift_wiggling(void);
 void ui_debug_reset_birthday(void);
 /* start the parents' timer for the given seconds; is its alarm ringing? */
 bool ui_debug_kids_is_open(void);
+bool ui_debug_growing(void); /* the birthday cake waits for a tap */
 void ui_debug_start_timer(int seconds);
 bool ui_debug_timer_ringing(void);
 
