@@ -602,6 +602,21 @@ static int scenes(const char *dir)
     run_for(1500);
     rc |= save(dir, "08-nacht-schlaeft");
 
+    /* a nap by day (user, 2026-10-21): feeding is declined, it sleeps on */
+    at(SCENE_T0 + 3600);
+    s = pet_with(15, 40, 30, 80, 80, true);
+    ui_debug_set_state(&s);
+    ui_input_activity();
+    run_for(800);
+    tap(240 + (0 * 2 - 3) * 102 / 2, 480 - 26 - 44); /* the apple button */
+    run_for(600);
+    rc |= save(dir, "08b-nickerchen-pssst");
+    if (!ui_pet_state()->asleep || ui_pet_state()->need[PET_NEED_SATIETY] > 40 * 1000) {
+        fprintf(stderr, "feeding a napping Kuboli: asleep %d, satiety %d\n", ui_pet_state()->asleep,
+                (int)ui_pet_state()->need[PET_NEED_SATIETY]);
+        rc = 1;
+    }
+
     at(SCENE_T0 + 3600);
     s = pet_with(15, 22, 80, 80, 80, false); /* hungry: the apple stays visible when idle */
     ui_debug_set_state(&s);

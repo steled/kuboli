@@ -66,13 +66,15 @@ Ganzzahl-Modell mit Minutenschritten:
 
 **Vor-Phase Geschenkpaket** (Nutzer, 2026-10-19): `pet_init()` legt ein neues Kuboli „ins Paket“ (`unhatched`). Bis `PET_ACTION_HATCH` vergeht dafür keine Zeit (`pet_advance()` setzt nur `last_utc`), alle anderen Aktionen ergeben `PET_RESULT_INVALID`; mit dem Auspacken beginnt das Leben (Alter 0, in der Nachtruhe schläft es gleich). API-Version 4.
 
-**Zähneputzen** (Nutzer, 2026-10-18/19): fällig am Ende der Nachtruhe und nach einer großen Mahlzeit (3 Äpfel in 30 min), bis geputzt wird (`teeth_due`, `meal_apples`, `meal_window_utc` im Zustand, API-Version 3). Kein eigener Balken: Es zählt zur Sauberkeit. Die UI zeigt die Zahnbürste im Seifen-Knopf und in der Denkblase; geputzt wird durch Schrubben am Mund (1,5-mal so lang wie Waschen).
+**Zähneputzen** (Nutzer, 2026-10-18/19): fällig am Ende der Nachtruhe und nach einer großen Mahlzeit (3 Äpfel in 30 min), bis geputzt wird (`teeth_due`, `meal_apples`, `meal_window_utc` im Zustand, API-Version 3). Kein eigener Balken: Es zählt zur Sauberkeit. Die UI zeigt die Zahnbürste im Seifen-Knopf und in der Denkblase; geputzt wird durch Schrubben am Mund (1,5-mal so lang wie Waschen). Seit 2026-10-21 (Nutzer) zusätzlich fällig ab 30 min vor der Nachtruhe (`teeth_before_night_min`).
 
-**Teilweises Waschen** (`pet_wash()`, backlog #9): Rubbeln mit der Seife wäscht anteilig; die UI übergibt den Zuwachs an Sauberkeit. Es gelten die Regeln von Waschen (nachts abgelehnt, beendet ein Nickerchen, Trost-Bonus).
+**Teilweises Waschen** (`pet_wash()`, backlog #9): Rubbeln mit der Seife wäscht anteilig; die UI übergibt den Zuwachs an Sauberkeit. Es gelten die Regeln von Waschen (nachts und im Nickerchen abgelehnt, Trost-Bonus).
 
 **Schon sauber** (Nutzer, 2026-10-18): Waschen wird wie Füttern ab 90 % abgelehnt (`PET_RESULT_FULL`, `pet_is_clean()`), beim Tippen wie beim Ziehen der Seife. Vorher ging Waschen immer.
 
-**Spielpause** (Idee des Nutzers, 2026-10-17: Kinder sollen nicht zu lange vor Kuboli sitzen): Das vierte Spielen innerhalb von 30 min wird noch angenommen, danach lehnt Kuboli 45 min lang Spielen ab (Ergebnis `PET_RESULT_RESTING`, der Nutzer wollte mindestens 30 min). Füttern, Waschen und Streicheln gehen weiter. Das Zeitfenster beginnt mit dem ersten Spielen; geht die Uhr zurück, beginnt ein neues Fenster. Zustand: `play_window_utc`, `play_count`, `play_rest_until_utc`.
+**Spielpause** (Idee des Nutzers, 2026-10-17: Kinder sollen nicht zu lange vor Kuboli sitzen): Das vierte Spielen innerhalb von 30 min wird noch angenommen, danach lehnt Kuboli 45 min lang Spielen ab (Ergebnis `PET_RESULT_RESTING`, der Nutzer wollte mindestens 30 min). Füttern, Waschen und Streicheln gehen weiter. Das Zeitfenster beginnt mit dem ersten Spielen; geht die Uhr zurück, beginnt ein neues Fenster. Zustand: `play_window_utc`, `play_count`, `play_rest_until_utc`. Am Wochenende (Samstag, Sonntag nach Ortszeit, Nutzer 2026-10-21) erst nach 6 × Spielen und nur 30 min Pause; der Spaß sinkt dabei nicht schneller. Spielen kostet seit 2026-10-21 3 % Sauberkeit (`play_hygiene`).
+
+**Nickerchen** (Nutzer, 2026-10-21): Schläft Kuboli tagsüber (Mond-Knopf oder vor Erschöpfung), lehnt es Füttern, Waschen, Zähneputzen und Spielen ab (`PET_RESULT_NAPPING`, auch `pet_wash()`), statt davon aufzuwachen. Geweckt wird nur mit „Guten Morgen“ (Mond-Knopf); Streicheln bleibt erlaubt und weckt nicht. Die Oberfläche zeigt „Pssst, ich schlafe.“ mit dem Mond, ohne Kopfschütteln und ohne Ton.
 
 **Trost-Bonus** (Wunsch des Nutzers, 2026-10-17): Zuwendung (Füttern, Spielen, Waschen, Streicheln) für ein trauriges Kuboli gibt zusätzlich Spaß +20 %, höchstens einmal in 2 h. „Traurig“ bezieht sich dabei auf die Bedürfnisse, auch wenn Kuboli gerade schläft.
 

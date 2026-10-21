@@ -74,6 +74,7 @@ typedef enum {
     PET_RESULT_INVALID,
     PET_RESULT_NO_STARS, /* not enough stars to unlock this theme */
     PET_RESULT_TOMORROW, /* the theme was already changed today */
+    PET_RESULT_NAPPING,  /* napping by day: feeding, washing, brushing, playing declined (user) */
 } pet_result_t;
 
 /* Events reported by pet_advance(), as a bit mask. */

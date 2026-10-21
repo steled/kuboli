@@ -518,6 +518,9 @@ static void do_action(pet_action_t a)
             say("Puh! Jetzt muss ich\nmich ausruhen.", &icon_ball_64, UI_COLOR_FUN, 1500);
             sound_later(UI_SOUND_SAD, 1500); /* after the play reaction */
         }
+    } else if (r == PET_RESULT_NAPPING) { /* no head shaking and no sound: it sleeps on */
+        say_icon("Pssst, ich schlafe.\nTipp auf den Mond.", &icon_moon_64, UI_COLOR_ENERGY, 0,
+                 false);
     } else if (r == PET_RESULT_RESTING) {
         ui_kuboli_react(UI_REACT_YAWN);
         say("Ich muss mich\nausruhen.", &icon_ball_64, UI_COLOR_FUN, 0);
@@ -682,9 +685,12 @@ static void drag_end(lv_obj_t *btn, bool used)
         if (u.drag_btn == BTN_CLEAN && !u.teeth_shown && u.rub_path > 0) { /* keep progress */
             const int64_t now = now_utc();
             pet_advance(&u.s, &u.cfg, now);
-            if (pet_wash(&u.s, &u.cfg, rub_gain(), now) == PET_RESULT_OK) {
+            const pet_result_t r = pet_wash(&u.s, &u.cfg, rub_gain(), now);
+            if (r == PET_RESULT_OK) {
                 ui_kuboli_react(UI_REACT_WASH);
                 sound(UI_SOUND_OK);
+            } else if (r == PET_RESULT_NAPPING) {
+                say_icon("Pssst, ich schlafe.", &icon_moon_64, UI_COLOR_ENERGY, 0, false);
             } else {
                 ui_kuboli_react(UI_REACT_NO);
                 sound(UI_SOUND_NO);

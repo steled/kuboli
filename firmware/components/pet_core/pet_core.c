@@ -34,6 +34,29 @@ pet_config_t pet_default_config(void)
     return cfg;
 }
 
+/* Local minute of the day 0..1439. */
+static uint32_t local_minute(const pet_config_t *cfg, int64_t utc)
+{
+    int64_t sec_of_day =
+        (utc % SECONDS_PER_DAY + (int64_t)cfg->utc_offset_min * 60) % SECONDS_PER_DAY;
+    if (sec_of_day < 0) {
+        sec_of_day += SECONDS_PER_DAY;
+    }
+    return (uint32_t)(sec_of_day / 60);
+}
+
+/* Saturday or Sunday in local time (1970-01-01 was a Thursday). */
+static bool weekend(const pet_config_t *cfg, int64_t utc)
+{
+    int64_t l = utc + (int64_t)cfg->utc_offset_min * 60;
+    int64_t days = l >= 0 ? l / SECONDS_PER_DAY : -((-l + SECONDS_PER_DAY - 1) / SECONDS_PER_DAY);
+    int64_t wd = (days + 4) % 7; /* 0 Sunday .. 6 Saturday */
+    if (wd < 0) {
+        wd += 7;
+    }
+    return wd == 0 || wd == 6;
+}
+
 bool pet_is_night(const pet_config_t *cfg, int64_t utc)
 {
     if (!cfg || cfg->night_start_min == cfg->night_end_min) {
@@ -166,6 +189,11 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
         s->teeth_due = 1; /* first thing in the morning: brush the teeth */
         ev |= PET_EVENT_WOKE_UP;
     }
+    if (!night && cfg->night_start_min != cfg->night_end_min &&
+        local_minute(cfg, t) ==
+            (uint32_t)((cfg->night_start_min + 1440 - b->teeth_before_night_min) % 1440)) {
+        s->teeth_due = 1; /* and before bed (user, 2026-10-21) */
+    }
     if (night && !*was_night) { /* the day ends: was it a well cared-for one? (user) */
         bool low = false;
         for (int n = 0; n < PET_NEED_COUNT; n++) {
@@ -279,7 +307,8 @@ static bool is_care(pet_action_t a)
            a == PET_ACTION_PET || a == PET_ACTION_BRUSH;
 }
 
-static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int64_t now_utc);
+static pet_result_t apply_action(pet_state_t *s, bool night, bool wkend, pet_action_t a,
+                                 int64_t now_utc);
 
 pet_result_t pet_claim_star(pet_state_t *s)
 {
@@ -388,16 +417,18 @@ bool pet_play_resting(const pet_state_t *s, int64_t now_utc)
 }
 
 /* Counts a play in the current burst; the burst-ending play starts the rest (still allowed). */
-static void count_play(pet_state_t *s, int64_t now_utc)
+static void count_play(pet_state_t *s, int64_t now_utc, bool wkend)
 {
     const pet_balance_t *b = &k_pet_balance;
+    const int32_t burst = wkend ? b->play_burst_count_weekend : b->play_burst_count;
+    const int64_t rest = wkend ? b->play_rest_weekend_s : b->play_rest_s;
     if (s->play_window_utc == 0 || now_utc - s->play_window_utc >= b->play_burst_window_s ||
         now_utc < s->play_window_utc) {
         s->play_window_utc = now_utc; /* new burst (also after the clock went back) */
         s->play_count = 0;
     }
-    if (++s->play_count >= b->play_burst_count) {
-        s->play_rest_until_utc = now_utc + b->play_rest_s;
+    if (++s->play_count >= burst) {
+        s->play_rest_until_utc = now_utc + rest;
         s->play_window_utc = 0;
         s->play_count = 0;
     }
@@ -422,6 +453,9 @@ pet_result_t pet_wash(pet_state_t *s, const pet_config_t *cfg, int32_t amount, i
     }
     if (pet_is_night(cfg, now_utc)) {
         return PET_RESULT_NIGHT;
+    }
+    if (s->asleep) {
+        return PET_RESULT_NAPPING;
     }
     if (pet_is_clean(s)) {
         return PET_RESULT_FULL;
@@ -454,7 +488,7 @@ pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a,
     }
     const bool was_sad = sad_awake(s, now_utc);
     const int32_t fun_before = s->need[PET_NEED_FUN];
-    pet_result_t r = apply_action(s, pet_is_night(cfg, now_utc), a, now_utc);
+    pet_result_t r = apply_action(s, pet_is_night(cfg, now_utc), weekend(cfg, now_utc), a, now_utc);
     if (r == PET_RESULT_OK && is_care(a)) {
         comfort(s, was_sad, now_utc);
         s->day_cared = 1;
@@ -470,13 +504,17 @@ pet_result_t pet_action(pet_state_t *s, const pet_config_t *cfg, pet_action_t a,
     return r;
 }
 
-static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int64_t now_utc)
+static pet_result_t apply_action(pet_state_t *s, bool night, bool wkend, pet_action_t a,
+                                 int64_t now_utc)
 {
     const pet_balance_t *b = &k_pet_balance;
     switch (a) {
     case PET_ACTION_FEED:
         if (night) {
             return PET_RESULT_NIGHT;
+        }
+        if (s->asleep) {
+            return PET_RESULT_NAPPING; /* napping: wake it with the moon first (user) */
         }
         if (s->need[PET_NEED_SATIETY] >= b->feed_full_at) {
             return PET_RESULT_FULL;
@@ -489,6 +527,9 @@ static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int
     case PET_ACTION_BRUSH:
         if (night) {
             return PET_RESULT_NIGHT;
+        }
+        if (s->asleep) {
+            return PET_RESULT_NAPPING; /* napping: wake it with the moon first (user) */
         }
         if (!s->teeth_due) {
             return PET_RESULT_FULL; /* already brushed */
@@ -503,6 +544,9 @@ static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int
         if (night) {
             return PET_RESULT_NIGHT;
         }
+        if (s->asleep) {
+            return PET_RESULT_NAPPING; /* napping: wake it with the moon first (user) */
+        }
         if (pet_play_resting(s, now_utc)) {
             return PET_RESULT_RESTING;
         }
@@ -510,14 +554,18 @@ static pet_result_t apply_action(pet_state_t *s, bool night, pet_action_t a, int
             return PET_RESULT_TOO_TIRED;
         }
         wake_from_nap(s);
-        count_play(s, now_utc);
+        count_play(s, now_utc, wkend);
         add_need(s, PET_NEED_FUN, b->play_fun);
         add_need(s, PET_NEED_ENERGY, -b->play_energy);
         add_need(s, PET_NEED_SATIETY, -b->play_satiety);
+        add_need(s, PET_NEED_HYGIENE, -b->play_hygiene);
         return PET_RESULT_OK;
     case PET_ACTION_CLEAN:
         if (night) {
             return PET_RESULT_NIGHT;
+        }
+        if (s->asleep) {
+            return PET_RESULT_NAPPING; /* napping: wake it with the moon first (user) */
         }
         if (pet_is_clean(s)) {
             return PET_RESULT_FULL;

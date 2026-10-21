@@ -24,19 +24,20 @@ typedef struct {
 
 /* Weekday: kindergarten/school 07:45-13:00. */
 static const slot_t k_weekday[] = {
-    {7, 10, PET_ACTION_FEED},        {7, 11, PET_ACTION_BRUSH},  {7, 12, PET_ACTION_CLEAN},
-    {7, 15, PET_ACTION_PET},         {18, 40, PET_ACTION_BRUSH}, {13, 30, PET_ACTION_FEED},
-    {13, 35, PET_ACTION_PLAY},       {16, 0, PET_ACTION_PLAY},   {16, 5, PET_ACTION_PET},
-    {18, 30, PET_ACTION_FEED},       {18, 35, PET_ACTION_CLEAN}, {19, 0, PET_ACTION_PLAY},
-    {19, 15, PET_ACTION_GOOD_NIGHT},
+    {7, 10, PET_ACTION_FEED},  {7, 11, PET_ACTION_BRUSH},       {7, 12, PET_ACTION_CLEAN},
+    {7, 15, PET_ACTION_PET},   {18, 40, PET_ACTION_BRUSH},      {19, 5, PET_ACTION_BRUSH},
+    {13, 30, PET_ACTION_FEED}, {13, 35, PET_ACTION_PLAY},       {16, 0, PET_ACTION_PLAY},
+    {16, 5, PET_ACTION_PET},   {18, 30, PET_ACTION_FEED},       {18, 35, PET_ACTION_CLEAN},
+    {19, 0, PET_ACTION_PLAY},  {19, 15, PET_ACTION_GOOD_NIGHT},
 };
 /* Weekend: at home, more often. */
 static const slot_t k_weekend[] = {
-    {7, 30, PET_ACTION_FEED},  {7, 32, PET_ACTION_BRUSH},  {7, 35, PET_ACTION_PLAY},
-    {8, 0, PET_ACTION_CLEAN},  {18, 40, PET_ACTION_BRUSH}, {10, 30, PET_ACTION_PLAY},
-    {10, 35, PET_ACTION_PET},  {12, 15, PET_ACTION_FEED},  {14, 0, PET_ACTION_SHAKE},
-    {14, 5, PET_ACTION_PLAY},  {16, 30, PET_ACTION_FEED},  {17, 0, PET_ACTION_PLAY},
-    {18, 30, PET_ACTION_FEED}, {18, 35, PET_ACTION_CLEAN}, {19, 15, PET_ACTION_GOOD_NIGHT},
+    {7, 30, PET_ACTION_FEED},        {7, 32, PET_ACTION_BRUSH},  {7, 35, PET_ACTION_PLAY},
+    {8, 0, PET_ACTION_CLEAN},        {18, 40, PET_ACTION_BRUSH}, {19, 5, PET_ACTION_BRUSH},
+    {10, 30, PET_ACTION_PLAY},       {10, 35, PET_ACTION_PET},   {12, 15, PET_ACTION_FEED},
+    {14, 0, PET_ACTION_SHAKE},       {14, 5, PET_ACTION_PLAY},   {16, 30, PET_ACTION_FEED},
+    {17, 0, PET_ACTION_PLAY},        {18, 30, PET_ACTION_FEED},  {18, 35, PET_ACTION_CLEAN},
+    {19, 15, PET_ACTION_GOOD_NIGHT},
 };
 
 static const char *const k_day_name[7] = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};

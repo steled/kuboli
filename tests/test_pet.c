@@ -512,7 +512,7 @@ static void test_play_rest(void)
 {
     pet_config_t c = pet_default_config();
     pet_state_t s;
-    const int64_t t0 = AT(10, 0);
+    const int64_t t0 = AT(10, 0) + 2 * DAY; /* Monday 2026-10-19: a weekday */
     new_pet(&s, &c, t0);
     CHECK(!pet_play_resting(&s, t0));
     /* the burst-ending play is still allowed, the next one is declined */
@@ -527,6 +527,21 @@ static void test_play_rest(void)
     CHECK(pet_action(&s, &c, PET_ACTION_PLAY, last + B->play_rest_s - 1) == PET_RESULT_RESTING);
     CHECK(!pet_play_resting(&s, last + B->play_rest_s));
     CHECK(pet_action(&s, &c, PET_ACTION_PLAY, last + B->play_rest_s) == PET_RESULT_OK);
+
+    /* at the weekend more play in a row and a shorter rest (user, 2026-10-21) */
+    const int64_t sat = AT(10, 0); /* Saturday 2026-10-17 */
+    new_pet(&s, &c, sat);
+    for (int i = 0; i < B->play_burst_count_weekend; i++) {
+        s.need[PET_NEED_ENERGY] = PET_NEED_MAX;
+        CHECK(pet_action(&s, &c, PET_ACTION_PLAY, sat + i * 60) == PET_RESULT_OK);
+    }
+    /* playing gets Kuboli a little dirty (user, 2026-10-21) */
+    CHECK(s.need[PET_NEED_HYGIENE] == PET_NEED_MAX - B->play_burst_count_weekend * B->play_hygiene);
+    const int64_t wlast = sat + (B->play_burst_count_weekend - 1) * 60;
+    CHECK(B->play_burst_count_weekend > B->play_burst_count &&
+          B->play_rest_weekend_s < B->play_rest_s);
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, wlast + 60) == PET_RESULT_RESTING);
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, wlast + B->play_rest_weekend_s) == PET_RESULT_OK);
 
     /* plays spread wider than the window never trigger a rest */
     new_pet(&s, &c, t0);
@@ -564,8 +579,14 @@ static void test_wash_partial(void)
     CHECK(pet_wash(&s, &c, 30000, AT(23, 0)) == PET_RESULT_NIGHT);
     CHECK(s.need[PET_NEED_HYGIENE] == 20000);
     CHECK(pet_wash(NULL, &c, 1, noon) == PET_RESULT_INVALID);
-    s.asleep = 1; /* a nap ends like with a full wash */
-    CHECK(pet_wash(&s, &c, 1000, noon) == PET_RESULT_OK && !s.asleep);
+    s.asleep = 1; /* napping by day: washing is declined, it keeps sleeping (user, 2026-10-21) */
+    CHECK(pet_wash(&s, &c, 1000, noon) == PET_RESULT_NAPPING && s.asleep);
+    CHECK(pet_action(&s, &c, PET_ACTION_FEED, noon) == PET_RESULT_NAPPING && s.asleep);
+    CHECK(pet_action(&s, &c, PET_ACTION_PLAY, noon) == PET_RESULT_NAPPING && s.asleep);
+    CHECK(pet_action(&s, &c, PET_ACTION_CLEAN, noon) == PET_RESULT_NAPPING && s.asleep);
+    CHECK(pet_action(&s, &c, PET_ACTION_PET, noon) == PET_RESULT_OK && s.asleep); /* stroking */
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_MORNING, noon) == PET_RESULT_OK && !s.asleep);
+    CHECK(pet_wash(&s, &c, 1000, noon) == PET_RESULT_OK); /* awake again: washing works */
     /* comfort bonus as for any care */
     new_pet(&s, &c, noon);
     for (int n = 0; n < PET_NEED_COUNT; n++) {
@@ -635,6 +656,12 @@ static void test_teeth(void)
     CHECK(!pet_teeth_due(&s));
     CHECK(pet_action(&s, &c, PET_ACTION_BRUSH, AT(12, 0)) == PET_RESULT_FULL); /* not due */
 
+    /* 30 min before the night rest: the teeth are due (user, 2026-10-21) */
+    pet_advance(&s, &c, AT(18, 59));
+    CHECK(!pet_teeth_due(&s));
+    pet_advance(&s, &c, AT(19, 1));
+    CHECK(pet_teeth_due(&s));
+    CHECK(pet_action(&s, &c, PET_ACTION_BRUSH, AT(19, 1)) == PET_RESULT_OK && !pet_teeth_due(&s));
     /* the night rest ends: the teeth are due */
     pet_advance(&s, &c, AT(20, 0));
     CHECK(!pet_teeth_due(&s));

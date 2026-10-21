@@ -383,7 +383,10 @@ static lv_obj_t *button(lv_obj_t *parent, const char *text, uint32_t color, lv_e
 }
 
 /* ---- timer (user, 2026-10-19), e.g. for tablet time ---------------------------------- */
-static const uint8_t k_timer_min[] = {5, 10, 15, 20, 30, 45, 60};
+#define TIMER_MIN_MAX                                                                              \
+    120 /* any minute from 1 to 2 h (user, 2026-10-21; before: 5..60 in steps)                     \
+         */
+#define TIMER_MIN_DEFAULT 15
 
 static void timer_close(int minutes)
 {
@@ -401,7 +404,7 @@ static void timer_close(int minutes)
 static void timer_start_cb(lv_event_t *e)
 {
     (void)e;
-    timer_close(k_timer_min[lv_roller_get_selected(p.timer_roller)]);
+    timer_close((int)lv_roller_get_selected(p.timer_roller) + 1);
 }
 
 static void timer_stop_cb(lv_event_t *e)
@@ -434,13 +437,12 @@ static void timer_page_cb(lv_event_t *e)
             button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, timer_back_cb);
         } else {
             lv_obj_t *r = row(p.page5, "Kuboli meldet sich nach");
-            static char opts[7 * 8];
+            static char opts[TIMER_MIN_MAX * 8];
             size_t o = 0;
-            for (size_t i = 0; i < sizeof(k_timer_min); i++) {
-                o += (size_t)snprintf(opts + o, sizeof(opts) - o, i ? "\n%u min" : "%u min",
-                                      k_timer_min[i]);
+            for (int m = 1; m <= TIMER_MIN_MAX; m++) {
+                o += (size_t)snprintf(opts + o, sizeof(opts) - o, m > 1 ? "\n%d min" : "%d min", m);
             }
-            p.timer_roller = roller(r, opts, 2, 150); /* 15 min */
+            p.timer_roller = roller(r, opts, TIMER_MIN_DEFAULT - 1, 150);
             r = row(p.page5, NULL);
             button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, timer_back_cb);
             button(r, "Start", UI_COLOR_FUN, timer_start_cb);
