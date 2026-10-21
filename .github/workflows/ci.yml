@@ -1,10 +1,15 @@
 name: 🏗️ CI
 
 on:
+  # Pushes that only change documentation start no run (runner minutes, free tier): Markdown
+  # is checked locally by the pre-commit hook (whitespace, secrets) before every commit. Tags
+  # always run (path filters do not apply to tags).
   push:
     branches: [main]
     tags: ['v*']
+    paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']
 
 permissions:
   contents: read
