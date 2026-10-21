@@ -715,8 +715,9 @@ static int scenes(const char *dir)
      * tap blows out the candle, sparks swirl and it grows into a child; the same again from
      * child to adult on the first monthly birthday */
     for (int step = 0; step < 2; step++) {
-        s = pet_with(step ? 31 : 7, 80, 80, 80, 80, false);
-        s.hatch_utc = SCENE_T0 - (step ? 31 : 7) * DAY - 3600;
+        /* on the birthday itself: 7 days, and one month (2026-09-19 -> 2026-10-19) */
+        s = pet_with(step ? 30 : 7, 80, 80, 80, 80, false);
+        s.hatch_utc = SCENE_T0 - (step ? 30 : 7) * DAY - 3600;
         s.grown = step ? PET_STAGE_CHILD + 1 : PET_STAGE_BABY + 1;
         ui_debug_set_state(&s);
         ui_input_activity();
