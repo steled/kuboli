@@ -41,6 +41,7 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define CAKE_PARTS 9        /* three tiers, three cream tops, ribbon, candle, flame */
 #define GROW_WIGGLE_MS 2600 /* waiting to grow: a little wiggle this often */
 #define GROW_SPARK_MS 1400
+#define HALO_OPA 38 /* the faint glow of the logo (.15) */
 #define UI_COLOR_CAKE_CREAM 0xFFF3E6
 #define CHEW_MS 260 /* one bite: mouth open and closed again */
 #define CHEWS 3
@@ -655,7 +656,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     /* the "glow" of the logo: a faint larger shape behind the body. A real shadow (blur) costs
      * ~70 ms per frame in the software renderer on the ESP32-S3 (measured, docs/hardware.md). */
     k.halo = plain(k.root, UI_COLOR_BODY_BOTTOM);
-    lv_obj_set_style_bg_opa(k.halo, 38, 0);
+    lv_obj_set_style_bg_opa(k.halo, HALO_OPA, 0);
     /* temporary arms for greeting (user idea), behind the body until they are needed; each
      * ends in a mitten hand: palm, thumb towards the head and three finger tips */
     for (int i = 0; i < 2; i++) {
@@ -1922,7 +1923,7 @@ void ui_kuboli_set_growing(bool on, void (*tapped)(void))
     k.grow_tapped = tapped;
     lv_anim_delete(k.halo, halo_glow);
     lv_anim_delete(k.flame, flame_flicker);
-    lv_obj_set_style_bg_opa(k.halo, 38, 0);
+    lv_obj_set_style_bg_opa(k.halo, HALO_OPA, 0);
     if (!on) {
         lv_obj_set_hidden(k.cake, true);
         return;
@@ -2008,6 +2009,8 @@ void ui_kuboli_grow(void (*step)(void))
     k.reacting = true; /* idle actions and blinking wait */
     k.grow_step = step;
     lv_anim_delete(k.halo, halo_glow);
+    /* back to the faint glow: deleting the pulse left it as bright as it was (user, 2026-10-21) */
+    lv_obj_set_style_bg_opa(k.halo, HALO_OPA, 0);
     lv_anim_delete(k.flame, flame_flicker);
     lv_anim_delete(k.body, set_tx);
     set_tx(k.body, 0);
@@ -2036,4 +2039,9 @@ void ui_kuboli_grow(void (*step)(void))
     /* the moment it grows: in the middle of the swirl */
     lv_timer_t *t = lv_timer_create(grow_bigger_cb, 800, NULL);
     lv_timer_set_repeat_count(t, 1);
+}
+
+uint8_t ui_kuboli_debug_halo_opa(void)
+{
+    return lv_obj_get_style_bg_opa(k.halo, 0);
 }

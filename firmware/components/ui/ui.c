@@ -2214,3 +2214,8 @@ bool ui_debug_growing(void)
 {
     return ui_kuboli_growing();
 }
+
+uint8_t ui_debug_halo_opa(void)
+{
+    return ui_kuboli_debug_halo_opa();
+}

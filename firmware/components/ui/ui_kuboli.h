@@ -85,6 +85,8 @@ lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, 
  * new size follows with a hop. */
 void ui_kuboli_set_growing(bool on, void (*tapped)(void));
 bool ui_kuboli_growing(void);
+/* simulator checks: the glow behind the body (38 normally) */
+uint8_t ui_kuboli_debug_halo_opa(void);
 void ui_kuboli_grow(void (*step)(void));
 /* Blinking on/off (off for reproducible simulator screenshots). */
 void ui_kuboli_set_blink(bool on);

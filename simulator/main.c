@@ -732,6 +732,10 @@ static int scenes(const char *dir)
         rc |= save(dir, step ? "45e-wachsen-funken-kind" : "45b-wachsen-funken");
         run_for(2000);
         rc |= save(dir, step ? "45f-gewachsen-gross" : "45c-gewachsen-kind");
+        if (ui_debug_halo_opa() != 38) { /* the pulsing glow stopped at its last value once */
+            fprintf(stderr, "growing step %d: glow left at %u\n", step, ui_debug_halo_opa());
+            rc = 1;
+        }
         if (pet_stage(ui_pet_state()) != (step ? PET_STAGE_ADULT : PET_STAGE_CHILD) ||
             ui_debug_growing()) {
             fprintf(stderr, "growing step %d: stage %d after the tap\n", step,
