@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "board_display.h"
 #include "board_pmu.h"
 #include "crashinfo.h"
 #include "driver/usb_serial_jtag.h"
@@ -14,6 +15,7 @@
 #include "power.h"
 #include "powerlog.h"
 #include "timeutil.h"
+#include "ui.h"
 
 static const char *TAG = "usbcmd";
 
@@ -78,6 +80,16 @@ static void handle(const char *line)
         board_pmu_dcdc_pwm(&pwm);
         ESP_LOGI(TAG, "%s RAILS 0: DCDC 0x%02x LDO 0x%02x 0x%02x PWM 0x%02x",
                  err == ESP_OK ? "OK" : "ERR", dcdc, ldo0, ldo1, pwm);
+        return;
+    }
+    if (strcmp(line, "PIN OFF") == 0) { /* forgotten PIN: only with a cable and a PC (user) */
+        if (board_display_lock(1000)) {
+            ui_pin_reset();
+            board_display_unlock();
+            ESP_LOGI(TAG, "OK PIN OFF");
+        } else {
+            ESP_LOGW(TAG, "ERR PIN OFF busy");
+        }
         return;
     }
     if (strcmp(line, "CRASH") == 0) { /* the watchdog note from before the last reset */

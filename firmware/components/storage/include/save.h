@@ -15,9 +15,8 @@
 #define SAVE_VERSION 1         /* major format version; newer fields are appended (ADR 0018) */
 #define SAVE_HEADER_LEN 16
 #define SAVE_PAYLOAD_V1_LEN 84 /* first v1 layout (phase 7): still accepted */
-#define SAVE_PAYLOAD_LEN                                                                           \
-    120                     /* v1 + teeth (96) + hatch (104) + stars/themes (116) + stage (120)    \
-                             */
+/* v1 + teeth (96) + hatch (104) + stars/themes (116) + stage (120) + PIN (124) */
+#define SAVE_PAYLOAD_LEN 124
 #define SAVE_RECORD_MAX 512 /* upper bound for one record, header included */
 #define SAVE_SLOTS 2
 
@@ -28,6 +27,8 @@ typedef struct {
     uint16_t night_start_min; /* 0 .. 1439 */
     uint16_t night_end_min;   /* 0 .. 1439 */
     uint8_t volume;           /* 0 .. 100 */
+    bool pin_on;              /* the parents' menu asks for the PIN */
+    uint16_t pin;             /* 0 .. 9999 */
 } save_settings_t;
 
 typedef struct {

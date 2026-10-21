@@ -45,6 +45,8 @@ esptool --chip esp32s3 --port /dev/ttyACM0 write-flash @flash_args
 
 **Uhr stellen** über das USB-Kabel (z. B. nach leerem Akku): `tools/set-clock.py`. Alternativ im Eltern-Menü.
 
+**PIN vergessen** (Eltern-Menü): Kuboli per USB anschließen und `tools/pin-reset.py` ausführen; die PIN ist danach aus.
+
 **PC-Simulator** (SDL2, gleiche Oberfläche wie auf dem Gerät):
 
 ```sh

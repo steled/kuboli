@@ -30,11 +30,13 @@ typedef void (*ui_parents_info_cb_t)(char *buf, size_t len); /* text for the adm
 
 /* Timer page (user, 2026-10-19): minutes > 0 starts the timer, 0 stops it. */
 typedef void (*ui_parents_timer_cb_t)(int minutes);
+/* PIN page (user, 2026-10-21): pin_changed(on, pin) is applied and saved at once. */
 
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
                      ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume),
-                     int64_t timer_end_utc, ui_parents_timer_cb_t timer);
+                     int64_t timer_end_utc, ui_parents_timer_cb_t timer,
+                     void (*pin_changed)(bool on, uint16_t pin));
 bool ui_parents_is_open(void);
 /* closes the menu without saving (simulator scenes) */
 void ui_parents_close(void);

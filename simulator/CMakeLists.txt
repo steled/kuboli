@@ -26,7 +26,7 @@ set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/components)
 file(GLOB UI_ASSETS ${FW}/ui/assets/*.c)
 add_executable(kuboli_sim
     main.c png_write.c
-    ${FW}/ui/ui.c ${FW}/ui/ui_kuboli.c ${FW}/ui/ui_parents.c ${FW}/ui/ui_kids.c ${UI_ASSETS}
+    ${FW}/ui/ui.c ${FW}/ui/ui_kuboli.c ${FW}/ui/ui_parents.c ${FW}/ui/ui_kids.c ${FW}/ui/ui_pin.c ${UI_ASSETS}
     ${FW}/timeutil/timeutil.c
     ${FW}/pet_core/pet_core.c ${FW}/pet_core/pet_balance.c)
 target_include_directories(kuboli_sim PRIVATE ${FW}/ui ${FW}/ui/include ${FW}/pet_core/include

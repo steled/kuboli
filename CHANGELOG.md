@@ -3,6 +3,8 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix: Die Netzwerk-Prüfung (ADR 0007) durchsucht nur noch, was geflasht wird; Debug-Infos ergaben zufällig „T.io“ wie einen Hostnamen.
+- PIN fürs Eltern-Menü (Nutzer): 4 Ziffern, Standard aus, im Eltern-Menü einschaltbar („PIN“ auf Seite 1). Nach dem 3-s-Halten fragt ein Ziffernfeld; 3 Fehlversuche sperren 1 min. Hinweis bei leicht zu erratenden PINs. PIN vergessen: Kuboli per USB anschließen, `tools/pin-reset.py` (USB-Befehl `PIN OFF`). Spielstand: Nutzdaten 124 Byte.
 - Fix: Kein neuer Konfetti-Schub, während Apfel, Seife oder Zahnbürste gezogen werden oder Kuboli reagiert. Spielkern (Nutzer): Im Nickerchen lehnt Kuboli Füttern, Waschen, Zähneputzen und Spielen ab („Pssst, ich schlafe. Tipp auf den Mond.“) statt aufzuwachen; Zähneputzen zusätzlich 30 min vor der Nachtruhe; am Wochenende 6 × Spielen, dann 30 min Pause (werktags 4 ×, 45 min); Spielen kostet 3 % Sauberkeit. Timer im Eltern-Menü minutengenau von 1 bis 120 min.
 - CI: Reine Doku-Änderungen (Markdown, `docs/`) starten keinen Lauf mehr.
 - Fix: Nach dem Wachsen blieb Kubolis Schein so hell wie beim Pulsieren stehen. Wachsen als Szene (Nutzer): Am 7. Tag und am 1. Monats-Geburtstag steht eine dreistöckige Geburtstagstorte neben Kuboli, Kuboli leuchtet und wackelt („Ich glaube, ich wachse!“). Tippt das Kind auf Torte oder Kuboli, geht die Kerze aus, Funken wirbeln, und Kuboli hüpft eine Stufe größer („Ich bin gewachsen!“ / „Jetzt bin ich groß!“). Neue Stufe im Spielstand (alte Spielstände behalten ihre Stufe); vorher wuchs Kuboli ohne Feier nach 2 bzw. 14 Tagen.

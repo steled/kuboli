@@ -9,6 +9,7 @@
 #include "ui_kids.h"
 #include "ui_kuboli.h"
 #include "ui_parents.h"
+#include "ui_pin.h"
 #include "ui_theme.h"
 
 #define TICK_MS 1000
@@ -112,6 +113,9 @@ static struct {
     uint32_t hold_start, last_pet, last_tap;
     bool hold_armed;
     lv_obj_t *hud;
+    uint8_t pin_tries; /* wrong PINs in a row */
+    bool pin_locked;
+    uint32_t pin_locked_at;
     lv_obj_t *star_btn, *star_label; /* stars collected; opens the children's menu */
     lv_obj_t *claim;                 /* a star earned yesterday, waiting to be tapped */
     bool claim_shown, claim_flying, star_visible;
@@ -130,7 +134,7 @@ static int64_t now_utc(void)
 
 static bool menu_open(void)
 {
-    return ui_parents_is_open() || ui_kids_is_open();
+    return ui_parents_is_open() || ui_kids_is_open() || ui_pin_is_open();
 }
 
 static void sound(ui_sound_t s)
@@ -1582,11 +1586,84 @@ static void claim_tick(void)
     sound(UI_SOUND_STAR);
 }
 
+static void parents_pin_changed(bool on, uint16_t pin)
+{
+    u.settings.pin_on = on;
+    u.settings.pin = pin;
+    if (u.p.settings_changed) {
+        u.p.settings_changed(u.p.ctx, &u.settings);
+    }
+}
+
 static void parents_open(void)
 {
     lv_obj_set_hidden(u.root, true); /* nothing animates under the menu */
     ui_parents_open(now_utc(), &u.settings, &u.s, parents_done, parents_admin, parents_info,
-                    parents_volume, u.timer_end_utc, parents_timer);
+                    parents_volume, u.timer_end_utc, parents_timer, parents_pin_changed);
+}
+
+/* The PIN in front of the parents' menu (user, 2026-10-21): three wrong tries lock it for a
+ * minute, so children cannot simply try all numbers. */
+#define PIN_TRIES 3
+#define PIN_LOCK_MS 60000
+
+static void pin_lock_close_cb(lv_timer_t *t)
+{
+    (void)t;
+    ui_pin_close();
+    lv_obj_set_hidden(u.root, false);
+}
+
+static void pin_entered(int pin)
+{
+    if (pin < 0) { /* cancelled */
+        lv_obj_set_hidden(u.root, false);
+        return;
+    }
+    if (pin == u.settings.pin) {
+        u.pin_tries = 0;
+        ui_pin_close();
+        parents_open();
+        return;
+    }
+    if (++u.pin_tries >= PIN_TRIES) {
+        u.pin_tries = 0;
+        u.pin_locked_at = lv_tick_get();
+        u.pin_locked = true;
+        ui_pin_retry("Gesperrt", "Dreimal falsch. In einer Minute geht es wieder.", UI_COLOR_NO);
+        lv_timer_t *t = lv_timer_create(pin_lock_close_cb, 2500, NULL);
+        lv_timer_set_repeat_count(t, 1);
+        return;
+    }
+    ui_pin_retry(NULL, "Falsche PIN. Bitte noch einmal.", UI_COLOR_NO);
+}
+
+static void parents_request(void)
+{
+    if (!u.settings.pin_on) {
+        parents_open();
+        return;
+    }
+    lv_obj_set_hidden(u.root, true);
+    if (u.pin_locked && lv_tick_elaps(u.pin_locked_at) < PIN_LOCK_MS) {
+        ui_pin_open("Gesperrt", "Noch etwas warten, dann geht es wieder.", NULL);
+        lv_timer_t *t = lv_timer_create(pin_lock_close_cb, 2500, NULL);
+        lv_timer_set_repeat_count(t, 1);
+        return;
+    }
+    u.pin_locked = false;
+    ui_pin_open("PIN", "Bitte die PIN fürs Eltern-Menü eingeben.", pin_entered);
+}
+
+void ui_pin_reset(void)
+{
+    u.settings.pin_on = false;
+    u.settings.pin = 0;
+    u.pin_locked = false;
+    u.pin_tries = 0;
+    if (u.p.settings_changed) {
+        u.p.settings_changed(u.p.ctx, &u.settings);
+    }
 }
 
 /* The long press on the need bar opens the parents' menu. It also counts when the buttons
@@ -1605,7 +1682,7 @@ static void hud_hold_cb(lv_event_t *e)
         u.hold_start = lv_tick_get();
     } else if (u.hold_armed && lv_tick_elaps(u.hold_start) >= PARENTS_HOLD_MS) {
         u.hold_armed = false; /* once per press */
-        parents_open();
+        parents_request();
     }
 }
 
@@ -1940,6 +2017,10 @@ void ui_set_screen_on(bool on)
     } else {
         lv_obj_set_hidden(u.wake_layer, false); /* next touch only wakes */
         ui_kids_close();
+        if (ui_pin_is_open()) {
+            ui_pin_close();
+            lv_obj_set_hidden(u.root, false);
+        }
         /* nothing is visible: animations keep running, but no frame is drawn (phase 8) */
         lv_display_enable_invalidation(lv_display_get_default(), false);
     }

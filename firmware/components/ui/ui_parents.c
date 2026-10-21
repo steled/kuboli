@@ -1,4 +1,5 @@
 #include "ui_parents.h"
+#include "ui_pin.h"
 
 #include <stdio.h>
 
@@ -22,6 +23,9 @@ static struct {
     lv_obj_t *page3, *info_label, *page4, *page5, *timer_roller;
     lv_timer_t *admin_timer; /* keeps the admin info current (e.g. battery log status) */
     ui_parents_timer_cb_t timer;
+    void (*pin_changed)(bool on, uint16_t pin);
+    lv_obj_t *page6;
+    int pin_first; /* the new PIN while it is typed a second time, -1 = none */
     int64_t now_utc, timer_end_utc;
     uint8_t title_taps;
     uint32_t last_title_tap;
@@ -314,6 +318,116 @@ static void reset_ask_cb(lv_event_t *e)
     lv_obj_set_hidden(p.page4, false);
 }
 
+/* ---- PIN page (user, 2026-10-21) ------------------------------------------------------ */
+
+static void pin_page_show(void);
+
+static void pin_set_second(int pin)
+{
+    if (pin < 0) { /* cancelled */
+        p.pin_first = -1;
+        return;
+    }
+    if (pin != p.pin_first) {
+        p.pin_first = -1;
+        ui_pin_retry("Neue PIN", "Die beiden Eingaben waren verschieden. Bitte neu eingeben.",
+                     UI_COLOR_NO);
+        return;
+    }
+    p.settings.pin_on = true;
+    p.settings.pin = (uint16_t)pin;
+    p.pin_first = -1;
+    ui_pin_close();
+    if (p.pin_changed) {
+        p.pin_changed(true, (uint16_t)pin);
+    }
+    pin_page_show();
+}
+
+static void pin_set_first(int pin)
+{
+    if (pin < 0) {
+        return;
+    }
+    if (p.pin_first >= 0) { /* this is the repetition */
+        pin_set_second(pin);
+        return;
+    }
+    p.pin_first = pin;
+    ui_pin_retry("PIN wiederholen",
+                 ui_pin_weak((uint16_t)pin)
+                     ? "Leicht zu erraten (wie 1234, 1111, Jahreszahl). Übernehmen: "
+                       "wiederholen, ändern: abbrechen."
+                     : "Zur Bestätigung noch einmal eingeben.",
+                 ui_pin_weak((uint16_t)pin) ? UI_COLOR_ENERGY : UI_COLOR_MUTED);
+}
+
+static void pin_new_cb(lv_event_t *e)
+{
+    (void)e;
+    p.pin_first = -1;
+    ui_pin_open("Neue PIN", "4 Ziffern. Ohne PIN öffnet sich das Menü weiter per 3 s Halten.",
+                pin_set_first);
+}
+
+static void pin_off_cb(lv_event_t *e)
+{
+    (void)e;
+    p.settings.pin_on = false;
+    p.settings.pin = 0;
+    if (p.pin_changed) {
+        p.pin_changed(false, 0);
+    }
+    pin_page_show();
+}
+
+static void pin_back_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_obj_set_hidden(p.page6, true);
+    lv_obj_set_hidden(p.page1, false);
+}
+
+static void pin_page_show(void)
+{
+    if (p.page6) {
+        lv_obj_delete(p.page6);
+    }
+    p.page6 = page(p.panel);
+    lv_obj_set_style_pad_top(p.page6, 48, 0);
+    lv_obj_t *t = label(p.page6, "PIN fürs Eltern-Menü");
+    lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_BODY_TOP), 0);
+    lv_obj_t *info = label(p.page6, p.settings.pin_on
+                                        ? "Die PIN ist an: Nach dem Halten fragt Kuboli nach ihr."
+                                        : "Die PIN ist aus: Das Menü öffnet sich nach 3 s Halten.");
+    lv_obj_set_width(info, LV_PCT(100));
+    lv_label_set_long_mode(info, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_style_text_color(info, lv_color_hex(UI_COLOR_MUTED), 0);
+    lv_obj_t *r = row(p.page6, NULL);
+    if (p.settings.pin_on) {
+        button(r, "PIN ändern", UI_COLOR_HYGIENE, pin_new_cb);
+        button(r, "PIN aus", UI_COLOR_NO, pin_off_cb);
+    } else {
+        lv_obj_set_width(button(r, "PIN festlegen", UI_COLOR_FUN, pin_new_cb), 200);
+    }
+    r = row(p.page6, NULL);
+    button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, pin_back_cb);
+    lv_obj_t *forgot = label(p.page6, "PIN vergessen? Kuboli per USB an den PC anschließen und "
+                                      "tools/pin-reset.py ausführen.");
+    lv_obj_set_width(forgot, LV_PCT(100));
+    lv_label_set_long_mode(forgot, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_style_text_font(forgot, &kuboli_font_14, 0);
+    lv_obj_set_style_text_color(forgot, lv_color_hex(UI_COLOR_MUTED), 0);
+    lv_obj_set_hidden(p.page1, true);
+    lv_obj_set_hidden(p.page6, false);
+}
+
+static void pin_page_cb(lv_event_t *e)
+{
+    (void)e;
+    pin_page_show();
+}
+
 static void cancel_cb(lv_event_t *e)
 {
     (void)e;
@@ -455,7 +569,8 @@ static void timer_page_cb(lv_event_t *e)
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
                      ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume),
-                     int64_t timer_end_utc, ui_parents_timer_cb_t timer)
+                     int64_t timer_end_utc, ui_parents_timer_cb_t timer,
+                     void (*pin_changed)(bool on, uint16_t pin))
 {
     if (p.panel) {
         return;
@@ -468,6 +583,8 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.page3 = NULL;
     p.page4 = NULL;
     p.page5 = NULL;
+    p.page6 = NULL;
+    p.pin_changed = pin_changed;
     p.timer = timer;
     p.now_utc = now_utc;
     p.timer_end_utc = timer_end_utc;
@@ -532,7 +649,8 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     volume_label_cb(NULL);
 
     r = row(p.page1, NULL);
-    button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb);
+    lv_obj_set_width(button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb), 140);
+    lv_obj_set_width(button(r, "PIN", UI_COLOR_BODY_TOP, pin_page_cb), 72);
     button(r, "Weiter", UI_COLOR_HYGIENE, next_cb);
 
     lv_obj_set_style_pad_row(p.page2, 10, 0);

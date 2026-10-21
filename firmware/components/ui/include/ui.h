@@ -30,6 +30,8 @@ typedef struct {
     uint16_t night_start_min; /* local minutes since midnight */
     uint16_t night_end_min;
     uint8_t volume; /* 0 (mute) .. 100 */
+    bool pin_on;    /* the parents' menu asks for the PIN (user, 2026-10-21; off by default) */
+    uint16_t pin;   /* 0 .. 9999 */
 } ui_settings_t;
 
 #define UI_SETTINGS_DEFAULT                                                                        \
@@ -37,7 +39,9 @@ typedef struct {
      .fixed_offset_min = 60,                                                                       \
      .night_start_min = 19 * 60 + 30,                                                              \
      .night_end_min = 7 * 60,                                                                      \
-     .volume = 60}
+     .volume = 60,                                                                                 \
+     .pin_on = false,                                                                              \
+     .pin = 0}
 
 typedef struct {
     void *ctx;
@@ -101,6 +105,9 @@ void ui_set_battery(const ui_battery_t *b);
 const ui_battery_t *ui_battery(void); /* NULL until the platform reported it */
 
 const pet_state_t *ui_pet_state(void);
+/* Forgotten PIN (USB command PIN OFF from a PC, docs/power.md): switches the PIN off and saves.
+ * Call under the display lock. */
+void ui_pin_reset(void);
 
 /* Simulator/test hooks: replace the pet state, or trigger an action as if a button was used. */
 void ui_debug_set_state(const pet_state_t *s);

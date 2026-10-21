@@ -209,6 +209,29 @@ static lv_point_t kids_tile(int t)
     return (lv_point_t){240 + (2 * col - (n - 1)) * 108 / 2, 118 + row * 108 + 49};
 }
 
+/* the PIN pad: types four digits on its keypad (keys follow the title, hint and 4 dots) */
+static void pin_type(int pin)
+{
+    const int d[4] = {pin / 1000 % 10, pin / 100 % 10, pin / 10 % 10, pin % 10};
+    for (int i = 0; i < 4; i++) {
+        lv_obj_t *pad = lv_obj_get_child(lv_layer_top(), -1);
+        lv_obj_send_event(lv_obj_get_child(pad, 6 + (d[i] == 0 ? 10 : d[i] - 1)), LV_EVENT_CLICKED,
+                          NULL);
+        run_for(80);
+    }
+}
+
+/* a real 3.3 s hold on the need bar */
+static void hold_bar(void)
+{
+    run_for(300);
+    g.finger = (lv_point_t){240, 64};
+    g.finger_down = true;
+    run_for(3300);
+    g.finger_down = false;
+    run_for(300);
+}
+
 static int scenes(const char *dir)
 {
     lv_tick_set_cb(tick_headless);
@@ -935,6 +958,70 @@ static int scenes(const char *dir)
     }
     run_for(300);
     rc |= save(dir, "13-admin");
+
+    /* the PIN for the parents' menu (user, 2026-10-21): off by default; set on page 1 */
+    ui_debug_close_parents();
+    run_for(300);
+    ui_debug_open_parents();
+    run_for(300);
+    panel = lv_obj_get_child(lv_layer_top(), -1);
+    page1 = lv_obj_get_child(panel, 0);
+    lv_obj_send_event(lv_obj_get_child(lv_obj_get_child(page1, -1), 1), LV_EVENT_CLICKED, NULL);
+    run_for(300);
+    rc |= save(dir, "14a-pin-seite");
+    lv_obj_t *page6 = lv_obj_get_child(panel, -1);
+    lv_obj_send_event(lv_obj_get_child(lv_obj_get_child(page6, 2), 0), LV_EVENT_CLICKED, NULL);
+    run_for(300);
+    rc |= save(dir, "14b-pin-neu");
+    pin_type(1234); /* easy to guess: a hint, but allowed */
+    run_for(300);
+    rc |= save(dir, "14c-pin-leicht");
+    pin_type(1234);
+    run_for(300);
+    rc |= save(dir, "14d-pin-an");
+    ui_debug_close_parents();
+    run_for(300);
+
+    /* holding the bar now asks for the PIN; three wrong tries lock it for a minute */
+    ui_input_activity();
+    hold_bar();
+    rc |= save(dir, "14e-pin-abfrage");
+    if (ui_debug_parents_is_open()) {
+        fprintf(stderr, "the parents' menu opened without the PIN\n");
+        rc = 1;
+    }
+    for (int i = 0; i < 3; i++) {
+        pin_type(1111);
+        run_for(200);
+    }
+    rc |= save(dir, "14f-pin-gesperrt");
+    run_for(3000);
+    hold_bar(); /* still locked */
+    pin_type(1234);
+    run_for(300);
+    if (ui_debug_parents_is_open()) {
+        fprintf(stderr, "the locked PIN pad accepted the PIN\n");
+        rc = 1;
+    }
+    run_for(61000);
+    ui_input_activity();
+    hold_bar();
+    pin_type(1234);
+    run_for(400);
+    if (!ui_debug_parents_is_open()) {
+        fprintf(stderr, "the right PIN did not open the parents' menu\n");
+        rc = 1;
+    }
+    ui_debug_close_parents();
+    ui_pin_reset(); /* what PIN OFF over USB does */
+    run_for(300);
+    ui_input_activity();
+    hold_bar();
+    if (!ui_debug_parents_is_open()) {
+        fprintf(stderr, "after the PIN reset the menu did not open by holding\n");
+        rc = 1;
+    }
+    ui_debug_close_parents();
     return rc;
 }
 

@@ -18,6 +18,7 @@
  *   104 stars u16, themes u16 | 108 theme, star_pending, day_sad, day_cared u8
  *   112 theme_day i32 (payload 116, stars and themes; shorter payloads read 0 = classic look)
  *   116 grown u8, 3 reserved (payload 120; shorter payloads read 0: stage from the age)
+ *   120 pin_on u8, reserved u8, pin u16 (payload 124; shorter payloads: no PIN)
  * A newer firmware may append fields; longer payloads are accepted and the tail is ignored. */
 
 static void put16(uint8_t *p, uint16_t v)
@@ -100,6 +101,8 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     p[111] = d->pet.day_cared;
     put32(p + 112, (uint32_t)d->pet.theme_day);
     p[116] = d->pet.grown;
+    p[120] = d->settings.pin_on ? 1 : 0;
+    put16(p + 122, d->settings.pin);
 
     put32(buf, SAVE_MAGIC);
     put16(buf + 4, SAVE_VERSION);
@@ -127,7 +130,7 @@ static bool valid(const save_data_t *d)
     return d->pet.age_s >= 0 && d->pet.asleep <= 1 && d->pet.put_to_bed <= 1 &&
            d->pet.teeth_due <= 1 && d->pet.unhatched <= 1 && s->fixed_offset_min >= -720 &&
            s->fixed_offset_min <= 840 && s->night_start_min < 1440 && s->night_end_min < 1440 &&
-           s->volume <= 100;
+           s->volume <= 100 && s->pin <= 9999;
 }
 
 save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint32_t *seq)
@@ -182,6 +185,13 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
     }
     if (plen >= 120) {
         d.pet.grown = p[116];
+    }
+    if (plen >= 124) {
+        if (p[120] > 1) {
+            return SAVE_INVALID;
+        }
+        d.settings.pin_on = p[120] == 1;
+        d.settings.pin = get16(p + 122);
     }
     if (p[68] > 1) {
         return SAVE_INVALID;

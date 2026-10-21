@@ -125,6 +125,8 @@ static save_data_t sample(int k)
     d.settings.night_start_min = (uint16_t)(19 * 60 + 30 + k % 60);
     d.settings.night_end_min = 7 * 60;
     d.settings.volume = (uint8_t)(k % 101);
+    d.settings.pin_on = (k & 1) != 0;
+    d.settings.pin = (uint16_t)(k * 37 % 10000);
     d.saved_utc = 1792368000LL + k;
     return d;
 }
@@ -153,7 +155,8 @@ static bool same(const save_data_t *a, const save_data_t *b)
            a->settings.fixed_offset_min == b->settings.fixed_offset_min &&
            a->settings.night_start_min == b->settings.night_start_min &&
            a->settings.night_end_min == b->settings.night_end_min &&
-           a->settings.volume == b->settings.volume && a->saved_utc == b->saved_utc;
+           a->settings.volume == b->settings.volume && a->settings.pin_on == b->settings.pin_on &&
+           a->settings.pin == b->settings.pin && a->saved_utc == b->saved_utc;
 }
 
 /* Recomputes the CRC after a test changed header or payload bytes. */
@@ -245,6 +248,12 @@ static void test_format(void)
     CHECK(save_decode(mid, SAVE_HEADER_LEN + 116, &out, NULL) == SAVE_OK);
     CHECK(out.pet.stars == d.pet.stars && out.pet.theme_day == d.pet.theme_day &&
           out.pet.grown == 0);
+    /* a record with the stage (120-byte payload): no PIN */
+    memcpy(mid, buf, SAVE_HEADER_LEN + 120);
+    mid[6] = 120;
+    reseal(mid);
+    CHECK(save_decode(mid, SAVE_HEADER_LEN + 120, &out, NULL) == SAVE_OK);
+    CHECK(out.pet.grown == d.pet.grown && !out.settings.pin_on && out.settings.pin == 0);
 
     /* values out of range are rejected even with a correct CRC */
     static const struct {
@@ -270,6 +279,8 @@ static void test_format(void)
         {SAVE_HEADER_LEN + 110, 2},                   /* day_sad */
         {SAVE_HEADER_LEN + 111, 2},                   /* day_cared */
         {SAVE_HEADER_LEN + 116, PET_STAGE_COUNT + 1}, /* grown */
+        {SAVE_HEADER_LEN + 120, 2},                   /* pin_on */
+        {SAVE_HEADER_LEN + 123, 0x28},                /* pin 10240 > 9999 */
     };
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         uint8_t r[SAVE_RECORD_MAX];

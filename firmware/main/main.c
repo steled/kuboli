@@ -252,7 +252,9 @@ static save_settings_t to_save(const ui_settings_t *s)
                                .fixed_offset_min = s->fixed_offset_min,
                                .night_start_min = s->night_start_min,
                                .night_end_min = s->night_end_min,
-                               .volume = s->volume};
+                               .volume = s->volume,
+                               .pin_on = s->pin_on,
+                               .pin = s->pin};
     return o;
 }
 
@@ -262,7 +264,9 @@ static ui_settings_t from_save(const save_settings_t *s)
                              .fixed_offset_min = s->fixed_offset_min,
                              .night_start_min = s->night_start_min,
                              .night_end_min = s->night_end_min,
-                             .volume = s->volume};
+                             .volume = s->volume,
+                             .pin_on = s->pin_on,
+                             .pin = s->pin};
     return o;
 }
 
