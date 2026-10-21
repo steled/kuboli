@@ -17,6 +17,7 @@
  *   96 hatch_utc i64 (payload 104; shorter payloads read it as 0 = unknown)
  *   104 stars u16, themes u16 | 108 theme, star_pending, day_sad, day_cared u8
  *   112 theme_day i32 (payload 116, stars and themes; shorter payloads read 0 = classic look)
+ *   116 grown u8, 3 reserved (payload 120; shorter payloads read 0: stage from the age)
  * A newer firmware may append fields; longer payloads are accepted and the tail is ignored. */
 
 static void put16(uint8_t *p, uint16_t v)
@@ -98,6 +99,7 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     p[110] = d->pet.day_sad;
     p[111] = d->pet.day_cared;
     put32(p + 112, (uint32_t)d->pet.theme_day);
+    p[116] = d->pet.grown;
 
     put32(buf, SAVE_MAGIC);
     put16(buf + 4, SAVE_VERSION);
@@ -117,7 +119,8 @@ static bool valid(const save_data_t *d)
     const pet_state_t *p = &d->pet;
     if (p->themes >> PET_THEME_COUNT || p->theme >= PET_THEME_COUNT ||
         (p->theme != PET_THEME_CLASSIC && !((p->themes >> p->theme) & 1u)) ||
-        p->star_pending > PET_STAR_PENDING_MAX || p->day_sad > 1 || p->day_cared > 1) {
+        p->star_pending > PET_STAR_PENDING_MAX || p->day_sad > 1 || p->day_cared > 1 ||
+        p->grown > PET_STAGE_COUNT) {
         return false;
     }
     const save_settings_t *s = &d->settings;
@@ -176,6 +179,9 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
         d.pet.day_sad = p[110];
         d.pet.day_cared = p[111];
         d.pet.theme_day = (int32_t)get32(p + 112);
+    }
+    if (plen >= 120) {
+        d.pet.grown = p[116];
     }
     if (p[68] > 1) {
         return SAVE_INVALID;

@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Spielkern: Wachsen wird eine Szene: Kind am 7. Tag, groß am 1. Monats-Geburtstag, aber erst wenn das Kind antippt; neue Stufe im Spielstand (alte Spielstände behalten ihre Stufe). Oberfläche folgt.
 - Fix: Partyhut auch auf der Seite liegend ganz zu sehen (Kubolis Container hat seitlich Platz); der Bildschirm geht nicht mehr mitten in einer Animation aus (Reaktion, Umkippen, Auspacken); Langdruck fürs Eltern-Menü zählt auch dort, wo Kubolis Berührungsfläche in die Leiste reicht.
 - Fix: Im Kopfstand war der Partyhut abgeschnitten (Kubolis Container hat jetzt unten Platz); das Kind trägt einen 80-px-Hut (alle Stufen ~45 % der Körperbreite).
 - Fix: Eltern-Menü per Langdruck wieder überall auf der Leiste: Der Sterne-Zähler (Tippfläche reichte in die Leiste) und Kubolis Container (reicht beim großen Kuboli in die Leiste) nahmen den Druck an. Der Sterne-Zähler öffnet das Kinder-Menü nur noch per kurzem Tipp; der Simulator prüft den Langdruck an 7 Stellen. Admin „+1 Tag Alter“ verschiebt auch das Schlüpfdatum, damit Geburtstage mitwandern.

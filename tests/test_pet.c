@@ -282,27 +282,57 @@ static void test_nap_and_exhaustion(void)
 
 static void test_stages(void)
 {
+    /* growing up is a scene (user, 2026-10-21): due on the 7th day and on the first monthly
+     * birthday, but Kuboli only grows when the child taps (pet_grow) */
     pet_config_t c = pet_default_config();
     pet_state_t s;
-    new_pet(&s, &c, AT(8, 0));
-    int64_t t = AT(8, 0);
-    int changes = 0;
-    for (int h = 1; h <= 15 * 24; h++) {
-        t += HOUR;
-        if (pet_advance(&s, &c, t) & PET_EVENT_STAGE_CHANGED) {
-            changes++;
-            CHECK(s.age_s == B->stage_start_s[pet_stage(&s)]);
-        }
-    }
-    CHECK(changes == 2);
-    CHECK(pet_stage(&s) == PET_STAGE_ADULT);
+    new_pet(&s, &c, AT(8, 0)); /* hatched on 2026-10-17 */
+    CHECK(pet_stage(&s) == PET_STAGE_BABY && s.grown == PET_STAGE_BABY + 1);
+    CHECK(pet_stage_due(&s, &c, AT(23, 59) + 6 * DAY) == PET_STAGE_BABY); /* Oct 23 */
+    CHECK(pet_grow(&s, &c, AT(8, 0) + 6 * DAY) == PET_RESULT_INVALID);
+    int64_t t = AT(0, 0) + 7 * DAY; /* 2026-10-24, the weekly birthday */
+    pet_advance(&s, &c, t);
+    CHECK(pet_stage_due(&s, &c, t) == PET_STAGE_CHILD);
+    CHECK(pet_stage(&s) == PET_STAGE_BABY); /* waits for the tap */
+    t += 3 * DAY;
+    pet_advance(&s, &c, t);
+    CHECK(pet_stage(&s) == PET_STAGE_BABY && pet_stage_due(&s, &c, t) == PET_STAGE_CHILD);
+    CHECK(pet_grow(&s, &c, t) == PET_RESULT_OK && pet_stage(&s) == PET_STAGE_CHILD);
+    CHECK(pet_grow(&s, &c, t) == PET_RESULT_INVALID); /* one step per tap, adult not due yet */
+    const int64_t nov16 = AT(23, 0) + 30 * DAY, nov17 = AT(0, 0) + 31 * DAY;
+    CHECK(pet_stage_due(&s, &c, nov16) == PET_STAGE_CHILD);
+    CHECK(pet_stage_due(&s, &c, nov17) == PET_STAGE_ADULT); /* first monthly birthday */
+    CHECK(pet_grow(&s, &c, nov17) == PET_RESULT_OK && pet_stage(&s) == PET_STAGE_ADULT);
+    CHECK(pet_grow(&s, &c, nov17 + 400 * DAY) == PET_RESULT_INVALID); /* adult for good */
+    CHECK(pet_stage_due(&s, &c, nov17 + 400 * DAY) == PET_STAGE_ADULT);
 
-    s.age_s = B->stage_start_s[PET_STAGE_CHILD] - 1;
-    CHECK(pet_stage(&s) == PET_STAGE_BABY);
-    s.age_s = B->stage_start_s[PET_STAGE_CHILD];
-    CHECK(pet_stage(&s) == PET_STAGE_CHILD);
-    s.age_s = INT64_MAX;
-    CHECK(pet_stage(&s) == PET_STAGE_ADULT); /* stays adult forever */
+    /* a month without the birthday's day number: the last day counts (Jan 31 -> Feb 28) */
+    pet_state_t m;
+    new_pet(&m, &c, AT(8, 0));
+    m.grown = PET_STAGE_CHILD + 1;
+    const int64_t feb1 = 1801440000LL;                                /* 2027-02-01 00:00 UTC */
+    m.hatch_utc = feb1 - DAY;                                         /* 2027-01-31 */
+    CHECK(pet_stage_due(&m, &c, feb1 + 26 * DAY) == PET_STAGE_CHILD); /* Feb 27 */
+    CHECK(pet_stage_due(&m, &c, feb1 + 27 * DAY) == PET_STAGE_ADULT); /* Feb 28 */
+
+    /* a save from before (no stage field): the old age rule keeps what it showed */
+    pet_state_t o;
+    new_pet(&o, &c, AT(8, 0));
+    o.grown = 0;
+    o.age_s = 3 * DAY;
+    CHECK(pet_stage(&o) == PET_STAGE_CHILD);
+    pet_advance(&o, &c, AT(9, 0));
+    CHECK(o.grown == PET_STAGE_CHILD + 1 && pet_stage(&o) == PET_STAGE_CHILD);
+    o.grown = 0;
+    o.age_s = 20 * DAY;
+    pet_advance(&o, &c, AT(10, 0));
+    CHECK(pet_stage(&o) == PET_STAGE_ADULT);
+
+    /* still in the gift box: nothing to grow */
+    pet_state_t g;
+    pet_init(&g, &c, AT(8, 0));
+    CHECK(pet_stage_due(&g, &c, AT(8, 0) + 40 * DAY) == PET_STAGE_BABY);
+    CHECK(pet_grow(&g, &c, AT(8, 0) + 40 * DAY) == PET_RESULT_INVALID);
 }
 
 static void test_actions(void)
@@ -589,8 +619,9 @@ static void test_balance_table(void)
     CHECK(B->very_low_threshold < B->low_threshold && B->low_threshold < B->happy_threshold);
     CHECK(B->offline_decay_cap_s == 8 * HOUR); /* ADR 0003 */
     CHECK(B->offline_decay_cap_s % MIN == 0);
-    CHECK(B->stage_start_s[PET_STAGE_BABY] == 0);
-    CHECK(B->stage_start_s[PET_STAGE_CHILD] < B->stage_start_s[PET_STAGE_ADULT]);
+    CHECK(B->legacy_stage_s[PET_STAGE_BABY] == 0);
+    CHECK(B->legacy_stage_s[PET_STAGE_CHILD] < B->legacy_stage_s[PET_STAGE_ADULT]);
+    CHECK(B->grow_child_days == 7 && B->grow_adult_months == 1);
     CHECK(B->feed_full_at <= PET_NEED_MAX && B->play_min_energy > 0);
     CHECK(B->pet_fun_cap > B->low_threshold && B->pet_fun_cap < B->happy_threshold);
 }

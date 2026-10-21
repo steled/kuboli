@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "pet_balance.h"
+#include "timeutil.h"
 
 #define SECONDS_PER_DAY 86400
 #define NIGHT_START_DEFAULT (19 * 60 + 30)
@@ -76,17 +77,76 @@ void pet_init(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
     s->dizzy_until_utc = 0;
     s->asleep = pet_is_night(cfg, now_utc) ? 1 : 0;
     s->unhatched = 1;
+    s->grown = PET_STAGE_BABY + 1;
 }
 
-pet_stage_t pet_stage(const pet_state_t *s)
+/* The stage by the old rule (age only): for saves from before growing up was a scene. */
+static pet_stage_t legacy_stage(const pet_state_t *s)
 {
     pet_stage_t st = PET_STAGE_BABY;
     for (int i = 0; i < PET_STAGE_COUNT; i++) {
-        if (s->age_s >= k_pet_balance.stage_start_s[i]) {
+        if (s->age_s >= k_pet_balance.legacy_stage_s[i]) {
             st = (pet_stage_t)i;
         }
     }
     return st;
+}
+
+pet_stage_t pet_stage(const pet_state_t *s)
+{
+    if (s->grown >= 1 && s->grown <= PET_STAGE_COUNT) {
+        return (pet_stage_t)(s->grown - 1);
+    }
+    return legacy_stage(s);
+}
+
+static uint8_t month_days(int32_t year, uint8_t month)
+{
+    static const uint8_t k_days[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    const bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    return month == 2 && leap ? 29 : k_days[(month - 1) % 12];
+}
+
+pet_stage_t pet_stage_due(const pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
+{
+    if (!s || !cfg || s->unhatched) {
+        return s ? pet_stage(s) : PET_STAGE_BABY;
+    }
+    const pet_balance_t *b = &k_pet_balance;
+    const int64_t off = (int64_t)cfg->utc_offset_min * 60;
+    const timeutil_civil_t t = timeutil_from_utc(now_utc + off);
+    const timeutil_civil_t h = timeutil_from_utc(pet_hatch_utc(s) + off);
+    const timeutil_civil_t t0 = {.year = t.year, .month = t.month, .day = t.day};
+    const timeutil_civil_t h0 = {.year = h.year, .month = h.month, .day = h.day};
+    const int64_t days = (timeutil_to_utc(&t0) - timeutil_to_utc(&h0)) / SECONDS_PER_DAY;
+    /* the monthly birthday: the same day number, or the month's last day if it is shorter */
+    const int32_t months = (t.year - h.year) * 12 + (t.month - h.month);
+    const uint8_t last = month_days(t.year, t.month);
+    const uint8_t bday = h.day > last ? last : h.day;
+    const bool month_reached =
+        months > b->grow_adult_months || (months == b->grow_adult_months && t.day >= bday);
+    pet_stage_t due = PET_STAGE_BABY;
+    if (days >= b->grow_child_days) {
+        due = PET_STAGE_CHILD;
+    }
+    if (due == PET_STAGE_CHILD && month_reached) {
+        due = PET_STAGE_ADULT;
+    }
+    const pet_stage_t now = pet_stage(s);
+    return due > now ? due : now; /* never shrinks */
+}
+
+pet_result_t pet_grow(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
+{
+    if (!s || !cfg) {
+        return PET_RESULT_INVALID;
+    }
+    const pet_stage_t now = pet_stage(s);
+    if (pet_stage_due(s, cfg, now_utc) <= now) {
+        return PET_RESULT_INVALID;
+    }
+    s->grown = (uint8_t)(now + 2); /* one stage up: grown is stage + 1 */
+    return PET_RESULT_OK;
 }
 
 /* One simulated minute at time t (start of the minute). */
@@ -171,15 +231,14 @@ uint32_t pet_advance(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
     /* whole minutes only; the remainder (< 60 s) carries over. last_utc <= end <= now_utc. */
     const int64_t end = now_utc - (int64_t)(elapsed % 60);
 
-    pet_stage_t stage_before = pet_stage(s);
+    if (s->grown == 0) { /* an older save: keep the stage it showed (old age rule) */
+        s->grown = (uint8_t)(legacy_stage(s) + 1);
+    }
     uint64_t age_gain = minutes * 60;
     if (age_gain > (uint64_t)b->offline_age_cap_s) {
         age_gain = (uint64_t)b->offline_age_cap_s;
     }
     s->age_s = s->age_s > INT64_MAX - (int64_t)age_gain ? INT64_MAX : s->age_s + (int64_t)age_gain;
-    if (pet_stage(s) != stage_before) {
-        ev |= PET_EVENT_STAGE_CHANGED;
-    }
 
     uint64_t sim_minutes = minutes;
     const uint64_t cap_minutes = (uint64_t)b->offline_decay_cap_s / 60;

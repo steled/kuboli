@@ -25,9 +25,11 @@ const pet_balance_t k_pet_balance = {
     .happy_threshold = PCT(70),
     .offline_decay_cap_s = HOURS(8),
     .offline_age_cap_s = HOURS(24),
-    .stage_start_s = {[PET_STAGE_BABY] = 0,
-                      [PET_STAGE_CHILD] = DAYS(2),
-                      [PET_STAGE_ADULT] = DAYS(14)},
+    .grow_child_days = 7,
+    .grow_adult_months = 1,
+    .legacy_stage_s = {[PET_STAGE_BABY] = 0,
+                       [PET_STAGE_CHILD] = DAYS(2),
+                       [PET_STAGE_ADULT] = DAYS(14)},
     .dizzy_s = 10,
     .feed_satiety = PCT(25), /* one apple; a meal takes 2-4 (user) */
     .feed_hygiene = PCT(1),  /* per apple */

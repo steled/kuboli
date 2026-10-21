@@ -120,6 +120,13 @@ int main(int argc, char **argv)
                 size_t count = (day % 7) >= 5 ? sizeof(k_weekend) / sizeof(k_weekend[0])
                                               : sizeof(k_weekday) / sizeof(k_weekday[0]);
                 for (size_t i = 0; i < count; i++) {
+                    if (plan[i].h * 60 + plan[i].m == minute_of_day &&
+                        pet_grow(&s, &cfg, t) == PET_RESULT_OK) {
+                        /* growing is due on a birthday: the child taps the cake at its first
+                         * visit of the day (user, 2026-10-21) */
+                        printf("Tag %d: Kuboli wird %s (Torte angetippt)\n", day + 1,
+                               k_stage_de[pet_stage(&s)]);
+                    }
                     if (plan[i].h * 60 + plan[i].m == minute_of_day) {
                         if (plan[i].a == PET_ACTION_BRUSH) {
                             /* the child brushes when the toothbrush shows (teeth due) */

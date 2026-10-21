@@ -79,8 +79,8 @@ typedef enum {
 /* Events reported by pet_advance(), as a bit mask. */
 #define PET_EVENT_FELL_ASLEEP (1u << 0)
 #define PET_EVENT_WOKE_UP (1u << 1)
-#define PET_EVENT_STAGE_CHANGED (1u << 2)
-#define PET_EVENT_NEED_LOW (1u << 3) /* a need dropped below the low threshold */
+#define PET_EVENT_STAGE_CHANGED (1u << 2) /* unused since growing is a scene (2026-10-21) */
+#define PET_EVENT_NEED_LOW (1u << 3)      /* a need dropped below the low threshold */
 #define PET_EVENT_CLOCK_BACK (1u << 4)
 #define PET_EVENT_CAPPED (1u << 5) /* offline time exceeded the cap */
 
@@ -107,6 +107,7 @@ typedef struct {
     uint8_t day_sad;              /* this day: was sad while awake */
     uint8_t day_cared;            /* this day: got care at least once */
     int32_t theme_day;            /* local day number of the last theme change (0 = never) */
+    uint8_t grown;                /* stage reached + 1 (0: unknown, older save: set from age) */
     int64_t meal_window_utc;      /* start of the current meal (0 = none) */
 } pet_state_t;
 
@@ -141,6 +142,12 @@ pet_result_t pet_wash(pet_state_t *s, const pet_config_t *cfg, int32_t amount, i
 
 pet_mood_t pet_mood(const pet_state_t *s, int64_t now_utc);
 pet_stage_t pet_stage(const pet_state_t *s);
+/* The stage Kuboli may grow into now (user, 2026-10-21): child on the 7th day after hatching,
+ * adult on its first monthly birthday (local calendar). Greater than pet_stage() while the
+ * growing scene waits for the child's tap. */
+pet_stage_t pet_stage_due(const pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
+/* The child tapped: one stage up if due. PET_RESULT_INVALID otherwise. */
+pet_result_t pet_grow(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
 bool pet_is_night(const pet_config_t *cfg, int64_t utc);
 
 /* Need as rounded percent 0..100. */

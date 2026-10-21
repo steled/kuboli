@@ -119,6 +119,7 @@ static save_data_t sample(int k)
     d.pet.day_sad = (uint8_t)((k >> 4) & 1);
     d.pet.day_cared = (uint8_t)((k >> 5) & 1);
     d.pet.theme_day = 20740 + k;
+    d.pet.grown = (uint8_t)(k % (PET_STAGE_COUNT + 1));
     d.settings.auto_dst = k & 1;
     d.settings.fixed_offset_min = (int16_t)(k % 2 ? -720 : 840);
     d.settings.night_start_min = (uint16_t)(19 * 60 + 30 + k % 60);
@@ -148,7 +149,7 @@ static bool same(const save_data_t *a, const save_data_t *b)
            a->pet.themes == b->pet.themes && a->pet.theme == b->pet.theme &&
            a->pet.star_pending == b->pet.star_pending && a->pet.day_sad == b->pet.day_sad &&
            a->pet.day_cared == b->pet.day_cared && a->pet.theme_day == b->pet.theme_day &&
-           a->settings.auto_dst == b->settings.auto_dst &&
+           a->pet.grown == b->pet.grown && a->settings.auto_dst == b->settings.auto_dst &&
            a->settings.fixed_offset_min == b->settings.fixed_offset_min &&
            a->settings.night_start_min == b->settings.night_start_min &&
            a->settings.night_end_min == b->settings.night_end_min &&
@@ -237,6 +238,13 @@ static void test_format(void)
     CHECK(save_decode(mid, SAVE_HEADER_LEN + 104, &out, NULL) == SAVE_OK);
     CHECK(out.pet.hatch_utc == d.pet.hatch_utc && out.pet.stars == 0 && out.pet.star_pending == 0 &&
           out.pet.theme_day == 0);
+    /* a record with stars and themes (116-byte payload): the stage is unknown (0) */
+    memcpy(mid, buf, SAVE_HEADER_LEN + 116);
+    mid[6] = 116;
+    reseal(mid);
+    CHECK(save_decode(mid, SAVE_HEADER_LEN + 116, &out, NULL) == SAVE_OK);
+    CHECK(out.pet.stars == d.pet.stars && out.pet.theme_day == d.pet.theme_day &&
+          out.pet.grown == 0);
 
     /* values out of range are rejected even with a correct CRC */
     static const struct {
@@ -258,9 +266,10 @@ static void test_format(void)
         {SAVE_HEADER_LEN + 106, 0x80},            /* themes: unknown theme bit */
         {SAVE_HEADER_LEN + 108, PET_THEME_COUNT}, /* theme out of range */
         {SAVE_HEADER_LEN + 109, PET_STAR_PENDING_MAX + 1}, /* star_pending */
-        {SAVE_HEADER_LEN + 108, PET_THEME_BLUE}, /* selected but not unlocked (sample 3) */
-        {SAVE_HEADER_LEN + 110, 2},              /* day_sad */
-        {SAVE_HEADER_LEN + 111, 2},              /* day_cared */
+        {SAVE_HEADER_LEN + 108, PET_THEME_BLUE},      /* selected but not unlocked (sample 3) */
+        {SAVE_HEADER_LEN + 110, 2},                   /* day_sad */
+        {SAVE_HEADER_LEN + 111, 2},                   /* day_cared */
+        {SAVE_HEADER_LEN + 116, PET_STAGE_COUNT + 1}, /* grown */
     };
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         uint8_t r[SAVE_RECORD_MAX];

@@ -14,7 +14,10 @@ typedef struct {
     int32_t happy_threshold;                      /* all needs at or above: happy */
     int64_t offline_decay_cap_s;                  /* ADR 0003: at most 8 h of need decay */
     int64_t offline_age_cap_s;                    /* age gained per jump at most */
-    int64_t stage_start_s[PET_STAGE_COUNT];       /* age at which a stage begins */
+    /* growing up (user, 2026-10-21): due on a birthday, then waits for the child's tap */
+    uint8_t grow_child_days;   /* baby -> child on this day after hatching (weekly birthday) */
+    uint8_t grow_adult_months; /* child -> adult on this monthly birthday */
+    int64_t legacy_stage_s[PET_STAGE_COUNT]; /* the old age thresholds: saves without a stage */
     int64_t dizzy_s;
     int32_t feed_satiety, feed_hygiene, feed_full_at;
     int32_t clean_full_at; /* washing declined from here on, like feeding (user, 2026-10-18) */

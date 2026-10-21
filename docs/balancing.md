@@ -19,6 +19,7 @@ Annahmen der Simulation:
   - 18:30 Füttern, 18:35 Waschen, 19:15 Gute Nacht
 - **Mahlzeit:** Bei jedem Füttern gibt das Kind Äpfel, bis Kuboli den Kopf schüttelt (satt ab 90 %); Spalte „Aepfel“ zählt die Äpfel pro Tag.
 - **Zähneputzen:** werktags 07:11 und 18:40, am Wochenende 07:32 und 18:40, jeweils nur, wenn es dran ist (nach der Nacht, nach 3 Äpfeln in 30 min); Spalte „Zaehne“.
+- **Wachsen** (seit 2026-10-21): Kuboli wird am 7. Tag nach dem Schlüpfen zum Kind und am 1. Monats-Geburtstag groß, aber erst, wenn das Kind die Geburtstagstorte antippt; die Simulation tippt beim ersten geplanten Kontakt des Tages („Tag 7: Kuboli wird Kind“). Die Stufe ändert die Bedürfnisse nicht.
 - **Reaktion des Kindes:** Ist Kuboli bei einem geplanten Kontakt unter 40 % satt, gibt das Kind eine zusätzliche Mahlzeit (Spalte „Extra-Mahlzeit“).
 - „Abgelehnt“ zählt Aktionen, die Kuboli ablehnt (satt, zu müde, Nachtruhe).
 

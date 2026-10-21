@@ -37,7 +37,8 @@ SCENARIO ?= normal
 sim: build/pet_sim
 	./build/pet_sim $(SCENARIO)
 
-build/pet_sim: ../tools/pet_sim/pet_sim.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c $(HDRS) | build
+build/pet_sim: ../tools/pet_sim/pet_sim.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c \
+               $(COMP)/timeutil/timeutil.c $(HDRS) | build
 	$(CC) $(CFLAGS) $(filter %.c,$^) -o $@
 
 # libFuzzer run of the save game parser (phase 7, needs clang):
