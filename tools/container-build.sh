@@ -9,7 +9,7 @@ cd /work/firmware
 idf.py build
 idf.py size | tee build/size-report.txt
 
-export NM=xtensa-esp32s3-elf-nm STRINGS=xtensa-esp32s3-elf-strings
+export NM=xtensa-esp32s3-elf-nm STRINGS=xtensa-esp32s3-elf-strings OBJCOPY=xtensa-esp32s3-elf-objcopy
 /work/tools/network-gate.sh build/kuboli.elf | tee build/network-gate.txt
 /work/tools/size-budget.sh build/kuboli.bin | tee -a build/size-report.txt
 
