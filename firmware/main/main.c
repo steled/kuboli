@@ -181,6 +181,13 @@ static void set_utc_from_usb(int64_t utc)
     plat_set_utc(NULL, utc); /* the pet rebases on its next tick if the clock went back */
 }
 
+/* UI events on the console (and later the board self-test) */
+static void plat_trace(void *ctx, const char *event)
+{
+    (void)ctx;
+    ESP_LOGI("ui", "%s", event);
+}
+
 static void lvgl_log(lv_log_level_t level, const char *buf)
 {
     crashinfo_lvgl_log(level, buf);
@@ -482,6 +489,7 @@ void app_main(void)
         .settings_changed = plat_settings_changed,
         .toggle_power_log = plat_toggle_power_log,
         .toggle_power_save = plat_toggle_power_save,
+        .trace = plat_trace,
     };
     const ui_settings_t settings =
         have_save ? from_save(&saved.settings) : (ui_settings_t)UI_SETTINGS_DEFAULT;

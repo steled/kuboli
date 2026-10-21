@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix PIN (Board-Test des Nutzers): Der 4. Punkt leuchtet kurz auf, bevor die PIN geprüft wird; jede falsche PIN ist sichtbar (Punkte wackeln, „Noch 2 Versuche“ / „Noch 1 Versuch“), vorher sah der zweite Fehlversuch aus wie „nichts passiert“. Gesperrt bleibt das Ziffernfeld offen und zählt die Sekunden herunter, die Ziffern sind abgedunkelt; danach geht es dort direkt weiter. Oberflächen-Ereignisse stehen in der seriellen Ausgabe (`ui: pin wrong 2`). Simulator-Test mit echten Fingertipps auf die Tasten.
 - Fix: Die Netzwerk-Prüfung (ADR 0007) durchsucht nur noch, was geflasht wird; Debug-Infos ergaben zufällig „T.io“ wie einen Hostnamen.
 - PIN fürs Eltern-Menü (Nutzer): 4 Ziffern, Standard aus, im Eltern-Menü einschaltbar („PIN“ auf Seite 1). Nach dem 3-s-Halten fragt ein Ziffernfeld; 3 Fehlversuche sperren 1 min. Hinweis bei leicht zu erratenden PINs. PIN vergessen: Kuboli per USB anschließen, `tools/pin-reset.py` (USB-Befehl `PIN OFF`). Spielstand: Nutzdaten 124 Byte.
 - Fix: Kein neuer Konfetti-Schub, während Apfel, Seife oder Zahnbürste gezogen werden oder Kuboli reagiert. Spielkern (Nutzer): Im Nickerchen lehnt Kuboli Füttern, Waschen, Zähneputzen und Spielen ab („Pssst, ich schlafe. Tipp auf den Mond.“) statt aufzuwachen; Zähneputzen zusätzlich 30 min vor der Nachtruhe; am Wochenende 6 × Spielen, dann 30 min Pause (werktags 4 ×, 45 min); Spielen kostet 3 % Sauberkeit. Timer im Eltern-Menü minutengenau von 1 bis 120 min.

@@ -11,15 +11,29 @@
 
 static struct {
     lv_obj_t *panel, *title, *hint, *dot[4];
+    lv_obj_t *key[12];
+    lv_timer_t *submit; /* the 4th dot shows briefly before the PIN is checked */
     ui_pin_done_cb_t done;
     char digits[4];
     uint8_t count;
+    bool locked;
 } q;
+
+#define SUBMIT_MS 250
 
 static void show_dots(void)
 {
     for (int i = 0; i < 4; i++) {
         lv_obj_set_style_bg_opa(q.dot[i], i < q.count ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    }
+}
+
+static void submit_cb(lv_timer_t *t)
+{
+    (void)t;
+    q.submit = NULL;
+    if (q.done) {
+        q.done(q.digits[0] * 1000 + q.digits[1] * 100 + q.digits[2] * 10 + q.digits[3]);
     }
 }
 
@@ -38,19 +52,20 @@ static void key_cb(lv_event_t *e)
         return;
     }
     if (key == 11) {
-        if (q.count > 0) {
+        if (q.count > 0 && q.count < 4) {
             q.count--;
         }
         show_dots();
         return;
     }
-    if (q.count >= 4) {
-        return; /* waiting for the caller */
+    if (q.count >= 4 || q.locked) {
+        return; /* waiting for the caller, or locked */
     }
     q.digits[q.count++] = (char)key;
     show_dots();
-    if (q.count == 4 && q.done) {
-        q.done(q.digits[0] * 1000 + q.digits[1] * 100 + q.digits[2] * 10 + q.digits[3]);
+    if (q.count == 4) {
+        q.submit = lv_timer_create(submit_cb, SUBMIT_MS, NULL);
+        lv_timer_set_repeat_count(q.submit, 1);
     }
 }
 
@@ -79,6 +94,7 @@ void ui_pin_open(const char *title, const char *hint, ui_pin_done_cb_t done)
     }
     q.done = done;
     q.count = 0;
+    q.locked = false;
     q.panel = lv_obj_create(lv_layer_top()); /* above the parents' menu */
     lv_obj_remove_style_all(q.panel);
     lv_obj_set_scrollable(q.panel, false);
@@ -110,7 +126,7 @@ void ui_pin_open(const char *title, const char *hint, ui_pin_done_cb_t done)
         "1", "2", "3", "4", "5", "6", "7", "8", "9", LV_SYMBOL_CLOSE, "0", LV_SYMBOL_BACKSPACE};
     static const int k_id[12] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0, 11};
     for (int i = 0; i < 12; i++) {
-        lv_obj_t *b = key(q.panel, k_label[i], k_id[i]);
+        lv_obj_t *b = q.key[i] = key(q.panel, k_label[i], k_id[i]);
         lv_obj_align(b, LV_ALIGN_TOP_MID, (i % 3 - 1) * (KEY_W + KEY_GAP),
                      148 + (i / 3) * (KEY_H + KEY_GAP));
     }
@@ -135,6 +151,51 @@ void ui_pin_retry(const char *title, const char *hint, uint32_t hint_color)
     }
 }
 
+static void shake_cb(void *obj, int32_t v)
+{
+    for (int i = 0; i < 4; i++) {
+        if (q.dot[i]) {
+            lv_obj_set_style_translate_x(q.dot[i], v, 0);
+        }
+    }
+    (void)obj;
+}
+
+static void shake_done_cb(lv_anim_t *a)
+{
+    shake_cb(a->var, 0); /* back in line */
+}
+
+void ui_pin_shake(void)
+{
+    if (!q.panel) {
+        return;
+    }
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, q.panel);
+    lv_anim_set_exec_cb(&a, shake_cb);
+    lv_anim_set_values(&a, -12, 12);
+    lv_anim_set_duration(&a, 60);
+    lv_anim_set_reverse_duration(&a, 60);
+    lv_anim_set_repeat_count(&a, 3);
+    lv_anim_set_completed_cb(&a, shake_done_cb);
+    lv_anim_start(&a);
+}
+
+void ui_pin_set_locked(bool locked)
+{
+    if (!q.panel) {
+        return;
+    }
+    q.locked = locked;
+    for (int i = 0; i < 12; i++) {
+        if (q.key[i] && i != 9) { /* cancel stays */
+            lv_obj_set_style_opa(q.key[i], locked ? LV_OPA_30 : LV_OPA_COVER, 0);
+        }
+    }
+}
+
 bool ui_pin_is_open(void)
 {
     return q.panel != NULL;
@@ -142,12 +203,20 @@ bool ui_pin_is_open(void)
 
 void ui_pin_close(void)
 {
+    if (q.submit) {
+        lv_timer_delete(q.submit);
+        q.submit = NULL;
+    }
     if (q.panel) {
-        lv_obj_delete(q.panel);
+        lv_anim_delete(q.panel, shake_cb);
+        lv_obj_delete_async(q.panel); /* may run in a key's own event */
     }
     q.panel = NULL;
     for (int i = 0; i < 4; i++) {
         q.dot[i] = NULL;
+    }
+    for (int i = 0; i < 12; i++) {
+        q.key[i] = NULL;
     }
 }
 

@@ -12,6 +12,7 @@
 #include "lvgl.h"
 #include "png_write.h"
 #include "ui.h"
+#include "ui_pin.h"
 
 #define W 480
 #define H 480
@@ -86,7 +87,39 @@ static void plat_diag_info(void *ctx, char *buf, size_t len)
         LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH);
 }
 
+/* UI events since the last trace_clear(), for the scenes' checks */
+static char trace_buf[8192];
+
+static void plat_trace(void *ctx, const char *event)
+{
+    (void)ctx;
+    printf("ui: %s\n", event);
+    const size_t n = strlen(trace_buf);
+    if (n + strlen(event) + 2 < sizeof(trace_buf)) {
+        snprintf(trace_buf + n, sizeof(trace_buf) - n, "%s\n", event);
+    }
+}
+
+static void trace_clear(void)
+{
+    trace_buf[0] = '\0';
+}
+
+/* true if this exact event line was traced since the last trace_clear() */
+static bool traced(const char *event)
+{
+    char line[128];
+    snprintf(line, sizeof(line), "%s\n", event);
+    for (const char *p = strstr(trace_buf, line); p; p = strstr(p + 1, line)) {
+        if (p == trace_buf || p[-1] == '\n') {
+            return true;
+        }
+    }
+    return false;
+}
+
 static const ui_platform_t k_platform = {
+    .trace = plat_trace,
     .diag_info = plat_diag_info,
     .set_utc = plat_set_utc,
     .now_utc = plat_now,
@@ -219,6 +252,64 @@ static void pin_type(int pin)
                           NULL);
         run_for(80);
     }
+}
+
+/* one key of the PIN pad, 0..11 in screen order (1-9, cancel, 0, back), with a real tap */
+static void tap_key(int k)
+{
+    tap(240 + (k % 3 - 1) * 104, 148 + (k / 3) * 66 + 29);
+    run_for(150);
+}
+
+/* the first n digits of pin (four digits), tapped */
+static void pin_tap_digits(int pin, int n)
+{
+    const int d[4] = {pin / 1000 % 10, pin / 100 % 10, pin / 10 % 10, pin % 10};
+    for (int i = 0; i < n; i++) {
+        tap_key(d[i] == 0 ? 10 : d[i] - 1);
+    }
+}
+
+static void pin_tap(int pin)
+{
+    pin_tap_digits(pin, 4);
+}
+
+/* how many of the PIN pad's dots are filled (children 2-5: title, hint, dots, keys) */
+static int pin_dots(void)
+{
+    if (!ui_pin_is_open()) {
+        return -1;
+    }
+    lv_obj_t *pad = lv_obj_get_child(lv_layer_top(), -1);
+    int n = 0;
+    for (int i = 0; i < 4; i++) {
+        n += lv_obj_get_style_bg_opa(lv_obj_get_child(pad, 2 + i), 0) == LV_OPA_COVER;
+    }
+    return n;
+}
+
+static int expect(bool ok, const char *what)
+{
+    if (!ok) {
+        fprintf(stderr, "FAIL: %s\n", what);
+    }
+    return ok ? 0 : 1;
+}
+
+#define PIN_PROMPT_TEXT "Bitte die PIN fürs Eltern-Menü eingeben."
+
+static int expect_hint(const char *want)
+{
+    const char *got =
+        ui_pin_is_open()
+            ? lv_label_get_text(lv_obj_get_child(lv_obj_get_child(lv_layer_top(), -1), 1))
+            : "(no pad)";
+    if (strcmp(got, want) != 0) {
+        fprintf(stderr, "FAIL: PIN hint '%s', expected '%s'\n", got, want);
+        return 1;
+    }
+    return 0;
 }
 
 /* a real 3.3 s hold on the need bar */
@@ -982,37 +1073,87 @@ static int scenes(const char *dir)
     ui_debug_close_parents();
     run_for(300);
 
-    /* holding the bar now asks for the PIN; three wrong tries lock it for a minute */
+    /* holding the bar now asks for the PIN; three wrong tries lock it for a minute. Real taps
+     * on the keys, and every step must show (user, 2026-10-21: the second wrong PIN showed no
+     * hint, the 4th dot never lit up) */
     ui_input_activity();
+    trace_clear();
     hold_bar();
     rc |= save(dir, "14e-pin-abfrage");
-    if (ui_debug_parents_is_open()) {
-        fprintf(stderr, "the parents' menu opened without the PIN\n");
-        rc = 1;
-    }
-    for (int i = 0; i < 3; i++) {
-        pin_type(1111);
-        run_for(200);
-    }
-    rc |= save(dir, "14f-pin-gesperrt");
-    run_for(3000);
-    hold_bar(); /* still locked */
-    pin_type(1234);
-    run_for(300);
-    if (ui_debug_parents_is_open()) {
-        fprintf(stderr, "the locked PIN pad accepted the PIN\n");
-        rc = 1;
-    }
-    run_for(61000);
+    rc |= expect(ui_pin_is_open() && traced("pin asked"), "holding the bar asks for the PIN");
+    rc |= expect(!ui_debug_parents_is_open(), "the parents' menu waits for the PIN");
+    pin_tap_digits(111, 3);
+    tap_key(0); /* 4th digit: the 4th dot lights up before the PIN is checked */
+    rc |= expect(pin_dots() == 4, "the 4th dot lights up");
+    run_for(400);
+    rc |= expect(pin_dots() == 0 && traced("pin wrong 1"), "a wrong PIN clears the dots");
+    rc |= expect_hint("Falsche PIN. Noch 2 Versuche.");
+    tap_key(9); /* cancel; the tries are not forgotten by cancelling */
+    run_for(400);
+    rc |= expect(!ui_pin_is_open() && traced("pin cancelled"), "cancel closes the pad");
     ui_input_activity();
     hold_bar();
-    pin_type(1234);
+    rc |= expect_hint(PIN_PROMPT_TEXT);
+    pin_tap(1111);
     run_for(400);
-    if (!ui_debug_parents_is_open()) {
-        fprintf(stderr, "the right PIN did not open the parents' menu\n");
-        rc = 1;
+    rc |= expect(traced("pin wrong 2"), "the second wrong PIN after reopening counts");
+    rc |= expect_hint("Falsche PIN. Noch 1 Versuch.");
+    pin_tap(1112);
+    run_for(400);
+    rc |= expect(traced("pin locked"), "the third wrong PIN locks");
+    rc |= expect_hint("Dreimal falsch. Noch 60 s warten.");
+    rc |= save(dir, "14f-pin-gesperrt");
+    trace_clear();
+    pin_tap(1234); /* the right PIN, but locked: ignored */
+    run_for(400);
+    rc |= expect(pin_dots() == 0 && !ui_debug_parents_is_open() && !traced("pin ok"),
+                 "the locked pad ignores digits");
+    for (int i = 0; i < 2; i++) { /* taps keep the screen on while the parent waits */
+        run_for(10000);
+        tap_key(4);
     }
+    run_for(9000);
+    rc |= expect_hint("Dreimal falsch. Noch 29 s warten.");
+    tap_key(9); /* cancel and come back: still locked */
+    run_for(400);
+    ui_input_activity();
+    hold_bar();
+    rc |= expect(ui_pin_is_open(), "the locked pad opens again");
+    rc |= expect_hint("Dreimal falsch. Noch 25 s warten.");
+    pin_tap(1234);
+    run_for(400);
+    rc |= expect(!ui_debug_parents_is_open(), "the PIN still does not open while locked");
+    for (int i = 0; i < 2; i++) {
+        run_for(9000);
+        tap_key(4);
+    }
+    trace_clear();
+    run_for(8000);
+    rc |= expect(traced("pin unlocked") && !strstr(trace_buf, "unlocked\npin unlocked"),
+                 "the lock runs out with the pad open, once");
+    rc |= expect_hint(PIN_PROMPT_TEXT);
+    pin_tap(1234);
+    run_for(400);
+    rc |= expect(ui_debug_parents_is_open() && traced("pin ok"), "the right PIN opens the menu");
     ui_debug_close_parents();
+    run_for(300);
+    /* a right PIN forgets earlier wrong tries */
+    ui_input_activity();
+    trace_clear();
+    hold_bar();
+    pin_tap(1111);
+    run_for(400);
+    rc |= expect(traced("pin wrong 1"), "the tries start again after the right PIN");
+    tap_key(9);
+    run_for(400);
+    /* the screen going off closes the pad and shows Kuboli again later */
+    ui_input_activity();
+    hold_bar();
+    run_for(UI_SCREEN_TIMEOUT_MS + 1000);
+    rc |= expect(!ui_pin_is_open(), "the screen going off closes the pad");
+    tap(240, 240);
+    run_for(500);
+    rc |= expect(!ui_debug_root_hidden(), "Kuboli is back after the pad closed");
     ui_pin_reset(); /* what PIN OFF over USB does */
     run_for(300);
     ui_input_activity();

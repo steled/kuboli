@@ -1,6 +1,7 @@
 #include "ui.h"
 #include "ui_fonts.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -116,6 +117,7 @@ static struct {
     uint8_t pin_tries; /* wrong PINs in a row */
     bool pin_locked;
     uint32_t pin_locked_at;
+    lv_timer_t *pin_lock_timer;      /* countdown while the locked pad is open */
     lv_obj_t *star_btn, *star_label; /* stars collected; opens the children's menu */
     lv_obj_t *claim;                 /* a star earned yesterday, waiting to be tapped */
     bool claim_shown, claim_flying, star_visible;
@@ -130,6 +132,21 @@ static struct {
 static int64_t now_utc(void)
 {
     return u.p.now_utc ? u.p.now_utc(u.p.ctx) : 0;
+}
+
+/* one line per UI event for the serial log and the simulator's checks */
+static void trace(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+static void trace(const char *fmt, ...)
+{
+    if (!u.p.trace) {
+        return;
+    }
+    char line[96];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(line, sizeof(line), fmt, ap);
+    va_end(ap);
+    u.p.trace(u.p.ctx, line);
 }
 
 static bool menu_open(void)
@@ -1603,39 +1620,89 @@ static void parents_open(void)
 }
 
 /* The PIN in front of the parents' menu (user, 2026-10-21): three wrong tries lock it for a
- * minute, so children cannot simply try all numbers. */
+ * minute, so children cannot simply try all numbers. Every step is visible (user: the second
+ * wrong PIN looked like nothing happened): tries left, shaking dots, a countdown. */
 #define PIN_TRIES 3
 #define PIN_LOCK_MS 60000
+#define PIN_PROMPT "Bitte die PIN fürs Eltern-Menü eingeben."
 
-static void pin_lock_close_cb(lv_timer_t *t)
+static uint32_t pin_lock_left_s(void)
 {
-    (void)t;
-    ui_pin_close();
-    lv_obj_set_hidden(u.root, false);
+    if (!u.pin_locked) {
+        return 0;
+    }
+    const uint32_t gone = lv_tick_elaps(u.pin_locked_at);
+    if (gone >= PIN_LOCK_MS) {
+        u.pin_locked = false;
+        return 0;
+    }
+    return (PIN_LOCK_MS - gone + 999) / 1000;
+}
+
+/* while the pad is open and locked: the seconds left, then the normal prompt */
+static void pin_lock_show(void)
+{
+    const uint32_t left = pin_lock_left_s();
+    if (left == 0) {
+        ui_pin_set_locked(false);
+        ui_pin_retry("PIN", PIN_PROMPT, UI_COLOR_MUTED);
+        trace("pin unlocked");
+        return;
+    }
+    char hint[64];
+    snprintf(hint, sizeof(hint), "Dreimal falsch. Noch %u s warten.", (unsigned)left);
+    ui_pin_retry("Gesperrt", hint, UI_COLOR_NO);
+    ui_pin_set_locked(true);
+}
+
+static void pin_lock_tick_cb(lv_timer_t *t)
+{
+    if (ui_pin_is_open()) {
+        pin_lock_show();
+    }
+    if (!ui_pin_is_open() || !u.pin_locked) {
+        lv_timer_delete(t);
+        u.pin_lock_timer = NULL;
+    }
+}
+
+static void pin_lock_watch(void)
+{
+    pin_lock_show();
+    if (u.pin_locked && !u.pin_lock_timer) {
+        u.pin_lock_timer = lv_timer_create(pin_lock_tick_cb, 1000, NULL);
+    }
 }
 
 static void pin_entered(int pin)
 {
     if (pin < 0) { /* cancelled */
+        trace("pin cancelled");
         lv_obj_set_hidden(u.root, false);
         return;
     }
     if (pin == u.settings.pin) {
+        trace("pin ok");
         u.pin_tries = 0;
         ui_pin_close();
         parents_open();
         return;
     }
+    ui_pin_shake();
     if (++u.pin_tries >= PIN_TRIES) {
+        trace("pin locked");
         u.pin_tries = 0;
         u.pin_locked_at = lv_tick_get();
         u.pin_locked = true;
-        ui_pin_retry("Gesperrt", "Dreimal falsch. In einer Minute geht es wieder.", UI_COLOR_NO);
-        lv_timer_t *t = lv_timer_create(pin_lock_close_cb, 2500, NULL);
-        lv_timer_set_repeat_count(t, 1);
+        pin_lock_watch();
         return;
     }
-    ui_pin_retry(NULL, "Falsche PIN. Bitte noch einmal.", UI_COLOR_NO);
+    const unsigned left = PIN_TRIES - u.pin_tries;
+    trace("pin wrong %u", (unsigned)u.pin_tries);
+    char hint[64];
+    snprintf(hint, sizeof(hint), "Falsche PIN. Noch %u %s.", left,
+             left == 1 ? "Versuch" : "Versuche");
+    ui_pin_retry(NULL, hint, UI_COLOR_NO);
 }
 
 static void parents_request(void)
@@ -1645,14 +1712,11 @@ static void parents_request(void)
         return;
     }
     lv_obj_set_hidden(u.root, true);
-    if (u.pin_locked && lv_tick_elaps(u.pin_locked_at) < PIN_LOCK_MS) {
-        ui_pin_open("Gesperrt", "Noch etwas warten, dann geht es wieder.", NULL);
-        lv_timer_t *t = lv_timer_create(pin_lock_close_cb, 2500, NULL);
-        lv_timer_set_repeat_count(t, 1);
-        return;
+    trace("pin asked");
+    ui_pin_open("PIN", PIN_PROMPT, pin_entered);
+    if (pin_lock_left_s() > 0) {
+        pin_lock_watch();
     }
-    u.pin_locked = false;
-    ui_pin_open("PIN", "Bitte die PIN fürs Eltern-Menü eingeben.", pin_entered);
 }
 
 void ui_pin_reset(void)
@@ -2255,6 +2319,11 @@ void ui_debug_close_parents(void)
 {
     ui_parents_close();
     lv_obj_set_hidden(u.root, false);
+}
+
+bool ui_debug_root_hidden(void)
+{
+    return lv_obj_is_hidden(u.root);
 }
 
 void ui_debug_open_parents(void)

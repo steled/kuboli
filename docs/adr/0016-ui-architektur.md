@@ -28,7 +28,7 @@ Vom Nutzer am 2026-10-17 entschieden:
 
 ## Entscheidung
 - **`components/ui`** enthält Screens, Figur und Animationen. Die Komponente hängt nur von LVGL und `pet_core` ab, nicht von ESP-IDF.
-  - Die Plattform übergibt eine Struktur `ui_platform_t` mit Rückrufen: Helligkeit setzen, Display ein/aus, aktuelle UTC-Zeit, Ton abspielen.
+  - Die Plattform übergibt eine Struktur `ui_platform_t` mit Rückrufen: Helligkeit setzen, Display ein/aus, aktuelle UTC-Zeit, Ton abspielen. Ergänzung 2026-10-21: optional `trace` meldet Oberflächen-Ereignisse als Textzeile („pin wrong 2“); auf dem Board stehen sie in der seriellen Ausgabe (später Board-Selbsttest), im Simulator prüfen die Szenen sie.
   - Board und Simulator implementieren diese Rückrufe jeweils selbst.
   - Texte für das Kind (Sprechblase, z. B. „Ich muss mich ausruhen.“) kommen nie allein: Ein Symbol (z. B. der durchgestrichene Ball), Kubolis Gesicht und ein Ton tragen dieselbe Botschaft, damit Kinder, die noch nicht lesen, sie verstehen (Nutzer, 2026-10-17).
   - Bildschirm-Aus und Wecken laufen über `ui_set_screen_on()` und einen Inaktivitäts-Timer in `ui`. Phase 8 setzt hier an, zum Beispiel mit Light-Sleep.

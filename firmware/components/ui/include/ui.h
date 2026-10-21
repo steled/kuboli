@@ -56,6 +56,7 @@ typedef struct {
     void (*set_volume)(void *ctx, uint8_t volume);       /* 0 (mute) .. 100 */
     void (*toggle_power_log)(void *ctx);  /* admin page: battery log on the TF card (phase 8) */
     void (*toggle_power_save)(void *ctx); /* admin page: sleep and clock scaling on/off */
+    void (*trace)(void *ctx, const char *event); /* optional: UI events for the log and tests */
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000
@@ -115,6 +116,7 @@ void ui_debug_action(pet_action_t a);
 void ui_debug_blink(bool on);
 void ui_debug_open_parents(void);
 bool ui_debug_parents_is_open(void);
+bool ui_debug_root_hidden(void); /* the main screen is hidden behind a menu */
 void ui_debug_close_parents(void);
 void ui_debug_react_stroke(void);
 #define UI_DEBUG_REACT_YAWN 0
