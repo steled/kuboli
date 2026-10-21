@@ -43,10 +43,17 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
    - Gewollte Ausnahmen markiert die Oberfläche selbst: `ui_mark_free()` für Teile, die absichtlich hinausgehen (Konfetti, das rollende Gesicht im Salto), `ui_mark_overlay()` für Text absichtlich über einem Bild (Preis auf der Theme-Vorschau).
    - Gegenproben: alte Hut-Fehler (kein Platz unten, kein Platz seitlich), der lange PIN-Hinweis über den Punkten, der Sternezähler hinter der Sprechblase.
    - Erste Funde: Sternezähler und Akku-Symbol schauten hinter Sprechblasen hervor, die Schleife verschwand beim Auspacken, der Rauch der Kerze wurde abgeschnitten, „z Z“ berührte den Körper.
-3. **Kubolis Teile hängen zusammen:** Für jede Kombination aus Stufe, Theme, Lage und Hut prüft der Test, wo die Teile liegen:
+3. **Kubolis Teile hängen zusammen** (umgesetzt 2026-10-21, `simulator/sim_kuboli.c`): Für jede Kombination aus Stufe, Theme, Lage und Hut prüft der Test, wo die Teile liegen:
    - Hut auf dem Kopf, Locke beim Baby, Ohren am Körper,
    - Augen und Mund im Gesicht, zur Lage passend.
-4. **Kombinationen:** alle Stufen (Geschenk, Baby, Kind, groß) × Lagen × Themes × Partyhut × Stimmung und Schlaf, jeweils mit den Prüfungen aus 2 und 3.
+   - Gerechnet wird im Gesichtskoordinatensystem: Das Bild wird um Kubolis Drehung zurückgedreht, bei Bögen zählt der sichtbare Strich.
+   - Gegenproben: Hut dreht nicht mit (492 Meldungen), Locke unter dem Hut versteckt (90).
+4. **Kombinationen** (umgesetzt 2026-10-21, `simulator/tests/test_matrix.c`):
+   - 3 Stufen × 7 Themes, je ein Test; dazu das Geschenk in allen Lagen.
+   - Je 6 Zustände (froh, traurig, schlafend, jeweils mit und ohne Geburtstagshut) × 5 Lagen: aufrecht, rechts, Kopf, links, von links direkt nach rechts.
+   - Die Lagen werden wie am Board durch Kippen erreicht.
+   - Prüfungen aus 2 und 3 bei jedem Bild, zusammen 631 Bilder in etwa 4 s.
+   - Fund: „z Z“ lag beim Hündchen auf dem Schlappohr.
 5. **Bedienung unter Störungen:**
    - Gesten: Füttern, Waschen, Zähneputzen, Spielen, Streicheln, Eltern-Menü halten.
    - Störungen: Konfetti, Torte, Timer-Alarm, Sprechblase, wartender Stern, leerer Akku, Kopfstand.

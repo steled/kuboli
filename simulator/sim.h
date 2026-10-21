@@ -66,6 +66,10 @@ void set_pet(const pet_state_t *s);
  * checks on what is shown. */
 void shot(const char *name);
 
+/* Kubolis parts belong together (sim_kuboli.c): hat on the head (want_hat: a birthday), curl,
+ * ears, eyes above the mouth, in the face's own frame. Call when Kuboli has settled. */
+void check_kuboli(const char *ctx, bool want_hat);
+
 /* UI events (ui_platform_t.trace) since the last trace_clear() */
 void trace_clear(void);
 bool traced(const char *event);

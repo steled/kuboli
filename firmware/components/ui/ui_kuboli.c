@@ -601,7 +601,10 @@ static void apply_size(void)
                    REL(s, k_spot[i][2] * 4 / 5));
     }
     lv_obj_align_to(k.bubble, k.body, LV_ALIGN_OUT_TOP_RIGHT, 50, 30);
-    lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 36, 20); /* clear of the corner */
+    /* clear of the corner, and of floppy ears that hang out beside the head */
+    const int32_t ear_out =
+        k_theme[k.theme].ears == EARS_FLOPPY ? -REL(s, k_ear_box[EARS_FLOPPY][0]) : 0;
+    lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 36 + ear_out, 20);
     lv_obj_set_size(k.touch, s + 120, s + 90);
     lv_obj_set_pos(k.touch, k.side_pad,
                    k.top_pad); /* the need bar above stays free for its touches */
@@ -1636,6 +1639,31 @@ static void salto(void)
     lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
     lv_anim_set_completed_cb(&a, face_roll_done);
     lv_anim_start(&a);
+}
+
+static lv_obj_t *shown(lv_obj_t *o)
+{
+    return o && !lv_obj_is_hidden(o) ? o : NULL;
+}
+
+void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
+{
+    const bool gift = k.gift || k.unwrapping;
+    *p = (ui_kuboli_parts_t){
+        .body = gift ? NULL : shown(k.body),
+        .hat = shown(k.hat),
+        .curl = shown(k.curl),
+        .eye = {shown(k.eye[0]), shown(k.eye[1])},
+        .mouth = shown(k.mouth) ? k.mouth : shown(k.mouth_o),
+        .box = gift ? shown(k.box) : NULL,
+        .stage = k.stage,
+        .theme = k.theme,
+        .orient = k.orient,
+        .reacting = k.reacting,
+    };
+    for (int i = 0; i < 2; i++) { /* round and pointy ears sit behind, floppy ones in front */
+        p->ear[i] = shown(k.ear_back[i]) ? k.ear_back[i] : shown(k.ear_front[i]);
+    }
 }
 
 void ui_kuboli_set_theme(pet_theme_t t)
