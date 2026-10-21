@@ -63,5 +63,9 @@ const char *board_pmu_dir_name(board_pmu_dir_t d);
 esp_err_t board_pmu_set_aldo1(bool on);
 /* Enable registers of the outputs: DCDC (0x80), LDO (0x90, 0x91). */
 esp_err_t board_pmu_rails(uint8_t *dcdc, uint8_t *ldo0, uint8_t *ldo1);
+/* DCDC2-4 and all LDOs except ALDO1 off (unused on this board, schematic). */
+esp_err_t board_pmu_unused_rails_off(void);
+/* REG 0x81: forced PWM bits of DCDC1-4 (0 = auto PWM/PFM, saves power at light load). */
+esp_err_t board_pmu_dcdc_pwm(uint8_t *pwm);
 
 #endif

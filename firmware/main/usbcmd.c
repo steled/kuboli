@@ -71,6 +71,15 @@ static void handle(const char *line)
                  dcdc, ldo0, ldo1);
         return;
     }
+    if (strcmp(line, "RAILS 0") == 0) { /* phase 8 test: unused PMU outputs off */
+        const esp_err_t err = board_pmu_unused_rails_off();
+        uint8_t dcdc = 0, ldo0 = 0, ldo1 = 0, pwm = 0;
+        board_pmu_rails(&dcdc, &ldo0, &ldo1);
+        board_pmu_dcdc_pwm(&pwm);
+        ESP_LOGI(TAG, "%s RAILS 0: DCDC 0x%02x LDO 0x%02x 0x%02x PWM 0x%02x",
+                 err == ESP_OK ? "OK" : "ERR", dcdc, ldo0, ldo1, pwm);
+        return;
+    }
     if (strcmp(line, "CRASH") == 0) { /* the watchdog note from before the last reset */
         ESP_LOGI(TAG, "CRASH %s", crashinfo_last());
         ESP_LOGI(TAG, "CRASH backtrace %s", crashinfo_backtrace());

@@ -13,6 +13,7 @@
 #define REG_BAT_PCT 0xA4    /* fuel gauge battery percentage */
 #define REG_CV_CHG 0x64     /* [2:0] charge voltage: 1 = 4.0 V, 2 = 4.1 V, 3 = 4.2 V (POR) */
 #define REG_DCDC_EN 0x80    /* [4:0] DCDC5..1 enable */
+#define REG_DCDC_PWM 0x81   /* [5:2] DCDC4..1 always PWM (0 = auto PWM/PFM) */
 #define REG_LDO_EN0 0x90    /* [0] ALDO1 ... (section 6.13.2.75; bit 4 is BLDO1, misprinted) */
 #define REG_LDO_EN1 0x91    /* [0] DLDO2 */
 
@@ -162,6 +163,40 @@ esp_err_t board_pmu_set_aldo1(bool on)
     return err == ESP_OK && v != want ? ESP_FAIL : err;
 }
 
+static esp_err_t update_reg(uint8_t reg, uint8_t clear)
+{
+    uint8_t v = 0;
+    esp_err_t err = read_regs(reg, &v, 1);
+    if (err != ESP_OK) {
+        return err;
+    }
+    const uint8_t want = (uint8_t)(v & ~clear);
+    const uint8_t w[2] = {reg, want};
+    err = i2c_master_transmit(s_dev, w, sizeof(w), I2C_TIMEOUT_MS);
+    if (err == ESP_OK) {
+        err = read_regs(reg, &v, 1);
+    }
+    return err == ESP_OK && v != want ? ESP_FAIL : err;
+}
+
+/* Phase 8 (2026-10-21): the eFuse defaults switch on every output, but only DCDC1 (VCC3V3),
+ * ALDO1 (A3V3) and RTCLDO are used: DCDC2-4 have no inductor, the other LDO nets end at their
+ * capacitors (schematic). DCDC1 and ALDO1 are never touched here. */
+esp_err_t board_pmu_unused_rails_off(void)
+{
+    if (!s_dev) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    esp_err_t err = update_reg(REG_DCDC_EN, 0x0E); /* DCDC2, DCDC3, DCDC4 */
+    if (err == ESP_OK) {
+        err = update_reg(REG_LDO_EN0, 0xFE); /* ALDO2-4, BLDO1-2, CPUSLDO, DLDO1 */
+    }
+    if (err == ESP_OK) {
+        err = update_reg(REG_LDO_EN1, 0x01); /* DLDO2 */
+    }
+    return err;
+}
+
 esp_err_t board_pmu_rails(uint8_t *dcdc, uint8_t *ldo0, uint8_t *ldo1)
 {
     if (!s_dev || !dcdc || !ldo0 || !ldo1) {
@@ -175,4 +210,9 @@ esp_err_t board_pmu_rails(uint8_t *dcdc, uint8_t *ldo0, uint8_t *ldo1)
         err = read_regs(REG_LDO_EN1, ldo1, 1);
     }
     return err;
+}
+
+esp_err_t board_pmu_dcdc_pwm(uint8_t *pwm)
+{
+    return s_dev && pwm ? read_regs(REG_DCDC_PWM, pwm, 1) : ESP_ERR_INVALID_STATE;
 }

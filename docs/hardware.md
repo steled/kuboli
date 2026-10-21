@@ -88,7 +88,7 @@ I²C-Scan am Board (2026-10-16, Phase 4, `board_i2c_check()`): genau diese sechs
 | RTCLDO → VCC-RTC | RTC, Pull-up am AXP-IRQ | [S] |
 | übrige (ALDO2–4, BLDO, DLDO, DCDC2–5) | unbenutzt | [S] |
 
-- **Eingeschaltete Schienen am Board** (2026-10-21) [M]: DCDC-Enable `0x80` = `0x0f` (DCDC1–4 an), LDO-Enable `0x90` = `0xff` (ALDO1–4, BLDO1–2, CPUSLDO, DLDO1), `0x91` = `0x01` (DLDO2). Also laufen auch die laut Schaltplan unbenutzten Ausgänge. Register 0x90 laut [AXP] §6.13.2.75: Bit 0 ALDO1 … Bit 3 ALDO4, Bit 4 BLDO1 (im Datenblatt als „aldo1“ verdruckt; XPowersLib `enableBLDO1()` nutzt Bit 4), Bit 5 BLDO2, Bit 6 CPUSLDO, Bit 7 DLDO1.
+- **Eingeschaltete Schienen am Board** (2026-10-21) [M]: DCDC-Enable `0x80` = `0x0f` (DCDC1–4 an), LDO-Enable `0x90` = `0xff` (ALDO1–4, BLDO1–2, CPUSLDO, DLDO1), `0x91` = `0x01` (DLDO2). Also laufen auch die laut Schaltplan unbenutzten Ausgänge. Register 0x90 laut [AXP] §6.13.2.75: Bit 0 ALDO1 … Bit 3 ALDO4, Bit 4 BLDO1 (im Datenblatt als „aldo1“ verdruckt; XPowersLib `enableBLDO1()` nutzt Bit 4), Bit 5 BLDO2, Bit 6 CPUSLDO, Bit 7 DLDO1. **Belegung laut Schaltplan** (Pinbelegung U P1 und Spannungstabelle, 2026-10-21): Spulen nur an LX1 (LP1, DCDC1) und für Vsys/DCDC5 (LP2); LX2–LX4 ohne Spule, DCDC2–4 also nicht bestückt. Die LDO-Netze VL2_3.3V (ALDO2), VL3_3V (ALDO3), VL3_1.8V (ALDO4), VL_2.8V (BLDO2), VCL_1.2V (CPUSLDO) erscheinen nur in der Tabelle der Standardspannungen, also an keinem Verbraucher; A3V3 (ALDO1) führt zu den Codecs. Register 0x81 (DCDC immer PWM) Standard 0 = automatisch PWM/PFM [AXP] §6.13.2.69.
 
 - **IRQ des AXP2101 an keinem GPIO**: PMIC-Ereignisse (Akku, Laden, Taste) nur per Polling über I²C [S].
 - PWROK → CHIP_PU des ESP32. Eine eigene Reset-Taste gibt es nicht [S].
