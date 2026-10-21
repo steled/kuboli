@@ -3,6 +3,8 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Tests ([ADR 0019](docs/adr/0019-teststrategie.md)): Simulator-Tests einzeln und parallel in eigenen Prozessen (`kuboli_sim --test`, ~1 s), LVGL-Warnungen lassen Tests fehlschlagen, Bauart mit AddressSanitizer/UBSan, LVGL-Speicher wie am Board. Jedes Szenenbild wird automatisch geprüft: nichts abgeschnitten, kein Text über anderem Text oder Zeichen, kein Knopf über einem anderen.
+- Fix (von den neuen Prüfungen gefunden): Sternezähler und Akku-Symbol schauten oben hinter Sprechblasen hervor (jetzt ausgeblendet, solange eine Blase steht); beim Auspacken verschwand die Schleife des Deckels (flog über den Rand); der Rauch der Kerze wurde an der Torte abgeschnitten; „z Z“ berührte beim Schlafen den Körper.
 - Fix PIN (Board-Test des Nutzers): Der 4. Punkt leuchtet kurz auf, bevor die PIN geprüft wird; jede falsche PIN ist sichtbar (Punkte wackeln, „Noch 2 Versuche“ / „Noch 1 Versuch“), vorher sah der zweite Fehlversuch aus wie „nichts passiert“. Gesperrt bleibt das Ziffernfeld offen und zählt die Sekunden herunter, die Ziffern sind abgedunkelt; danach geht es dort direkt weiter. Oberflächen-Ereignisse stehen in der seriellen Ausgabe (`ui: pin wrong 2`). Simulator-Test mit echten Fingertipps auf die Tasten.
 - Fix: Die Netzwerk-Prüfung (ADR 0007) durchsucht nur noch, was geflasht wird; Debug-Infos ergaben zufällig „T.io“ wie einen Hostnamen.
 - PIN fürs Eltern-Menü (Nutzer): 4 Ziffern, Standard aus, im Eltern-Menü einschaltbar („PIN“ auf Seite 1). Nach dem 3-s-Halten fragt ein Ziffernfeld; 3 Fehlversuche sperren 1 min. Hinweis bei leicht zu erratenden PINs. PIN vergessen: Kuboli per USB anschließen, `tools/pin-reset.py` (USB-Befehl `PIN OFF`). Spielstand: Nutzdaten 124 Byte.

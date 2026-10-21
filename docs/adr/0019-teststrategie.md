@@ -1,0 +1,75 @@
+# ADR 0019: Teststrategie – Fehler automatisch finden statt am Board
+
+Status: akzeptiert (2026-10-21), Umsetzung in Schritten (siehe unten)
+
+## Kontext
+Der Nutzer (2026-10-21): Fehler wie diese soll er nicht jedes Mal selbst am Board finden müssen:
+- der Partyhut dreht beim Umfallen nicht mit oder wird abgeschnitten,
+- Umdrehen auf die Seite löst die falsche Reaktion aus,
+- Konfetti stört das Waschen,
+- der Schein bleibt nach dem Wachsen hell,
+- der zweite PIN-Fehlversuch sieht aus wie „nichts passiert“.
+
+„Das Testing muss wirklich besser werden, da ich nicht jedes Mal alles von vorne testen kann.“ Dazu: die Lebensstufen (Geschenk, Baby, Kind, groß) nicht vergessen; Tests möglichst lokal laufen lassen, um GitHub-Runner-Minuten zu sparen. Ist ein Stand lokal durchgelaufen, braucht ihn der Runner nicht zu wiederholen; sonst muss der Runner ihn prüfen.
+
+Ursachen der durchgerutschten Fehler:
+- Die Simulator-Szenen prüften Funktionen einzeln, nicht in Kombination, etwa Hut **und** Umfallen oder Waschen **während** Konfetti.
+- Die Bilder musste jemand ansehen.
+- Die Szenen liefen als eine lange Folge; ein früher Fehler verfälschte alle späteren.
+- Der Simulator hatte 256 KB LVGL-Speicher, das Board 96 KB.
+- LVGL-Warnungen ließen keinen Test fehlschlagen.
+
+## Entscheidung
+Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bleibt nur, was der Simulator nicht kann: Touch-Gefühl, Lagesensor, Ton, Strom. Auch dafür kommt ein Selbsttest per USB (Schritt 9).
+
+**Regel ab jetzt:**
+- Für jeden gefundenen Fehler entsteht zuerst ein Test, der ohne die Korrektur fehlschlägt.
+- Jede neue Prüfung wird per Gegenprobe gezeigt: Der alte Fehler wird absichtlich wieder eingebaut, und die Prüfung muss ihn finden.
+
+### Schritte
+1. **Test-Gerüst im Simulator** (umgesetzt 2026-10-21):
+   - `kuboli_sim --test [NAME…]`.
+   - Jeder Test (`SIM_TEST(name)` in `simulator/tests/*.c`) läuft in einem eigenen Prozess mit frischem LVGL und frischer Oberfläche, parallel auf allen Kernen.
+   - `EXPECT()` meldet Datei und Zeile, ein Absturz zählt als Fehlschlag.
+   - LVGL-Warnungen und -Fehler lassen den Test fehlschlagen.
+   - Ereignisspur `ui_platform_t.trace` (z. B. `pin wrong 2`, `sound happy`), auf dem Board in der seriellen Ausgabe.
+   - Zweite Bauart mit AddressSanitizer und UBSan (`-DKUBOLI_SIM_ASAN=ON`); LVGL läuft dabei auf `malloc`, damit der Sanitizer jedes Objekt sieht.
+   - LVGL-Speicher wie auf dem Board: 96 KB in einem 32-Bit-Build, sonst doppelt so viel, weil 64-Bit-Zeiger die Objekte größer machen. Der 32-Bit-Build braucht `gcc-multilib`.
+2. **Automatische Prüfungen bei jedem Bild** (umgesetzt 2026-10-21, `simulator/sim_check.c`):
+   - Nichts Sichtbares wird von seinem Elternobjekt oder vom Bildschirmrand abgeschnitten. Das gilt nach der Regel von LVGL 9.6: Auch `overflow_visible` erlaubt nur den Zusatzrand `ext_draw_size`.
+   - Kein Text überdeckt einen anderen Text oder ein Zeichen (Punkte, Symbole, Knöpfe).
+   - Kein Knopf überdeckt einen anderen.
+   - Verdecktes zählt nicht, also was hinter einer undurchsichtigen Fläche liegt. Was gerade ein- oder ausblendet, zählt erst, wenn es ganz da ist.
+   - Gewollte Ausnahmen markiert die Oberfläche selbst: `ui_mark_free()` für Teile, die absichtlich hinausgehen (Konfetti, das rollende Gesicht im Salto), `ui_mark_overlay()` für Text absichtlich über einem Bild (Preis auf der Theme-Vorschau).
+   - Gegenproben: alte Hut-Fehler (kein Platz unten, kein Platz seitlich), der lange PIN-Hinweis über den Punkten, der Sternezähler hinter der Sprechblase.
+   - Erste Funde: Sternezähler und Akku-Symbol schauten hinter Sprechblasen hervor, die Schleife verschwand beim Auspacken, der Rauch der Kerze wurde abgeschnitten, „z Z“ berührte den Körper.
+3. **Kubolis Teile hängen zusammen:** Für jede Kombination aus Stufe, Theme, Lage und Hut prüft der Test, wo die Teile liegen:
+   - Hut auf dem Kopf, Locke beim Baby, Ohren am Körper,
+   - Augen und Mund im Gesicht, zur Lage passend.
+4. **Kombinationen:** alle Stufen (Geschenk, Baby, Kind, groß) × Lagen × Themes × Partyhut × Stimmung und Schlaf, jeweils mit den Prüfungen aus 2 und 3.
+5. **Bedienung unter Störungen:**
+   - Gesten: Füttern, Waschen, Zähneputzen, Spielen, Streicheln, Eltern-Menü halten.
+   - Störungen: Konfetti, Torte, Timer-Alarm, Sprechblase, wartender Stern, leerer Akku, Kopfstand.
+   - Jede Geste muss unter jeder Störung wirken.
+6. **„Alles wieder normal“:** Nach jeder Reaktion und Animation müssen alle Objekte ihren Ausgangszustand haben (Größe, Lage, Farbe, Deckkraft, Sichtbarkeit). Das hätte den hellen Schein gefunden.
+7. **Bildvergleich:** Jedes Szenenbild wird mit einem Referenzbild verglichen. Ungewollte Änderungen fallen auf; gewollte bestätigt man mit einer Gegenüberstellung vorher/nachher.
+8. **Zufallstest:**
+   - Tausende zufällige Berührungen, Kippbewegungen, Schütteln und Uhrzeiten über simulierte Wochen.
+   - Geprüft wird: kein Absturz, kein dauerhaft „beschäftigtes“ Kuboli, kein wachsender Speicher, Menüs schließen.
+   - Dazu Langzeittests des Spielkerns: Werte bleiben im Bereich, Stufen wachsen nur vorwärts.
+9. **Board-Selbsttest per USB:**
+   - Ein Testprogramm spielt Berührungen und Lage über USB ein und prüft die Ereignisspur.
+   - Für das zweite Gerät des Nutzers (das erste geht an ein Kind).
+10. **Lokal zuerst:**
+    - `tools/test-all.sh` führt alle Prüfungen aus: Host-Tests, Fuzzing kurz, Simulator normal und mit Sanitizer, statische Analyse und Firmware-Build im gepinnten Container.
+    - Bei Erfolg hängt das Skript an den Commit eine Git-Notiz mit einem Hash über die geprüften Eingaben je CI-Job.
+    - Die CI überspringt Jobs, deren Eingaben-Hash lokal schon bestanden hat; fehlt die Notiz oder passt der Hash nicht, läuft der Job im Runner.
+    - Schnelle Prüfungen (pre-commit, Secret-Scan) laufen immer. Ein Release baut immer im Runner.
+11. **Abdeckung:** `gcov` über Simulator und Host-Tests zeigt Code, den kein Test erreicht; danach werden gezielt Tests geschrieben.
+
+## Konsequenzen
+- **Laufzeit:** Ein voller Simulator-Lauf dauert lokal etwa 1 s, mit Sanitizer etwa 3 s (16 Kerne).
+- **Kosten in der Oberfläche:** zwei Markierungen (`ui_mark_free`, `ui_mark_overlay`, LVGL-Benutzerzustände ohne Stil) und der Trace-Rückruf, auf dem Board eine Logzeile je Ereignis.
+- **Grenzen:**
+  - Echtes Touch-Gefühl, Ton und Strom prüft nur das Board.
+  - Der Simulator rechnet auf dem PC; Unterschiede im Timing des Boards (Last, Light Sleep) fängt erst der Board-Selbsttest.

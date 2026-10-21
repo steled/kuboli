@@ -1,0 +1,75 @@
+/* Test harness of the PC simulator (ADR 0016, ADR 0019): every test runs in its own process
+ * on a fresh LVGL and UI, with a virtual finger, a simulated clock and automatic checks. */
+#ifndef SIM_H
+#define SIM_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "lvgl.h"
+#include "ui.h"
+
+#define W 480
+#define H 480
+#define DAY 86400LL
+/* Monday 2026-10-19 08:00 UTC; the simulator uses UTC as local time (offset 0) */
+#define SCENE_T0 (1792368000LL + 8 * 3600)
+
+/* ---- tests ---------------------------------------------------------------------------------- */
+
+typedef void (*sim_test_fn_t)(void);
+void sim_register(const char *name, sim_test_fn_t fn);
+
+/* SIM_TEST(feeding) { ... } defines and registers a test */
+#define SIM_TEST(name)                                                                             \
+    static void test_##name(void);                                                                 \
+    __attribute__((constructor)) static void register_##name(void)                                 \
+    {                                                                                              \
+        sim_register(#name, test_##name);                                                          \
+    }                                                                                              \
+    static void test_##name(void)
+
+void sim_fail(const char *file, int line, const char *fmt, ...)
+    __attribute__((format(printf, 3, 4)));
+/* a failed check is reported and the test goes on; the test fails at its end */
+#define EXPECT(cond, ...)                                                                          \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            sim_fail(__FILE__, __LINE__, __VA_ARGS__);                                             \
+        }                                                                                          \
+    } while (0)
+
+/* ---- time and input ------------------------------------------------------------------------- */
+
+void run_for(uint32_t ms);
+void at(int64_t utc); /* sets the simulated clock */
+int64_t sim_now(void);
+void tap(int32_t x, int32_t y);
+void press(int32_t x, int32_t y); /* finger down and held (release with release()) */
+void release(void);
+void drag(lv_point_t a, lv_point_t b, uint32_t ms, bool release);
+void move_to(lv_point_t b, uint32_t ms);
+void hold_bar(void);                                         /* a real 3.3 s hold on the need bar */
+void tilt_for(int16_t x, int16_t y, int16_t z, uint32_t ms); /* accelerometer in mg, 10 Hz */
+bool sim_display_on(void);
+uint8_t sim_brightness(void);
+
+/* ---- state ---------------------------------------------------------------------------------- */
+
+/* a hatched pet: age in days, needs in percent */
+pet_state_t pet_with(int64_t age_days, int sat, int energy, int fun, int hyg, bool asleep);
+void set_pet(const pet_state_t *s);
+
+/* ---- output and automatic checks ------------------------------------------------------------ */
+
+/* Renders the screen; writes NAME.png into the output directory (if any) and runs the automatic
+ * checks on what is shown. */
+void shot(const char *name);
+
+/* UI events (ui_platform_t.trace) since the last trace_clear() */
+void trace_clear(void);
+bool traced(const char *event);
+const char *trace_text(void);
+/* sounds played since the last trace_clear() are traced as "sound NAME" */
+
+#endif

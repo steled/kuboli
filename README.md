@@ -52,8 +52,12 @@ esptool --chip esp32s3 --port /dev/ttyACM0 write-flash @flash_args
 ```sh
 cmake -S simulator -B sim-build -G Ninja && cmake --build sim-build
 sim-build/kuboli_sim                 # Fenster
-sim-build/kuboli_sim --scenes out    # Referenzbilder als PNG
+sim-build/kuboli_sim --test          # alle Tests, parallel, je Test ein eigener Prozess
+sim-build/kuboli_sim --test pin      # nur Tests, deren Name „pin“ enthält
+sim-build/kuboli_sim --test --out o  # dazu die Szenenbilder als PNG nach o/
 ```
+
+Teststrategie: [ADR 0019](docs/adr/0019-teststrategie.md).
 
 ## Projektstand
 Entwickelt in Phasen ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md)); Entscheidungen als ADRs in [docs/adr/](docs/adr/), aktueller Stand in [docs/STATUS.md](docs/STATUS.md), Änderungen im [CHANGELOG](CHANGELOG.md).
