@@ -4,6 +4,9 @@
 #   simulator/build/kuboli_sim --test [NAME]   headless tests (--out DIR writes the screenshots)
 #   -DKUBOLI_SIM_ASAN=ON                       with AddressSanitizer and UBSan (LVGL included,
 #                                              on malloc instead of LVGL's own heap)
+#   -DKUBOLI_SIM_M32=ON                        32 bit like the ESP32-S3 (LVGL's 96 KB heap as on
+#                                              the board), tests only: no window (needs
+#                                              gcc-multilib; SDL and zlib are not there in 32 bit)
 cmake_minimum_required(VERSION 3.16)
 project(kuboli_sim C CXX)
 set(CMAKE_C_STANDARD 11)
@@ -16,6 +19,15 @@ FetchContent_Declare(lvgl
     URL_HASH SHA256=1c10f77b8e5e7776366d56de5645958f3312b3926b71a2a811d819fc0ad0cbaa
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 option(KUBOLI_SIM_ASAN "AddressSanitizer and UBSan" OFF)
+option(KUBOLI_SIM_M32 "32-bit tests without a window" OFF)
+if(KUBOLI_SIM_M32)
+    add_compile_options(-m32)
+    add_link_options(-m32)
+    add_compile_definitions(KUBOLI_SIM_HEADLESS=1)
+    # LVGL's C++ files are empty with our lv_conf.h; without this the link wants a 32-bit
+    # libstdc++ (g++-multilib) for nothing
+    set(CMAKE_CXX_IMPLICIT_LINK_LIBRARIES "")
+endif()
 if(KUBOLI_SIM_ASAN)
     add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address,undefined)
@@ -32,9 +44,11 @@ if(KUBOLI_SIM_ASAN)
     target_compile_options(lvgl PRIVATE -fno-sanitize=shift-base)
 endif()
 
-find_package(SDL2 REQUIRED)
-find_package(ZLIB REQUIRED) # PNG screenshots
-target_link_libraries(lvgl PUBLIC SDL2::SDL2)
+if(NOT KUBOLI_SIM_M32)
+    find_package(SDL2 REQUIRED)
+    find_package(ZLIB REQUIRED) # PNG screenshots
+    target_link_libraries(lvgl PUBLIC SDL2::SDL2)
+endif()
 
 set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/components)
 file(GLOB UI_ASSETS ${FW}/ui/assets/*.c)
@@ -48,6 +62,16 @@ target_include_directories(kuboli_sim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${FW}/
     ${FW}/timeutil/include)
 target_compile_definitions(kuboli_sim PRIVATE LV_LVGL_H_INCLUDE_SIMPLE)
 target_compile_options(kuboli_sim PRIVATE -Wall -Wextra -Werror)
-target_link_libraries(kuboli_sim PRIVATE lvgl SDL2::SDL2 ZLIB::ZLIB m)
+target_link_libraries(kuboli_sim PRIVATE lvgl m)
+set_target_properties(kuboli_sim PROPERTIES LINKER_LANGUAGE C) # no 32-bit libstdc++ needed
+if(NOT KUBOLI_SIM_M32)
+    target_link_libraries(kuboli_sim PRIVATE SDL2::SDL2 ZLIB::ZLIB)
+    target_compile_definitions(kuboli_sim PRIVATE KUBOLI_SIM_ZLIB=1)
+endif()
 # the reference hashes of the screenshots (ADR 0019, step 7)
-target_compile_definitions(kuboli_sim PRIVATE KUBOLI_SIM_GOLDEN="${CMAKE_CURRENT_SOURCE_DIR}/golden.txt")
+# (32 bit: its own file, the admin page shows the real LVGL heap use)
+if(KUBOLI_SIM_M32)
+    target_compile_definitions(kuboli_sim PRIVATE KUBOLI_SIM_GOLDEN="${CMAKE_CURRENT_SOURCE_DIR}/golden-m32.txt")
+else()
+    target_compile_definitions(kuboli_sim PRIVATE KUBOLI_SIM_GOLDEN="${CMAKE_CURRENT_SOURCE_DIR}/golden.txt")
+endif()

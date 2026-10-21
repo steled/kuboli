@@ -157,12 +157,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake ninja-build libsdl2-dev zlib1g-dev libcairo2
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake ninja-build libsdl2-dev zlib1g-dev gcc-multilib libcairo2
       # The simulator's LVGL archive must match the firmware's pin (Renovate cannot update it).
       - run: tools/check-lvgl-pins.sh
-      # PC simulator (ADR 0016) with LVGL 9.5.0 pinned by commit and archive hash.
+      # PC simulator (ADR 0016, ADR 0019) with LVGL 9.6.0 pinned by commit and archive hash.
       - run: cmake -S simulator -B sim-build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build sim-build
       - run: mkdir -p scenes && sim-build/kuboli_sim --scenes scenes
+      # 32 bit like the ESP32-S3: LVGL's 96 KB heap as on the board
+      - run: |
+          cmake -S simulator -B sim-m32 -G Ninja -DCMAKE_BUILD_TYPE=Release -DKUBOLI_SIM_M32=ON \
+            -DFETCHCONTENT_SOURCE_DIR_LVGL="$PWD/sim-build/_deps/lvgl-src"
+          cmake --build sim-m32 && sim-m32/kuboli_sim --test
       # Icon pipeline must reproduce the committed C arrays exactly (uses the same LVGL sources).
       - run: |
           python3 -m venv .venv-assets

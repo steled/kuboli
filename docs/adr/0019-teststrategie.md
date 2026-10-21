@@ -34,7 +34,7 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
    - LVGL-Warnungen und -Fehler lassen den Test fehlschlagen.
    - Ereignisspur `ui_platform_t.trace` (z. B. `pin wrong 2`, `sound happy`), auf dem Board in der seriellen Ausgabe.
    - Zweite Bauart mit AddressSanitizer und UBSan (`-DKUBOLI_SIM_ASAN=ON`); LVGL läuft dabei auf `malloc`, damit der Sanitizer jedes Objekt sieht.
-   - LVGL-Speicher wie auf dem Board: 96 KB in einem 32-Bit-Build, sonst doppelt so viel, weil 64-Bit-Zeiger die Objekte größer machen. Der 32-Bit-Build braucht `gcc-multilib`.
+   - LVGL-Speicher wie auf dem Board: 96 KB im 32-Bit-Build (`-DKUBOLI_SIM_M32=ON`, nur Tests, ohne Fenster und zlib; braucht `gcc-multilib`), sonst doppelt so viel, weil 64-Bit-Zeiger die Objekte größer machen. Gemessen: Admin-Seite 52 KB Spitze im 32-Bit-Build gegen 81 KB im 64-Bit-Build; am Board waren es 45 KB mit Kinder-Menü (2026-10-19). Eigene Referenzdatei `golden-m32.txt`, weil die Admin-Seite den echten Speicher zeigt.
 2. **Automatische Prüfungen bei jedem Bild** (umgesetzt 2026-10-21, `simulator/sim_check.c`):
    - Nichts Sichtbares wird von seinem Elternobjekt oder vom Bildschirmrand abgeschnitten. Das gilt nach der Regel von LVGL 9.6: Auch `overflow_visible` erlaubt nur den Zusatzrand `ext_draw_size`.
    - Kein Text überdeckt einen anderen Text oder ein Zeichen (Punkte, Symbole, Knöpfe).

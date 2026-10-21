@@ -18,6 +18,7 @@
 int sim_run_tests(int argc, char **argv);
 extern const ui_platform_t sim_platform;
 
+#if LV_USE_SDL
 static struct {
     int64_t utc_base; /* real UTC at sim_ms == 0 */
     uint32_t sim_ms;
@@ -114,6 +115,14 @@ static int interactive(void)
     return 0;
 }
 
+#else
+static int interactive(void)
+{
+    fprintf(stderr, "this build has no window (tests only): kuboli_sim --test\n");
+    return 2;
+}
+#endif
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && !strcmp(argv[1], "--test")) {
@@ -124,11 +133,13 @@ int main(int argc, char **argv)
         return sim_run_tests(2, args);
     }
     lv_init();
+#if LV_USE_SDL
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--speed") && i + 1 < argc) {
             g.speed = (uint32_t)strtoul(argv[i + 1], NULL, 10);
             i++;
         }
     }
+#endif
     return interactive();
 }
