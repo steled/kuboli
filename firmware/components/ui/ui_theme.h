@@ -18,4 +18,11 @@
 #define UI_COLOR_HEART 0xFF6B8A   /* stroking */
 #define UI_COLOR_NO 0xFF4D4D      /* "not now" stroke */
 
+/* Marks an object that leaves its parent or the screen on purpose (confetti falling in, the face
+ * rolling round in a somersault); the simulator's checks skip it (ADR 0019). A user state, so it
+ * changes no style. */
+#define ui_mark_free(obj, on) lv_obj_set_state_user_1((obj), (on))
+/* Marks text that lies over a picture on purpose (the price on a locked theme preview). */
+#define ui_mark_overlay(obj) lv_obj_set_state_user_2((obj), true)
+
 #endif

@@ -105,6 +105,7 @@ static struct {
     uint8_t next_bubble;
     bool dragging, drag_done;
     lv_timer_t *speech_timer;
+    bool speech_on; /* a bubble is shown: the star counter steps aside */
     bool play_resting;
     lv_obj_t *need_cell[PET_NEED_COUNT], *need_icon[PET_NEED_COUNT], *need_bar[PET_NEED_COUNT];
     bool need_pulsing[PET_NEED_COUNT], cell_visible[PET_NEED_COUNT];
@@ -227,7 +228,7 @@ static void update_cells(void)
 {
     /* nothing to look after while still wrapped, and the new baby first appears alone */
     const bool gift = pet_unhatched(&u.s) || u.hatch_alone;
-    const bool star = !gift && u.controls_shown;
+    const bool star = !gift && u.controls_shown && !u.speech_on; /* it peeked over the bubble */
     if (star != u.star_visible) {
         u.star_visible = star;
         fade(u.star_btn, star);
@@ -345,12 +346,17 @@ static void refresh(void)
     ui_kuboli_update(pet_mood(&u.s, now), pet_stage(&u.s), pet_need_to_show(&u.s));
 }
 
+static void battery_hud(void);
+
 /* A short spoken line above Kuboli; with an icon so children who cannot read get it too. */
 static void speech_hide_cb(lv_timer_t *t)
 {
     (void)t;
     u.speech_timer = NULL;
     lv_obj_fade_out(u.speech, FADE_MS, 0);
+    u.speech_on = false;
+    update_cells();
+    battery_hud();
 }
 
 /* icon: a crossed-out button symbol for children who cannot read yet (user, 2026-10-17) */
@@ -373,6 +379,9 @@ static void say_icon(const char *text, const lv_image_dsc_t *icon, uint32_t colo
         lv_obj_set_hidden(lv_obj_get_parent(u.speech_icon), true);
     }
     lv_obj_fade_in(u.speech, FADE_MS, delay_ms);
+    u.speech_on = true;
+    update_cells();
+    battery_hud();
     if (u.speech_timer) {
         lv_timer_delete(u.speech_timer);
     }
@@ -392,8 +401,6 @@ static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, ui
 #define BATT_FILL_W 40
 #define BATT_CRITICAL_PCT 10
 #define BATT_CRITICAL_REPEAT_S (10 * 60) /* critical: screen on and a call, every 10 min */
-
-static void battery_hud(void);
 
 static void say_battery(const char *text, uint8_t pct, bool charging)
 {
@@ -474,7 +481,8 @@ void ui_set_battery(const ui_battery_t *b)
 /* Low battery stays visible: a small red battery above the need bar (not only a short note). */
 static void battery_hud(void)
 {
-    const bool show = u.batt_known && u.batt_low && !u.battery.usb;
+    /* out of the bubble's way (it peeked over it); the bubble says it anyway */
+    const bool show = u.batt_known && u.batt_low && !u.battery.usb && !u.speech_on;
     if (show == !lv_obj_is_hidden(u.batt_hud)) {
         return;
     }
@@ -1489,6 +1497,9 @@ static void claim_cb(lv_event_t *e)
         u.speech_timer = NULL;
     }
     lv_obj_fade_out(u.speech, FADE_MS, 0);
+    u.speech_on = false;
+    update_cells();
+    battery_hud();
     lv_anim_delete(u.claim, NULL);
     /* it waited aligned to the top middle, where set_x() would be an offset from the middle */
     const int32_t x0 = lv_obj_get_x(u.claim), y0 = lv_obj_get_y(u.claim);
@@ -1946,6 +1957,7 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     for (int i = 0; i < CONFETTI; i++) { /* birthday confetti, above everything on the screen */
         lv_obj_t *c = u.confetti[i] = lv_obj_create(u.root);
         lv_obj_remove_style_all(c);
+        ui_mark_free(c, true); /* falls in from above the screen */
         lv_obj_set_scrollable(c, false);
         lv_obj_set_clickable(c, false);
         lv_obj_set_style_bg_opa(c, LV_OPA_COVER, 0);

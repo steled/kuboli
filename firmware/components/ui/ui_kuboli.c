@@ -601,7 +601,7 @@ static void apply_size(void)
                    REL(s, k_spot[i][2] * 4 / 5));
     }
     lv_obj_align_to(k.bubble, k.body, LV_ALIGN_OUT_TOP_RIGHT, 50, 30);
-    lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 30, 20);
+    lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 36, 20); /* clear of the corner */
     lv_obj_set_size(k.touch, s + 120, s + 90);
     lv_obj_set_pos(k.touch, k.side_pad,
                    k.top_pad); /* the need bar above stays free for its touches */
@@ -1234,7 +1234,8 @@ static void shake_done(lv_anim_t *a)
     (void)a;
     lv_obj_set_style_translate_x(k.box, 0, 0);
     /* the lid flies off up and away, the box fades */
-    anim(k.box_lid, lid_hop, 0, REL(k.size, 900), 420, 0, false, lv_anim_path_ease_out);
+    /* not above the headroom: the box and Kuboli's root clip what leaves them */
+    anim(k.box_lid, lid_hop, 0, REL(k.size, 520), 420, 0, false, lv_anim_path_ease_out);
     lv_anim_t f;
     lv_anim_init(&f);
     lv_anim_set_var(&f, k.box);
@@ -1596,7 +1597,7 @@ static void arm_up(int side)
  * hearts; never the same one twice in a row. */
 /* Face roll for the somersault: v runs 0..2 S; the face slides down out of the body (which
  * clips it) and comes back in from the top. A real rotation would render the whole body
- * through a full-size layer (~185 KB, more than LVGL's 64 KB heap). */
+ * through a full-size layer (~185 KB, more than LVGL's 96 KB heap). */
 static void set_face_roll(void *obj, int32_t v)
 {
     (void)obj;
@@ -1608,6 +1609,7 @@ static void set_face_roll(void *obj, int32_t v)
         k.incisors,     k.teeth_gap, k.tongue};
     for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
         lv_obj_set_style_translate_y(parts[i], off, 0);
+        ui_mark_free(parts[i], off != 0); /* the body clips it on purpose */
     }
 }
 
@@ -1824,8 +1826,9 @@ static void cake_layout(void)
     const int32_t s = k.size;
     const int32_t w = REL(s, 600), h = w * 100 / 82;
     /* beside the body on the right, standing on the same floor */
+    const int32_t cx = BODY_X + s + REL(s, 40), cy = BODY_Y + s - h;
     lv_obj_set_size(k.cake, w, h);
-    lv_obj_set_pos(k.cake, BODY_X + s + REL(s, 40), BODY_Y + s - h);
+    lv_obj_set_pos(k.cake, cx, cy);
     static const int16_t k_tier[3][3] = {{1000, 260, 0}, {760, 220, 250}, {520, 190, 460}};
     for (int i = 0; i < 3; i++) { /* width, height, bottom in permille of the cake */
         const int32_t tw = w * k_tier[i][0] / 1000, th = h * k_tier[i][1] / 1000;
@@ -1843,8 +1846,8 @@ static void cake_layout(void)
     const int32_t fw = LV_MAX(4, w * 10 / 100), fh = fw * 3 / 2; /* flame */
     lv_obj_set_size(k.flame, fw, fh);
     lv_obj_set_pos(k.flame, (w - fw) / 2, h - h * 65 / 100 - ch - fh + 2);
-    lv_obj_set_size(k.smoke, fw, fw);
-    lv_obj_set_pos(k.smoke, (w - fw) / 2, h - h * 65 / 100 - ch - fw);
+    lv_obj_set_size(k.smoke, fw, fw); /* beside the cake: it rises above the cake's area */
+    lv_obj_set_pos(k.smoke, cx + (w - fw) / 2, cy + h - h * 65 / 100 - ch - fw);
 }
 
 static void cake_opa(void *obj, int32_t v)
@@ -1902,7 +1905,7 @@ static void cake_create(void)
         lv_obj_set_style_radius(k.cake_part[i], i == 8 ? LV_RADIUS_CIRCLE : 6, 0);
     }
     k.flame = k.cake_part[8];
-    k.smoke = plain(k.cake, UI_COLOR_MUTED);
+    k.smoke = plain(k.root, UI_COLOR_MUTED); /* the cake would clip it */
     lv_obj_set_style_radius(k.smoke, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_hidden(k.smoke, true);
     lv_obj_set_hidden(k.cake, true);
@@ -1926,6 +1929,7 @@ void ui_kuboli_set_growing(bool on, void (*tapped)(void))
     lv_obj_set_style_bg_opa(k.halo, HALO_OPA, 0);
     if (!on) {
         lv_obj_set_hidden(k.cake, true);
+        lv_obj_set_hidden(k.smoke, true);
         return;
     }
     cake_layout();
@@ -1978,6 +1982,7 @@ static void grow_bigger_cb(lv_timer_t *t)
 {
     (void)t;
     lv_obj_set_hidden(k.cake, true);
+    lv_obj_set_hidden(k.smoke, true);
     k.growing = false;
     if (k.grow_step) {
         k.grow_step(); /* the pet grows: ui_kuboli_update() takes the new size */

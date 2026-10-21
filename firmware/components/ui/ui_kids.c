@@ -188,6 +188,7 @@ void ui_kids_open(const ui_kids_t *k)
         lv_obj_set_style_bg_color(lock, lv_color_hex(UI_COLOR_BG), 0);
         lv_obj_set_style_bg_opa(lock, LOCK_OPA, 0);
         lv_obj_set_style_radius(lock, 22, 0); /* no clip_corner: that needs a layer per tile */
+        ui_mark_overlay(lock);
         lv_obj_t *price = star_count(lock, &icon_star_24, 4);
         lv_label_set_text_fmt(price, "%d", pet_theme_price((pet_theme_t)t));
         lv_obj_center(lv_obj_get_parent(price));
