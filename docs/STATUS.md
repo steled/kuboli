@@ -3,10 +3,10 @@
 Stand: 2026-10-19. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `pc-dev`) liest zuerst [CLAUDE.md](../CLAUDE.md), diese Datei und [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md).
 
 ## Nächste Sitzung: hier weitermachen
-**Stand 2026-10-19 abends:** Board läuft mit Stand `afebac6`. Seit gestern dazu: Audio-Fix (I2S-Sperre verhinderte jeden Light Sleep), Ladegrenze 4,1 V, Diagnose über USB (`PM`, `EVENTS`, `LOG`, Uhr mit `tools/set-clock.py`), Akku kritisch, Zähne putzen, Füttern nach Apfelposition, Umfallen mit Squash & Stretch, Vor-Phase Geschenkpaket, Geburtstage, Eltern-Timer, Eltern-Menü über die ganze Leiste. Der Nutzer startet über Nacht den **zweiten Entladetest** (vollgeladen bei 4,1 V, Akku-Log an, USB ab, kein Timer).
+**Stand 2026-10-21:** Board läuft mit Stand `aa839cb`. Seit 2026-10-19 dazu: Sterne und Themes, LVGL 9.6, Fixes für Akku-Log (Display-DMA in kleinen Stücken statt Kopie ganzer Bilder), Eltern-Menü per Langdruck auf der ganzen Leiste, Partyhut (dreht mit, im Kopfstand und auf der Seite ganz sichtbar), Tiefschlaf nach 30 min, **Wachsen als Szene mit Geburtstagstorte** (Kind am 7. Tag, groß am 1. Monats-Geburtstag, nach Antippen; am Board getestet). Diagnose: Core Dump in Partition `coredump`, Watchdog-Notiz und Rücksprung-Adressen auf der Admin-Seite (`CRASH` über USB). CI läuft nur noch für betroffene Bereiche (Runner-Minuten, Free Tier).
 
 Als Nächstes:
-1. **Stromverbrauch senken (Phase 8):** Nachttest #2: ~28 mA; Nachttest #3 mit Tiefschlaf nach 30 min (Panel Deep Standby, Touch schläft): **~22 mA** ([power.md](power.md)). Ziel ~5 mA, es bleiben ~20 mA. Nächste Kandidaten: Analogteil der Audio-Chips (ALDO1 abschalten, wenn kein Ton läuft), TF-Karte (nur für das Log nötig), Wachphasen der IMU-Abfrage (Wake-on-Motion). Messung: USB-Strommesser beim Nutzer angefragt; sonst A/B-Läufe über das Akku-Log.
+1. **Stromverbrauch senken (Phase 8):** Nachttest #2: ~28 mA; Nachttest #3 mit Tiefschlaf (Panel Deep Standby, Touch schläft): **~22 mA**. Tagesläufe 2026-10-21: ALDO1 aus und unbenutzte PMU-Ausgänge aus bringen nichts Messbares (Akku-Log zu ungenau, ±3 mA; Testbefehle `ALDO1 0/1`, `RAILS 0`). Ziel ~5 mA, es bleiben ~20 mA. **Warten auf den USB-Strommesser** (Empfehlung FNIRSI FNB58 ohne Bluetooth; beim Nutzer angefragt): dann Testmodus „Light Sleep auch am Kabel“ einbauen und Verbraucher einzeln messen (Display-Modul, Touch, TF-Karte, PSRAM, IMU-Abfrage).
 2. **Themes und Belohnungs-Sterne:** umgesetzt (2026-10-19, Spielkern, Spielstand 116 Byte, Stern zum Antippen, Kinder-Menü, sechs Themes; Simulator-Szenen `40-*`, `41-*` mit Prüfungen). Am Board getestet (2026-10-19): Stern abholen, Freischalten, „Erst morgen wieder“; LVGL-Heap 96 KB, Spitze 45 KB.
 3. **Renovate:** Alle PRs erledigt (2026-10-20): LVGL 9.6.0 über PR #17 (Setter je Flagge, Heap als `CONFIG_LV_MEM_SIZE`, am Board getestet), esp_codec_dev 2.0.0-beta5 (#14) abgelehnt, Vorabversionen ausgeschlossen; erneuter Renovate-Lauf ohne Funde. CI räumt vor dem Firmware-Build Platz frei (Runner-Platte lief voll). Offen: Lockfile-Automatik für IDF-Komponenten (backlog).
 
@@ -14,7 +14,7 @@ Arbeitsweise am Board: Konsole immer ohne Reset lesen (erst RTS, dann DTR zurüc
 
 Denkblase geklärt (2026-10-18): Der Nutzer wünscht, dass sie erst erscheint, wenn ein Bedürfnis kritisch wird, der Blitz immer zuletzt und sonst das kritischste zuerst. Das ist die bestehende Regel (`pet_need_to_show()`, Schwelle „knapp“ 30 %, die Blase erscheint nur in einer Bedürfnis-Stimmung); keine Änderung.
 
-Board-Stand: Firmware `afebac6` ist geflasht (2026-10-19). Spielstand und Einstellungen bleiben über Neustart und Flashen erhalten (Partition `save` wird von `write-flash @flash_args` nicht überschrieben).
+Board-Stand: Firmware `aa839cb` ist geflasht (2026-10-21). Spielstand und Einstellungen bleiben über Neustart und Flashen erhalten (Partition `save` wird von `write-flash @flash_args` nicht überschrieben).
 
 ## Wo wir stehen
 - **Phase 0, 1, 2, 3 abgeschlossen** (ADRs 0001–0017, Repo, Logo, Toolchain, CI grün auf GitHub: https://github.com/steled/kuboli, privat).
