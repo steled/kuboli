@@ -53,6 +53,11 @@ static void shake_x(void *obj, int32_t v)
     lv_obj_set_style_translate_x(obj, v, 0);
 }
 
+static void shake_done(lv_anim_t *a)
+{
+    shake_x(a->var, 0); /* the reverse ends at -8: it stayed off to the left */
+}
+
 static void shake(lv_obj_t *o)
 {
     lv_anim_t a;
@@ -63,7 +68,7 @@ static void shake(lv_obj_t *o)
     lv_anim_set_duration(&a, 70);
     lv_anim_set_reverse_duration(&a, 70);
     lv_anim_set_repeat_count(&a, 2);
-    lv_anim_set_completed_cb(&a, NULL);
+    lv_anim_set_completed_cb(&a, shake_done);
     lv_anim_start(&a);
 }
 

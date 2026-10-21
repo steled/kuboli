@@ -3,6 +3,8 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Tests: Bedienung unter Störungen (Füttern, Waschen, Zähneputzen, Spielen, Streicheln und Eltern-Langdruck bei Konfetti, Torte, Wecker, Akku-Hinweis, wartendem Stern, auf der Seite, im Kopfstand, verwirrt), mit Board-Zeit im Simulator (Zeichnen kostet Zeit wie am Board); „alles wieder normal“ nach jeder Reaktion in allen Stufen und Lagen; nichts bleibt nach einer Animation verschoben. Die Oberfläche meldet Pflege-Ergebnisse in der Ereignisspur (`action feed ok`).
+- Fix (von den neuen Prüfungen gefunden): Der Sternezähler im Kinder-Menü blieb nach dem „Nein“-Wackeln 8 px nach links verschoben, das wartende Geschenk nach dem Wackeln 7 px.
 - Tests: Kombinationstest aller Lebensstufen × Themes × Stimmung × Partyhut × Lage (durch Kippen erreicht, 631 Bilder); bei jedem Bild wird geprüft, dass Kubolis Teile zusammenhängen (Hut auf dem Kopf und mitgedreht, Locke beim Baby, Ohren oben, Augen über dem Mund). Fix: Beim schlafenden Hündchen lag „z Z“ auf dem Schlappohr.
 - Tests ([ADR 0019](docs/adr/0019-teststrategie.md)): Simulator-Tests einzeln und parallel in eigenen Prozessen (`kuboli_sim --test`, ~1 s), LVGL-Warnungen lassen Tests fehlschlagen, Bauart mit AddressSanitizer/UBSan, LVGL-Speicher wie am Board. Jedes Szenenbild wird automatisch geprüft: nichts abgeschnitten, kein Text über anderem Text oder Zeichen, kein Knopf über einem anderen.
 - Fix (von den neuen Prüfungen gefunden): Sternezähler und Akku-Symbol schauten oben hinter Sprechblasen hervor (jetzt ausgeblendet, solange eine Blase steht); beim Auspacken verschwand die Schleife des Deckels (flog über den Rand); der Rauch der Kerze wurde an der Torte abgeschnitten; „z Z“ berührte beim Schlafen den Körper.

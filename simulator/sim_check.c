@@ -137,6 +137,22 @@ static bool scrolls(lv_obj_t *p)
              lv_obj_get_scroll_left(p) > 0 || lv_obj_get_scroll_right(p) > 0));
 }
 
+/* moved by a running animation: its own, or a sibling's (Kubolis body animations move the hat,
+ * curl and ears beside it, set_ty in ui_kuboli.c) */
+static bool moved_by_anim(lv_obj_t *o)
+{
+    if (lv_anim_get(o, NULL) != NULL) {
+        return true;
+    }
+    lv_obj_t *p = lv_obj_get_parent(o);
+    for (uint32_t i = 0; p && i < lv_obj_get_child_count(p); i++) {
+        if (lv_anim_get(lv_obj_get_child(p, (int32_t)i), NULL) != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void check_clipped(lv_obj_t *o, const lv_area_t *a)
 {
     const lv_area_t screen = {0, 0, W - 1, H - 1};
@@ -203,6 +219,17 @@ static void walk(lv_obj_t *o)
         return;
     }
     c.order++;
+    /* an animation that ended away from its rest (the shaking star counter stayed 8 px left);
+     * objects that something still animates, or ui_mark_free() ones, may be off */
+    if ((lv_obj_get_style_translate_x(o, 0) != 0 || lv_obj_get_style_translate_y(o, 0) != 0) &&
+        !lv_obj_is_pressed(o) && !lv_obj_is_state_user_3(o) && !free_to_leave(o) &&
+        !moved_by_anim(o)) {
+        char what[160];
+        describe(o, what, sizeof(what));
+        sim_fail(c.shot, 0, "left offset %d,%d without animation: %s",
+                 (int)lv_obj_get_style_translate_x(o, 0), (int)lv_obj_get_style_translate_y(o, 0),
+                 what);
+    }
     if (draws(o)) {
         lv_area_t a;
         area_of(o, &a);

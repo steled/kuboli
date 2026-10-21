@@ -4,8 +4,11 @@
 #define _GNU_SOURCE
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "sim.h"
+#include "src/core/lv_global.h" /* LVGL's private list of animations (only for the checks) */
 #include "ui_kuboli.h"
 
 typedef struct {
@@ -120,4 +123,132 @@ void check_kuboli(const char *ctx, bool want_hat)
         CHECK(l.y < s / 10 && r.y < s / 10, "the ears are not at the top (%d, %d)", (int)l.y,
               (int)r.y);
     }
+}
+
+/* ---- "everything back to normal" (ADR 0019, step 6) ------------------------------------------ */
+
+static void dump_obj(lv_obj_t *o, const char *path, char **buf, size_t *len, size_t *cap)
+{
+    char line[512];
+    if (lv_obj_is_hidden(o)) { /* what cannot be seen does not count, nor what lies inside */
+        const int n = snprintf(line, sizeof(line), "%s hidden\n", path);
+        if (*len + (size_t)n + 1 > *cap) {
+            *cap = (*cap + (size_t)n + 1) * 2;
+            *buf = realloc(*buf, *cap);
+        }
+        memcpy(*buf + *len, line, (size_t)n + 1);
+        *len += (size_t)n;
+        return;
+    }
+    /* a running animation (the idle bob) moves the object: its position is not compared */
+    const bool moving = lv_anim_get(o, NULL) != NULL;
+    int n = snprintf(
+        line, sizeof(line),
+        "%s %s hidden=%d opa=%d bg=%06x/%d border=%d size=%dx%d rot=%d scale=%d/%d", path,
+        lv_obj_check_type(o, &lv_label_class)   ? "label"
+        : lv_obj_check_type(o, &lv_image_class) ? "image"
+        : lv_obj_check_type(o, &lv_arc_class)   ? "arc"
+                                                : "obj",
+        lv_obj_is_hidden(o), lv_obj_get_style_opa(o, 0),
+        (unsigned)lv_color_to_u32(lv_obj_get_style_bg_color(o, 0)) & 0xFFFFFF,
+        lv_obj_get_style_bg_opa(o, 0), lv_obj_get_style_border_opa(o, 0), (int)lv_obj_get_width(o),
+        (int)lv_obj_get_height(o), (int)lv_obj_get_style_transform_rotation(o, 0),
+        (int)lv_obj_get_style_transform_scale_x(o, 0),
+        (int)lv_obj_get_style_transform_scale_y(o, 0));
+    if (!moving) {
+        n += snprintf(line + n, sizeof(line) - (size_t)n, " pos=%d,%d translate=%d,%d",
+                      (int)lv_obj_get_x(o), (int)lv_obj_get_y(o),
+                      (int)lv_obj_get_style_translate_x(o, 0),
+                      (int)lv_obj_get_style_translate_y(o, 0));
+    }
+    if (lv_obj_check_type(o, &lv_image_class)) {
+        n += snprintf(line + n, sizeof(line) - (size_t)n, " img=%d/%d recolor=%d",
+                      (int)lv_image_get_rotation(o), (int)lv_image_get_scale(o),
+                      lv_obj_get_style_image_recolor_opa(o, 0));
+    } else if (lv_obj_check_type(o, &lv_label_class)) {
+        n += snprintf(line + n, sizeof(line) - (size_t)n, " text='%s'", lv_label_get_text(o));
+    } else if (lv_obj_check_type(o, &lv_arc_class)) {
+        n += snprintf(line + n, sizeof(line) - (size_t)n, " angles=%d-%d",
+                      (int)lv_arc_get_angle_start(o), (int)lv_arc_get_angle_end(o));
+    }
+    n += snprintf(line + n, sizeof(line) - (size_t)n, "\n");
+    if (*len + (size_t)n + 1 > *cap) {
+        *cap = (*cap + (size_t)n + 1) * 2;
+        *buf = realloc(*buf, *cap);
+    }
+    memcpy(*buf + *len, line, (size_t)n + 1);
+    *len += (size_t)n;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) {
+        char sub[64];
+        snprintf(sub, sizeof(sub), "%s/%u", path, (unsigned)i);
+        dump_obj(lv_obj_get_child(o, (int32_t)i), sub, buf, len, cap);
+    }
+}
+
+char *kuboli_snapshot(void)
+{
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    lv_obj_t *root = p.body ? lv_obj_get_parent(p.body) : NULL;
+    char *buf = NULL;
+    size_t len = 0, cap = 0;
+    if (root) {
+        dump_obj(root, "kuboli", &buf, &len, &cap);
+    }
+    return buf ? buf : strdup("");
+}
+
+void expect_same_look(const char *ctx, const char *before)
+{
+    char *after = kuboli_snapshot();
+    if (strcmp(before, after) != 0) {
+        /* report the first lines that differ */
+        const char *a = before, *b = after;
+        int shown = 0;
+        while (*a && *b && shown < 6) {
+            const char *ea = strchr(a, '\n'), *eb = strchr(b, '\n');
+            const size_t la = ea ? (size_t)(ea - a) : strlen(a),
+                         lb = eb ? (size_t)(eb - b) : strlen(b);
+            if (la != lb || strncmp(a, b, la) != 0) {
+                sim_fail(ctx, 0, "not back to normal:\n  before %.*s\n  after  %.*s", (int)la, a,
+                         (int)lb, b);
+                shown++;
+            }
+            a = ea ? ea + 1 : a + la;
+            b = eb ? eb + 1 : b + lb;
+        }
+        if (!shown) {
+            sim_fail(ctx, 0, "not back to normal: objects added or removed");
+        }
+    }
+    free(after);
+}
+
+static bool in_tree(lv_obj_t *root, const void *var)
+{
+    for (lv_obj_t *o = (lv_obj_t *)var; o; o = lv_obj_get_parent(o)) {
+        if (o == root) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool kuboli_settled(void)
+{
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    if (ui_kuboli_animating() || ui_kuboli_busy()) {
+        return false;
+    }
+    lv_obj_t *root = p.body ? lv_obj_get_parent(p.body) : NULL;
+    lv_ll_t *ll = &LV_GLOBAL_DEFAULT()->anim_state.anim_ll;
+    for (lv_anim_t *a = lv_ll_get_head(ll); a; a = lv_ll_get_next(ll, a)) {
+        /* a finite animation of one of Kubolis objects (endless ones: the idle bob, the wobble
+         * upside down) */
+        if (a->repeat_cnt != LV_ANIM_REPEAT_INFINITE && root && in_tree(root, a->var)) {
+            return false;
+        }
+    }
+    return true;
 }

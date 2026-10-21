@@ -24,5 +24,7 @@
 #define ui_mark_free(obj, on) lv_obj_set_state_user_1((obj), (on))
 /* Marks text that lies over a picture on purpose (the price on a locked theme preview). */
 #define ui_mark_overlay(obj) lv_obj_set_state_user_2((obj), true)
+/* Marks an object that is moved off its place on purpose (Kuboli slides with the tilt). */
+#define ui_mark_offset(obj) lv_obj_set_state_user_3((obj), true)
 
 #endif

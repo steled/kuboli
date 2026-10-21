@@ -652,6 +652,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_obj_remove_style_all(k.root);
     lv_obj_set_scrollable(k.root, false);
     lv_obj_set_overflow_visible(k.root, true); /* theme ears when upside down */
+    ui_mark_offset(k.root);                    /* slides with the tilt */
     /* the root reaches up into the need bar (room for raised hands) and swallowed the long
      * press for the parents' menu; touches on Kuboli go to k.touch */
     lv_obj_set_clickable(k.root, false);
@@ -1141,6 +1142,11 @@ static void box_shake(void *obj, int32_t v)
     lv_obj_set_style_translate_x(obj, v, 0);
 }
 
+static void box_shake_done(lv_anim_t *a)
+{
+    box_shake(a->var, 0); /* the reverse ends at -7: the box stayed off to the left */
+}
+
 static void lid_hop(void *obj, int32_t v)
 {
     lv_obj_set_style_translate_y(obj, -v, 0);
@@ -1155,7 +1161,17 @@ static void box_wiggle_cb(lv_timer_t *t)
     if (!k.gift || k.unwrapping) {
         return;
     }
-    anim(k.box, box_shake, -7, 7, 90, 3, true, lv_anim_path_ease_in_out); /* "let me out!" */
+    lv_anim_t a; /* "let me out!" */
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, k.box);
+    lv_anim_set_exec_cb(&a, box_shake);
+    lv_anim_set_values(&a, -7, 7);
+    lv_anim_set_duration(&a, 90);
+    lv_anim_set_reverse_duration(&a, 90);
+    lv_anim_set_repeat_count(&a, 3);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+    lv_anim_set_completed_cb(&a, box_shake_done);
+    lv_anim_start(&a);
     anim(k.box_lid, lid_hop, 0, REL(k.size, 120), 140, 1, true, lv_anim_path_ease_out);
 }
 

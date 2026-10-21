@@ -524,12 +524,29 @@ const ui_battery_t *ui_battery(void)
     return u.batt_known ? &u.battery : NULL;
 }
 
+static const char *action_name(pet_action_t a)
+{
+    static const char *const k_name[PET_ACTION_COUNT] = {
+        "feed",       "play",       "wash",         "pet",   "shake",
+        "shake hard", "good night", "good morning", "brush", "hatch"};
+    return a < PET_ACTION_COUNT ? k_name[a] : "?";
+}
+
+/* "ok", "full", "tired", "night", "resting", "invalid", ..., "napping" */
+static const char *result_name(pet_result_t r)
+{
+    static const char *const k_name[] = {"ok",      "full",     "tired",    "night",  "resting",
+                                         "invalid", "no stars", "tomorrow", "napping"};
+    return (size_t)r < sizeof(k_name) / sizeof(k_name[0]) ? k_name[r] : "?";
+}
+
 static void do_action(pet_action_t a)
 {
     const int64_t now = now_utc();
     pet_advance(&u.s, &u.cfg, now);
     const bool was_asleep = u.s.asleep;
     const pet_result_t r = pet_action(&u.s, &u.cfg, a, now);
+    trace("action %s %s", action_name(a), result_name(r));
     if (r == PET_RESULT_OK) {
         static const ui_react_t k_react[PET_ACTION_COUNT] = {
             [PET_ACTION_FEED] = UI_REACT_EAT,       [PET_ACTION_PLAY] = UI_REACT_PLAY,
@@ -715,6 +732,7 @@ static void drag_end(lv_obj_t *btn, bool used)
             const int64_t now = now_utc();
             pet_advance(&u.s, &u.cfg, now);
             const pet_result_t r = pet_wash(&u.s, &u.cfg, rub_gain(), now);
+            trace("action rub %s", result_name(r));
             if (r == PET_RESULT_OK) {
                 ui_kuboli_react(UI_REACT_WASH);
                 sound(UI_SOUND_OK);
@@ -877,8 +895,10 @@ static void pet_gesture(ui_react_t r, ui_sound_t snd)
         u.last_pet = lv_tick_get();
         const int64_t now = now_utc();
         pet_advance(&u.s, &u.cfg, now);
-        pet_action(&u.s, &u.cfg, PET_ACTION_PET, now);
+        trace("action pet %s", result_name(pet_action(&u.s, &u.cfg, PET_ACTION_PET, now)));
         saved();
+    } else {
+        trace("action pet again"); /* the animation, not counted */
     }
     if (!u.s.asleep) { /* a sleeping Kuboli is stroked silently and keeps sleeping */
         ui_kuboli_react(r);
@@ -1221,6 +1241,7 @@ static void timer_stop(void)
 /* a tap while the timer rings: off, with a short confirmation (user) */
 static void alarm_off(void)
 {
+    trace("alarm off");
     timer_stop();
     ui_kuboli_react(UI_REACT_PET);
     sound(UI_SOUND_HAPPY);
@@ -1546,6 +1567,7 @@ static void grow_step(void)
 
 static void grow_tapped(void)
 {
+    trace("grow tapped");
     ui_input_activity();
     sound(UI_SOUND_STAR);
     ui_kuboli_grow(grow_step);

@@ -10,6 +10,24 @@ static lv_point_t kids_tile(int t)
     return (lv_point_t){240 + (2 * col - (n - 1)) * 108 / 2, 118 + row * 108 + 49};
 }
 
+/* something still moved sideways or up/down, though nothing animates it any more */
+static bool offset_left(lv_obj_t *o)
+{
+    if (lv_anim_get(o, NULL) == NULL &&
+        (lv_obj_get_style_translate_x(o, 0) != 0 || lv_obj_get_style_translate_y(o, 0) != 0)) {
+        fprintf(stderr, "offset %d,%d left on an object at %d,%d\n",
+                (int)lv_obj_get_style_translate_x(o, 0), (int)lv_obj_get_style_translate_y(o, 0),
+                (int)lv_obj_get_x(o), (int)lv_obj_get_y(o));
+        return true;
+    }
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) {
+        if (offset_left(lv_obj_get_child(o, (int32_t)i))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* themes (user, 2026-10-19): ears, nose, teeth or tongue, or new colours */
 SIM_TEST(themes)
 {
@@ -83,6 +101,8 @@ SIM_TEST(stars_and_kids_menu)
     tap(p.x, p.y);
     run_for(400);
     shot("41g-zu-wenig-sterne");
+    run_for(1000); /* the tile shook "no": it must stand where it stood (it stayed 8 px left) */
+    EXPECT(!offset_left(lv_obj_get_child(lv_layer_top(), -1)), "a tile stayed off after shaking");
     p = kids_tile(PET_THEME_BLUE); /* unlocked, but the look changed today already */
     tap(p.x, p.y);
     run_for(400);

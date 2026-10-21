@@ -54,11 +54,22 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
    - Die Lagen werden wie am Board durch Kippen erreicht.
    - Prüfungen aus 2 und 3 bei jedem Bild, zusammen 631 Bilder in etwa 4 s.
    - Fund: „z Z“ lag beim Hündchen auf dem Schlappohr.
-5. **Bedienung unter Störungen:**
+5. **Bedienung unter Störungen** (umgesetzt 2026-10-21, `simulator/tests/test_interact.c`):
    - Gesten: Füttern, Waschen, Zähneputzen, Spielen, Streicheln, Eltern-Menü halten.
    - Störungen: Konfetti, Torte, Timer-Alarm, Sprechblase, wartender Stern, leerer Akku, Kopfstand.
-   - Jede Geste muss unter jeder Störung wirken.
-6. **„Alles wieder normal“:** Nach jeder Reaktion und Animation müssen alle Objekte ihren Ausgangszustand haben (Größe, Lage, Farbe, Deckkraft, Sichtbarkeit). Das hätte den hellen Schein gefunden.
+   - Jede Geste muss unter jeder Störung wirken. Der Finger zielt dorthin, wo Mund und Körper gerade wirklich sind, auch im Kopfstand.
+   - Waschen und Zähneputzen dürfen unter einer Störung höchstens ein Viertel mehr Rubbelbewegungen brauchen als in Ruhe.
+   - Ergebnis über die Ereignisspur: `action feed ok`, `action wash ok`, `alarm off`, `grow tapped`.
+   - Gewollte Ausnahmen: Streicheln während Weckton oder Torte schaltet den Wecker aus bzw. lässt Kuboli wachsen.
+   - **Board-Zeit** (`sim_board_timing()`): Zeichnen kostet simulierte Zeit wie am Board, etwa 250 ns je Pixel, geschätzt aus `docs/hardware.md`. Der Finger bewegt sich nach der Uhr, ein beschäftigtes Bild liest ihn also seltener ab.
+   - Grenze: Der Konfetti-Fehler vom Board (Waschen klappte schlechter) ließ sich im Simulator auch ohne die Korrektur nicht nachstellen; Konfetti kostet im Modell nur ~13 % mehr Zeichenzeit. Die Ursache liegt vermutlich im Timing des echten Boards. Messen kann das erst der Board-Selbsttest (Schritt 9), der dort auch den Wert je Pixel bestimmt.
+6. **„Alles wieder normal“** (umgesetzt 2026-10-21, `simulator/tests/test_restore.c`, `kuboli_snapshot()`): Nach jeder Reaktion und Animation müssen alle Objekte ihren Ausgangszustand haben (Größe, Lage, Farbe, Deckkraft, Sichtbarkeit). Das hätte den hellen Schein gefunden.
+   - Jede der 16 Reaktionen läuft aus der Ruhe, mit allen Stufen, drei Themes (ohne Ohren, Spitzohren, Schlappohren) und vier Lagen.
+   - Danach wartet der Test, bis keine endliche Animation mehr läuft, und vergleicht alles Sichtbare: Deckkraft, Farben, Größe, Drehung, Text und die Lage, solange nichts sie animiert.
+   - Für „wie nie passiert“ entsteht der Vergleich in einer frischen Kopie des Tests (`fresh_snapshot()`, ein Fork). Ein Vergleich im selben Prozess fand den hellen Schein nicht, weil er dort auch beim Vergleichs-Kuboli blieb.
+   - Zusätzlich bei jedem Bild: nichts bleibt verschoben, wenn keine Animation es mehr bewegt. Ausnahmen: gedrückte Knöpfe sinken ein, `ui_mark_offset()` für Kubolis Gleiten beim Kippen.
+   - Funde: Der Sternezähler im Kinder-Menü blieb nach dem „Nein“-Wackeln 8 px links, das Geschenk nach dem Wackeln 7 px.
+   - Gegenproben, Lehre daraus: Erst prüfen, dass die veränderte Firmware überhaupt baut; sonst testet man das alte Programm.
 7. **Bildvergleich:** Jedes Szenenbild wird mit einem Referenzbild verglichen. Ungewollte Änderungen fallen auf; gewollte bestätigt man mit einer Gegenüberstellung vorher/nachher.
 8. **Zufallstest:**
    - Tausende zufällige Berührungen, Kippbewegungen, Schütteln und Uhrzeiten über simulierte Wochen.

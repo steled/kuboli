@@ -26,6 +26,13 @@ static struct {
     bool display_on;
     lv_point_t finger; /* virtual touch */
     bool finger_down;
+    struct {
+        lv_point_t from, to;
+        uint32_t t0, t1;
+        bool on;
+    } move; /* the finger moves by the clock, so slow frames read it less often */
+    bool board_timing;
+    uint64_t flushed_px; /* drawn during one lv_timer_handler() */
     const char *out_dir; /* PNG output, NULL = none */
     const char *test;    /* the running test */
     int failures;
@@ -107,18 +114,39 @@ const ui_platform_t sim_platform = {
 
 static uint16_t fb[W * H];
 
+/* Board timing (ADR 0019): drawing and sending one pixel takes about this long on the board
+ * (docs/hardware.md: 15-46 ms to draw a 480 x 480 frame into PSRAM, ~65-200 ns per pixel, plus
+ * QSPI at 40 MHz, 4 lines, 16 bit per pixel: 100 ns). An estimate until the board self-test
+ * measures it. */
+#define BOARD_NS_PER_PX 250
+
 static void flush_cb(lv_display_t *d, const lv_area_t *area, uint8_t *px)
 {
-    (void)area;
     (void)px;
+    g.flushed_px += (uint64_t)lv_area_get_size(area);
     lv_display_flush_ready(d);
+}
+
+void sim_board_timing(bool on)
+{
+    g.board_timing = on;
 }
 
 void run_for(uint32_t ms)
 {
-    for (uint32_t t = 0; t < ms; t += 5) {
+    const uint32_t end = g.sim_ms + ms;
+    while ((int32_t)(end - g.sim_ms) > 0) {
         g.sim_ms += 5;
+        g.flushed_px = 0;
         lv_timer_handler();
+        if (g.board_timing) { /* the time the board needs for what was drawn */
+            const uint32_t cost = (uint32_t)(g.flushed_px * BOARD_NS_PER_PX / 1000000);
+            g.sim_ms += cost;
+            if (getenv("SIM_FRAMES") && g.flushed_px) {
+                printf("frame %u ms: %llu px, %u ms\n", (unsigned)g.sim_ms,
+                       (unsigned long long)g.flushed_px, (unsigned)cost);
+            }
+        }
     }
     lv_refr_now(NULL);
 }
@@ -133,15 +161,29 @@ int64_t sim_now(void)
     return plat_now(NULL);
 }
 
+static lv_point_t finger_now(void)
+{
+    if (!g.move.on) {
+        return g.finger;
+    }
+    const uint32_t t = g.sim_ms - g.move.t0, len = g.move.t1 - g.move.t0;
+    if (t >= len) {
+        return g.move.to;
+    }
+    return (lv_point_t){g.move.from.x + (g.move.to.x - g.move.from.x) * (int32_t)t / (int32_t)len,
+                        g.move.from.y + (g.move.to.y - g.move.from.y) * (int32_t)t / (int32_t)len};
+}
+
 static void finger_read(lv_indev_t *indev, lv_indev_data_t *data)
 {
     (void)indev;
-    data->point = g.finger;
+    data->point = finger_now();
     data->state = g.finger_down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 void press(int32_t x, int32_t y)
 {
+    g.move.on = false;
     g.finger = (lv_point_t){x, y};
     g.finger_down = true;
 }
@@ -159,30 +201,29 @@ void tap(int32_t x, int32_t y)
     run_for(40);
 }
 
-/* Drags the virtual finger from a to b in steps, like a child pulling something across. */
+/* Moves the pressed virtual finger on to b, evenly over ms of the simulated clock. */
+void move_to(lv_point_t b, uint32_t ms)
+{
+    g.move.from = finger_now();
+    g.move.to = b;
+    g.move.t0 = g.sim_ms;
+    g.move.t1 = g.sim_ms + ms;
+    g.move.on = true;
+    run_for(ms);
+    g.move.on = false;
+    g.finger = b;
+}
+
+/* Drags the virtual finger from a to b, like a child pulling something across. */
 void drag(lv_point_t a, lv_point_t b, uint32_t ms, bool up)
 {
     press(a.x, a.y);
     run_for(60);
-    for (uint32_t t = 0; t <= ms; t += 20) {
-        g.finger.x = a.x + (b.x - a.x) * (int32_t)t / (int32_t)ms;
-        g.finger.y = a.y + (b.y - a.y) * (int32_t)t / (int32_t)ms;
-        run_for(20);
-    }
+    move_to(b, ms);
+    run_for(20);
     if (up) {
         release();
         run_for(40);
-    }
-}
-
-/* Moves the pressed virtual finger on to b. */
-void move_to(lv_point_t b, uint32_t ms)
-{
-    const lv_point_t a = g.finger;
-    for (uint32_t t = 20; t <= ms; t += 20) {
-        g.finger.x = a.x + (b.x - a.x) * (int32_t)t / (int32_t)ms;
-        g.finger.y = a.y + (b.y - a.y) * (int32_t)t / (int32_t)ms;
-        run_for(20);
     }
 }
 
@@ -307,6 +348,51 @@ static void lvgl_log(lv_log_level_t level, const char *buf)
     if (level >= LV_LOG_LEVEL_WARN) {
         sim_fail("lvgl", 0, "LVGL warning: %s", buf);
     }
+}
+
+/* The look of a Kuboli that went another way: forks the still fresh test, lets setup() run there
+ * and returns its kuboli_snapshot(). Call it before the test changes anything. */
+char *fresh_snapshot(void (*setup)(void))
+{
+    int fd[2];
+    if (pipe(fd) != 0) {
+        return strdup("");
+    }
+    fflush(stdout);
+    fflush(stderr);
+    const pid_t pid = fork();
+    if (pid == 0) {
+        close(fd[0]);
+        setup();
+        char *snap = kuboli_snapshot();
+        for (size_t off = 0, len = strlen(snap); off < len;) {
+            const ssize_t n = write(fd[1], snap + off, len - off);
+            if (n <= 0) {
+                break;
+            }
+            off += (size_t)n;
+        }
+        fflush(stdout);
+        _exit(0);
+    }
+    close(fd[1]);
+    size_t len = 0, cap = 4096;
+    char *buf = malloc(cap);
+    for (;;) {
+        if (len + 1024 > cap) {
+            cap *= 2;
+            buf = realloc(buf, cap);
+        }
+        const ssize_t n = read(fd[0], buf + len, cap - len - 1);
+        if (n <= 0) {
+            break;
+        }
+        len += (size_t)n;
+    }
+    buf[len] = '\0';
+    close(fd[0]);
+    waitpid(pid, NULL, 0);
+    return buf;
 }
 
 /* ---- runner --------------------------------------------------------------------------------- */

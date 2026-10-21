@@ -153,12 +153,7 @@ void ui_pin_retry(const char *title, const char *hint, uint32_t hint_color)
 
 static void shake_cb(void *obj, int32_t v)
 {
-    for (int i = 0; i < 4; i++) {
-        if (q.dot[i]) {
-            lv_obj_set_style_translate_x(q.dot[i], v, 0);
-        }
-    }
-    (void)obj;
+    lv_obj_set_style_translate_x(obj, v, 0);
 }
 
 static void shake_done_cb(lv_anim_t *a)
@@ -168,19 +163,18 @@ static void shake_done_cb(lv_anim_t *a)
 
 void ui_pin_shake(void)
 {
-    if (!q.panel) {
-        return;
+    for (int i = 0; i < 4 && q.panel; i++) {
+        lv_anim_t a;
+        lv_anim_init(&a);
+        lv_anim_set_var(&a, q.dot[i]);
+        lv_anim_set_exec_cb(&a, shake_cb);
+        lv_anim_set_values(&a, -12, 12);
+        lv_anim_set_duration(&a, 60);
+        lv_anim_set_reverse_duration(&a, 60);
+        lv_anim_set_repeat_count(&a, 3);
+        lv_anim_set_completed_cb(&a, shake_done_cb);
+        lv_anim_start(&a);
     }
-    lv_anim_t a;
-    lv_anim_init(&a);
-    lv_anim_set_var(&a, q.panel);
-    lv_anim_set_exec_cb(&a, shake_cb);
-    lv_anim_set_values(&a, -12, 12);
-    lv_anim_set_duration(&a, 60);
-    lv_anim_set_reverse_duration(&a, 60);
-    lv_anim_set_repeat_count(&a, 3);
-    lv_anim_set_completed_cb(&a, shake_done_cb);
-    lv_anim_start(&a);
 }
 
 void ui_pin_set_locked(bool locked)
@@ -208,7 +202,9 @@ void ui_pin_close(void)
         q.submit = NULL;
     }
     if (q.panel) {
-        lv_anim_delete(q.panel, shake_cb);
+        for (int i = 0; i < 4; i++) {
+            lv_anim_delete(q.dot[i], shake_cb);
+        }
         lv_obj_delete_async(q.panel); /* may run in a key's own event */
     }
     q.panel = NULL;
