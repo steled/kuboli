@@ -7,6 +7,7 @@
 
 #include "assets/ui_icons.h"
 #include "timeutil.h"
+#include "ui_games.h"
 #include "ui_kids.h"
 #include "ui_kuboli.h"
 #include "ui_parents.h"
@@ -153,7 +154,7 @@ static void trace(const char *fmt, ...)
 
 static bool menu_open(void)
 {
-    return ui_parents_is_open() || ui_kids_is_open() || ui_pin_is_open();
+    return ui_parents_is_open() || ui_kids_is_open() || ui_pin_is_open() || ui_games_is_open();
 }
 
 static void sound(ui_sound_t s)
@@ -526,7 +527,11 @@ static void battery_hud(void)
 static void battery_critical(int64_t now)
 {
     if (!u.batt_known || u.battery.usb || u.battery.pct > BATT_CRITICAL_PCT || u.night ||
-        menu_open() || now - u.batt_critical_utc < BATT_CRITICAL_REPEAT_S) {
+        now - u.batt_critical_utc < BATT_CRITICAL_REPEAT_S) {
+        return;
+    }
+    ui_games_close(); /* the power matters more than a game (ADR 0020) */
+    if (menu_open()) {
         return;
     }
     u.batt_critical_utc = now;
@@ -872,6 +877,63 @@ static void tool_drag_cb(lv_event_t *e)
     }
 }
 
+/* ---- mini games behind the ball button (ADR 0020) ---------------------------------------- */
+
+static void ring(void);
+
+static void games_sound(int which)
+{
+    static const ui_sound_t k_sound[] = {[UI_GAME_SOUND_HIT] = UI_SOUND_HAPPY,
+                                         [UI_GAME_SOUND_MISS] = UI_SOUND_GIGGLE,
+                                         [UI_GAME_SOUND_DONE] = UI_SOUND_STAR,
+                                         [UI_GAME_SOUND_TAP] = UI_SOUND_OK};
+    if (which >= 0 && (size_t)which < sizeof(k_sound) / sizeof(k_sound[0])) {
+        sound(k_sound[which]);
+    }
+}
+
+static void games_trace(const char *event)
+{
+    trace("%s", event);
+}
+
+/* a game ended: one "play" if a round was played (rest, sound and reaction as before) */
+static void games_done(bool played)
+{
+    lv_obj_set_hidden(u.root, false);
+    if (played) {
+        do_action(PET_ACTION_PLAY);
+    } else {
+        refresh();
+    }
+}
+
+/* The ball button: the games, if playing is allowed now; otherwise Kuboli says why, as before
+ * (night, nap, too tired, resting) */
+static void games_request(void)
+{
+    if (u.alarm) { /* the parents' time is up: no new game, the clock again */
+        trace("game refused (alarm)");
+        ring();
+        return;
+    }
+    pet_state_t probe = u.s;
+    const int64_t now = now_utc();
+    pet_advance(&probe, &u.cfg, now);
+    if (menu_open() || pet_action(&probe, &u.cfg, PET_ACTION_PLAY, now) != PET_RESULT_OK) {
+        do_action(PET_ACTION_PLAY);
+        return;
+    }
+    lv_obj_set_hidden(u.root, true); /* nothing animates under the game */
+    const ui_games_ctx_t ctx = {.stage = pet_stage(&u.s),
+                                .theme = (pet_theme_t)u.s.theme,
+                                .seed = lv_rand(1, UINT32_MAX - 1),
+                                .done = games_done,
+                                .sound = games_sound,
+                                .trace = games_trace};
+    ui_games_open(&ctx);
+}
+
 static void btn_cb(lv_event_t *e)
 {
     switch ((btn_t)(uintptr_t)lv_event_get_user_data(e)) {
@@ -883,7 +945,7 @@ static void btn_cb(lv_event_t *e)
         do_action(PET_ACTION_FEED);
         break;
     case BTN_PLAY:
-        do_action(PET_ACTION_PLAY);
+        games_request();
         break;
     case BTN_CLEAN:
         if (u.drag_done) {
@@ -1226,6 +1288,7 @@ static void timer_hud(int64_t now)
 
 static void ring(void)
 {
+    ui_games_close(); /* the time is up: also for a game (ADR 0020) */
     u.alarm_last = lv_tick_get();
     ui_set_screen_on(true);
     if (u.p.play_sound) {
@@ -2136,6 +2199,7 @@ void ui_set_screen_on(bool on)
     } else {
         lv_obj_set_hidden(u.wake_layer, false); /* next touch only wakes */
         ui_kids_close();
+        ui_games_close();
         if (ui_pin_is_open()) {
             ui_pin_close();
             lv_obj_set_hidden(u.root, false);

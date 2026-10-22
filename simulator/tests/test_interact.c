@@ -84,10 +84,8 @@ static bool gesture(gesture_t g)
         EXPECT(n <= BRUSH_STROKES * 5 / 4, "brushing took %d strokes (calm: %d)", n, BRUSH_STROKES);
         return traced("action brush ok");
     }
-    case G_PLAY:
-        tap(BTN_X(1), BTN_Y);
-        run_for(300);
-        return traced("action play ok");
+    case G_PLAY: /* hide and seek, played to the end (ADR 0020) */
+        return play_hide_game(1) && traced("action play ok");
     case G_STROKE: {
         const lv_point_t c = body_centre();
         press(c.x - 30, c.y);
@@ -182,7 +180,9 @@ static void interact(disturb_t d, const char *name)
         snprintf(shot_name, sizeof(shot_name), "i-%s-%s", name, k_gesture[g]);
         bool ok = gesture((gesture_t)g);
         /* by design a tap on Kuboli switches the alarm off or lets it grow first */
-        if (g == G_STROKE && d == D_ALARM) {
+        if (g == G_PLAY && d == D_ALARM) { /* the time is up: no game while the alarm rings */
+            ok = traced("game refused (alarm)") && !traced("game chooser");
+        } else if (g == G_STROKE && d == D_ALARM) {
             ok = traced("alarm off");
         } else if (g == G_STROKE && d == D_CAKE) {
             ok = traced("grow tapped");

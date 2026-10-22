@@ -67,6 +67,9 @@ void tilt_for(int16_t x, int16_t y, int16_t z, uint32_t ms);
 /* Board timing: drawing costs simulated time as on the board, so busy screens read the finger
  * less often (confetti made washing harder on the board, user 2026-10-21). Off by default. */
 void sim_board_timing(bool on);
+/* drawing: the mean share of the screen drawn per frame since sim_frames_reset() */
+void sim_frames_reset(void);
+double sim_frames_mean_share(void);
 /* By default the screen going off pauses LVGL as on the board; this keeps it running (only for
  * tests of something else). */
 void sim_no_pause(void);
@@ -102,6 +105,10 @@ void set_roller(lv_obj_t *roller, uint32_t index);
 const pet_state_t *sim_stored_state(int *count);
 /* the settings the UI saved last (ui_platform_t.settings_changed), NULL if none */
 const ui_settings_t *sim_saved_settings(void);
+
+/* the ball button, hide and seek, every round tapped (the first misses ones wrong) until the
+ * game closes; false if the chooser or the game did not show up or it never ended */
+bool play_hide_game(int misses);
 
 /* a pixel of the last rendered screen */
 lv_color_t sim_pixel(int32_t x, int32_t y);

@@ -56,11 +56,12 @@ set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/components)
 file(GLOB UI_ASSETS ${FW}/ui/assets/*.c)
 file(GLOB SIM_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/*.c)
 add_executable(kuboli_sim
-    main.c sim.c sim_check.c sim_kuboli.c png_write.c ${SIM_TESTS}
-    ${FW}/ui/ui.c ${FW}/ui/ui_kuboli.c ${FW}/ui/ui_parents.c ${FW}/ui/ui_kids.c ${FW}/ui/ui_pin.c ${UI_ASSETS}
+    main.c sim.c sim_check.c sim_kuboli.c sim_games.c png_write.c ${SIM_TESTS}
+    ${FW}/ui/ui.c ${FW}/ui/ui_kuboli.c ${FW}/ui/ui_parents.c ${FW}/ui/ui_kids.c ${FW}/ui/ui_pin.c ${FW}/ui/ui_games.c ${UI_ASSETS}
+    ${FW}/minigame/hide.c
     ${FW}/timeutil/timeutil.c
     ${FW}/pet_core/pet_core.c ${FW}/pet_core/pet_balance.c)
-target_include_directories(kuboli_sim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${FW}/ui ${FW}/ui/include ${FW}/pet_core/include
+target_include_directories(kuboli_sim PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${FW}/ui ${FW}/ui/include ${FW}/pet_core/include ${FW}/minigame/include
     ${FW}/timeutil/include)
 target_compile_definitions(kuboli_sim PRIVATE LV_LVGL_H_INCLUDE_SIMPLE)
 target_compile_options(kuboli_sim PRIVATE -Wall -Wextra -Werror)

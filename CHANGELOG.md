@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Spiele hinter dem Ball-Knopf (Nutzer, [ADR 0020](docs/adr/0020-minispiele.md)), erstes Spiel **Verstecken**: Kuboli hüpft hinter einen von drei Büschen, ab Runde 3 tauschen Büsche die Plätze, das Kind tippt, wo Kuboli ist; daneben getippt schaut Kuboli aus dem richtigen Busch. 5 Runden, zählt einmal als Spielen (Spielpause wie bisher). Während der Eltern-Timer klingelt, gibt es keine Spiele.
 - Spielkern: Mittagshunger am Wochenende (Nutzer): Sa/So ist Kuboli gegen 12 Uhr höchstens etwa halb satt, auch nach einem späten Frühstück (vorher nach Frühstück um 9 noch ~69 %). Werktags unverändert. Wochensimulation mit neuem Szenario „spätes Frühstück“.
 - Eltern-Menü schließt nach 2 min ohne Berührung wie bei „Abbrechen“, danach geht der Bildschirm aus (Nutzer). Vorher blieb ein vergessen offenes Menü mit eingeschaltetem Bildschirm offen, und ein Kind kam ohne PIN hinein. Gefunden durch die Abdeckungstests.
 - Tests: Abdeckung (`tools/coverage.sh`); neue Tests für bisher ungetestete Wege: Eltern-Menü (Uhr stellen inkl. 31.02. und Sommerzeit, Nachtruhe, Lautstärke, Abbrechen, Neues Kuboli, PIN-Abbruch, PIN aus, Timer-Stopp, Admin-Aktionen), Start mit gespeichertem Spielstand und nach Tagen aus, Übergabe an die Speicherung, Kitzeln, PIN-Löschtaste, Flash-Fehler beim Speichern. Oberfläche jetzt 97–99 % abgedeckt, Spielstand 100 %.

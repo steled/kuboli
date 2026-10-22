@@ -1,0 +1,455 @@
+/* The mini games behind the ball button (ADR 0020). The chooser shows a picture tile per game;
+ * hide and seek: Kuboli hops behind one of three bushes, bushes change places, the child taps
+ * where Kuboli is. The rules are in components/minigame; this file draws and times. */
+#include "ui_games.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "minigame.h"
+#include "ui_fonts.h"
+#include "ui_kuboli.h"
+#include "ui_theme.h"
+
+#define KUB_S 64 /* body size of the game's Kuboli: fits behind a bush, ears included */
+#define KUB_W (KUB_S * 3 / 2)                       /* ui_kuboli_preview() is 1.5 S wide */
+#define KUB_H (KUB_S * 2)                           /* room above the preview for its ears */
+#define KUB_PREVIEW_Y (KUB_S / 2)                   /* the preview inside its wrapper */
+#define KUB_BODY_Y (KUB_PREVIEW_Y + KUB_S * 3 / 10) /* body top in the wrapper */
+#define BUSH_W 128 /* places 144 px apart: a gap between the bushes for clear taps */
+#define BUSH_Y 238
+#define HIDDEN_Y (BUSH_Y + 24 - KUB_BODY_Y) /* body top well below the bush's top */
+#define PEEK_Y (HIDDEN_Y - 52)              /* the upper half shows */
+#define SHOW_Y 70                           /* in the open, above the bushes */
+#define DOTS_Y 30
+#define DOT 16
+#define TILE 132
+#define HOP_MS 520
+#define SWAP_MS 760
+#define REVEAL_MS 1500
+#define HINT_MS 10000 /* no tap for so long: the right bush wiggles */
+#define BUSH_DARK 0x3F9A4A
+#define BUSH_MID 0x4FB35A
+#define BUSH_LIGHT 0x5CC066
+
+static const int16_t k_place_x[MG_HIDE_BUSHES] = {96, 240, 384};
+
+static struct {
+    ui_games_ctx_t ctx;
+    lv_obj_t *panel, *chooser, *tile_hide, *close, *kub, *bush[MG_HIDE_BUSHES];
+    lv_obj_t *dot[MG_HIDE_ROUNDS];
+    lv_timer_t *step, *hint;
+    void (*step_fn)(void);
+    mg_hide_t hide;
+    bool hide_on;
+    bool can_tap; /* Kuboli is hidden and the swaps are shown: the child may tap */
+    uint8_t rounds_played;
+} g;
+
+static void trace(const char *fmt, int a, int b)
+{
+    if (g.ctx.trace) {
+        char line[64];
+        snprintf(line, sizeof(line), fmt, a, b);
+        g.ctx.trace(line);
+    }
+}
+
+static void sound(int which)
+{
+    if (g.ctx.sound) {
+        g.ctx.sound(which);
+    }
+}
+
+/* ---- timing: one step after another ----------------------------------------------------- */
+
+static void step_cb(lv_timer_t *t)
+{
+    (void)t;
+    g.step = NULL;
+    void (*fn)(void) = g.step_fn;
+    g.step_fn = NULL;
+    if (fn) {
+        fn();
+    }
+}
+
+static void after(uint32_t ms, void (*fn)(void))
+{
+    if (g.step) {
+        lv_timer_delete(g.step);
+    }
+    g.step_fn = fn;
+    g.step = lv_timer_create(step_cb, ms, NULL);
+    lv_timer_set_repeat_count(g.step, 1);
+}
+
+static void set_x(void *o, int32_t v)
+{
+    lv_obj_set_x(o, v);
+}
+
+static void set_y(void *o, int32_t v)
+{
+    lv_obj_set_y(o, v);
+}
+
+static void move(lv_obj_t *o, lv_anim_exec_xcb_t cb, int32_t from, int32_t to, uint32_t ms)
+{
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, o);
+    lv_anim_set_exec_cb(&a, cb);
+    lv_anim_set_values(&a, from, to);
+    lv_anim_set_duration(&a, ms);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
+    lv_anim_start(&a);
+}
+
+static void wiggle_x(void *o, int32_t v)
+{
+    lv_obj_set_style_translate_x(o, v, 0);
+}
+
+static void wiggle_done(lv_anim_t *a)
+{
+    wiggle_x(a->var, 0); /* back in place (the reverse ends at -8) */
+}
+
+static void wiggle(lv_obj_t *o)
+{
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, o);
+    lv_anim_set_exec_cb(&a, wiggle_x);
+    lv_anim_set_values(&a, -8, 8);
+    lv_anim_set_duration(&a, 80);
+    lv_anim_set_reverse_duration(&a, 80);
+    lv_anim_set_repeat_count(&a, 3);
+    lv_anim_set_completed_cb(&a, wiggle_done);
+    lv_anim_start(&a);
+}
+
+/* ---- pieces ------------------------------------------------------------------------------ */
+
+static lv_obj_t *blob(lv_obj_t *parent, uint32_t color, int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    lv_obj_t *o = lv_obj_create(parent);
+    lv_obj_remove_style_all(o);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_scrollable(o, false);
+    lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_size(o, w, h);
+    lv_obj_set_pos(o, x, y);
+    return o;
+}
+
+/* A bush of w x 4/5 w: a wide base and three round tops, all inside its area. */
+static lv_obj_t *bush(lv_obj_t *parent, int32_t w)
+{
+    const int32_t h = w * 4 / 5;
+    lv_obj_t *b = lv_obj_create(parent);
+    lv_obj_remove_style_all(b);
+    lv_obj_set_scrollable(b, false);
+    lv_obj_set_size(b, w, h);
+    blob(b, BUSH_DARK, 0, h * 45 / 100, w, h * 55 / 100);
+    blob(b, BUSH_MID, 0, h * 8 / 100, w / 2, w / 2);
+    blob(b, BUSH_LIGHT, w * 24 / 100, 0, w * 56 / 100, w * 56 / 100);
+    blob(b, BUSH_MID, w * 54 / 100, h * 12 / 100, w * 44 / 100, w * 44 / 100);
+    return b;
+}
+
+/* Kuboli in the game: the same stage and look, in a wrapper with room for its ears */
+static lv_obj_t *kuboli(lv_obj_t *parent, int32_t s)
+{
+    lv_obj_t *w = lv_obj_create(parent);
+    lv_obj_remove_style_all(w);
+    lv_obj_set_scrollable(w, false);
+    lv_obj_set_clickable(w, false);
+    lv_obj_set_size(w, s * 3 / 2, s * 2);
+    lv_obj_t *pic = ui_kuboli_preview(w, g.ctx.theme, g.ctx.stage, s);
+    lv_obj_set_pos(pic, 0, s / 2);
+    return w;
+}
+
+static lv_obj_t *round_button(lv_obj_t *parent, int32_t size)
+{
+    lv_obj_t *b = lv_button_create(parent);
+    lv_obj_remove_style_all(b);
+    lv_obj_set_size(b, size, size);
+    lv_obj_set_style_radius(b, size >= TILE ? 26 : LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(b, lv_color_hex(UI_COLOR_PANEL), 0);
+    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(b, size >= TILE ? 4 : 3, 0);
+    lv_obj_set_style_border_color(b, lv_color_hex(size >= TILE ? UI_COLOR_FUN : UI_COLOR_LINE), 0);
+    lv_obj_set_style_bg_color(b, lv_color_hex(UI_COLOR_LINE), LV_STATE_PRESSED);
+    return b;
+}
+
+/* ---- hide and seek ----------------------------------------------------------------------- */
+
+static uint8_t place_of_bush(uint8_t bush)
+{
+    for (uint8_t p = 0; p < MG_HIDE_BUSHES; p++) {
+        if (g.hide.bush_at[p] == bush) {
+            return p;
+        }
+    }
+    return 0;
+}
+
+static int32_t kub_x(uint8_t place)
+{
+    return k_place_x[place] - KUB_W / 2;
+}
+
+static int32_t bush_x(uint8_t place)
+{
+    return k_place_x[place] - BUSH_W / 2;
+}
+
+static void hide_round_begin(void);
+static void hide_swap(void);
+
+static void hint_cb(lv_timer_t *t)
+{
+    (void)t;
+    if (g.can_tap) {
+        wiggle(g.bush[g.hide.kuboli_bush]); /* a little help */
+    }
+}
+
+static void hide_wait(void)
+{
+    g.can_tap = true;
+    if (!g.hint) {
+        g.hint = lv_timer_create(hint_cb, HINT_MS, NULL);
+    } else {
+        lv_timer_reset(g.hint);
+        lv_timer_resume(g.hint);
+    }
+    trace("game hide waiting %d", g.hide.round + 1, 0);
+}
+
+static void hide_swap_shown(void)
+{
+    mg_hide_swap_done(&g.hide);
+    hide_swap();
+}
+
+/* the next swap of the round, if any: two bushes change places, Kuboli goes with its own */
+static void hide_swap(void)
+{
+    if (g.hide.swaps_done >= g.hide.swaps) {
+        hide_wait();
+        return;
+    }
+    const uint8_t a = g.hide.swap[g.hide.swaps_done][0], b = g.hide.swap[g.hide.swaps_done][1];
+    lv_obj_t *ba = g.bush[g.hide.bush_at[a]], *bb = g.bush[g.hide.bush_at[b]];
+    move(ba, set_x, bush_x(a), bush_x(b), SWAP_MS);
+    move(bb, set_x, bush_x(b), bush_x(a), SWAP_MS);
+    const uint8_t k = mg_hide_kuboli_place(&g.hide);
+    if (k == a || k == b) {
+        move(g.kub, set_x, kub_x(k), kub_x(k == a ? b : a), SWAP_MS);
+    }
+    after(SWAP_MS + 120, hide_swap_shown);
+}
+
+/* Kuboli hops from where it is to its bush for this round and ducks behind it */
+static void hide_round_begin(void)
+{
+    const uint8_t to = mg_hide_kuboli_place(&g.hide);
+    move(g.kub, set_x, lv_obj_get_x(g.kub), kub_x(to), HOP_MS);
+    move(g.kub, set_y, lv_obj_get_y(g.kub), HIDDEN_Y, HOP_MS);
+    after(HOP_MS + 400, hide_swap);
+}
+
+static void hide_finish(void)
+{
+    trace("game hide done %d", g.hide.hits, 0);
+    ui_games_close();
+}
+
+static void hide_round_end(void)
+{
+    if (mg_hide_next(&g.hide)) {
+        hide_round_begin();
+        return;
+    }
+    /* all rounds: Kuboli jumps out in the middle and cheers */
+    move(g.kub, set_x, lv_obj_get_x(g.kub), 240 - KUB_W / 2, HOP_MS);
+    move(g.kub, set_y, lv_obj_get_y(g.kub), SHOW_Y, HOP_MS);
+    sound(UI_GAME_SOUND_DONE);
+    after(HOP_MS + 1200, hide_finish);
+}
+
+static void bush_cb(lv_event_t *e)
+{
+    const uint8_t bush = (uint8_t)(uintptr_t)lv_event_get_user_data(e);
+    const uint8_t place = place_of_bush(bush);
+    if (!g.can_tap) {
+        return; /* Kuboli is still hopping, or bushes still change places */
+    }
+    const mg_hide_result_t r = mg_hide_tap(&g.hide, place);
+    if (r == MG_HIDE_INVALID) {
+        return;
+    }
+    g.can_tap = false;
+    lv_timer_pause(g.hint);
+    g.rounds_played++;
+    lv_obj_set_style_bg_opa(g.dot[g.hide.round], LV_OPA_COVER, 0);
+    wiggle(g.bush[bush]);
+    /* found: Kuboli pops up; missed: it peeks out of the right bush, no harm done */
+    move(g.kub, set_y, lv_obj_get_y(g.kub), r == MG_HIDE_HIT ? PEEK_Y - 30 : PEEK_Y, HOP_MS / 2);
+    sound(r == MG_HIDE_HIT ? UI_GAME_SOUND_HIT : UI_GAME_SOUND_MISS);
+    trace(r == MG_HIDE_HIT ? "game hide round %d hit" : "game hide round %d miss", g.hide.round + 1,
+          0);
+    after(REVEAL_MS, hide_round_end);
+}
+
+static void hide_start(void)
+{
+    mg_hide_init(&g.hide, g.ctx.seed);
+    g.hide_on = true;
+    for (int i = 0; i < MG_HIDE_ROUNDS; i++) {
+        lv_obj_t *d = g.dot[i] = blob(
+            g.panel, UI_COLOR_FUN, 240 + (2 * i - 4) * (DOT + 8) / 2 - DOT / 2, DOTS_Y, DOT, DOT);
+        lv_obj_set_style_bg_opa(d, LV_OPA_30, 0);
+    }
+    g.kub = kuboli(g.panel, KUB_S); /* before the bushes: they cover it */
+    lv_obj_set_pos(g.kub, 240 - KUB_W / 2, SHOW_Y);
+    for (uint8_t b = 0; b < MG_HIDE_BUSHES; b++) {
+        lv_obj_t *o = g.bush[b] = bush(g.panel, BUSH_W);
+        lv_obj_set_pos(o, bush_x(place_of_bush(b)), BUSH_Y);
+        lv_obj_add_event_cb(o, bush_cb, LV_EVENT_CLICKED, (void *)(uintptr_t)b);
+    }
+    lv_obj_move_foreground(g.close);
+    trace("game hide start", 0, 0);
+    after(800, hide_round_begin);
+}
+
+/* ---- chooser ------------------------------------------------------------------------------ */
+
+static void tile_hide_cb(lv_event_t *e)
+{
+    (void)e;
+    sound(UI_GAME_SOUND_TAP);
+    lv_obj_delete(g.chooser);
+    g.chooser = NULL;
+    g.tile_hide = NULL;
+    hide_start();
+}
+
+static void close_cb(lv_event_t *e)
+{
+    (void)e;
+    ui_games_close();
+}
+
+void ui_games_open(const ui_games_ctx_t *ctx)
+{
+    if (g.panel) {
+        return;
+    }
+    memset(&g, 0, sizeof(g));
+    g.ctx = *ctx;
+    g.panel = lv_obj_create(lv_layer_top());
+    lv_obj_remove_style_all(g.panel);
+    lv_obj_set_scrollable(g.panel, false);
+    lv_obj_set_size(g.panel, LV_PCT(100), LV_PCT(100));
+    lv_obj_set_style_bg_color(g.panel, lv_color_hex(UI_COLOR_BG), 0);
+    lv_obj_set_style_bg_opa(g.panel, LV_OPA_COVER, 0);
+
+    g.chooser = lv_obj_create(g.panel);
+    lv_obj_remove_style_all(g.chooser);
+    lv_obj_set_scrollable(g.chooser, false);
+    lv_obj_set_size(g.chooser, LV_PCT(100), LV_PCT(100));
+    lv_obj_t *t = g.tile_hide = round_button(g.chooser, TILE);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 150);
+    lv_obj_add_event_cb(t, tile_hide_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *mini = kuboli(t, 46); /* peeks out of a bush */
+    lv_obj_set_pos(mini, (TILE - 8 - 69) / 2, 0);
+    lv_obj_t *b = bush(t, 96);
+    lv_obj_set_pos(b, (TILE - 8 - 96) / 2, TILE - 8 - 76);
+    lv_obj_set_clickable(mini, false);
+    lv_obj_set_clickable(b, false);
+
+    g.close = round_button(g.panel, 72);
+    lv_obj_align(g.close, LV_ALIGN_BOTTOM_MID, 0, -26);
+    lv_obj_add_event_cb(g.close, close_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *x = lv_label_create(g.close);
+    lv_label_set_text(x, LV_SYMBOL_CLOSE);
+    lv_obj_set_style_text_font(x, &kuboli_font_24, 0);
+    lv_obj_set_style_text_color(x, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_center(x);
+    trace("game chooser", 0, 0);
+}
+
+bool ui_games_is_open(void)
+{
+    return g.panel != NULL;
+}
+
+void ui_games_close(void)
+{
+    if (!g.panel) {
+        return;
+    }
+    if (g.step) {
+        lv_timer_delete(g.step);
+        g.step = NULL;
+    }
+    if (g.hint) {
+        lv_timer_delete(g.hint);
+        g.hint = NULL;
+    }
+    lv_obj_delete(g.panel); /* its animations go with it */
+    g.panel = NULL;
+    const bool played = g.rounds_played > 0;
+    trace(played ? "game closed, played %d" : "game closed, not played", g.rounds_played, 0);
+    void (*done)(bool) = g.ctx.done;
+    memset(&g, 0, sizeof(g));
+    if (done) {
+        done(played);
+    }
+}
+
+static lv_point_t centre(lv_obj_t *o)
+{
+    lv_area_t a;
+    lv_obj_get_coords(o, &a);
+    return (lv_point_t){(a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2};
+}
+
+void ui_games_debug(ui_games_debug_t *d)
+{
+    *d = (ui_games_debug_t){.open = g.panel != NULL};
+    if (!g.panel) {
+        return;
+    }
+    d->chooser = g.chooser != NULL;
+    d->close = centre(g.close);
+    if (g.tile_hide) {
+        d->tile_hide = centre(g.tile_hide);
+    }
+    d->hide = g.hide_on;
+    if (g.hide_on) {
+        d->waiting = g.can_tap;
+        d->round = g.hide.round;
+        d->hits = g.hide.hits;
+        d->kuboli_place = mg_hide_kuboli_place(&g.hide);
+        for (uint8_t p = 0; p < MG_HIDE_BUSHES; p++) {
+            d->bush[p] = centre(g.bush[g.hide.bush_at[p]]);
+        }
+    }
+}
+
+void ui_games_debug_kuboli_shown(bool on)
+{
+    if (g.kub) {
+        lv_obj_set_hidden(g.kub, !on);
+    }
+}

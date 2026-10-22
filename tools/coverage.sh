@@ -39,11 +39,11 @@ report() { # GCDA LABEL [DIR]: gcov from DIR (relative source paths), to stdout 
     if [[ -s "$g" ]]; then summary "$g" "$2"; else printf '  %-40s no data\n' "$2"; fi
 }
 echo "simulator tests:"
-for f in ui/ui.c ui/ui_kuboli.c ui/ui_parents.c ui/ui_kids.c ui/ui_pin.c timeutil/timeutil.c pet_core/pet_core.c; do
+for f in ui/ui.c ui/ui_kuboli.c ui/ui_parents.c ui/ui_kids.c ui/ui_pin.c ui/ui_games.c minigame/hide.c timeutil/timeutil.c pet_core/pet_core.c; do
     report "$obj/$f.gcda" "firmware/components/$f"
 done
 echo "host tests:"
-for f in pet_core/pet_core.c storage/save.c storage/storage.c gesture/gesture_shake.c timeutil/timeutil.c; do
+for f in pet_core/pet_core.c storage/save.c storage/storage.c gesture/gesture_shake.c timeutil/timeutil.c minigame/hide.c; do
     n="$(basename "$f" .c)"
     OUT_SAVE="$OUT"; OUT="$OUT/host"; mkdir -p "$OUT"
     report "$root/tests/build/cov/test_cov-$n.gcda" "firmware/components/$f" "$root/tests"

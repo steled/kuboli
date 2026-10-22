@@ -48,9 +48,10 @@ static struct {
         bool on;
     } move; /* the finger moves by the clock, so slow frames read it less often */
     bool board_timing;
-    uint64_t flushed_px; /* drawn during one lv_timer_handler() */
-    const char *out_dir; /* PNG output, NULL = none */
-    const char *test;    /* the running test */
+    uint64_t flushed_px;       /* drawn during one lv_timer_handler() */
+    uint64_t frames, frame_px; /* frames drawn and their pixels since sim_frames_reset() */
+    const char *out_dir;       /* PNG output, NULL = none */
+    const char *test;          /* the running test */
     int failures;
     char trace[16384];
 } g = {.brightness = 255, .display_on = true};
@@ -206,6 +207,16 @@ static void flush_cb(lv_display_t *d, const lv_area_t *area, uint8_t *px)
     lv_display_flush_ready(d);
 }
 
+void sim_frames_reset(void)
+{
+    g.frames = g.frame_px = 0;
+}
+
+double sim_frames_mean_share(void)
+{
+    return g.frames ? (double)g.frame_px / (double)g.frames / (W * H) : 0;
+}
+
 void sim_board_timing(bool on)
 {
     g.board_timing = on;
@@ -232,6 +243,10 @@ void run_for(uint32_t ms)
         g.lv_ms += 5;
         g.flushed_px = 0;
         lv_timer_handler();
+        if (g.flushed_px) {
+            g.frames++;
+            g.frame_px += g.flushed_px;
+        }
         if (g.board_timing) { /* the time the board needs for what was drawn */
             const uint32_t cost = (uint32_t)(g.flushed_px * BOARD_NS_PER_PX / 1000000);
             g.sim_ms += cost;

@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "sim.h"
+#include "ui_games.h"
 #include "ui_kuboli.h"
 
 #define ACTIONS 400
@@ -66,7 +67,22 @@ static lv_point_t body_point(void)
 
 static void act(void)
 {
-    switch (rnd(16)) {
+    switch (rnd(17)) {
+    case 16: { /* the ball button, a game, wild taps in it (ADR 0020) */
+        note("game");
+        tap(BTN_X(1), BTN_Y);
+        run_for(400);
+        ui_games_debug_t d;
+        ui_games_debug(&d);
+        if (d.open && d.chooser) {
+            tap(d.tile_hide.x, d.tile_hide.y);
+        }
+        for (int i = 0, n = (int)rnd(12); i < n; i++) {
+            tap((int32_t)rnd(W), (int32_t)rnd(H));
+            run_for(rnd(2500));
+        }
+        break;
+    }
     case 0:
     case 1: { /* tap anywhere (also in open menus) */
         const int32_t x = (int32_t)rnd(W), y = (int32_t)rnd(H);

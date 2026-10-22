@@ -145,6 +145,7 @@ int main(void)
     test_pet();
     test_save();
     test_props();
+    test_games();
     test_timeutil();
     if (failures) {
         printf("%d check(s) failed\n", failures);

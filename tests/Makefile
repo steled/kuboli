@@ -2,8 +2,8 @@ CC ?= gcc
 COMP := ../firmware/components
 CFLAGS := -std=c11 -g -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
           -fno-sanitize-recover=all -I$(COMP)/pet_core/include -I$(COMP)/pet_core -I$(COMP)/storage/include \
-          -I$(COMP)/gesture/include -I$(COMP)/timeutil/include
-SRCS := test_main.c test_pet.c test_save.c test_props.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c \
+          -I$(COMP)/gesture/include -I$(COMP)/timeutil/include -I$(COMP)/minigame/include
+SRCS := test_main.c test_pet.c test_save.c test_props.c test_games.c $(COMP)/minigame/hide.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c \
         $(COMP)/storage/storage.c $(COMP)/storage/save.c \
         $(COMP)/gesture/gesture_shake.c $(COMP)/timeutil/timeutil.c
 
