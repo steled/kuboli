@@ -55,7 +55,7 @@ bool mg_hide_done(const mg_hide_t *h);
 #define MG_BALL_Y2 368
 #define MG_BALL_HOME_X 240 /* where the ball waits, and where Kuboli brings it back to */
 #define MG_BALL_HOME_Y 300
-#define MG_BALL_IDLE_MS 15000 /* no throw for so long: Kuboli nudges the ball itself */
+#define MG_BALL_IDLE_MS 15000 /* no throw for so long: Kuboli nudges the ball itself (a hint) */
 
 typedef enum {
     MG_BALL_READY = 0, /* the ball waits at home for the child */

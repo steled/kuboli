@@ -170,7 +170,8 @@ static void test_ball_odd_throws(void)
     CHECK(!left && catches == 1 && b.throws == 1);
 }
 
-/* left alone at home for 15 s, Kuboli nudges the ball itself; that throw counts like any other */
+/* left alone at home for 15 s, Kuboli nudges the ball itself: a hint ("come and play"), it
+ * brings it back but it is no throw (user, 2026-10-22) */
 static void test_ball_idle_nudge(void)
 {
     mg_ball_t b;
@@ -184,7 +185,10 @@ static void test_ball_idle_nudge(void)
     bool left = false;
     int catches = 0;
     until_home(&b, 20000, &left, &catches);
-    CHECK(!left && catches == 1 && b.throws == 1);
+    CHECK(!left && catches == 1 && b.throws == 0 && b.phase == MG_BALL_READY);
+    CHECK(mg_ball_throw(&b, 240, 300, 0, -900)); /* the child's own throw counts */
+    until_home(&b, 20000, &left, &catches);
+    CHECK(b.throws == 1);
     /* the same seed nudges the same way */
     mg_ball_t c, d;
     mg_ball_init(&c, 4);

@@ -399,7 +399,8 @@ static void frame_cb(lv_timer_t *t)
     }
     if (g.ballg.caught) {
         sound(UI_GAME_SOUND_HIT);
-        trace("game ball catch %d", g.ballg.throws + 1, 0);
+        trace(g.ballg.nudged ? "game ball catch (nudge)" : "game ball catch %d", g.ballg.throws + 1,
+              0);
     }
     while (g.throws_shown < g.ballg.throws) {
         lv_obj_set_style_bg_opa(g.dot[g.throws_shown++], LV_OPA_COVER, 0);

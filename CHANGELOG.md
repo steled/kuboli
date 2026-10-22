@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Ball werfen: Schubst Kuboli den Ball selbst an (15 s ohne Wurf), ist das nur ein Hinweis und zählt nicht als Wurf (Nutzer nach dem Board-Test).
 - Drittes Spiel **Herzen fangen** (ADR 0020): 30 s fallen Herzen, Kuboli unten rutscht beim Kippen und folgt zugleich dem Finger. Während des Spiels fällt das große Kuboli nicht um; Kippen hält den Bildschirm an, solange es Kuboli bewegt.
 - Zweites Spiel **Ball werfen** (ADR 0020): Ball mit dem Finger wegschnippen, er prallt von den Rändern ab und rollt aus, Kuboli hüpft hinterher, fängt ihn und bringt ihn zurück; 5 Würfe. Wirft das Kind 15 s nicht, schubst Kuboli den Ball selbst an.
 - Spiele hinter dem Ball-Knopf (Nutzer, [ADR 0020](docs/adr/0020-minispiele.md)), erstes Spiel **Verstecken**: Kuboli hüpft hinter einen von drei Büschen, ab Runde 3 tauschen Büsche die Plätze, das Kind tippt, wo Kuboli ist; daneben getippt schaut Kuboli aus dem richtigen Busch. 5 Runden, zählt einmal als Spielen (Spielpause wie bisher). Während der Eltern-Timer klingelt, gibt es keine Spiele.

@@ -155,6 +155,10 @@ static void substep(mg_ball_t *b, uint32_t ms)
         b->x = clamp(b->kx - 60 * FP, (MG_BALL_X1 + MG_BALL_R) * FP, (MG_BALL_X2 - MG_BALL_R) * FP);
         b->y = b->ky; /* carried beside it */
         if (home) {
+            if (b->nudged) { /* Kuboli's own nudge was a hint, no throw (user, 2026-10-22) */
+                go_home(b);
+                return;
+            }
             b->throws++;
             if (b->throws >= MG_BALL_THROWS) {
                 b->phase = MG_BALL_DONE;

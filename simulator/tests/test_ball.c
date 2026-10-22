@@ -110,7 +110,8 @@ SIM_TEST(ball_full_game)
            "objects left over after the game");
 }
 
-/* a tap on the ball without moving it is no throw; nothing happens for 15 s: Kuboli nudges it */
+/* a tap on the ball without moving it is no throw; nothing happens for 15 s: Kuboli nudges it,
+ * a hint that brings no point (user, 2026-10-22) */
 SIM_TEST(ball_tap_and_nudge)
 {
     pet_state_t s = pet_with(15, 80, 80, 40, 80, false);
@@ -127,10 +128,8 @@ SIM_TEST(ball_tap_and_nudge)
     }
     run_for(1000);
     EXPECT(traced("game ball nudge"), "no nudge after 15 s:\n%s", trace_text());
-    for (int t = 0; t < 150 && game().throws < 1; t++) {
-        run_for(100);
-    }
-    EXPECT(game().throws == 1, "the nudged ball was not brought back");
+    EXPECT(wait_ready(), "the nudged ball was not brought back");
+    EXPECT(game().throws == 0, "the nudge counted as a throw");
 }
 
 /* flung into corners and edges hard, in every stage and look: ball and Kuboli stay in view, the
