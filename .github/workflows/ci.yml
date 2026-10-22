@@ -54,8 +54,10 @@ jobs:
             grep -qE "$CI_PIPELINE" <<<"$files" || all=false
           fi
           note=""
-          if [[ "$REF" != refs/tags/* ]] && git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
-               fetch --quiet "https://github.com/$REPO" "refs/notes/ci-local:refs/notes/ci-local" 2>/dev/null; then
+          if [[ "$REF" != refs/tags/* ]]; then
+            git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+              fetch --quiet "https://github.com/$REPO" "refs/notes/ci-local:refs/notes/ci-local" 2>/dev/null \
+              || echo "no local test results on GitHub yet"
             note=$(git notes --ref=ci-local show HEAD 2>/dev/null || true)
           fi
           for job in $ci_jobs; do
