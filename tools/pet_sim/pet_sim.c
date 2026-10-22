@@ -1,7 +1,8 @@
 /* Simulates one week of Kuboli with a scripted child's day to judge the balancing (phase 5).
- * Usage: pet_sim [normal|forgotten|weekend_off] [--csv]
+ * Usage: pet_sim [normal|forgotten|weekend_off|late_breakfast] [--csv]
  * Output: Markdown summary per day (default) or one CSV line per 15 minutes. Local time is
  * CEST (UTC+2); the week starts Monday 2026-10-19 00:00 local. */
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -15,7 +16,7 @@
 #define STEP (15 * MIN)
 #define REACT_HUNGRY_PCT 40 /* child gives an extra meal below this satiety */
 
-typedef enum { SC_NORMAL, SC_FORGOTTEN, SC_WEEKEND_OFF } scenario_t;
+typedef enum { SC_NORMAL, SC_FORGOTTEN, SC_WEEKEND_OFF, SC_LATE_BREAKFAST } scenario_t;
 
 typedef struct {
     int h, m;
@@ -34,6 +35,16 @@ static const slot_t k_weekday[] = {
 static const slot_t k_weekend[] = {
     {7, 30, PET_ACTION_FEED},        {7, 32, PET_ACTION_BRUSH},  {7, 35, PET_ACTION_PLAY},
     {8, 0, PET_ACTION_CLEAN},        {18, 40, PET_ACTION_BRUSH}, {19, 5, PET_ACTION_BRUSH},
+    {10, 30, PET_ACTION_PLAY},       {10, 35, PET_ACTION_PET},   {12, 15, PET_ACTION_FEED},
+    {14, 0, PET_ACTION_SHAKE},       {14, 5, PET_ACTION_PLAY},   {16, 30, PET_ACTION_FEED},
+    {17, 0, PET_ACTION_PLAY},        {18, 30, PET_ACTION_FEED},  {18, 35, PET_ACTION_CLEAN},
+    {19, 15, PET_ACTION_GOOD_NIGHT},
+};
+
+/* Weekend with a late breakfast at 09:00 (lunch hunger, user 2026-10-22). */
+static const slot_t k_weekend_late[] = {
+    {9, 0, PET_ACTION_FEED},         {9, 2, PET_ACTION_BRUSH},   {9, 5, PET_ACTION_PLAY},
+    {9, 30, PET_ACTION_CLEAN},       {18, 40, PET_ACTION_BRUSH}, {19, 5, PET_ACTION_BRUSH},
     {10, 30, PET_ACTION_PLAY},       {10, 35, PET_ACTION_PET},   {12, 15, PET_ACTION_FEED},
     {14, 0, PET_ACTION_SHAKE},       {14, 5, PET_ACTION_PLAY},   {16, 30, PET_ACTION_FEED},
     {17, 0, PET_ACTION_PLAY},        {18, 30, PET_ACTION_FEED},  {18, 35, PET_ACTION_CLEAN},
@@ -80,10 +91,13 @@ int main(int argc, char **argv)
             sc = SC_FORGOTTEN;
         } else if (!strcmp(argv[i], "weekend_off")) {
             sc = SC_WEEKEND_OFF;
+        } else if (!strcmp(argv[i], "late_breakfast")) {
+            sc = SC_LATE_BREAKFAST;
         } else if (!strcmp(argv[i], "--csv")) {
             csv = 1;
         } else if (strcmp(argv[i], "normal")) {
-            fprintf(stderr, "usage: %s [normal|forgotten|weekend_off] [--csv]\n", argv[0]);
+            fprintf(stderr, "usage: %s [normal|forgotten|weekend_off|late_breakfast] [--csv]\n",
+                    argv[0]);
             return 2;
         }
     }
@@ -117,9 +131,13 @@ int main(int argc, char **argv)
         if (on) {
             pet_advance(&s, &cfg, t);
             if (child_active(sc, day)) {
-                const slot_t *plan = (day % 7) >= 5 ? k_weekend : k_weekday;
-                size_t count = (day % 7) >= 5 ? sizeof(k_weekend) / sizeof(k_weekend[0])
-                                              : sizeof(k_weekday) / sizeof(k_weekday[0]);
+                const bool late = sc == SC_LATE_BREAKFAST;
+                const slot_t *plan =
+                    (day % 7) >= 5 ? (late ? k_weekend_late : k_weekend) : k_weekday;
+                size_t count = (day % 7) >= 5
+                                   ? (late ? sizeof(k_weekend_late) / sizeof(k_weekend_late[0])
+                                           : sizeof(k_weekend) / sizeof(k_weekend[0]))
+                                   : sizeof(k_weekday) / sizeof(k_weekday[0]);
                 for (size_t i = 0; i < count; i++) {
                     if (plan[i].h * 60 + plan[i].m == minute_of_day &&
                         pet_grow(&s, &cfg, t) == PET_RESULT_OK) {
@@ -183,7 +201,8 @@ int main(int argc, char **argv)
     }
 
     static const char *const k_sc_name[] = {"normale Woche", "Mittwoch vergessen",
-                                            "Geraet Fr 19:00 bis Mo 07:00 aus"};
+                                            "Geraet Fr 19:00 bis Mo 07:00 aus",
+                                            "spaetes Fruehstueck am Wochenende (09:00)"};
     printf("## Szenario: %s\n\n", k_sc_name[sc]);
     printf("Stunden pro Stimmung (nur wenn das Geraet an ist) und Tiefstwerte der Beduerfnisse in "
            "%%.\n\n");

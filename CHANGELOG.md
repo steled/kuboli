@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Spielkern: Mittagshunger am Wochenende (Nutzer): Sa/So ist Kuboli gegen 12 Uhr höchstens etwa halb satt, auch nach einem späten Frühstück (vorher nach Frühstück um 9 noch ~69 %). Werktags unverändert. Wochensimulation mit neuem Szenario „spätes Frühstück“.
 - Eltern-Menü schließt nach 2 min ohne Berührung wie bei „Abbrechen“, danach geht der Bildschirm aus (Nutzer). Vorher blieb ein vergessen offenes Menü mit eingeschaltetem Bildschirm offen, und ein Kind kam ohne PIN hinein. Gefunden durch die Abdeckungstests.
 - Tests: Abdeckung (`tools/coverage.sh`); neue Tests für bisher ungetestete Wege: Eltern-Menü (Uhr stellen inkl. 31.02. und Sommerzeit, Nachtruhe, Lautstärke, Abbrechen, Neues Kuboli, PIN-Abbruch, PIN aus, Timer-Stopp, Admin-Aktionen), Start mit gespeichertem Spielstand und nach Tagen aus, Übergabe an die Speicherung, Kitzeln, PIN-Löschtaste, Flash-Fehler beim Speichern. Oberfläche jetzt 97–99 % abgedeckt, Spielstand 100 %.
 - Fix: Nach „Neues Kuboli“ war noch die Sprechblase des alten Kuboli zu sehen. „z Z“ und die Denkblase lagen dauerhaft verschoben auf dem Körper, wenn das Layout während eines Wackelns neu berechnet wurde. „Abbrechen“ im Eltern-Menü wurde vom Rahmen angeschnitten, „PIN ändern“ war zu eng.

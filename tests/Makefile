@@ -31,7 +31,7 @@ coverage: | build
 	cd build/cov && gcov -b -n test_cov-pet_core.gcda \
 	    test_cov-gesture_shake.gcda test_cov-storage.gcda test_cov-save.gcda | grep -A4 -E "^File '.*components/"
 
-# Week simulation for balancing (phase 5): make -C tests sim [SCENARIO=normal|forgotten|weekend_off]
+# Week simulation for balancing (phase 5): make -C tests sim [SCENARIO=normal|forgotten|weekend_off|late_breakfast]
 SCENARIO ?= normal
 .PHONY: sim
 sim: build/pet_sim

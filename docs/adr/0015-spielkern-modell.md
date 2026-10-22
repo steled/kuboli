@@ -74,6 +74,8 @@ Ganzzahl-Modell mit Minutenschritten:
 
 **Spielpause** (Idee des Nutzers, 2026-10-17: Kinder sollen nicht zu lange vor Kuboli sitzen): Das vierte Spielen innerhalb von 30 min wird noch angenommen, danach lehnt Kuboli 45 min lang Spielen ab (Ergebnis `PET_RESULT_RESTING`, der Nutzer wollte mindestens 30 min). Füttern, Waschen und Streicheln gehen weiter. Das Zeitfenster beginnt mit dem ersten Spielen; geht die Uhr zurück, beginnt ein neues Fenster. Zustand: `play_window_utc`, `play_count`, `play_rest_until_utc`. Am Wochenende (Samstag, Sonntag nach Ortszeit, Nutzer 2026-10-21) erst nach 6 × Spielen und nur 30 min Pause; der Spaß sinkt dabei nicht schneller. Spielen kostet seit 2026-10-21 3 % Sauberkeit (`play_hygiene`).
 
+**Mittagshunger am Wochenende** (Nutzer, 2026-10-22): Sa/So zwischen 10:30 und 12:00 (Ortszeit) fällt eine Linie von 100 % auf 50 % Sättigung; wach und darüber sinkt die Sättigung zusätzlich um bis zu 30 %/h (`lunch_*` in `pet_balance.c`), bis sie die Linie erreicht. Ein spätes Frühstück macht so trotzdem mittags Hunger, ein frühes ändert nichts. Tests: `test_lunch_hunger`.
+
 **Nickerchen** (Nutzer, 2026-10-21): Schläft Kuboli tagsüber (Mond-Knopf oder vor Erschöpfung), lehnt es Füttern, Waschen, Zähneputzen und Spielen ab (`PET_RESULT_NAPPING`, auch `pet_wash()`), statt davon aufzuwachen. Geweckt wird nur mit „Guten Morgen“ (Mond-Knopf); Streicheln bleibt erlaubt und weckt nicht. Die Oberfläche zeigt „Pssst, ich schlafe.“ mit dem Mond, ohne Kopfschütteln und ohne Ton.
 
 **Trost-Bonus** (Wunsch des Nutzers, 2026-10-17): Zuwendung (Füttern, Spielen, Waschen, Streicheln) für ein trauriges Kuboli gibt zusätzlich Spaß +20 %, höchstens einmal in 2 h. „Traurig“ bezieht sich dabei auf die Bedürfnisse, auch wenn Kuboli gerade schläft.

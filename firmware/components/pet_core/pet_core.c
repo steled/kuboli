@@ -175,6 +175,24 @@ pet_result_t pet_grow(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
 /* One simulated minute at time t (start of the minute). */
 static bool sad_awake(const pet_state_t *s, int64_t now_utc);
 
+/* Lunch hunger at the weekend (user, 2026-10-22): the extra satiety loss this minute. Awake
+ * only; a line falls from 100 % to lunch_satiety over the lunch window, satiety above it sinks
+ * faster until it meets the line (a late breakfast still ends in hunger at noon, an early one
+ * stays below the line and is unchanged). */
+static int32_t lunch_extra(const pet_state_t *s, const pet_config_t *cfg, int64_t t)
+{
+    const pet_balance_t *b = &k_pet_balance;
+    const int32_t m = (int32_t)local_minute(cfg, t);
+    if (s->asleep || !weekend(cfg, t) || m < b->lunch_from_min || m >= b->lunch_at_min) {
+        return 0;
+    }
+    const int32_t span = b->lunch_at_min - b->lunch_from_min;
+    const int32_t line =
+        PET_NEED_MAX - (PET_NEED_MAX - b->lunch_satiety) * (m - b->lunch_from_min) / span;
+    const int32_t above = s->need[PET_NEED_SATIETY] - line;
+    return above <= 0 ? 0 : above < b->lunch_extra_per_min ? above : b->lunch_extra_per_min;
+}
+
 static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, bool *was_night)
 {
     const pet_balance_t *b = &k_pet_balance;
@@ -211,9 +229,13 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
     }
     *was_night = night;
 
+    const int32_t lunch = lunch_extra(s, cfg, t);
     for (int n = 0; n < PET_NEED_COUNT; n++) {
         int32_t before = s->need[n];
         int32_t rate = s->asleep ? b->decay_asleep_per_min[n] : b->decay_awake_per_min[n];
+        if (n == PET_NEED_SATIETY) {
+            rate += lunch;
+        }
         add_need(s, (pet_need_t)n, -rate);
         if (before >= b->low_threshold && s->need[n] < b->low_threshold) {
             ev |= PET_EVENT_NEED_LOW;

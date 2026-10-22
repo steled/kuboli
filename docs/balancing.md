@@ -1,6 +1,6 @@
 # Balancing: Wochensimulation
 
-Erzeugt mit `make -C tests sim SCENARIO=<normal|forgotten|weekend_off>` (Quelltext `tools/pet_sim/pet_sim.c`, Kern und Werte laut [ADR 0015](adr/0015-spielkern-modell.md)). `./tests/build/pet_sim <szenario> --csv` liefert den Verlauf in 15-Minuten-Schritten.
+Erzeugt mit `make -C tests sim SCENARIO=<normal|forgotten|weekend_off|late_breakfast>` (Quelltext `tools/pet_sim/pet_sim.c`, Kern und Werte laut [ADR 0015](adr/0015-spielkern-modell.md)). `./tests/build/pet_sim <szenario> --csv` liefert den Verlauf in 15-Minuten-Schritten.
 
 Annahmen der Simulation:
 - Ortszeit MESZ (UTC+2), Nachtruhe 19:30–07:00, Woche ab Montag 2026-10-19. Kuboli ist am Sonntagabend davor geschlüpft.
@@ -23,7 +23,7 @@ Annahmen der Simulation:
 - **Reaktion des Kindes:** Ist Kuboli bei einem geplanten Kontakt unter 40 % satt, gibt das Kind eine zusätzliche Mahlzeit (Spalte „Extra-Mahlzeit“).
 - „Abgelehnt“ zählt Aktionen, die Kuboli ablehnt (satt, zu müde, Nachtruhe).
 
-Stand 2026-10-21 (Nacht-Verfall: Sättigung −4,2 %/h, Sauberkeit −2 %/h; ein Apfel +25 %; Zähneputzen +20 %; Spielen −3 % Sauberkeit; am Wochenende 6 × Spielen, dann 30 min Pause):
+Stand 2026-10-22 (Nacht-Verfall: Sättigung −4,2 %/h, Sauberkeit −2 %/h; ein Apfel +25 %; Zähneputzen +20 %; Spielen −3 % Sauberkeit; am Wochenende 6 × Spielen, dann 30 min Pause, Mittagshunger):
 
 ## Szenario: normale Woche
 
@@ -74,7 +74,27 @@ Stunden pro Stimmung (nur wenn das Geraet an ist) und Tiefstwerte der Beduerfnis
 
 Ende: Phase Kind, Alter 6.7 Tage, Stimmung schlaeft.
 
+Tag 7: Kuboli wird Kind (Torte angetippt)
+## Szenario: spätes Frühstück am Wochenende (09:00)
+
+Stunden pro Stimmung (nur wenn das Geraet an ist) und Tiefstwerte der Beduerfnisse in %.
+
+| Tag | froehlich | zufrieden | hungrig | muede | gelangweilt | schmutzig | traurig | schlaeft | min Saett. | min Energie | min Spass | min Sauber | abgelehnt | Extra-Mahlzeit | Aepfel | Zaehne |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mo | 2.5 | 9.7 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 32 | 36 | 44 | 33 | 1 | 0 | 8 | 3 |
+| Di | 3.0 | 9.2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 37 | 36 | 46 | 32 | 1 | 0 | 9 | 3 |
+| Mi | 3.0 | 9.2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 37 | 36 | 46 | 32 | 1 | 0 | 9 | 3 |
+| Do | 3.0 | 9.2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 37 | 36 | 46 | 32 | 1 | 0 | 9 | 3 |
+| Fr | 3.0 | 9.2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 37 | 36 | 46 | 32 | 1 | 0 | 9 | 3 |
+| Sa | 1.5 | 9.6 | 1.2 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 18 | 31 | 72 | 48 | 0 | 0 | 8 | 2 |
+| So | 1.7 | 9.8 | 0.7 | 0.0 | 0.0 | 0.0 | 0.0 | 11.8 | 23 | 31 | 66 | 48 | 0 | 0 | 8 | 2 |
+
+Ende: Phase Kind, Alter 7.2 Tage, Stimmung schlaeft.
+
+Wochenende wie oben, aber Frühstück, Zähne und Spielen erst um 09:00 statt 07:30 (`SCENARIO=late_breakfast`). Sättigung Sa: 09:00 93 %, 10:30 68 %, 11:30 58 %, **12:00 50 %** (ohne Mittagshunger ~69 %). Die Stunde „hungrig“ liegt vor dem späten Frühstück.
+
 ## Bewertung
+- **Mittagshunger am Wochenende** (Nutzer, 2026-10-22): Sa/So fällt von 10:30 bis 12:00 eine Linie von 100 % auf 50 %; liegt die Sättigung darüber, sinkt sie zusätzlich um bis zu 30 %/h, bis sie die Linie erreicht. Nach einem Frühstück bis etwa 07:00 ändert sich nichts (die drei Szenarien oben sind unverändert), nach einem späten Frühstück ist Kuboli um 12 Uhr trotzdem etwa halb satt. Werktags (Kind mittags nicht da), im Nickerchen und nachts gilt die Regel nicht.
 - **Spielen macht schmutzig, Zähneputzen vor der Nachtruhe, mehr Spiel am Wochenende** (Nutzer, 2026-10-21): Spielen kostet 3 % Sauberkeit, die Zähne sind zusätzlich ab 30 min vor der Nachtruhe fällig, am Wochenende ruht Kuboli erst nach 6 × Spielen und nur 30 min. Tiefstwert der Sauberkeit werktags 32–33 % statt 37 %, am Wochenende 42 % statt 51 %; schmutzig wird Kuboli bei normaler Pflege nie, Zähneputzen 3 × am Tag. Das Spiel-Bedürfnis sinkt am Wochenende nicht schneller (Nutzer gefragt, Einschätzung: sonst würde Kuboli zu mehr Spielen drängen).
 - **Zähneputzen** (2026-10-19): morgens und nach dem Abendessen fällig, +20 % Sauberkeit. Das Waschen um 07:12 lehnt Kuboli danach meist ab, weil es schon sauber genug ist (1 × abgelehnt pro Werktag). Tiefstwert der Sauberkeit 37–39 % statt 46 %, sonst unverändert.
 - **Normale Pflege:** Kuboli ist über den Tag überwiegend zufrieden, etwa 3 h fröhlich, nie hungrig und nie traurig; abends ist es müde genug fürs Bett (Energie-Tiefstwert 31–36 %). Morgens um 07:00 ist es nur noch etwa 45 % satt (Wunsch des Nutzers, 2026-10-18). Ein Apfel gibt +25 %, eine Mahlzeit braucht also 2–3 Äpfel, aus ganz hungrig 4 (Wunsch des Nutzers: nicht schon nach zwei Äpfeln satt); das sind 8–9 Äpfel am Tag.

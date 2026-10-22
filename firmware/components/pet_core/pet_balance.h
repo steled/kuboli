@@ -29,6 +29,10 @@ typedef struct {
     int64_t play_rest_weekend_s;
     int32_t play_hygiene;           /* playing gets Kuboli a little dirty (user, 2026-10-21) */
     int32_t teeth_before_night_min; /* teeth due this long before the night rest (user) */
+    /* lunch hunger at the weekend (user, 2026-10-22): from lunch_from_min to lunch_at_min
+     * (local) a line falls from 100 % to lunch_satiety; satiety above it sinks faster by
+     * lunch_extra_per_min until it meets the line */
+    int32_t lunch_from_min, lunch_at_min, lunch_satiety, lunch_extra_per_min;
     int32_t pet_fun;
     int32_t pet_fun_cap;        /* stroking never raises fun above this (user, 2026-10-17) */
     int32_t comfort_fun;        /* extra fun when a sad Kuboli gets care */

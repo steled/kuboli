@@ -13,6 +13,7 @@
 #define AT(h, m) (T0 + (h) * HOUR + (m) * MIN) /* UTC; default config uses offset 0 */
 
 static const pet_balance_t *B = &k_pet_balance;
+#define PCT(x) ((int32_t)((x) * 1000))
 
 /* a new pet that already left its gift box (most tests are about the life afterwards) */
 static void new_pet(pet_state_t *s, const pet_config_t *c, int64_t t)
@@ -178,9 +179,13 @@ static void test_offline_cap(void)
     new_pet(&b, &c, AT(10, 0));
     CHECK(!(pet_advance(&b, &c, AT(18, 0)) & PET_EVENT_CAPPED));
 
-    /* sanft: after any jump no need is below what 8 h awake would leave */
+    /* sanft: after any jump no need is below what 8 h awake would leave (with the lunch hunger
+     * of a weekend: at most its window at its extra rate) */
     for (int n = 0; n < PET_NEED_COUNT; n++) {
-        CHECK(a.need[n] >= PET_NEED_MAX - 8 * 60 * B->decay_awake_per_min[n]);
+        const int32_t lunch = n == PET_NEED_SATIETY
+                                  ? (B->lunch_at_min - B->lunch_from_min) * B->lunch_extra_per_min
+                                  : 0;
+        CHECK(a.need[n] >= PET_NEED_MAX - 8 * 60 * B->decay_awake_per_min[n] - lunch);
     }
 
     /* years into the future and the int64 limits: no crash, values in range */
@@ -809,8 +814,51 @@ static void test_odd_inputs(void)
     CHECK(pet_grow(&s, NULL, 0) == PET_RESULT_INVALID);
 }
 
+/* Lunch hunger at the weekend (user, 2026-10-22): from 10:30 a line falls from 100 % to 50 % at
+ * 12:00; satiety above it sinks faster until it meets it. So a late breakfast still makes
+ * Kuboli hungry at noon; an early one changes nothing; weekdays and naps neither. */
+static int32_t satiety_at_noon(int64_t day0, int breakfast_h, int breakfast_m, bool nap)
+{
+    const pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, day0 + 7 * HOUR);
+    pet_advance(&s, &c, day0 + breakfast_h * HOUR + breakfast_m * MIN);
+    s.asleep = 0;
+    s.need[PET_NEED_SATIETY] = PET_NEED_MAX - 1000;         /* 99 %: fed to the full */
+    s.need[PET_NEED_ENERGY] = nap ? PCT(20) : PET_NEED_MAX; /* tired: the nap lasts */
+    if (nap) {
+        pet_advance(&s, &c, day0 + 10 * HOUR);
+        s.asleep = 1;
+    }
+    pet_advance(&s, &c, day0 + 12 * HOUR);
+    return s.need[PET_NEED_SATIETY];
+}
+
+static void test_lunch_hunger(void)
+{
+    const int64_t sat = T0, mon = T0 + 2 * DAY;
+    /* breakfast at 9 at the weekend: about 50 % at noon (without the rule ~69 %) */
+    const int32_t late = satiety_at_noon(sat, 9, 0, false);
+    CHECK(late >= PCT(45) && late <= PCT(55));
+    /* the same on a Monday: unchanged, 3 h of 10 %/h */
+    CHECK(satiety_at_noon(mon, 9, 0, false) ==
+          PET_NEED_MAX - 1000 - 180 * B->decay_awake_per_min[PET_NEED_SATIETY]);
+    /* an early breakfast (07:00): below the line all the time, the same as on a weekday */
+    CHECK(satiety_at_noon(sat, 7, 0, false) == satiety_at_noon(mon, 7, 0, false));
+    /* 07:30: 54 % at noon on a weekday, the line pulls it to 50 % in the last minutes */
+    const int32_t half_past = satiety_at_noon(sat, 7, 30, false);
+    CHECK(half_past >= PCT(49) && half_past <= PCT(51));
+    /* fed at 11:45: a little faster, but no drop to 50 % in 15 min */
+    const int32_t snack = satiety_at_noon(sat, 11, 45, false);
+    CHECK(snack > PCT(85) &&
+          snack < PET_NEED_MAX - 1000 - 15 * B->decay_awake_per_min[PET_NEED_SATIETY]);
+    /* a nap over lunch: asleep, no lunch hunger */
+    CHECK(satiety_at_noon(sat, 9, 0, true) == satiety_at_noon(mon, 9, 0, true));
+}
+
 void test_pet(void)
 {
+    test_lunch_hunger();
     test_odd_inputs();
     test_night_window();
     test_init_and_percent();
