@@ -99,6 +99,7 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
     - Welche Dateien zu welchem Job gehören, steht nur in `tools/ci-inputs.sh` (CI und lokal). Die Pipeline selbst gehört zu jedem Job: Ändert sie sich, gilt kein altes lokales Ergebnis.
     - `tools/test-all.sh` verlangt einen sauberen Arbeitsbaum, damit das Ergebnis zum Commit gehört. Es führt die Jobs parallel aus, je mit eigenem Log. cppcheck läuft im gepinnten Ubuntu-26.04-Image wie auf dem Runner, Fuzzing im gepinnten Image von `tools/fuzz.sh`.
     - `tools/push.sh` pusht Commit und Notiz atomar und zeigt vorher, welche Jobs die CI überspringen wird.
+    - Gesucht wird in den Notizen der letzten 30 Commits (seit 2026-10-22): Da der Hash genau die Dateien eines Jobs abdeckt, zählt auch das Ergebnis eines früheren Commits mit gleichem Inhalt, etwa nach einem reinen Doku-Commit.
     - Gleichwertigkeit geprüft: Der Simulator, mit gcc 15 auf Ubuntu 26.04 (wie der Runner) gebaut, ergibt dieselben 794 Bild-Hashes wie lokal mit gcc 13 auf Ubuntu 24.04.
 11. **Abdeckung** (umgesetzt 2026-10-22, `tools/coverage.sh`): `gcov` über Simulator und Host-Tests zeigt Code, den kein Test erreicht; danach werden gezielt Tests geschrieben.
    - Die Testprozesse enden mit `_exit()`, deshalb schreiben sie ihre Zähler vorher selbst (`__gcov_dump`, Option `-DKUBOLI_SIM_COVERAGE=ON`).

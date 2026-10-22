@@ -5,7 +5,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=tools/ci-inputs.sh
 source tools/ci-inputs.sh
-if note="$(git notes --ref=ci-local show HEAD 2>/dev/null)"; then
+# notes of the last commits: a job's hash covers exactly its files, so an earlier commit with the
+# same content counts (as in the CI)
+note="$(for c in $(git rev-list --max-count=30 HEAD); do
+    git notes --ref=ci-local show "$c" 2>/dev/null || true
+done)"
+if [[ -n "$note" ]]; then
     echo "local results for $(git rev-parse --short HEAD):"
     for j in $ci_jobs; do
         if grep -qx "$j $(ci_input_hash "$j")" <<<"$note"; then

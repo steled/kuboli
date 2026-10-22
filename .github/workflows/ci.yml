@@ -58,7 +58,10 @@ jobs:
             git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
               fetch --quiet "https://github.com/$REPO" "refs/notes/ci-local:refs/notes/ci-local" 2>/dev/null \
               || echo "no local test results on GitHub yet"
-            note=$(git notes --ref=ci-local show HEAD 2>/dev/null || true)
+            # the hash covers exactly the job's files: a note of an earlier commit with the same
+            # content counts too (e.g. a documentation commit after the local run)
+            note=$(for c in $(git rev-list --max-count=30 HEAD); do
+                     git notes --ref=ci-local show "$c" 2>/dev/null || true; done)
           fi
           for job in $ci_jobs; do
             name=${job/-analysis/}; name=${name/host-/}
