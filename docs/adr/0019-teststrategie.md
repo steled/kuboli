@@ -91,11 +91,15 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
 9. **Board-Selbsttest per USB:**
    - Ein Testprogramm spielt Berührungen und Lage über USB ein und prüft die Ereignisspur.
    - Für das zweite Gerät des Nutzers (das erste geht an ein Kind).
-10. **Lokal zuerst:**
+10. **Lokal zuerst** (umgesetzt 2026-10-22: `tools/test-all.sh`, `tools/push.sh`, `tools/ci-inputs.sh`):
     - `tools/test-all.sh` führt alle Prüfungen aus: Host-Tests, Fuzzing kurz, Simulator normal und mit Sanitizer, statische Analyse und Firmware-Build im gepinnten Container.
     - Bei Erfolg hängt das Skript an den Commit eine Git-Notiz mit einem Hash über die geprüften Eingaben je CI-Job.
     - Die CI überspringt Jobs, deren Eingaben-Hash lokal schon bestanden hat; fehlt die Notiz oder passt der Hash nicht, läuft der Job im Runner.
     - Schnelle Prüfungen (pre-commit, Secret-Scan) laufen immer. Ein Release baut immer im Runner.
+    - Welche Dateien zu welchem Job gehören, steht nur in `tools/ci-inputs.sh` (CI und lokal). Die Pipeline selbst gehört zu jedem Job: Ändert sie sich, gilt kein altes lokales Ergebnis.
+    - `tools/test-all.sh` verlangt einen sauberen Arbeitsbaum, damit das Ergebnis zum Commit gehört. Es führt die Jobs parallel aus, je mit eigenem Log. cppcheck läuft im gepinnten Ubuntu-26.04-Image wie auf dem Runner, Fuzzing im gepinnten Image von `tools/fuzz.sh`.
+    - `tools/push.sh` pusht Commit und Notiz atomar und zeigt vorher, welche Jobs die CI überspringen wird.
+    - Gleichwertigkeit geprüft: Der Simulator, mit gcc 15 auf Ubuntu 26.04 (wie der Runner) gebaut, ergibt dieselben 794 Bild-Hashes wie lokal mit gcc 13 auf Ubuntu 24.04.
 11. **Abdeckung:** `gcov` über Simulator und Host-Tests zeigt Code, den kein Test erreicht; danach werden gezielt Tests geschrieben.
 
 ## Konsequenzen

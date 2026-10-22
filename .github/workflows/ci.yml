@@ -34,26 +34,40 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       # Runner minutes are limited (free tier, 2026-10-20): each job runs only when files it
       # depends on changed. Changes to the pipeline itself, tags and manual runs run everything.
+      # Jobs that already passed locally on this very content (tools/test-all.sh notes a hash per
+      # job on the commit, git notes ref ci-local; ADR 0019) are skipped as well. Tags always run
+      # everything (the release needs the artifacts).
       - id: filter
         env:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
+          source tools/ci-inputs.sh
           all=true
           files=""
           if [[ "$EVENT" != workflow_dispatch && "$REF" != refs/tags/* && -n "$BASE" && ! "$BASE" =~ ^0+$ ]] \
              && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             files=$(git diff --name-only "$BASE" HEAD)
-            grep -qE '^\.github/workflows/ci\.yml$|^\.pre-commit-config\.yaml$|^\.clang-format$' <<<"$files" || all=false
+            grep -qE "$CI_PIPELINE" <<<"$files" || all=false
           fi
-          match() { [[ $all == true ]] || grep -qE "$1" <<<"$files"; }
-          out() { if match "$2"; then echo "$1=true"; else echo "$1=false"; fi | tee -a "$GITHUB_OUTPUT"; }
-          out firmware '^firmware/|^tools/(build|container-build|network-gate|size-budget|update-lockfile)\.sh$|^tools/idf-image\.env$'
-          out simulator '^firmware/components/(ui|pet_core|timeutil)/|^firmware/components/[^/]+/idf_component\.yml$|^simulator/|^assets/|^tools/assets/|^tools/check-lvgl-pins\.sh$'
-          out tests '^firmware/components/(pet_core|storage|gesture|timeutil)/|^tests/|^tools/pet_sim/'
-          out fuzz '^firmware/components/storage/|^tests/fuzz/|^tools/fuzz\.sh$'
-          out static '^firmware/|^tests/'
+          note=""
+          if [[ "$REF" != refs/tags/* ]] && git -c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" \
+               fetch --quiet "https://github.com/$REPO" "refs/notes/ci-local:refs/notes/ci-local" 2>/dev/null; then
+            note=$(git notes --ref=ci-local show HEAD 2>/dev/null || true)
+          fi
+          for job in $ci_jobs; do
+            name=${job/-analysis/}; name=${name/host-/}
+            if [[ $all != true ]] && ! grep -qE "$(ci_filter "$job")" <<<"$files"; then
+              echo "$job: no changes"; echo "$name=false" >>"$GITHUB_OUTPUT"
+            elif grep -qx "$job $(ci_input_hash "$job")" <<<"$note"; then
+              echo "$job: passed locally on this content"; echo "$name=false" >>"$GITHUB_OUTPUT"
+            else
+              echo "$job: runs"; echo "$name=true" >>"$GITHUB_OUTPUT"
+            fi
+          done
 
   pre-commit:
     name: 🧹 pre-commit

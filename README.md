@@ -59,7 +59,7 @@ tools/sim-golden-diff.sh             # geänderte Bilder: alt | neu | Unterschie
 sim-build/kuboli_sim --test --update-golden   # neues Aussehen bestätigen
 ```
 
-Teststrategie: [ADR 0019](docs/adr/0019-teststrategie.md).
+Teststrategie: [ADR 0019](docs/adr/0019-teststrategie.md). Vor dem Push alle CI-Jobs lokal: `tools/test-all.sh` (die CI überspringt dann, was lokal bestanden hat), danach `tools/push.sh`.
 
 ## Projektstand
 Entwickelt in Phasen ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md)); Entscheidungen als ADRs in [docs/adr/](docs/adr/), aktueller Stand in [docs/STATUS.md](docs/STATUS.md), Änderungen im [CHANGELOG](CHANGELOG.md).

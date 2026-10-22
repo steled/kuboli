@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- CI spart Runner-Minuten: `tools/test-all.sh` führt alle CI-Jobs lokal mit denselben Befehlen aus und vermerkt das Ergebnis am Commit (Git-Notiz); die CI überspringt Jobs, die lokal auf genau diesem Inhalt bestanden haben. Pushen mit `tools/push.sh`.
 - Tests: Kontrastprüfung im Bild: Kubolis Augen heben sich in jeder Körperfarbe (alle Themes) mit mindestens 3:1 vom Körper ab.
 - Tests: Langzeit-Eigenschaften des Spielkerns (zufällige Pflege über Wochen, Zeitsprüngen auch rückwärts): Werte im Bereich, Stufe nur vorwärts, jeder Zustand übersteht Speichern und Laden.
 - Tests: Zufallstest (8 feste Folgen × 400 Bedienschritte über simulierte Tage, prüft Spielstand, Ruhe, Bild, Objektzahl und Speicher); der Simulator liest den Lagesensor jetzt dauerhaft mit 10 Hz wie das Board.
