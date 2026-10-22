@@ -102,6 +102,14 @@ SIM_TEST(timer)
     ui_debug_start_timer(14 * 60 + 20);
     run_for(1500);
     shot("10g-timer-laeuft");
+    /* a bubble while the timer runs: the minutes peeked over it (random test, 2026-10-22) */
+    const ui_battery_t low = {.pct = 15, .usb = false, .full = false};
+    ui_set_battery(&low);
+    run_for(800);
+    shot("10g2-timer-und-blase");
+    const ui_battery_t ok = {.pct = 80, .usb = false, .full = false};
+    ui_set_battery(&ok);
+    run_for(6000);
     ui_debug_start_timer(2);
     run_for(8000); /* the note stays until the alarm is switched off (user) */
     shot("10h-timer-abgelaufen");

@@ -347,6 +347,7 @@ static void refresh(void)
 }
 
 static void battery_hud(void);
+static void timer_hud(int64_t now);
 
 /* A short spoken line above Kuboli; with an icon so children who cannot read get it too. */
 static void speech_hide_cb(lv_timer_t *t)
@@ -357,6 +358,7 @@ static void speech_hide_cb(lv_timer_t *t)
     u.speech_on = false;
     update_cells();
     battery_hud();
+    timer_hud(now_utc());
 }
 
 /* icon: a crossed-out button symbol for children who cannot read yet (user, 2026-10-17) */
@@ -382,6 +384,7 @@ static void say_icon(const char *text, const lv_image_dsc_t *icon, uint32_t colo
     u.speech_on = true;
     update_cells();
     battery_hud();
+    timer_hud(now_utc());
     if (u.speech_timer) {
         lv_timer_delete(u.speech_timer);
     }
@@ -1187,7 +1190,8 @@ static void birthday_tick(int64_t now)
 
 static void timer_hud(int64_t now)
 {
-    const bool show = u.timer_end_utc != 0 && !u.alarm;
+    /* out of the bubble's way like the star counter (it peeked over it) */
+    const bool show = u.timer_end_utc != 0 && !u.alarm && !u.speech_on;
     if (show) {
         const int64_t left = u.timer_end_utc - now;
         if (left >= 60) {
@@ -1521,6 +1525,7 @@ static void claim_cb(lv_event_t *e)
     u.speech_on = false;
     update_cells();
     battery_hud();
+    timer_hud(now_utc());
     lv_anim_delete(u.claim, NULL);
     /* it waited aligned to the top middle, where set_x() would be an offset from the middle */
     const int32_t x0 = lv_obj_get_x(u.claim), y0 = lv_obj_get_y(u.claim);

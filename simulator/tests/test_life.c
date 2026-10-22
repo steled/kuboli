@@ -51,36 +51,22 @@ SIM_TEST(turning_over)
     pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
     set_pet(&s);
     run_for(1500);
-    for (int i = 0; i < 30; i++) {
-        ui_input_tilt(-500, 860, 0); /* right side down */
-    }
-    run_for(200);
+    tilt_for(-500, 860, 0, 2000); /* right side down: it looks there */
     shot("04b-gross-schaut-rechts");
-    for (int i = 0; i < 15; i++) {
-        ui_input_tilt(0, -1000, 0); /* upside down */
-    }
-    run_for(300);
+    tilt_for(0, -1000, 0, 1500); /* upside down, not yet fallen over */
     shot("04c-kopfstand");
     tilt_for(0, -1000, 0, 4000);
     run_for(300);
     shot("04m-umgefallen-kopf");
-    for (int i = 0; i < 12; i++) { /* turned back from the head: it falls onto its feet */
-        ui_input_tilt(0, 1000, 0);
-        run_for(100);
-        if (i == 10) {
-            shot("04m1-zurueck-landet");
-        }
-    }
+    tilt_for(0, 1000, 0, 1100); /* turned back from the head: it falls onto its feet */
+    shot("04m1-zurueck-landet");
+    run_for(100);
     tilt_for(0, -1000, 0, 4000); /* and onto its head again */
-    for (int i = 0; i < 40; i++) {
-        ui_input_tilt(-1000, 0, 0); /* right edge down */
-        run_for(100);
-        if (i == 30) {
-            shot("04n0-kippt"); /* tips towards the right edge */
-        } else if (i == 33) {
-            shot("04n1-landet"); /* squashed on landing */
-        }
-    }
+    tilt_for(-1000, 0, 0, 3100); /* right edge down */
+    shot("04n0-kippt");          /* tips towards the right edge */
+    run_for(300);
+    shot("04n1-landet"); /* squashed on landing */
+    run_for(600);
     run_for(300);
     shot("04n-umgefallen-rechts");
     tilt_for(1000, 0, 0, 4000); /* left edge down */

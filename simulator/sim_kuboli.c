@@ -59,7 +59,7 @@ static bool within_body(lv_obj_t *o)
         }                                                                                          \
     } while (0)
 
-void check_kuboli(const char *ctx, bool want_hat)
+void check_kuboli(const char *ctx, int want_hat)
 {
     ui_kuboli_parts_t p;
     ui_kuboli_debug_parts(&p);
@@ -94,7 +94,8 @@ void check_kuboli(const char *ctx, bool want_hat)
     }
     CHECK(p.mouth, "the mouth is missing");
     /* the party hat on the head, turned with the face */
-    CHECK(!want_hat == !p.hat, "the party hat is %s", p.hat ? "on (no birthday)" : "missing");
+    CHECK(want_hat < 0 || !want_hat == !p.hat, "the party hat is %s",
+          p.hat ? "on (no birthday)" : "missing");
     if (p.hat) {
         lv_area_t h;
         lv_obj_get_coords(p.hat, &h);
@@ -232,6 +233,30 @@ static bool in_tree(lv_obj_t *root, const void *var)
         }
     }
     return false;
+}
+
+const char *kuboli_unrest(void)
+{
+    static char why[160];
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    if (ui_kuboli_animating() || ui_kuboli_busy()) {
+        snprintf(why, sizeof(why), "%s%s (reacting %d)", ui_kuboli_animating() ? "animating " : "",
+                 ui_kuboli_busy() ? "busy" : "", p.reacting);
+        return why;
+    }
+    lv_obj_t *root = p.body ? lv_obj_get_parent(p.body) : NULL;
+    lv_ll_t *ll = &LV_GLOBAL_DEFAULT()->anim_state.anim_ll;
+    for (lv_anim_t *a = lv_ll_get_head(ll); a; a = lv_ll_get_next(ll, a)) {
+        if (a->repeat_cnt != LV_ANIM_REPEAT_INFINITE && root && in_tree(root, a->var)) {
+            lv_area_t c;
+            lv_obj_get_coords((lv_obj_t *)a->var, &c);
+            snprintf(why, sizeof(why), "animation of an object at %d,%d, %u ms, %u repeats left",
+                     (int)c.x1, (int)c.y1, (unsigned)a->duration, (unsigned)a->repeat_cnt);
+            return why;
+        }
+    }
+    return "";
 }
 
 bool kuboli_settled(void)

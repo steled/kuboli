@@ -26,7 +26,12 @@ static struct {
     bool paused;           /* screen off: the board stops LVGL (power.c, lvgl_port_stop) */
     bool no_pause;         /* tests of the UI alone: LVGL runs on in the dark */
     uint32_t dark_tick_ms; /* wall time since the last background tick */
-    uint8_t brightness;    /* last value the UI asked for */
+    struct {
+        int16_t x, y, z;
+        bool on;      /* a test tilted the board: from then on it is read at 10 Hz as there */
+        uint32_t due; /* sim_ms of the next sample */
+    } accel;
+    uint8_t brightness; /* last value the UI asked for */
     bool display_on;
     lv_point_t finger; /* virtual touch */
     bool finger_down;
@@ -152,6 +157,11 @@ void run_for(uint32_t ms)
     const uint32_t end = g.sim_ms + ms;
     while ((int32_t)(end - g.sim_ms) > 0) {
         g.sim_ms += 5;
+        /* the board's input task reads the accelerometer at 10 Hz, also while it is dark */
+        if (g.accel.on && (int32_t)(g.sim_ms - g.accel.due) >= 0) {
+            g.accel.due = g.sim_ms + 100;
+            ui_input_tilt(g.accel.x, g.accel.y, g.accel.z);
+        }
         if (g.paused) { /* LVGL stands still; the pet lives on in the background tick */
             g.dark_tick_ms += 5;
             if (g.dark_tick_ms >= (ui_timer_active() ? 5000u : 30000u)) {
@@ -265,10 +275,14 @@ void hold_bar(void)
 
 void tilt_for(int16_t x, int16_t y, int16_t z, uint32_t ms)
 {
-    for (uint32_t t = 0; t < ms; t += 100) {
-        ui_input_tilt(x, y, z);
-        run_for(100);
+    g.accel.x = x; /* and it stays so: run_for() goes on reading it at 10 Hz */
+    g.accel.y = y;
+    g.accel.z = z;
+    if (!g.accel.on) {
+        g.accel.on = true;
+        g.accel.due = g.sim_ms;
     }
+    run_for(ms);
 }
 
 bool sim_display_on(void)
@@ -349,6 +363,12 @@ void shot(const char *name)
     if (png_write_rgb(path, rgb, W, H) != 0) {
         sim_fail(__FILE__, __LINE__, "cannot write %s", path);
     }
+}
+
+void check_screen(const char *ctx)
+{
+    lv_refr_now(NULL);
+    sim_check_screen(ctx);
 }
 
 void trace_clear(void)

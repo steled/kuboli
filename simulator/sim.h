@@ -49,8 +49,10 @@ void press(int32_t x, int32_t y); /* finger down and held (release with release(
 void release(void);
 void drag(lv_point_t a, lv_point_t b, uint32_t ms, bool release);
 void move_to(lv_point_t b, uint32_t ms);
-void hold_bar(void);                                         /* a real 3.3 s hold on the need bar */
-void tilt_for(int16_t x, int16_t y, int16_t z, uint32_t ms); /* accelerometer in mg, 10 Hz */
+void hold_bar(void); /* a real 3.3 s hold on the need bar */
+/* the board lies so from now on (accelerometer in mg, read at 10 Hz like the board), then
+ * runs ms */
+void tilt_for(int16_t x, int16_t y, int16_t z, uint32_t ms);
 /* Board timing: drawing costs simulated time as on the board, so busy screens read the finger
  * less often (confetti made washing harder on the board, user 2026-10-21). Off by default. */
 void sim_board_timing(bool on);
@@ -72,15 +74,20 @@ void set_pet(const pet_state_t *s);
  * checks on what is shown. */
 void shot(const char *name);
 
-/* Kubolis parts belong together (sim_kuboli.c): hat on the head (want_hat: a birthday), curl,
- * ears, eyes above the mouth, in the face's own frame. Call when Kuboli has settled. */
-void check_kuboli(const char *ctx, bool want_hat);
+/* Kubolis parts belong together (sim_kuboli.c): hat on the head (want_hat: 1 a birthday, 0 none,
+ * -1 either), curl, ears, eyes above the mouth, in the face's own frame. Call when Kuboli has
+ * settled. */
+void check_kuboli(const char *ctx, int want_hat);
+
+/* the automatic checks of shot() without a screenshot or reference hash (random tests) */
+void check_screen(const char *ctx);
 
 /* Everything back to normal (sim_kuboli.c): a text dump of all of Kubolis objects (visibility,
  * opacity, colours, size, turn, position unless animated); free() it. expect_same_look() fails
  * with the first differences. */
 char *kuboli_snapshot(void);
 bool kuboli_settled(void);
+const char *kuboli_unrest(void); /* why it is not settled, "" if it is */
 /* kuboli_snapshot() of a fresh copy of the test after setup() (a fork): the reference for "as
  * if it never happened"; call it before the test changes anything */
 char *fresh_snapshot(
