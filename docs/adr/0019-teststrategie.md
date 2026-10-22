@@ -111,6 +111,7 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
      - „z Z“ und die Denkblase wurden an der momentanen Körperposition ausgerichtet; bei einer Neuberechnung während des Wackelns lagen sie dauerhaft daneben.
      - „Abbrechen“ wurde vom Rahmen angeschnitten.
      - Der Hochheben-Zweig „im Kopfstand“ war unerreichbar und ist entfernt.
+     - Das Eltern-Menü hielt den Bildschirm dauerhaft an; offen vergessen, kam ein Kind ohne PIN hinein. Es schließt jetzt nach 2 min ohne Berührung (Nutzer, 2026-10-22).
 
 ## Konsequenzen
 - **Laufzeit:** Ein voller Simulator-Lauf dauert lokal etwa 1 s, mit Sanitizer etwa 3 s (16 Kerne).

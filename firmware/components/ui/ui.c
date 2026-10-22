@@ -42,11 +42,12 @@
 #define HATCH_ALONE_MS 4000 /* the new baby alone on the screen before bar and buttons (user) */
 #define BUBBLE_MS 700
 #define BUBBLE_RISE_PX 50
-#define STROKE_PATH_PX 50 /* a press that travels this far over Kuboli is a stroke */
-#define TICKLE_TAPS 3     /* this many taps ... */
-#define TICKLE_GAP_MS 400 /* ... each within this time of the previous one: tickling */
-#define PET_MIN_MS 3000   /* the game core counts stroking at most every 3 s */
-#define IDLE_MIN_MS 8000  /* idle actions (look, hop, yawn, wiggle) every 8..20 s */
+#define STROKE_PATH_PX 50      /* a press that travels this far over Kuboli is a stroke */
+#define TICKLE_TAPS 3          /* this many taps ... */
+#define TICKLE_GAP_MS 400      /* ... each within this time of the previous one: tickling */
+#define PET_MIN_MS 3000        /* the game core counts stroking at most every 3 s */
+#define PARENTS_IDLE_MS 120000 /* the parents' menu closes after 2 min without a touch */
+#define IDLE_MIN_MS 8000       /* idle actions (look, hop, yawn, wiggle) every 8..20 s */
 #define IDLE_MAX_MS 20000
 #define CALL_MIN_S 7200 /* a soft call for attention at most every 2 h */
 #define GREET_SOUND_MS 60000
@@ -1281,6 +1282,7 @@ static void parents_timer(int minutes)
     timer_hud(now_utc());
 }
 
+static void parents_done(bool saved, bool clock_set, int64_t new_utc, const ui_settings_t *st);
 static void tick_cb(lv_timer_t *t)
 {
     (void)t;
@@ -1309,9 +1311,16 @@ static void tick_cb(lv_timer_t *t)
     birthday_tick(now);
     timer_tick(now);
     battery_critical(now);
-    /* the parents' and admin menus keep the screen on (user, 2026-10-17) */
-    const uint32_t idle =
-        ui_parents_is_open() ? 0 : lv_display_get_inactive_time(lv_display_get_default());
+    /* the parents' and admin menus keep the screen on (user, 2026-10-17), but not forever: left
+     * open 2 min without a touch, the menu closes as with "Abbrechen", so a child picking
+     * Kuboli up later does not find it open without the PIN (user, 2026-10-22) */
+    const uint32_t inactive = lv_display_get_inactive_time(lv_display_get_default());
+    if (ui_parents_is_open() && inactive > PARENTS_IDLE_MS) {
+        trace("parents closed (idle)");
+        ui_parents_close();
+        parents_done(false, false, 0, NULL);
+    }
+    const uint32_t idle = ui_parents_is_open() ? 0 : inactive;
     if (u.controls_shown && idle > CONTROLS_HIDE_MS) {
         controls_show(false);
     }

@@ -1,5 +1,6 @@
 /* Starting with a saved game, handing the game to the persistence, and less common inputs
  * (ADR 0019, step 11: these paths had no test). */
+#include <stdlib.h>
 #include <string.h>
 
 #include "sim.h"
@@ -218,4 +219,57 @@ SIM_TEST(rub_when_clean)
     EXPECT(traced("action rub full") || traced("action wash full"), "rubbing a clean Kuboli:\n%s",
            trace_text());
     EXPECT(ui_pet_state()->need[PET_NEED_HYGIENE] == 96 * 1000, "a clean Kuboli was washed");
+}
+
+/* The parents' menu left open (any page, also the admin page): after 2 min without a touch it
+ * closes as with "Abbrechen", then the screen goes off. Otherwise a child picking Kuboli up
+ * later finds the menu open, without the PIN (found 2026-10-22; user: close after 2 min). */
+static void open_admin(void)
+{
+    for (int i = 0; i < 5; i++) {
+        lv_obj_t *t = find_text("Eltern – Kuboli 15 Tage, groß");
+        if (!t) {
+            break;
+        }
+        lv_area_t a;
+        lv_obj_get_coords(t, &a);
+        tap((a.x1 + a.x2) / 2, a.y2 + 12);
+        run_for(250);
+    }
+    EXPECT(find_text("+1 Stern") != NULL, "the admin page did not open");
+}
+
+SIM_TEST(parents_menu_closes_when_idle)
+{
+    pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
+    set_pet(&s);
+    for (int page = 0; page < 3; page++) {
+        const int64_t before = sim_now();
+        ui_input_activity();
+        hold_bar();
+        EXPECT(ui_debug_parents_is_open(), "page %d: the menu did not open", page);
+        set_roller(nth_shown(&lv_roller_class, 3), 5); /* an unsaved change: the hour */
+        if (page == 1) {
+            tap_text("Weiter");
+        } else if (page == 2) {
+            open_admin();
+        }
+        run_for(100000); /* a touch now and then keeps it open */
+        tap(240, 470);
+        run_for(100000);
+        EXPECT(ui_debug_parents_is_open() && sim_display_on(),
+               "page %d: the menu closed although it was touched", page);
+        trace_clear();
+        run_for(30000);
+        EXPECT(traced("parents closed (idle)"), "page %d: the menu did not close after 2 min",
+               page);
+        run_for(UI_SCREEN_TIMEOUT_MS + 2000);
+        EXPECT(!sim_display_on(), "page %d: the screen stayed on", page);
+        ui_input_pickup(); /* a child picks it up */
+        run_for(2000);     /* the admin page's refresh timer must be gone with it */
+        EXPECT(!ui_debug_parents_is_open() && !ui_debug_root_hidden(),
+               "page %d: the parents' menu is still open after the dark", page);
+        /* the hour was set to 05 in the menu (08:xx now): not saved */
+        EXPECT(llabs(sim_now() - before) < 600, "page %d: the unsaved clock was set", page);
+    }
 }
