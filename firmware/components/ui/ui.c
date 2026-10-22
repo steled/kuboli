@@ -1318,7 +1318,7 @@ static void tick_cb(lv_timer_t *t)
     if (ui_parents_is_open() && inactive > PARENTS_IDLE_MS) {
         trace("parents closed (idle)");
         ui_parents_close();
-        parents_done(false, false, 0, NULL);
+        parents_done(false, false, 0, &u.settings); /* not saved: st is not used */
     }
     const uint32_t idle = ui_parents_is_open() ? 0 : inactive;
     if (u.controls_shown && idle > CONTROLS_HIDE_MS) {
