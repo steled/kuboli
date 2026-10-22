@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Tests: Langzeit-Eigenschaften des Spielkerns (zufällige Pflege über Wochen, Zeitsprüngen auch rückwärts): Werte im Bereich, Stufe nur vorwärts, jeder Zustand übersteht Speichern und Laden.
 - Tests: Zufallstest (8 feste Folgen × 400 Bedienschritte über simulierte Tage, prüft Spielstand, Ruhe, Bild, Objektzahl und Speicher); der Simulator liest den Lagesensor jetzt dauerhaft mit 10 Hz wie das Board.
 - Fix: Die Restzeit des Eltern-Timers schaute oben hinter Sprechblasen hervor; sie tritt jetzt wie der Sternezähler zurück, solange eine Blase steht.
 - Fix: Die PIN-Sperre lief bei dunklem Bildschirm nicht weiter (das Board hält dann LVGL samt Uhr an); sie zählt jetzt Echtzeit. Gefunden, weil der Simulator den dunklen Bildschirm jetzt wie das Board behandelt (LVGL angehalten, Hintergrund-Tick alle 30 s).

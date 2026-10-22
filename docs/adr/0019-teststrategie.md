@@ -78,7 +78,7 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
    - Nach dem Ansehen: `kuboli_sim --test --update-golden`. Bei einem vollen Lauf fallen Einträge weg, zu denen kein Bild mehr entsteht.
    - Die PNGs sind jetzt mit zlib komprimiert (vorher 690 KB je Bild, ein voller Lauf 524 MB).
    - Offen: Ob der CI-Runner dieselben Hashes erzeugt, zeigt der nächste Lauf.
-8. **Zufallstest** (umgesetzt 2026-10-22, `simulator/tests/test_monkey.c`, Spielkern-Langzeittests noch offen):
+8. **Zufallstest** (umgesetzt 2026-10-22, `simulator/tests/test_monkey.c`, `tests/test_props.c`):
    - Tausende zufällige Berührungen, Kippbewegungen, Schütteln und Uhrzeiten über simulierte Wochen.
    - Geprüft wird: kein Absturz, kein dauerhaft „beschäftigtes“ Kuboli, kein wachsender Speicher, Menüs schließen.
    - Dazu Langzeittests des Spielkerns: Werte bleiben im Bereich, Stufen wachsen nur vorwärts.
@@ -86,6 +86,7 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
    - Im Fehlerfall stehen die letzten 32 Schritte im Log, damit man den Fall nachstellen kann.
    - **Lagesensor wie am Board:** Der zuletzt eingestellte Wert wird dauerhaft mit 10 Hz gemeldet (`tilt_for()`), auch bei dunklem Bildschirm. Vorher blieb Kuboli im Simulator zwischen „gekippt“ und „umgefallen“ stehen, weil keine Messwerte mehr kamen.
    - Fund: Die Restzeit des Eltern-Timers schaute oben hinter Sprechblasen hervor (wie der Sternezähler).
+   - Spielkern (Host-Tests): 24 Läufe × 4000 zufällige Schritte mit Zeitsprüngen, auch rückwärts. Geprüft wird: Werte im Bereich, Stufe wächst nur vorwärts, nur freigeschaltete Themes, und jeder erreichte Zustand übersteht Speichern und Laden unverändert. Gegenprobe: eine zu strenge Ladeprüfung wird gefunden.
 9. **Board-Selbsttest per USB:**
    - Ein Testprogramm spielt Berührungen und Lage über USB ein und prüft die Ereignisspur.
    - Für das zweite Gerät des Nutzers (das erste geht an ein Kind).

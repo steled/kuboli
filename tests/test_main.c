@@ -144,6 +144,7 @@ int main(void)
     test_shake();
     test_pet();
     test_save();
+    test_props();
     test_timeutil();
     if (failures) {
         printf("%d check(s) failed\n", failures);
