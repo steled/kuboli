@@ -1,5 +1,8 @@
 /* Gift box, moods, turning over and the reactions (ADR 0019). */
+#include <stdio.h>
+
 #include "sim.h"
+#include "ui_kuboli.h"
 
 /* pre-stage (user, 2026-10-19): a new Kuboli waits in a gift box that wiggles now and then; a tap
  * unwraps it: it shakes harder, the lid flies off and the baby hops out */
@@ -134,4 +137,33 @@ SIM_TEST(dizzy)
     ui_input_shake(true);
     run_for(400);
     shot("07-verwirrt");
+}
+
+/* the layout is renewed while the body shakes (a new look during "no"): "z Z" must not take
+ * over the shake's offset (random test, 2026-10-22: it lay on the body) */
+SIM_TEST(layout_during_a_shake)
+{
+    for (int delay = 0; delay <= 400; delay += 20) {
+        pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
+        s.themes = 0x7E;
+        s.theme = (uint8_t)(delay / 20 % 2 ? PET_THEME_GREEN : PET_THEME_BLUE);
+        set_pet(&s);
+        ui_input_activity();
+        run_for(2500);
+        ui_kuboli_react(UI_REACT_NO);
+        run_for((uint32_t)delay);
+        s = *ui_pet_state();
+        s.theme = (uint8_t)(delay / 20 % 2 ? PET_THEME_BLUE : PET_THEME_GREEN); /* new layout */
+        set_pet(&s);
+        run_for(3000);
+        s = *ui_pet_state();
+        s.asleep = 1;
+        s.need[PET_NEED_ENERGY] = 30 * 1000;
+        set_pet(&s);
+        run_for(1500);
+        char name[48];
+        snprintf(name, sizeof(name), "zzz after %d ms of shaking", delay);
+        check_screen(name);
+    }
+    shot("08c-zzz-nach-wackeln");
 }

@@ -100,7 +100,17 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
     - `tools/test-all.sh` verlangt einen sauberen Arbeitsbaum, damit das Ergebnis zum Commit gehört. Es führt die Jobs parallel aus, je mit eigenem Log. cppcheck läuft im gepinnten Ubuntu-26.04-Image wie auf dem Runner, Fuzzing im gepinnten Image von `tools/fuzz.sh`.
     - `tools/push.sh` pusht Commit und Notiz atomar und zeigt vorher, welche Jobs die CI überspringen wird.
     - Gleichwertigkeit geprüft: Der Simulator, mit gcc 15 auf Ubuntu 26.04 (wie der Runner) gebaut, ergibt dieselben 794 Bild-Hashes wie lokal mit gcc 13 auf Ubuntu 24.04.
-11. **Abdeckung:** `gcov` über Simulator und Host-Tests zeigt Code, den kein Test erreicht; danach werden gezielt Tests geschrieben.
+11. **Abdeckung** (umgesetzt 2026-10-22, `tools/coverage.sh`): `gcov` über Simulator und Host-Tests zeigt Code, den kein Test erreicht; danach werden gezielt Tests geschrieben.
+   - Die Testprozesse enden mit `_exit()`, deshalb schreiben sie ihre Zähler vorher selbst (`__gcov_dump`, Option `-DKUBOLI_SIM_COVERAGE=ON`).
+   - Vorher hatte das Eltern-Menü 81 % Abdeckung. Ungetestet waren: Speichern (Uhr, Schaltjahr, Sommerzeit, Nachtruhe), Lautstärke, „Neues Kuboli“, PIN-Abbruch, PIN aus, Timer-Stopp, Admin-Aktionen. Dazu kamen: Start mit gespeichertem Spielstand, die Übergabe an die Speicherung, Kitzeln, die Löschtaste ⌫ im PIN-Feld, Flash-Fehler im Spielstand.
+   - Jetzt: Oberfläche 97–99 %, Spielstand 100 %, Spielkern 99 %. Was übrig ist, sind Schutzabfragen (nicht initialisiert, Null-Zeiger, Zeiten vor 1970).
+   - Hilfen für Menütests: `tap_text()` (tippt einen sichtbaren Knopf mit dieser Beschriftung echt an), `nth_shown()`, `set_roller()`, `SIM_TEST_BOOT` (Start mit gespeicherten Einstellungen und Spielstand wie nach einem Neustart).
+   - Neue Prüfregel: Text in einem Knopf mit Rahmen hält mindestens 4 px Abstand zum Rahmen.
+   - Funde:
+     - Nach „Neues Kuboli“ stand noch die Sprechblase des alten Kuboli.
+     - „z Z“ und die Denkblase wurden an der momentanen Körperposition ausgerichtet; bei einer Neuberechnung während des Wackelns lagen sie dauerhaft daneben.
+     - „Abbrechen“ wurde vom Rahmen angeschnitten.
+     - Der Hochheben-Zweig „im Kopfstand“ war unerreichbar und ist entfernt.
 
 ## Konsequenzen
 - **Laufzeit:** Ein voller Simulator-Lauf dauert lokal etwa 1 s, mit Sanitizer etwa 3 s (16 Kerne).

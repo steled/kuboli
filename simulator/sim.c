@@ -16,6 +16,13 @@
 #include "png_write.h"
 #include "sim_check.h"
 
+#ifdef KUBOLI_SIM_COVERAGE
+void __gcov_dump(void); /* the test processes end with _exit(): write the counters first */
+#define COVERAGE_DUMP() __gcov_dump()
+#else
+#define COVERAGE_DUMP() ((void)0)
+#endif
+
 /* ---- platform --------------------------------------------------------------------------------
  */
 
@@ -120,7 +127,59 @@ static void plat_diag_info(void *ctx, char *buf, size_t len)
         LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH);
 }
 
+static ui_settings_t s_saved;
+static bool s_saved_any;
+
+static void plat_settings_changed(void *ctx, const ui_settings_t *s)
+{
+    (void)ctx;
+    s_saved = *s;
+    s_saved_any = true;
+    plat_trace(ctx, "settings saved");
+}
+
+const ui_settings_t *sim_saved_settings(void)
+{
+    return s_saved_any ? &s_saved : NULL;
+}
+
+static pet_state_t s_stored;
+static int s_stores;
+
+/* the board's persistence hook (main.c): what would be written to the save partition */
+static void plat_state_changed(void *ctx, const pet_state_t *s)
+{
+    (void)ctx;
+    s_stored = *s;
+    s_stores++;
+}
+
+const pet_state_t *sim_stored_state(int *count)
+{
+    if (count) {
+        *count = s_stores;
+    }
+    return s_stores ? &s_stored : NULL;
+}
+
+static void plat_volume(void *ctx, uint8_t volume)
+{
+    char line[32];
+    snprintf(line, sizeof(line), "volume %u", volume);
+    plat_trace(ctx, line);
+}
+
+static void plat_admin_toggle(void *ctx)
+{
+    plat_trace(ctx, "admin toggle");
+}
+
 const ui_platform_t sim_platform = {
+    .settings_changed = plat_settings_changed,
+    .state_changed = plat_state_changed,
+    .set_volume = plat_volume,
+    .toggle_power_log = plat_admin_toggle,
+    .toggle_power_save = plat_admin_toggle,
     .diag_info = plat_diag_info,
     .set_utc = plat_set_utc,
     .now_utc = plat_now,
@@ -372,6 +431,86 @@ lv_color_t sim_pixel(int32_t x, int32_t y)
                          (uint8_t)(((c >> 5) & 0x3F) * 255 / 63), (uint8_t)((c & 0x1F) * 255 / 31));
 }
 
+/* ---- finding things on the screen by what they show ----------------------------------------- */
+
+/* visible: not hidden, and not faded out (lv_obj_fade_out() leaves it unhidden at opacity 0) */
+static bool shown(lv_obj_t *o)
+{
+    for (lv_obj_t *p = o; p; p = lv_obj_get_parent(p)) {
+        if (lv_obj_is_hidden(p)) {
+            return false;
+        }
+    }
+    return lv_obj_get_style_opa_recursive(o, 0) > LV_OPA_MIN;
+}
+
+static lv_obj_t *find_in(lv_obj_t *o, const char *text)
+{
+    if (lv_obj_check_type(o, &lv_label_class) && shown(o) &&
+        strcmp(lv_label_get_text(o), text) == 0) {
+        return o;
+    }
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) {
+        lv_obj_t *f = find_in(lv_obj_get_child(o, (int32_t)i), text);
+        if (f) {
+            return f;
+        }
+    }
+    return NULL;
+}
+
+lv_obj_t *find_text(const char *text)
+{
+    lv_obj_t *f = find_in(lv_layer_top(), text);
+    return f ? f : find_in(lv_screen_active(), text);
+}
+
+bool tap_text(const char *text)
+{
+    lv_obj_t *l = find_text(text);
+    if (!l) {
+        sim_fail(__FILE__, __LINE__, "nothing shows '%s' to tap", text);
+        return false;
+    }
+    lv_obj_t *target =
+        lv_obj_get_parent(l) && lv_obj_check_type(lv_obj_get_parent(l), &lv_button_class)
+            ? lv_obj_get_parent(l)
+            : l;
+    lv_area_t a;
+    lv_obj_get_coords(target, &a);
+    tap((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2);
+    run_for(300);
+    return true;
+}
+
+static void collect(lv_obj_t *o, const lv_obj_class_t *cls, lv_obj_t **out, int *n, int max)
+{
+    if (!shown(o)) {
+        return;
+    }
+    if (lv_obj_check_type(o, cls) && *n < max) {
+        out[(*n)++] = o;
+    }
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) {
+        collect(lv_obj_get_child(o, (int32_t)i), cls, out, n, max);
+    }
+}
+
+lv_obj_t *nth_shown(const lv_obj_class_t *cls, int n)
+{
+    lv_obj_t *found[32];
+    int count = 0;
+    collect(lv_layer_top(), cls, found, &count, 32);
+    return n < count ? found[n] : NULL;
+}
+
+void set_roller(lv_obj_t *roller, uint32_t index)
+{
+    lv_roller_set_selected(roller, index, LV_ANIM_OFF);
+    lv_obj_send_event(roller, LV_EVENT_VALUE_CHANGED, NULL);
+    run_for(100);
+}
+
 void check_screen(const char *ctx)
 {
     lv_refr_now(NULL);
@@ -432,6 +571,7 @@ char *fresh_snapshot(void (*setup)(void))
             off += (size_t)n;
         }
         fflush(stdout);
+        COVERAGE_DUMP();
         _exit(0);
     }
     close(fd[1]);
@@ -561,19 +701,34 @@ static int golden_check(FILE *log, const char *test, bool update)
 static struct {
     const char *name;
     sim_test_fn_t fn;
+    bool boots; /* the test calls sim_boot() itself */
 } s_tests[MAX_TESTS];
 static int s_count;
 
-void sim_register(const char *name, sim_test_fn_t fn)
+void sim_register(const char *name, sim_test_fn_t fn, bool boots)
 {
     if (s_count < MAX_TESTS) {
         s_tests[s_count].name = name;
         s_tests[s_count].fn = fn;
+        s_tests[s_count].boots = boots;
         s_count++;
     }
 }
 
-static void headless_init(void)
+/* the settings of every test: UTC (fixed offset 0) so times are easy to read */
+static const ui_settings_t k_test_settings = {.auto_dst = false,
+                                              .fixed_offset_min = 0,
+                                              .night_start_min = 19 * 60 + 30,
+                                              .night_end_min = 7 * 60,
+                                              .volume = 60};
+
+void sim_boot(const ui_settings_t *settings, const pet_state_t *initial)
+{
+    ui_init(&sim_platform, settings ? settings : &k_test_settings, initial);
+    ui_debug_blink(false); /* screenshots must not catch a blink */
+}
+
+static void headless_init(bool boot)
 {
     lv_init();
     lv_log_register_print_cb(lvgl_log);
@@ -586,20 +741,15 @@ static void headless_init(void)
     lv_indev_set_read_cb(finger, finger_read);
     g.utc_base = SCENE_T0;
     lv_rand_set_seed(1); /* reproducible blink timing */
-    /* tests run in UTC (fixed offset 0) so their times are easy to read */
-    const ui_settings_t settings = {.auto_dst = false,
-                                    .fixed_offset_min = 0,
-                                    .night_start_min = 19 * 60 + 30,
-                                    .night_end_min = 7 * 60,
-                                    .volume = 60};
-    ui_init(&sim_platform, &settings, NULL);
-    ui_debug_blink(false); /* screenshots must not catch a blink */
+    if (boot) {
+        sim_boot(NULL, NULL);
+    }
 }
 
 static int run_one(int i)
 {
     g.test = s_tests[i].name;
-    headless_init();
+    headless_init(!s_tests[i].boots);
     s_tests[i].fn();
     sim_check_end();
     return g.failures ? 1 : 0;
@@ -706,6 +856,7 @@ int sim_run_tests(int argc, char **argv)
                 const int rc = run_one(i);
                 fflush(stdout);
                 fflush(stderr);
+                COVERAGE_DUMP();
                 _exit(rc);
             }
             run[i].pid = pid;

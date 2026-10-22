@@ -220,3 +220,42 @@ SIM_TEST(pin_lock_runs_in_the_dark)
     run_for(400);
     EXPECT(ui_debug_parents_is_open(), "still locked after two minutes in the dark");
 }
+
+/* the back key takes the last digit away; then the right PIN still opens */
+SIM_TEST(pin_back_key)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    set_pet(&s);
+    set_pin_1234(false);
+    ui_input_activity();
+    hold_bar();
+    pin_tap_digits(1299, 3); /* 1, 2, 9 */
+    EXPECT(pin_dots() == 3, "three digits, %d dots", pin_dots());
+    tap_key(11); /* back */
+    EXPECT(pin_dots() == 2, "back did not take a digit away (%d dots)", pin_dots());
+    tap_key(11);
+    tap_key(11);
+    tap_key(11); /* more back than digits: nothing breaks */
+    EXPECT(pin_dots() == 0, "back below zero (%d dots)", pin_dots());
+    pin_tap(1234);
+    run_for(400);
+    EXPECT(ui_debug_parents_is_open(), "the right PIN after back did not open the menu");
+}
+
+/* the screen goes off between the 4th digit and its check: nothing is left over */
+SIM_TEST(pin_dark_during_check)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    set_pet(&s);
+    set_pin_1234(false);
+    ui_input_activity();
+    hold_bar();
+    pin_tap_digits(1234, 3);
+    tap(240 + (3 % 3 - 1) * 104, 148 + (3 / 3) * 66 + 29); /* "4": the check follows in 250 ms */
+    ui_set_screen_on(false);
+    run_for(2000);
+    EXPECT(!ui_pin_is_open() && !ui_debug_parents_is_open(), "the pad or menu survived the dark");
+    ui_input_activity();
+    run_for(500);
+    EXPECT(!ui_debug_root_hidden(), "Kuboli is not back");
+}

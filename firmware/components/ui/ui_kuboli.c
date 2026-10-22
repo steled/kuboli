@@ -531,6 +531,16 @@ static void layout_theme(void)
     }
 }
 
+/* Above the body's top right corner like LV_ALIGN_OUT_TOP_RIGHT, but from the layout, not from
+ * where the body is this moment: aligned during a shake, "z Z" kept the shake's offset and lay
+ * on the body (random test, 2026-10-22). */
+static void above_right(lv_obj_t *o, int32_t dx, int32_t dy)
+{
+    lv_obj_update_layout(o); /* its own size (a label sizes itself to its text) */
+    lv_obj_set_pos(o, BODY_X + k.size - lv_obj_get_width(o) + dx,
+                   BODY_Y - lv_obj_get_height(o) + dy);
+}
+
 static void apply_size(void)
 {
     const int32_t s = k.size = k_body_size[k.stage];
@@ -600,11 +610,11 @@ static void apply_size(void)
         place_part(k.dirt_spot[i], REL(s, k_spot[i][0]), REL(s, k_spot[i][1]), REL(s, k_spot[i][2]),
                    REL(s, k_spot[i][2] * 4 / 5));
     }
-    lv_obj_align_to(k.bubble, k.body, LV_ALIGN_OUT_TOP_RIGHT, 50, 30);
+    above_right(k.bubble, 50, 30);
     /* clear of the corner, and of floppy ears that hang out beside the head */
     const int32_t ear_out =
         k_theme[k.theme].ears == EARS_FLOPPY ? -REL(s, k_ear_box[EARS_FLOPPY][0]) : 0;
-    lv_obj_align_to(k.zzz, k.body, LV_ALIGN_OUT_TOP_RIGHT, 36 + ear_out, 20);
+    above_right(k.zzz, 36 + ear_out, 20);
     lv_obj_set_size(k.touch, s + 120, s + 90);
     lv_obj_set_pos(k.touch, k.side_pad,
                    k.top_pad); /* the need bar above stays free for its touches */
@@ -1672,6 +1682,7 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .eye = {shown(k.eye[0]), shown(k.eye[1])},
         .mouth = shown(k.mouth) ? k.mouth : shown(k.mouth_o),
         .box = gift ? shown(k.box) : NULL,
+        .cake = shown(k.cake),
         .stage = k.stage,
         .theme = k.theme,
         .orient = k.orient,

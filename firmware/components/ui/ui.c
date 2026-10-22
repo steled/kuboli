@@ -361,6 +361,20 @@ static void speech_hide_cb(lv_timer_t *t)
     timer_hud(now_utc());
 }
 
+/* the bubble goes at once (a new Kuboli must not hear the old one's last words) */
+static void speech_stop(void)
+{
+    if (u.speech_timer) {
+        lv_timer_delete(u.speech_timer);
+        u.speech_timer = NULL;
+    }
+    lv_obj_fade_out(u.speech, FADE_MS, 0);
+    u.speech_on = false;
+    update_cells();
+    battery_hud();
+    timer_hud(now_utc());
+}
+
 /* icon: a crossed-out button symbol for children who cannot read yet (user, 2026-10-17) */
 static void say_icon(const char *text, const lv_image_dsc_t *icon, uint32_t color,
                      uint32_t delay_ms, bool crossed)
@@ -1391,6 +1405,7 @@ static void parents_admin(ui_admin_action_t a)
     case UI_ADMIN_RESET:
         pet_init(&u.s, &u.cfg, now_utc());
         u.called_once = false;
+        speech_stop();
         break;
     }
     saved();
@@ -1517,15 +1532,7 @@ static void claim_cb(lv_event_t *e)
     saved();
     u.claim_flying = true;
     controls_show(true); /* the counter it flies to, and the bubble out of its way */
-    if (u.speech_timer) {
-        lv_timer_delete(u.speech_timer);
-        u.speech_timer = NULL;
-    }
-    lv_obj_fade_out(u.speech, FADE_MS, 0);
-    u.speech_on = false;
-    update_cells();
-    battery_hud();
-    timer_hud(now_utc());
+    speech_stop();
     lv_anim_delete(u.claim, NULL);
     /* it waited aligned to the top middle, where set_x() would be an offset from the middle */
     const int32_t x0 = lv_obj_get_x(u.claim), y0 = lv_obj_get_y(u.claim);
@@ -2314,11 +2321,9 @@ ui_pickup_t ui_input_pickup(void)
     }
     /* A reaction that was running when the screen went dark froze with LVGL (paused while
      * dark, phase 8) and still counts as running; nothing of it was visible, so it must not
-     * swallow the greeting (user, 2026-10-20: "the greeting is gone"). Only the upside-down
-     * face keeps priority. */
-    if (ui_kuboli_upside()) {
-        return UI_PICKUP_BUSY;
-    }
+     * swallow the greeting (user, 2026-10-20: "the greeting is gone"). Upside down cannot be
+     * the case here: the tilt input only counts while the screen is on; held on its head
+     * afterwards, Kuboli looks surprised as usual. */
     greet();
     return UI_PICKUP_GREETED;
 }

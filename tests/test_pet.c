@@ -786,8 +786,32 @@ static void test_stars_themes(void)
     CHECK(s.star_pending == B->star_pending_max);
 }
 
+/* Odd inputs (ADR 0019, step 11): a clock near 1970 with a negative offset (an RTC that lost
+ * its time), an unknown action, missing arguments. */
+static void test_odd_inputs(void)
+{
+    pet_config_t c = pet_default_config();
+    c.utc_offset_min = -60;
+    CHECK(pet_is_night(&c, 0)); /* 1969-12-31 23:00 local: night rest */
+    CHECK(!pet_is_night(&c, 12 * 3600 + 3600));
+    pet_state_t s;
+    new_pet(&s, &c, 10 * 3600);
+    s.unhatched = 0;
+    for (int64_t t = 10 * 3600; t < 10 * 86400; t += 3 * 3600) { /* days of the week 1970 */
+        pet_advance(&s, &c, t);
+        pet_action(&s, &c, PET_ACTION_PLAY, t);
+    }
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        CHECK(s.need[n] >= 0 && s.need[n] <= PET_NEED_MAX);
+    }
+    CHECK(pet_action(&s, &c, (pet_action_t)99, 11 * 86400) == PET_RESULT_INVALID);
+    CHECK(pet_grow(NULL, &c, 0) == PET_RESULT_INVALID);
+    CHECK(pet_grow(&s, NULL, 0) == PET_RESULT_INVALID);
+}
+
 void test_pet(void)
 {
+    test_odd_inputs();
     test_night_window();
     test_init_and_percent();
     test_awake_decay_and_remainder();

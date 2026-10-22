@@ -1,5 +1,6 @@
 /* Birthdays and growing up. */
 #include "sim.h"
+#include "ui_kuboli.h"
 
 /* birthday (user, 2026-10-19): monthly in the first year, then yearly; hat, note, confetti */
 SIM_TEST(birthdays)
@@ -83,4 +84,56 @@ SIM_TEST(growing_up)
                "growing step %d: stage %d after the tap", step, pet_stage(ui_pet_state()));
         run_for(3000);
     }
+}
+
+static void cake_day(void)
+{
+    pet_state_t s = pet_with(7, 80, 80, 80, 80, false);
+    s.hatch_utc = SCENE_T0 - 7 * DAY - 3600;
+    s.grown = PET_STAGE_BABY + 1;
+    set_pet(&s);
+    ui_input_activity();
+    run_for(5500);
+}
+
+/* the child taps the cake itself, not Kuboli */
+SIM_TEST(growing_by_the_cake)
+{
+    cake_day();
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.cake != NULL, "no cake");
+    if (!p.cake) {
+        return;
+    }
+    lv_area_t a;
+    lv_obj_get_coords(p.cake, &a);
+    trace_clear();
+    tap(a.x2 - 6, (a.y1 + a.y2) / 2); /* its right edge, beyond Kuboli's touch area */
+    run_for(3000);
+    EXPECT(traced("grow tapped") && pet_stage(ui_pet_state()) == PET_STAGE_CHILD,
+           "tapping the cake did not let Kuboli grow:\n%s", trace_text());
+}
+
+/* the cake waits and the parents start a new Kuboli: the cake must go */
+SIM_TEST(growing_cake_gone_with_new_kuboli)
+{
+    cake_day();
+    EXPECT(ui_debug_growing(), "no cake");
+    ui_debug_open_parents();
+    run_for(300);
+    tap_text("Weiter");
+    tap_text("Neues Kuboli …");
+    tap_text("Ja, neu");
+    run_for(1500);
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(!ui_debug_growing() && p.cake == NULL, "the cake stayed after \"Neues Kuboli\"");
+    /* nothing of the old Kuboli is said to the new gift box, also not a moment later */
+    for (int i = 0; i < 8; i++) {
+        EXPECT(find_text("Ich glaube, ich wachse!") == NULL,
+               "the gift box says the old Kuboli's line (%d ms after the reset)", 1500 + i * 1000);
+        run_for(1000);
+    }
+    shot("45g-neues-kuboli-statt-torte");
 }

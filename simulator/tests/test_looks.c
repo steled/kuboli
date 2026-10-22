@@ -115,3 +115,24 @@ SIM_TEST(stars_and_kids_menu)
     run_for(300);
     EXPECT(!ui_debug_kids_is_open(), "the close button did not close the children's menu");
 }
+
+/* a look chosen, and the screen goes dark before the menu closes by itself */
+SIM_TEST(kids_menu_dark_while_closing)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    s.stars = 3;
+    set_pet(&s);
+    ui_input_activity();
+    run_for(500);
+    tap(240, 17);
+    run_for(400);
+    const lv_point_t p = kids_tile(PET_THEME_GREEN);
+    tap(p.x, p.y);
+    run_for(100); /* the menu closes by itself a moment later */
+    ui_set_screen_on(false);
+    run_for(3000);
+    ui_input_activity();
+    run_for(500);
+    EXPECT(!ui_debug_kids_is_open() && !ui_debug_root_hidden(), "the menu is left over");
+    EXPECT(ui_pet_state()->theme == PET_THEME_GREEN, "the chosen look is gone");
+}

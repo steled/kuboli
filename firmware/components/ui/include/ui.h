@@ -78,7 +78,7 @@ typedef enum {
     UI_PICKUP_NOT_READY,
     UI_PICKUP_ASLEEP,    /* a sleeping Kuboli is woken by a key only */
     UI_PICKUP_SCREEN_ON, /* already on: no greeting while playing */
-    UI_PICKUP_BUSY,      /* held upside down: its surprised face has priority */
+    UI_PICKUP_BUSY,      /* unused since 2026-10-22 (upside down never counts while dark) */
 } ui_pickup_t;
 ui_pickup_t ui_input_pickup(void);
 /* Accelerometer sample (board axes, mg) for "eyes follow the tilt"; call at ~10 Hz. */

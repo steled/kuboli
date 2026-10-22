@@ -397,9 +397,58 @@ static void test_power_loss(void)
     }
 }
 
+/* A worn flash (ADR 0019, step 11): a bit that stays 1 makes the read-back differ from what
+ * was written. The store must report it and the previous record must stay the newest. */
+static int stuck_write(void *ctx, uint32_t off, const void *buf, size_t len)
+{
+    const int rc = ff_write(ctx, off, buf, len);
+    fake_flash_t *f = ctx;
+    if (rc == 0 && off + len > SECTOR + SAVE_HEADER_LEN + 20 &&
+        off <= SECTOR + SAVE_HEADER_LEN + 20) {
+        f->mem[SECTOR + SAVE_HEADER_LEN + 20] |= 0x01; /* slot B, a payload byte: bit stuck */
+    }
+    return rc;
+}
+
+static int failing_erase(void *ctx, uint32_t off, size_t len)
+{
+    (void)ctx;
+    (void)off;
+    (void)len;
+    return -1;
+}
+
+static void test_bad_flash(void)
+{
+    static fake_flash_t ff;
+    fresh(&ff);
+    save_flash_t f = flash_of(&ff);
+    save_slots_t slots = {.newest = -1};
+    const save_data_t a = sample(3), b = sample(4);
+    CHECK(save_store(&f, &slots, &a) == SAVE_OK); /* slot A */
+    f.write = stuck_write;
+    CHECK(save_store(&f, &slots, &b) == SAVE_IO); /* slot B reads back wrong */
+    CHECK(slots.newest == 0);
+    save_slots_t again = {.newest = -1};
+    save_data_t got;
+    CHECK(save_load(&f, &again, &got) == SAVE_OK && again.newest == 0);
+    CHECK(got.pet.need[0] == a.pet.need[0] && got.pet.stars == a.pet.stars);
+    /* erasing everything when the flash refuses: reported, and the slots forget their state */
+    f.erase = failing_erase;
+    CHECK(save_erase_all(&f, &slots) == SAVE_IO);
+    CHECK(slots.newest == -1 && slots.seq == 0);
+    /* nonsense arguments */
+    CHECK(save_store(NULL, &slots, &a) == SAVE_INVALID);
+    CHECK(save_store(&f, NULL, &a) == SAVE_INVALID);
+    CHECK(save_store(&f, &slots, NULL) == SAVE_INVALID);
+    CHECK(save_erase_all(NULL, &slots) == SAVE_INVALID);
+    CHECK(save_erase_all(&f, NULL) == SAVE_INVALID);
+}
+
 void test_save(void)
 {
     test_format();
     test_slots();
     test_power_loss();
+    test_bad_flash();
 }

@@ -355,6 +355,32 @@ static bool covers_display(lv_obj_t *o)
            a.x2 >= W - 1 && a.y2 >= H - 1;
 }
 
+/* text in a framed button keeps some air to the frame ("Abbrechen" touched it) */
+#define TEXT_AIR 4
+static void check_crowded(void)
+{
+    for (int i = 0; i < c.texts; i++) {
+        lv_obj_t *b = lv_obj_get_parent(c.text[i].obj);
+        if (!b || !lv_obj_check_type(b, &lv_button_class)) {
+            continue;
+        }
+        const int32_t border = lv_obj_get_style_border_width(b, 0);
+        if (border <= 0 || lv_obj_get_style_border_opa(b, 0) <= LV_OPA_MIN) {
+            continue;
+        }
+        lv_area_t a;
+        lv_obj_get_coords(b, &a);
+        const lv_area_t *t = &c.text[i].area;
+        const int32_t left = t->x1 - (a.x1 + border), right = (a.x2 - border) - t->x2;
+        if (left < TEXT_AIR || right < TEXT_AIR) {
+            char what[160];
+            describe(c.text[i].obj, what, sizeof(what));
+            sim_fail(c.shot, 0, "text crowds its button frame (%d / %d px): %s", (int)left,
+                     (int)right, what);
+        }
+    }
+}
+
 static void check_layer(lv_obj_t *layer)
 {
     c.texts = c.buttons = c.opaques = c.drawns = c.order = 0;
@@ -370,6 +396,7 @@ static void check_layer(lv_obj_t *layer)
         walk(lv_obj_get_child(layer, (int32_t)i));
     }
     check_overlaps(c.text, c.texts, "text");
+    check_crowded();
     check_text_on_marks();
     check_overlaps(c.button, c.buttons, "button");
 }

@@ -405,7 +405,7 @@ static void pin_page_show(void)
     lv_obj_set_style_text_color(info, lv_color_hex(UI_COLOR_MUTED), 0);
     lv_obj_t *r = row(p.page6, NULL);
     if (p.settings.pin_on) {
-        button(r, "PIN ändern", UI_COLOR_HYGIENE, pin_new_cb);
+        lv_obj_set_width(button(r, "PIN ändern", UI_COLOR_HYGIENE, pin_new_cb), 170);
         button(r, "PIN aus", UI_COLOR_NO, pin_off_cb);
     } else {
         lv_obj_set_width(button(r, "PIN festlegen", UI_COLOR_FUN, pin_new_cb), 200);
@@ -649,8 +649,8 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     volume_label_cb(NULL);
 
     r = row(p.page1, NULL);
-    lv_obj_set_width(button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb), 140);
-    lv_obj_set_width(button(r, "PIN", UI_COLOR_BODY_TOP, pin_page_cb), 72);
+    button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb); /* 140 px cut the word (2026-10-22) */
+    lv_obj_set_width(button(r, "PIN", UI_COLOR_BODY_TOP, pin_page_cb), 64);
     button(r, "Weiter", UI_COLOR_HYGIENE, next_cb);
 
     lv_obj_set_style_pad_row(p.page2, 10, 0);

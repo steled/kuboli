@@ -18,16 +18,27 @@
 /* ---- tests ---------------------------------------------------------------------------------- */
 
 typedef void (*sim_test_fn_t)(void);
-void sim_register(const char *name, sim_test_fn_t fn);
+void sim_register(const char *name, sim_test_fn_t fn, bool boots);
 
 /* SIM_TEST(feeding) { ... } defines and registers a test */
 #define SIM_TEST(name)                                                                             \
     static void test_##name(void);                                                                 \
     __attribute__((constructor)) static void register_##name(void)                                 \
     {                                                                                              \
-        sim_register(#name, test_##name);                                                          \
+        sim_register(#name, test_##name, false);                                                   \
     }                                                                                              \
     static void test_##name(void)
+
+/* SIM_TEST_BOOT(name) { ... sim_boot(...) ... }: the test starts the UI itself, as the board
+ * does after a restart (saved settings and game) */
+#define SIM_TEST_BOOT(name)                                                                        \
+    static void test_##name(void);                                                                 \
+    __attribute__((constructor)) static void register_##name(void)                                 \
+    {                                                                                              \
+        sim_register(#name, test_##name, true);                                                    \
+    }                                                                                              \
+    static void test_##name(void)
+void sim_boot(const ui_settings_t *settings, const pet_state_t *initial);
 
 void sim_fail(const char *file, int line, const char *fmt, ...)
     __attribute__((format(printf, 3, 4)));
@@ -78,6 +89,19 @@ void shot(const char *name);
  * -1 either), curl, ears, eyes above the mouth, in the face's own frame. Call when Kuboli has
  * settled. */
 void check_kuboli(const char *ctx, int want_hat);
+
+/* Finding things by what they show (menus): the visible label with exactly this text; a real
+ * tap on it (on its button, if it is the label of one); the n-th visible object of a class on
+ * the top layer (rollers, sliders, switches in menu order); setting a roller as by scrolling. */
+lv_obj_t *find_text(const char *text);
+bool tap_text(const char *text);
+lv_obj_t *nth_shown(const lv_obj_class_t *cls, int n);
+void set_roller(lv_obj_t *roller, uint32_t index);
+/* the game the UI handed to the board's persistence last (ui_platform_t.state_changed) and how
+ * often; NULL if never */
+const pet_state_t *sim_stored_state(int *count);
+/* the settings the UI saved last (ui_platform_t.settings_changed), NULL if none */
+const ui_settings_t *sim_saved_settings(void);
 
 /* a pixel of the last rendered screen */
 lv_color_t sim_pixel(int32_t x, int32_t y);
