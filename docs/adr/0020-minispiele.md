@@ -1,6 +1,6 @@
 # ADR 0020: Minispiele hinter dem Ball-Knopf
 
-Status: akzeptiert (2026-10-22), Umsetzung Spiel für Spiel; Verstecken umgesetzt (2026-10-22)
+Status: akzeptiert (2026-10-22), Umsetzung Spiel für Spiel; Verstecken und Ball werfen umgesetzt (2026-10-22)
 
 ## Kontext
 Der Nutzer (IDEAS.md, 2026-10-21): „Spielen erweitern, nicht nur den Ball antippen.“ Bisher löste ein Tipp auf den Ball-Knopf sofort „Spielen“ aus (Spaß +40 %). Vorgaben aus früheren Entscheidungen:
@@ -59,6 +59,23 @@ Entwurf mit Skizzen: Artifact „Kubolis Spielecke“ (2026-10-22).
   - der Zufallstest spielt mit.
 - **Messwerte:** im 32-Bit-Build höchstens 35,8 KB LVGL-Speicher im Spiel, 9,8 % des Bildschirms je Bild neu gezeichnet.
 - **Gegenproben:** Tipp vor dem Verstecken, kein Hinweis, kein Tausch in der Logik.
+
+## Umsetzung Ball werfen (2026-10-22)
+- **Logik:** `components/minigame/ball.c`, Festkomma in 1/16 px, intern Schritte von höchstens 10 ms.
+  - Spielfeld zwischen Punkteanzeige und ✕.
+  - Abprallen mit 80 % Schwung, Reibung, Kuboli läuft hinterher (280 px/s) und fängt den Ball, sobald er langsam ist.
+  - Höchstgeschwindigkeit begrenzt. Ein Tipp ohne Bewegung ist kein Wurf, nach 15 s schubst Kuboli selbst an.
+  - Host-Tests: fünf Würfe in alle Richtungen bei 50 Startwerten, Ball bleibt im Feld, jeder Wurf wird einmal gefangen und in 12 s zurückgebracht, Abprallen (Gegenprobe: Ball klebt am Rand), große Zeitschritte, Anschubsen.
+- **Oberfläche:** Der Ball folgt dem Finger, die Wurfgeschwindigkeit ergibt sich aus den letzten 100 ms der Bewegung, Kuboli hüpft beim Laufen. Ein Bildtakt von 20 ms treibt die Logik; Pausen über 100 ms (dunkler Bildschirm) zählen nicht als Flugzeit.
+- **Simulator-Tests** (`simulator/tests/test_ball.c`):
+  - ganzes Spiel mit echten Wischbewegungen,
+  - Tippen ohne Wurf, Anschubsen,
+  - harte Würfe in alle Ecken in allen Stufen und drei Ohrformen mit Bildprüfung im Flug,
+  - Abbruch im Flug, Bildschirm aus mit dem Ball in der Hand, Weckton,
+  - Speicher und Zeichnen,
+  - der Zufallstest wirft mit.
+- **Messwerte:** höchstens 35,0 KB LVGL-Speicher im 32-Bit-Build, 7,4 % des Bildschirms je Bild neu gezeichnet.
+- **Simulator:** Der virtuelle Finger bleibt wie beim echten Touchpanel im Bildschirm; ein Wisch über den Rand hinaus ergab LVGL-Warnungen.
 
 ## Konsequenzen
 - **Neu:** ein Bedienschritt (die Auswahl) vor dem Spielen. Ein schnelles „Spielen“ auf einen Tipp gibt es nicht mehr.

@@ -28,9 +28,10 @@ void ui_games_close(void);
 
 /* simulator checks: where things are */
 typedef struct {
-    bool open, chooser, hide, waiting;
-    uint8_t round, hits, kuboli_place;
-    lv_point_t tile_hide, bush[3], close; /* centres on the screen, by place for the bushes */
+    bool open, chooser, hide, waiting, ball, ball_ready;
+    uint8_t round, hits, kuboli_place, throws;
+    lv_point_t tile_hide, tile_ball, bush[3], close; /* centres, by place for the bushes */
+    lv_point_t ball_pos, kub_pos;
 } ui_games_debug_t;
 void ui_games_debug(ui_games_debug_t *d);
 /* shows or hides the game's Kuboli (the test of the hiding place compares the two pictures) */

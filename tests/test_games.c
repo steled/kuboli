@@ -104,8 +104,133 @@ static void test_hide_seed_and_spread(void)
     CHECK(mg_hide_tap(&a, 3) == MG_HIDE_INVALID);
 }
 
+/* ---- throwing the ball ---------------------------------------------------------------------- */
+
+static bool in_field(const mg_ball_t *b)
+{
+    const int32_t x = mg_ball_px(b->x), y = mg_ball_px(b->y);
+    return x >= MG_BALL_X1 + MG_BALL_R && x <= MG_BALL_X2 - MG_BALL_R &&
+           y >= MG_BALL_Y1 + MG_BALL_R && y <= MG_BALL_Y2 - MG_BALL_R;
+}
+
+/* runs until the ball is home again (or limit ms); returns the time it took */
+static uint32_t until_home(mg_ball_t *b, uint32_t limit, bool *left_field, int *catches)
+{
+    uint32_t t = 0;
+    do {
+        mg_ball_step(b, 20);
+        t += 20;
+        *left_field |= !in_field(b);
+        *catches += b->caught;
+    } while (b->phase != MG_BALL_READY && b->phase != MG_BALL_DONE && t < limit);
+    return t;
+}
+
+/* five throws in all directions, hard and soft: the ball stays in the field, every throw is
+ * caught once and brought home within 12 s, then the game is done */
+static void test_ball_game(void)
+{
+    static const int32_t k_v[][2] = {
+        {0, -1500}, {1600, -900}, {-1600, 300}, {900, 1200}, {-40, -60}};
+    for (uint32_t seed = 1; seed <= 50; seed++) {
+        mg_ball_t b;
+        mg_ball_init(&b, seed);
+        CHECK(b.phase == MG_BALL_READY && b.throws == 0 && in_field(&b));
+        for (int i = 0; i < MG_BALL_THROWS; i++) {
+            const int k = (int)((seed + (uint32_t)i) % 5);
+            CHECK(mg_ball_throw(&b, MG_BALL_HOME_X, MG_BALL_HOME_Y, k_v[k][0], k_v[k][1]));
+            CHECK(b.phase == MG_BALL_FLYING);
+            CHECK(!mg_ball_throw(&b, 240, 240, 500, 500)); /* not while it flies */
+            bool left = false;
+            int catches = 0;
+            const uint32_t t = until_home(&b, 20000, &left, &catches);
+            CHECK(!left);
+            CHECK(catches == 1);
+            CHECK(t <= 12000);
+            CHECK(b.throws == i + 1);
+        }
+        CHECK(mg_ball_done(&b) && b.phase == MG_BALL_DONE);
+        CHECK(!mg_ball_throw(&b, 240, 240, 500, 500));
+    }
+}
+
+/* a throw without movement is no throw; a throw from outside the field starts inside it; a
+ * crazy speed is capped */
+static void test_ball_odd_throws(void)
+{
+    mg_ball_t b;
+    mg_ball_init(&b, 3);
+    CHECK(!mg_ball_throw(&b, 240, 300, 0, 0) && b.phase == MG_BALL_READY);
+    CHECK(mg_ball_throw(&b, -50, 900, 100000, -100000));
+    CHECK(in_field(&b));
+    CHECK(b.vx <= 1600 * 16 && b.vy >= -1600 * 16 && b.vx > 0 && b.vy < 0);
+    bool left = false;
+    int catches = 0;
+    until_home(&b, 20000, &left, &catches);
+    CHECK(!left && catches == 1 && b.throws == 1);
+}
+
+/* left alone at home for 15 s, Kuboli nudges the ball itself; that throw counts like any other */
+static void test_ball_idle_nudge(void)
+{
+    mg_ball_t b;
+    mg_ball_init(&b, 9);
+    for (uint32_t t = 0; t < MG_BALL_IDLE_MS - 100; t += 100) {
+        mg_ball_step(&b, 100);
+    }
+    CHECK(b.phase == MG_BALL_READY);
+    mg_ball_step(&b, 200);
+    CHECK(b.phase == MG_BALL_FLYING && b.nudged);
+    bool left = false;
+    int catches = 0;
+    until_home(&b, 20000, &left, &catches);
+    CHECK(!left && catches == 1 && b.throws == 1);
+    /* the same seed nudges the same way */
+    mg_ball_t c, d;
+    mg_ball_init(&c, 4);
+    mg_ball_init(&d, 4);
+    mg_ball_step(&c, MG_BALL_IDLE_MS + 20);
+    mg_ball_step(&d, MG_BALL_IDLE_MS + 20);
+    CHECK(c.vx == d.vx && c.vy == d.vy);
+}
+
+/* long steps (a slow frame on the board) must not let the ball tunnel through an edge */
+static void test_ball_big_steps(void)
+{
+    mg_ball_t b;
+    mg_ball_init(&b, 5);
+    CHECK(mg_ball_throw(&b, 240, 300, 1600, -1600));
+    for (int i = 0; i < 40 && b.phase == MG_BALL_FLYING; i++) {
+        mg_ball_step(&b, 250);
+        CHECK(in_field(&b));
+    }
+}
+
+/* the ball really bounces: thrown hard to the right, it comes back leftwards, a bit slower */
+static void test_ball_bounces(void)
+{
+    mg_ball_t b;
+    mg_ball_init(&b, 6);
+    CHECK(mg_ball_throw(&b, 380, 200, 1200, 0));
+    int32_t before = b.vx;
+    bool turned = false;
+    for (int i = 0; i < 30 && !turned; i++) {
+        before = b.vx;
+        mg_ball_step(&b, 10);
+        turned = b.vx < 0;
+    }
+    CHECK(turned);
+    CHECK(-b.vx < before && -b.vx > before / 2);
+    CHECK(mg_ball_px(b.x) <= MG_BALL_X2 - MG_BALL_R);
+}
+
 void test_games(void)
 {
+    test_ball_bounces();
+    test_ball_game();
+    test_ball_odd_throws();
+    test_ball_idle_nudge();
+    test_ball_big_steps();
     test_hide_rounds();
     test_hide_tracks_through_swaps();
     test_hide_seed_and_spread();

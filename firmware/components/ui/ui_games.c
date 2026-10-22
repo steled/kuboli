@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "assets/ui_icons.h"
 #include "minigame.h"
 #include "ui_fonts.h"
 #include "ui_kuboli.h"
@@ -36,12 +37,23 @@ static const int16_t k_place_x[MG_HIDE_BUSHES] = {96, 240, 384};
 
 static struct {
     ui_games_ctx_t ctx;
-    lv_obj_t *panel, *chooser, *tile_hide, *close, *kub, *bush[MG_HIDE_BUSHES];
+    lv_obj_t *panel, *chooser, *tile_hide, *tile_ball, *close, *kub, *bush[MG_HIDE_BUSHES], *ball;
     lv_obj_t *dot[MG_HIDE_ROUNDS];
     lv_timer_t *step, *hint;
     void (*step_fn)(void);
     mg_hide_t hide;
     bool hide_on;
+    mg_ball_t ballg;
+    bool ball_on, dragging;
+    lv_timer_t *frame;
+    uint32_t last_frame;
+    uint8_t throws_shown;
+    int32_t hop_dist; /* Kuboli's way, for its little hops */
+    struct {
+        lv_point_t p;
+        uint32_t t;
+    } trail[8]; /* the finger's last positions: the throw's speed */
+    uint8_t trail_n;
     bool can_tap; /* Kuboli is hidden and the swaps are shown: the child may tap */
     uint8_t rounds_played;
 } g;
@@ -331,7 +343,160 @@ static void hide_start(void)
     after(800, hide_round_begin);
 }
 
+/* ---- throwing the ball -------------------------------------------------------------------- */
+
+#define FRAME_MS 20
+#define TRAIL_MS 100 /* the throw's speed: the finger's way over this long before letting go */
+#define HOP_PX 10
+
+static void ball_place(void)
+{
+    lv_obj_set_pos(g.ball, mg_ball_px(g.ballg.x) - 32, mg_ball_px(g.ballg.y) - 32);
+}
+
+static void kub_place(void)
+{
+    /* little hops while it runs: up and down along its way */
+    const int32_t phase = g.hop_dist % 48;
+    const int32_t hop =
+        g.ballg.phase == MG_BALL_READY ? 0 : HOP_PX - LV_ABS(phase - 24) * HOP_PX / 24;
+    lv_obj_set_pos(g.kub, mg_ball_px(g.ballg.kx) - KUB_W / 2,
+                   mg_ball_px(g.ballg.ky) - KUB_BODY_Y - KUB_S / 2 - hop);
+}
+
+static void ball_finish(void)
+{
+    trace("game ball done %d", g.ballg.throws, 0);
+    ui_games_close();
+}
+
+static void frame_cb(lv_timer_t *t)
+{
+    (void)t;
+    uint32_t dt = lv_tick_elaps(g.last_frame);
+    g.last_frame = lv_tick_get();
+    if (g.dragging || mg_ball_done(&g.ballg)) {
+        return; /* the finger holds the ball; or the cheering runs */
+    }
+    dt = dt > 100 ? 100 : dt; /* a long pause (screen was dark) is no time of flight */
+    const mg_ball_phase_t was = g.ballg.phase;
+    const int32_t kx = g.ballg.kx, ky = g.ballg.ky;
+    mg_ball_step(&g.ballg, dt);
+    g.hop_dist += mg_ball_px(LV_ABS(g.ballg.kx - kx) + LV_ABS(g.ballg.ky - ky));
+    if (was == MG_BALL_READY && g.ballg.phase == MG_BALL_FLYING && g.ballg.nudged) {
+        trace("game ball nudge", 0, 0);
+    }
+    if (g.ballg.caught) {
+        sound(UI_GAME_SOUND_HIT);
+        trace("game ball catch %d", g.ballg.throws + 1, 0);
+    }
+    while (g.throws_shown < g.ballg.throws) {
+        lv_obj_set_style_bg_opa(g.dot[g.throws_shown++], LV_OPA_COVER, 0);
+        g.rounds_played++;
+    }
+    ball_place();
+    kub_place();
+    if (mg_ball_done(&g.ballg)) {
+        move(g.kub, set_y, lv_obj_get_y(g.kub), SHOW_Y, HOP_MS); /* a jump for joy */
+        sound(UI_GAME_SOUND_DONE);
+        after(HOP_MS + 1200, ball_finish);
+    }
+}
+
+static void trail_add(lv_point_t p)
+{
+    if (g.trail_n == sizeof(g.trail) / sizeof(g.trail[0])) {
+        memmove(&g.trail[0], &g.trail[1], sizeof(g.trail) - sizeof(g.trail[0]));
+        g.trail_n--;
+    }
+    g.trail[g.trail_n].p = p;
+    g.trail[g.trail_n].t = lv_tick_get();
+    g.trail_n++;
+}
+
+static void ball_cb(lv_event_t *e)
+{
+    const lv_event_code_t code = lv_event_get_code(e);
+    if (g.ballg.phase != MG_BALL_READY) {
+        g.dragging = false;
+        return;
+    }
+    lv_point_t p;
+    lv_indev_get_point(lv_indev_active(), &p);
+    if (code == LV_EVENT_PRESSED) {
+        g.dragging = true;
+        g.trail_n = 0;
+        trail_add(p);
+    } else if (code == LV_EVENT_PRESSING && g.dragging) {
+        trail_add(p);
+        /* the ball follows the finger, inside the field */
+        g.ballg.x = LV_CLAMP(MG_BALL_X1 + MG_BALL_R, p.x, MG_BALL_X2 - MG_BALL_R) * 16;
+        g.ballg.y = LV_CLAMP(MG_BALL_Y1 + MG_BALL_R, p.y, MG_BALL_Y2 - MG_BALL_R) * 16;
+        ball_place();
+    } else if ((code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) && g.dragging) {
+        g.dragging = false;
+        trail_add(p);
+        /* speed over the last TRAIL_MS before letting go */
+        uint8_t i = 0;
+        while (i + 1 < g.trail_n && g.trail[g.trail_n - 1].t - g.trail[i].t > TRAIL_MS) {
+            i++;
+        }
+        const uint32_t dt = g.trail[g.trail_n - 1].t - g.trail[i].t;
+        const int32_t vx =
+            dt ? (g.trail[g.trail_n - 1].p.x - g.trail[i].p.x) * 1000 / (int32_t)dt : 0;
+        const int32_t vy =
+            dt ? (g.trail[g.trail_n - 1].p.y - g.trail[i].p.y) * 1000 / (int32_t)dt : 0;
+        if (mg_ball_throw(&g.ballg, mg_ball_px(g.ballg.x), mg_ball_px(g.ballg.y), vx, vy)) {
+            sound(UI_GAME_SOUND_TAP);
+            trace("game ball throw %d", g.ballg.throws + 1, 0);
+        } else { /* no throw: back home */
+            g.ballg.x = MG_BALL_HOME_X * 16;
+            g.ballg.y = MG_BALL_HOME_Y * 16;
+            ball_place();
+        }
+        g.last_frame = lv_tick_get();
+    }
+}
+
+static void ball_start(void)
+{
+    mg_ball_init(&g.ballg, g.ctx.seed);
+    g.ball_on = true;
+    for (int i = 0; i < MG_BALL_THROWS; i++) {
+        lv_obj_t *d = g.dot[i] = blob(
+            g.panel, UI_COLOR_FUN, 240 + (2 * i - 4) * (DOT + 8) / 2 - DOT / 2, DOTS_Y, DOT, DOT);
+        lv_obj_set_style_bg_opa(d, LV_OPA_30, 0);
+    }
+    g.kub = kuboli(g.panel, KUB_S);
+    g.ball = lv_image_create(g.panel);
+    lv_image_set_src(g.ball, &icon_ball_64);
+    lv_obj_set_style_image_recolor(g.ball, lv_color_hex(UI_COLOR_FUN), 0);
+    lv_obj_set_style_image_recolor_opa(g.ball, LV_OPA_COVER, 0);
+    lv_obj_set_clickable(g.ball, true);
+    lv_obj_set_ext_click_area(g.ball, 24); /* easy to grab for small fingers */
+    lv_obj_add_event_cb(g.ball, ball_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(g.ball, ball_cb, LV_EVENT_PRESSING, NULL);
+    lv_obj_add_event_cb(g.ball, ball_cb, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(g.ball, ball_cb, LV_EVENT_PRESS_LOST, NULL);
+    ball_place();
+    kub_place();
+    lv_obj_move_foreground(g.close);
+    g.last_frame = lv_tick_get();
+    g.frame = lv_timer_create(frame_cb, FRAME_MS, NULL);
+    trace("game ball start", 0, 0);
+}
+
 /* ---- chooser ------------------------------------------------------------------------------ */
+
+static void tile_ball_cb(lv_event_t *e)
+{
+    (void)e;
+    sound(UI_GAME_SOUND_TAP);
+    lv_obj_delete(g.chooser);
+    g.chooser = NULL;
+    g.tile_hide = g.tile_ball = NULL;
+    ball_start();
+}
 
 static void tile_hide_cb(lv_event_t *e)
 {
@@ -339,7 +504,7 @@ static void tile_hide_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = NULL;
+    g.tile_hide = g.tile_ball = NULL;
     hide_start();
 }
 
@@ -368,7 +533,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_scrollable(g.chooser, false);
     lv_obj_set_size(g.chooser, LV_PCT(100), LV_PCT(100));
     lv_obj_t *t = g.tile_hide = round_button(g.chooser, TILE);
-    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 150);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18) / 2, 150);
     lv_obj_add_event_cb(t, tile_hide_cb, LV_EVENT_CLICKED, NULL);
     lv_obj_t *mini = kuboli(t, 46); /* peeks out of a bush */
     lv_obj_set_pos(mini, (TILE - 8 - 69) / 2, 0);
@@ -376,6 +541,17 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_pos(b, (TILE - 8 - 96) / 2, TILE - 8 - 76);
     lv_obj_set_clickable(mini, false);
     lv_obj_set_clickable(b, false);
+    t = g.tile_ball = round_button(g.chooser, TILE); /* Kuboli and its ball */
+    lv_obj_align(t, LV_ALIGN_TOP_MID, (TILE + 18) / 2, 150);
+    lv_obj_add_event_cb(t, tile_ball_cb, LV_EVENT_CLICKED, NULL);
+    mini = kuboli(t, 46);
+    lv_obj_set_pos(mini, 4, 24);
+    lv_obj_set_clickable(mini, false);
+    lv_obj_t *ball = lv_image_create(t);
+    lv_image_set_src(ball, &icon_ball_40);
+    lv_obj_set_style_image_recolor(ball, lv_color_hex(UI_COLOR_FUN), 0);
+    lv_obj_set_style_image_recolor_opa(ball, LV_OPA_COVER, 0);
+    lv_obj_set_pos(ball, TILE - 8 - 40 - 8, TILE - 8 - 40 - 10);
 
     g.close = round_button(g.panel, 72);
     lv_obj_align(g.close, LV_ALIGN_BOTTOM_MID, 0, -26);
@@ -406,6 +582,10 @@ void ui_games_close(void)
         lv_timer_delete(g.hint);
         g.hint = NULL;
     }
+    if (g.frame) {
+        lv_timer_delete(g.frame);
+        g.frame = NULL;
+    }
     lv_obj_delete(g.panel); /* its animations go with it */
     g.panel = NULL;
     const bool played = g.rounds_played > 0;
@@ -434,6 +614,16 @@ void ui_games_debug(ui_games_debug_t *d)
     d->close = centre(g.close);
     if (g.tile_hide) {
         d->tile_hide = centre(g.tile_hide);
+    }
+    if (g.tile_ball) {
+        d->tile_ball = centre(g.tile_ball);
+    }
+    d->ball = g.ball_on;
+    if (g.ball_on) {
+        d->ball_ready = g.ballg.phase == MG_BALL_READY && !g.dragging;
+        d->ball_pos = centre(g.ball);
+        d->kub_pos = (lv_point_t){mg_ball_px(g.ballg.kx), mg_ball_px(g.ballg.ky)};
+        d->throws = g.ballg.throws;
     }
     d->hide = g.hide_on;
     if (g.hide_on) {

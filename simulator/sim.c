@@ -288,7 +288,8 @@ static lv_point_t finger_now(void)
 static void finger_read(lv_indev_t *indev, lv_indev_data_t *data)
 {
     (void)indev;
-    data->point = finger_now();
+    const lv_point_t p = finger_now(); /* like the touch panel: never outside the screen */
+    data->point = (lv_point_t){LV_CLAMP(0, p.x, W - 1), LV_CLAMP(0, p.y, H - 1)};
     data->state = g.finger_down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 

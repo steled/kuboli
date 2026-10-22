@@ -1,2 +1,2 @@
-idf_component_register(SRCS "hide.c" INCLUDE_DIRS "include")
+idf_component_register(SRCS "hide.c" "ball.c" INCLUDE_DIRS "include")
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror)

@@ -75,10 +75,22 @@ static void act(void)
         ui_games_debug_t d;
         ui_games_debug(&d);
         if (d.open && d.chooser) {
-            tap(d.tile_hide.x, d.tile_hide.y);
+            const lv_point_t t = rnd(2) ? d.tile_hide : d.tile_ball;
+            tap(t.x, t.y);
+            run_for(300);
         }
         for (int i = 0, n = (int)rnd(12); i < n; i++) {
-            tap((int32_t)rnd(W), (int32_t)rnd(H));
+            ui_games_debug(&d);
+            if (d.ball && rnd(2)) { /* a fling from the ball, any direction and strength */
+                press(d.ball_pos.x, d.ball_pos.y);
+                run_for(60);
+                move_to((lv_point_t){d.ball_pos.x + (int32_t)rnd(321) - 160,
+                                     d.ball_pos.y + (int32_t)rnd(321) - 160},
+                        40 + rnd(300));
+                release();
+            } else {
+                tap((int32_t)rnd(W), (int32_t)rnd(H));
+            }
             run_for(rnd(2500));
         }
         break;
