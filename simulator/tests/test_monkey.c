@@ -75,7 +75,8 @@ static void act(void)
         ui_games_debug_t d;
         ui_games_debug(&d);
         if (d.open && d.chooser) {
-            const lv_point_t t = rnd(2) ? d.tile_hide : d.tile_ball;
+            const uint32_t which = rnd(3);
+            const lv_point_t t = which == 0 ? d.tile_hide : which == 1 ? d.tile_ball : d.tile_catch;
             tap(t.x, t.y);
             run_for(300);
         }
@@ -248,6 +249,10 @@ static void monkey(uint32_t seed)
         /* checkpoint: dark (closes the menus a child can open), parents' menu shut, a key */
         ui_debug_close_parents();
         run_for(UI_SCREEN_TIMEOUT_MS + 2000);
+        /* a reaction that is still running (e.g. the joy after a game) delays the dark */
+        for (int i = 0; i < 50 && sim_display_on(); i++) {
+            run_for(100);
+        }
         if (sim_display_on() && !ui_debug_timer_ringing() &&
             !(ui_battery() && ui_battery()->pct <= 10 && !ui_battery()->usb)) {
             sim_fail(__FILE__, __LINE__, "the screen stayed on without input");

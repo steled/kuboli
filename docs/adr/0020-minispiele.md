@@ -1,6 +1,6 @@
 # ADR 0020: Minispiele hinter dem Ball-Knopf
 
-Status: akzeptiert (2026-10-22), Umsetzung Spiel für Spiel; Verstecken und Ball werfen umgesetzt (2026-10-22)
+Status: akzeptiert (2026-10-22), Umsetzung Spiel für Spiel; alle drei Spiele umgesetzt (2026-10-22)
 
 ## Kontext
 Der Nutzer (IDEAS.md, 2026-10-21): „Spielen erweitern, nicht nur den Ball antippen.“ Bisher löste ein Tipp auf den Ball-Knopf sofort „Spielen“ aus (Spaß +40 %). Vorgaben aus früheren Entscheidungen:
@@ -76,6 +76,24 @@ Entwurf mit Skizzen: Artifact „Kubolis Spielecke“ (2026-10-22).
   - der Zufallstest wirft mit.
 - **Messwerte:** höchstens 35,0 KB LVGL-Speicher im 32-Bit-Build, 7,4 % des Bildschirms je Bild neu gezeichnet.
 - **Simulator:** Der virtuelle Finger bleibt wie beim echten Touchpanel im Bildschirm; ein Wisch über den Rand hinaus ergab LVGL-Warnungen.
+
+## Umsetzung Herzen fangen (2026-10-22)
+- **Logik:** `components/minigame/catch.c`.
+  - 30 s, alle 2,5 s ein Herz (etwa 12), nach 10 und 20 s schneller.
+  - Kuboli folgt dem Finger (500 px/s); ohne Finger rutscht er mit der Neigung (bis 450 px/s, kleine Neigung unter 120 mg zählt nicht).
+  - Fangbreite 44 px um Kubolis Mitte.
+  - Host-Tests: perfekter Spieler fängt alle, Leerlauf, Kippen bis an die Ränder, Finger vor Neigung, Fangbreite (Gegenprobe: zu enge Breite).
+- **Oberfläche:** Herz-Zähler und schrumpfender Zeitbalken oben. Finger überall auf dem Feld.
+  - Während eines Spiels geht die Neigung nur ans Spiel: Das große Kuboli fällt nicht um.
+  - Kippen hält den Bildschirm an, solange es Kuboli wirklich bewegt. Liegt das Gerät auf der Seite und Kuboli klebt am Rand, geht der Bildschirm wie sonst aus (Fund des Zufallstests).
+  - Gezählt wird das Spiel ab einem gefangenen Herz oder 10 s Spielzeit.
+- **Simulator-Tests** (`simulator/tests/test_catch.c`):
+  - mit dem Finger 12 von 12,
+  - nur mit Kippen 12 von 12, der Bildschirm bleibt an, das große Kuboli fällt nicht um,
+  - Leerlauf, früher Abbruch,
+  - alle Stufen und Ohrformen,
+  - Weckton, kritischer Akku, Speicher.
+- **Messwerte:** höchstens 36,4 KB LVGL-Speicher im 32-Bit-Build, 2,9 % des Bildschirms je Bild neu gezeichnet.
 
 ## Konsequenzen
 - **Neu:** ein Bedienschritt (die Auswahl) vor dem Spielen. Ein schnelles „Spielen“ auf einen Tipp gibt es nicht mehr.

@@ -23,15 +23,19 @@ enum { UI_GAME_SOUND_HIT = 0, UI_GAME_SOUND_MISS, UI_GAME_SOUND_DONE, UI_GAME_SO
 
 void ui_games_open(const ui_games_ctx_t *ctx);
 bool ui_games_is_open(void);
+/* The accelerometer sideways while a game runs (mg, > 0: right side down). True when it steers
+ * (catching hearts by tilting is playing: the screen stays on). */
+bool ui_games_tilt(int32_t lateral_mg);
 /* Ends whatever is open (screen off, alarm, critical battery); calls done(). */
 void ui_games_close(void);
 
 /* simulator checks: where things are */
 typedef struct {
-    bool open, chooser, hide, waiting, ball, ball_ready;
-    uint8_t round, hits, kuboli_place, throws;
-    lv_point_t tile_hide, tile_ball, bush[3], close; /* centres, by place for the bushes */
+    bool open, chooser, hide, waiting, ball, ball_ready, catching;
+    uint8_t round, hits, kuboli_place, throws, caught, spawned;
+    lv_point_t tile_hide, tile_ball, tile_catch, bush[3], close; /* centres; bushes by place */
     lv_point_t ball_pos, kub_pos;
+    int32_t heart_x; /* the lowest falling heart, -1: none */
 } ui_games_debug_t;
 void ui_games_debug(ui_games_debug_t *d);
 /* shows or hides the game's Kuboli (the test of the hiding place compares the two pictures) */

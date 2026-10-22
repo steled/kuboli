@@ -90,4 +90,39 @@ static inline int32_t mg_ball_px(int32_t v)
     return v / 16;
 }
 
+/* ---- catching hearts: Kuboli at the bottom, hearts falling --------------------------------- */
+
+#define MG_CATCH_MS 30000      /* one game */
+#define MG_CATCH_EVERY_MS 2500 /* a new heart this often: about 12 */
+#define MG_CATCH_HEARTS 6      /* at most on the screen at once */
+#define MG_CATCH_HEART_R 20
+#define MG_CATCH_KUBOLI_Y 330 /* Kuboli's centre, at the bottom of the field */
+#define MG_CATCH_REACH 44     /* a heart this close to Kuboli's centre (sideways) is caught */
+#define MG_CATCH_X1 (MG_BALL_X1 + 30)
+#define MG_CATCH_X2 (MG_BALL_X2 - 30)
+
+typedef struct {
+    bool on;
+    int32_t x, y; /* centre, 1/16 px */
+} mg_heart_t;
+
+typedef struct {
+    uint32_t rng;
+    uint32_t elapsed_ms, spawn_ms;
+    mg_heart_t heart[MG_CATCH_HEARTS];
+    int32_t kx;       /* Kuboli's centre x, 1/16 px */
+    int32_t target_x; /* the finger's x (px), -1: none */
+    int32_t tilt;     /* sideways tilt, mg (> 0: right side down) */
+    uint8_t spawned, caught, missed;
+    uint8_t caught_now; /* caught in the last step (sound) */
+    bool done;
+} mg_catch_t;
+
+void mg_catch_init(mg_catch_t *c, uint32_t seed);
+/* The finger: Kuboli runs to x (px); -1 when the finger is lifted. */
+void mg_catch_finger(mg_catch_t *c, int32_t x);
+/* The accelerometer sideways (mg, > 0: right side down): Kuboli slides that way. */
+void mg_catch_tilt(mg_catch_t *c, int32_t lateral_mg);
+void mg_catch_step(mg_catch_t *c, uint32_t dt_ms);
+
 #endif

@@ -106,7 +106,7 @@
 45e-wachsen-funken-kind f4d736689cb608ea
 45f-gewachsen-gross e4bc54f14614f4ce
 45g-neues-kuboli-statt-torte 5c357cddd8b1be62
-50a-spiele-auswahl 6b4a9f1ba5d12729
+50a-spiele-auswahl 450d4bfda607b023
 50b-verstecken-start bf5eede90a69de07
 50c-verstecken-runde-1 6f12ff975ac47c09
 50c-verstecken-runde-2 3395c315ca970a19
@@ -115,10 +115,13 @@
 50c-verstecken-runde-5 c02febc8489c4209
 50d-verstecken-gefunden a02108cf945475c1
 50e-verstecken-ende 94b108e32ba09cd7
-51a-spiele-auswahl-zwei 6b4a9f1ba5d12729
+51a-spiele-auswahl-zwei 450d4bfda607b023
 51b-ball-start 249e0c2f10573379
 51c-ball-fliegt 6e49c5ebb6325db9
 51d-ball-ende e1ceb13443dd3ba1
+52a-spiele-auswahl-drei 450d4bfda607b023
+52b-herzen-fangen d22d4de035060aec
+52c-nach-dem-fangen 4a25c614fd5f4af4
 i-akku-brush 2d529ddc693ff2c2
 i-akku-feed da0c5a1475c3dca0
 i-akku-hold 5b63a4b1a5c88fa3

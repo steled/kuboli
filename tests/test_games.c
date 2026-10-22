@@ -224,8 +224,159 @@ static void test_ball_bounces(void)
     CHECK(mg_ball_px(b.x) <= MG_BALL_X2 - MG_BALL_R);
 }
 
+/* ---- catching hearts --------------------------------------------------------------------- */
+
+/* plays a game: every 20 ms the finger goes to the lowest heart (perfect), or nothing */
+static void catch_play(mg_catch_t *c, bool perfect, bool *left_field)
+{
+    uint32_t t = 0;
+    while (!c->done && t < 40000) {
+        if (perfect) {
+            int32_t best = -1, best_y = -1;
+            for (int i = 0; i < MG_CATCH_HEARTS; i++) {
+                if (c->heart[i].on && c->heart[i].y > best_y) {
+                    best_y = c->heart[i].y;
+                    best = i;
+                }
+            }
+            mg_catch_finger(c, best >= 0 ? c->heart[best].x / 16 : -1);
+        }
+        mg_catch_step(c, 20);
+        t += 20;
+        const int32_t kx = c->kx / 16;
+        *left_field |= kx < MG_CATCH_X1 || kx > MG_CATCH_X2;
+        for (int i = 0; i < MG_CATCH_HEARTS; i++) {
+            const int32_t hx = c->heart[i].x / 16;
+            *left_field |= c->heart[i].on && (hx < MG_CATCH_X1 || hx > MG_CATCH_X2);
+        }
+    }
+}
+
+/* a perfect player catches every heart; the game ends after 30 s with about 12 hearts */
+static void test_catch_perfect(void)
+{
+    for (uint32_t seed = 1; seed <= 30; seed++) {
+        mg_catch_t c;
+        mg_catch_init(&c, seed);
+        bool left = false;
+        catch_play(&c, true, &left);
+        CHECK(c.done && !left);
+        CHECK(c.elapsed_ms >= MG_CATCH_MS && c.elapsed_ms <= MG_CATCH_MS + 3000);
+        CHECK(c.spawned >= 11 && c.spawned <= 13);
+        CHECK(c.caught == c.spawned && c.missed == 0);
+    }
+}
+
+/* nobody plays: Kuboli stays in the middle, only hearts falling right onto it are caught; every
+ * heart is either caught or missed */
+static void test_catch_idle(void)
+{
+    mg_catch_t c;
+    mg_catch_init(&c, 7);
+    bool left = false;
+    catch_play(&c, false, &left);
+    CHECK(c.done && !left);
+    CHECK(c.caught + c.missed == c.spawned);
+    CHECK(c.caught < c.spawned);
+}
+
+/* tilting: right side down, Kuboli slides right until the edge, and stays inside */
+static void test_catch_tilt(void)
+{
+    mg_catch_t c;
+    mg_catch_init(&c, 3);
+    const int32_t start = c.kx;
+    mg_catch_tilt(&c, 600);
+    mg_catch_step(&c, 300);
+    CHECK(c.kx > start);
+    mg_catch_tilt(&c, 2000); /* hard: no flying out */
+    for (int i = 0; i < 100; i++) {
+        mg_catch_step(&c, 20);
+    }
+    CHECK(c.kx / 16 == MG_CATCH_X2);
+    mg_catch_tilt(&c, -1500);
+    for (int i = 0; i < 200; i++) {
+        mg_catch_step(&c, 20);
+    }
+    CHECK(c.kx / 16 == MG_CATCH_X1);
+    mg_catch_tilt(&c, 60); /* almost level: Kuboli keeps still */
+    const int32_t still = c.kx;
+    mg_catch_step(&c, 500);
+    CHECK(c.kx == still);
+}
+
+/* the finger wins over the tilt while it touches; the same seed drops the same hearts */
+static void test_catch_finger_and_seed(void)
+{
+    mg_catch_t c;
+    mg_catch_init(&c, 5);
+    mg_catch_tilt(&c, -1500);
+    mg_catch_finger(&c, 400);
+    for (int i = 0; i < 100; i++) {
+        mg_catch_step(&c, 20);
+    }
+    CHECK(c.kx / 16 == 400);
+    mg_catch_finger(&c, 2000); /* beyond the field: to the edge */
+    for (int i = 0; i < 100; i++) {
+        mg_catch_step(&c, 20);
+    }
+    CHECK(c.kx / 16 == MG_CATCH_X2);
+    mg_catch_t a, b;
+    mg_catch_init(&a, 11);
+    mg_catch_init(&b, 11);
+    for (int i = 0; i < 300; i++) {
+        mg_catch_step(&a, 20);
+        mg_catch_step(&b, 20);
+    }
+    CHECK(memcmp(&a, &b, sizeof(a)) == 0);
+}
+
+/* the reach: a heart 30 px beside Kuboli's centre is caught, one 60 px beside falls past */
+static void test_catch_reach(void)
+{
+    for (int off = 30; off <= 60; off += 30) {
+        mg_catch_t c;
+        mg_catch_init(&c, 2);
+        mg_catch_step(&c, 1000); /* the first heart appears */
+        int h = 0;
+        while (h < MG_CATCH_HEARTS && !c.heart[h].on) {
+            h++;
+        }
+        CHECK(h < MG_CATCH_HEARTS);
+        mg_catch_finger(&c, c.heart[h % MG_CATCH_HEARTS].x / 16 +
+                                (c.heart[h % MG_CATCH_HEARTS].x / 16 > 240 ? -off : off));
+        for (int i = 0; i < 250 && c.caught + c.missed == 0; i++) {
+            mg_catch_step(&c, 20);
+        }
+        CHECK(off == 30 ? c.caught == 1 : c.missed == 1);
+    }
+}
+
+/* a soft throw far away from Kuboli: the ball lies still before Kuboli gets there; it walks
+ * over, catches it and brings it home */
+static void test_ball_lies_still(void)
+{
+    mg_ball_t b;
+    mg_ball_init(&b, 8);
+    CHECK(mg_ball_throw(&b, 60, 90, 40, 0));
+    for (int i = 0; i < 100 && b.phase == MG_BALL_FLYING; i++) {
+        mg_ball_step(&b, 20);
+    }
+    CHECK(b.phase == MG_BALL_FETCHING && b.vx == 0 && b.vy == 0);
+    bool left = false;
+    int catches = 0;
+    until_home(&b, 20000, &left, &catches);
+    CHECK(!left && catches == 1 && b.throws == 1);
+}
+
 void test_games(void)
 {
+    test_ball_lies_still();
+    test_catch_reach();
+    test_catch_perfect();
+    test_catch_idle();
+    test_catch_tilt();
+    test_catch_finger_and_seed();
     test_ball_bounces();
     test_ball_game();
     test_ball_odd_throws();

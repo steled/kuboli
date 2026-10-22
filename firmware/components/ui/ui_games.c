@@ -37,7 +37,12 @@ static const int16_t k_place_x[MG_HIDE_BUSHES] = {96, 240, 384};
 
 static struct {
     ui_games_ctx_t ctx;
-    lv_obj_t *panel, *chooser, *tile_hide, *tile_ball, *close, *kub, *bush[MG_HIDE_BUSHES], *ball;
+    lv_obj_t *panel, *chooser, *tile_hide, *tile_ball, *tile_catch, *close, *kub,
+        *bush[MG_HIDE_BUSHES], *ball;
+    lv_obj_t *heart[MG_CATCH_HEARTS], *count, *time_bar;
+    mg_catch_t catchg;
+    bool catch_on;
+    int32_t tilt_kx; /* Kuboli's x at the last tilt sample: did the tilt move it? */
     lv_obj_t *dot[MG_HIDE_ROUNDS];
     lv_timer_t *step, *hint;
     void (*step_fn)(void);
@@ -370,11 +375,17 @@ static void ball_finish(void)
     ui_games_close();
 }
 
+static void catch_frame(uint32_t dt);
+
 static void frame_cb(lv_timer_t *t)
 {
     (void)t;
     uint32_t dt = lv_tick_elaps(g.last_frame);
     g.last_frame = lv_tick_get();
+    if (g.catch_on) {
+        catch_frame(dt > 100 ? 100 : dt);
+        return;
+    }
     if (g.dragging || mg_ball_done(&g.ballg)) {
         return; /* the finger holds the ball; or the cheering runs */
     }
@@ -486,7 +497,137 @@ static void ball_start(void)
     trace("game ball start", 0, 0);
 }
 
+/* ---- catching hearts --------------------------------------------------------------------- */
+
+#define TIME_BAR_W 200
+#define CATCH_PLAYED_MS 10000 /* without a heart caught, this long counts as played */
+
+static void catch_finish(void)
+{
+    trace("game catch done %d", g.catchg.caught, 0);
+    ui_games_close();
+}
+
+static void catch_frame(uint32_t dt)
+{
+    if (g.catchg.done) {
+        return; /* the cheering runs */
+    }
+    const int32_t kx = g.catchg.kx;
+    mg_catch_step(&g.catchg, dt);
+    g.hop_dist += mg_ball_px(LV_ABS(g.catchg.kx - kx));
+    for (int i = 0; i < MG_CATCH_HEARTS; i++) {
+        const mg_heart_t *h = &g.catchg.heart[i];
+        lv_obj_set_hidden(g.heart[i], !h->on);
+        if (h->on) {
+            lv_obj_set_pos(g.heart[i], mg_ball_px(h->x) - 20, mg_ball_px(h->y) - 20);
+        }
+    }
+    const int32_t phase = g.hop_dist % 48;
+    const int32_t hop = HOP_PX - LV_ABS(phase - 24) * HOP_PX / 24;
+    lv_obj_set_pos(g.kub, mg_ball_px(g.catchg.kx) - KUB_W / 2,
+                   MG_CATCH_KUBOLI_Y - KUB_BODY_Y - KUB_S / 2 - (kx != g.catchg.kx ? hop : 0));
+    if (g.catchg.caught_now) {
+        sound(UI_GAME_SOUND_HIT);
+        lv_label_set_text_fmt(g.count, "%u", (unsigned)g.catchg.caught);
+        trace("game catch heart %d", g.catchg.caught, 0);
+    }
+    const uint32_t left =
+        g.catchg.elapsed_ms >= MG_CATCH_MS ? 0 : MG_CATCH_MS - g.catchg.elapsed_ms;
+    lv_obj_set_width(g.time_bar, LV_MAX(1, (int32_t)(TIME_BAR_W * left / MG_CATCH_MS)));
+    if (g.catchg.caught > 0 || g.catchg.elapsed_ms >= CATCH_PLAYED_MS) {
+        g.rounds_played = 1;
+    }
+    if (g.catchg.done) {
+        move(g.kub, set_y, lv_obj_get_y(g.kub), SHOW_Y + 60, HOP_MS); /* a jump for joy */
+        sound(UI_GAME_SOUND_DONE);
+        after(HOP_MS + 1200, catch_finish);
+    }
+}
+
+/* the finger anywhere on the field: Kuboli runs there */
+static void field_cb(lv_event_t *e)
+{
+    if (!g.catch_on) {
+        return;
+    }
+    const lv_event_code_t code = lv_event_get_code(e);
+    if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
+        mg_catch_finger(&g.catchg, -1);
+        return;
+    }
+    lv_point_t p;
+    lv_indev_get_point(lv_indev_active(), &p);
+    mg_catch_finger(&g.catchg, p.x);
+}
+
+static void catch_start(void)
+{
+    mg_catch_init(&g.catchg, g.ctx.seed);
+    g.catch_on = true;
+    lv_obj_t *row = lv_obj_create(g.panel); /* hearts caught: a heart and the number */
+    lv_obj_remove_style_all(row);
+    lv_obj_set_scrollable(row, false);
+    lv_obj_set_clickable(row, false);
+    lv_obj_set_size(row, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(row, 6, 0);
+    lv_obj_align(row, LV_ALIGN_TOP_MID, 0, 12);
+    lv_obj_t *icon = lv_image_create(row);
+    lv_image_set_src(icon, &icon_heart_40);
+    lv_obj_set_style_image_recolor(icon, lv_color_hex(UI_COLOR_HEART), 0);
+    lv_obj_set_style_image_recolor_opa(icon, LV_OPA_COVER, 0);
+    g.count = lv_label_create(row);
+    lv_label_set_text(g.count, "0");
+    lv_obj_set_style_text_font(g.count, &kuboli_font_24, 0);
+    lv_obj_set_style_text_color(g.count, lv_color_hex(UI_COLOR_HEART), 0);
+    g.time_bar = blob(g.panel, UI_COLOR_FUN, 240 - TIME_BAR_W / 2, 56, TIME_BAR_W, 6);
+    lv_obj_set_style_radius(g.time_bar, 3, 0);
+    g.kub = kuboli(g.panel, KUB_S);
+    for (int i = 0; i < MG_CATCH_HEARTS; i++) {
+        lv_obj_t *h = g.heart[i] = lv_image_create(g.panel);
+        lv_image_set_src(h, &icon_heart_40);
+        lv_obj_set_style_image_recolor(h, lv_color_hex(UI_COLOR_HEART), 0);
+        lv_obj_set_style_image_recolor_opa(h, LV_OPA_COVER, 0);
+        lv_obj_set_clickable(h, false);
+        lv_obj_set_hidden(h, true);
+    }
+    lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_PRESSING, NULL);
+    lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_PRESS_LOST, NULL);
+    catch_frame(0);
+    lv_obj_move_foreground(g.close);
+    g.last_frame = lv_tick_get();
+    g.frame = lv_timer_create(frame_cb, FRAME_MS, NULL);
+    trace("game catch start", 0, 0);
+}
+
+bool ui_games_tilt(int32_t lateral_mg)
+{
+    if (!g.catch_on) {
+        return false;
+    }
+    mg_catch_tilt(&g.catchg, lateral_mg);
+    /* steering only while it moves Kuboli: lying on its side, Kuboli sticks to the edge and
+     * the screen may go dark as usual (random test, 2026-10-22) */
+    const bool moved = g.catchg.kx != g.tilt_kx;
+    g.tilt_kx = g.catchg.kx;
+    return moved && (lateral_mg > 120 || lateral_mg < -120);
+}
+
 /* ---- chooser ------------------------------------------------------------------------------ */
+
+static void tile_catch_cb(lv_event_t *e)
+{
+    (void)e;
+    sound(UI_GAME_SOUND_TAP);
+    lv_obj_delete(g.chooser);
+    g.chooser = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = NULL;
+    catch_start();
+}
 
 static void tile_ball_cb(lv_event_t *e)
 {
@@ -494,7 +635,7 @@ static void tile_ball_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = g.tile_ball = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = NULL;
     ball_start();
 }
 
@@ -504,7 +645,7 @@ static void tile_hide_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = g.tile_ball = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = NULL;
     hide_start();
 }
 
@@ -533,7 +674,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_scrollable(g.chooser, false);
     lv_obj_set_size(g.chooser, LV_PCT(100), LV_PCT(100));
     lv_obj_t *t = g.tile_hide = round_button(g.chooser, TILE);
-    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18) / 2, 150);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18), 150);
     lv_obj_add_event_cb(t, tile_hide_cb, LV_EVENT_CLICKED, NULL);
     lv_obj_t *mini = kuboli(t, 46); /* peeks out of a bush */
     lv_obj_set_pos(mini, (TILE - 8 - 69) / 2, 0);
@@ -542,7 +683,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_clickable(mini, false);
     lv_obj_set_clickable(b, false);
     t = g.tile_ball = round_button(g.chooser, TILE); /* Kuboli and its ball */
-    lv_obj_align(t, LV_ALIGN_TOP_MID, (TILE + 18) / 2, 150);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 150);
     lv_obj_add_event_cb(t, tile_ball_cb, LV_EVENT_CLICKED, NULL);
     mini = kuboli(t, 46);
     lv_obj_set_pos(mini, 4, 24);
@@ -552,6 +693,17 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_style_image_recolor(ball, lv_color_hex(UI_COLOR_FUN), 0);
     lv_obj_set_style_image_recolor_opa(ball, LV_OPA_COVER, 0);
     lv_obj_set_pos(ball, TILE - 8 - 40 - 8, TILE - 8 - 40 - 10);
+    t = g.tile_catch = round_button(g.chooser, TILE); /* a heart falls onto Kuboli */
+    lv_obj_align(t, LV_ALIGN_TOP_MID, TILE + 18, 150);
+    lv_obj_add_event_cb(t, tile_catch_cb, LV_EVENT_CLICKED, NULL);
+    mini = kuboli(t, 46);
+    lv_obj_set_pos(mini, (TILE - 8 - 69) / 2, 34);
+    lv_obj_set_clickable(mini, false);
+    lv_obj_t *heart = lv_image_create(t);
+    lv_image_set_src(heart, &icon_heart_40);
+    lv_obj_set_style_image_recolor(heart, lv_color_hex(UI_COLOR_HEART), 0);
+    lv_obj_set_style_image_recolor_opa(heart, LV_OPA_COVER, 0);
+    lv_obj_set_pos(heart, (TILE - 8 - 40) / 2, 4);
 
     g.close = round_button(g.panel, 72);
     lv_obj_align(g.close, LV_ALIGN_BOTTOM_MID, 0, -26);
@@ -617,6 +769,23 @@ void ui_games_debug(ui_games_debug_t *d)
     }
     if (g.tile_ball) {
         d->tile_ball = centre(g.tile_ball);
+    }
+    if (g.tile_catch) {
+        d->tile_catch = centre(g.tile_catch);
+    }
+    d->catching = g.catch_on;
+    if (g.catch_on) {
+        d->kub_pos = (lv_point_t){mg_ball_px(g.catchg.kx), MG_CATCH_KUBOLI_Y};
+        d->caught = g.catchg.caught;
+        d->spawned = g.catchg.spawned;
+        int32_t best_y = -1;
+        d->heart_x = -1;
+        for (int i = 0; i < MG_CATCH_HEARTS; i++) {
+            if (g.catchg.heart[i].on && g.catchg.heart[i].y > best_y) {
+                best_y = g.catchg.heart[i].y;
+                d->heart_x = mg_ball_px(g.catchg.heart[i].x);
+            }
+        }
     }
     d->ball = g.ball_on;
     if (g.ball_on) {
