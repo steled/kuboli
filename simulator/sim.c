@@ -20,9 +20,13 @@
  */
 
 static struct {
-    int64_t utc_base;   /* simulated UTC at sim_ms == 0 */
-    uint32_t sim_ms;    /* simulated milliseconds since start */
-    uint8_t brightness; /* last value the UI asked for */
+    int64_t utc_base;      /* simulated UTC at sim_ms == 0 */
+    uint32_t sim_ms;       /* simulated milliseconds since start (wall clock) */
+    uint32_t lv_ms;        /* LVGL's clock: stands still while the board pauses LVGL */
+    bool paused;           /* screen off: the board stops LVGL (power.c, lvgl_port_stop) */
+    bool no_pause;         /* tests of the UI alone: LVGL runs on in the dark */
+    uint32_t dark_tick_ms; /* wall time since the last background tick */
+    uint8_t brightness;    /* last value the UI asked for */
     bool display_on;
     lv_point_t finger; /* virtual touch */
     bool finger_down;
@@ -41,7 +45,7 @@ static struct {
 
 static uint32_t tick_cb(void)
 {
-    return g.sim_ms;
+    return g.lv_ms;
 }
 
 static int64_t plat_now(void *ctx)
@@ -56,10 +60,21 @@ static void plat_brightness(void *ctx, uint8_t level)
     g.brightness = level;
 }
 
+/* As on the board with power saving (the default, firmware/main/power.c): screen off stops
+ * LVGL, its timers and its clock; touches are not read; ui_background_tick() runs every 30 s
+ * (5 s while the parents' timer runs). Keys, pickup and the background tick can switch the
+ * screen on again. */
 static void plat_display_on(void *ctx, bool on)
 {
     (void)ctx;
     g.display_on = on;
+    g.paused = !on && !g.no_pause;
+    g.dark_tick_ms = 0;
+}
+
+void sim_no_pause(void)
+{
+    g.no_pause = true;
 }
 
 static void plat_trace(void *ctx, const char *event)
@@ -137,18 +152,30 @@ void run_for(uint32_t ms)
     const uint32_t end = g.sim_ms + ms;
     while ((int32_t)(end - g.sim_ms) > 0) {
         g.sim_ms += 5;
+        if (g.paused) { /* LVGL stands still; the pet lives on in the background tick */
+            g.dark_tick_ms += 5;
+            if (g.dark_tick_ms >= (ui_timer_active() ? 5000u : 30000u)) {
+                g.dark_tick_ms = 0;
+                ui_background_tick();
+            }
+            continue;
+        }
+        g.lv_ms += 5;
         g.flushed_px = 0;
         lv_timer_handler();
         if (g.board_timing) { /* the time the board needs for what was drawn */
             const uint32_t cost = (uint32_t)(g.flushed_px * BOARD_NS_PER_PX / 1000000);
             g.sim_ms += cost;
+            g.lv_ms += cost;
             if (getenv("SIM_FRAMES") && g.flushed_px) {
                 printf("frame %u ms: %llu px, %u ms\n", (unsigned)g.sim_ms,
                        (unsigned long long)g.flushed_px, (unsigned)cost);
             }
         }
     }
-    lv_refr_now(NULL);
+    if (!g.paused) {
+        lv_refr_now(NULL);
+    }
 }
 
 void at(int64_t utc)

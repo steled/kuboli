@@ -194,3 +194,29 @@ SIM_TEST(pin_wrong_and_locked)
     run_for(500);
     EXPECT(!ui_debug_root_hidden(), "Kuboli is not back after the pad closed");
 }
+
+/* the lock is a minute of real time: the board pauses LVGL and its clock while the screen is
+ * dark, so a parent who put Kuboli away for a while must not find it still locked */
+SIM_TEST(pin_lock_runs_in_the_dark)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    set_pet(&s);
+    set_pin_1234(false);
+    ui_input_activity();
+    hold_bar();
+    for (int i = 0; i < 3; i++) {
+        pin_tap(1111);
+        run_for(400);
+    }
+    EXPECT_HINT("Dreimal falsch. Noch 60 s warten.");
+    run_for(UI_SCREEN_TIMEOUT_MS + 120000); /* dark for two minutes */
+    EXPECT(!sim_display_on(), "the screen did not go off");
+    ui_input_activity(); /* a key */
+    run_for(500);
+    trace_clear();
+    hold_bar();
+    EXPECT_HINT(PROMPT);
+    pin_tap(1234);
+    run_for(400);
+    EXPECT(ui_debug_parents_is_open(), "still locked after two minutes in the dark");
+}

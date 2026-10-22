@@ -58,8 +58,8 @@
 10b-akku-leer 8bfe1ea327021338
 10c-akku-laedt b2f0f62cb71f5408
 10d-akku-voll 780d712844e21c84
-10e-akku-kritisch 39ff09fc362560d2
-10f-akku-symbol 22de0e4b4d286eff
+10e-akku-kritisch 615083a02c630375
+10f-akku-symbol 7ed53b18817de486
 10g-timer-laeuft 62cea2b55d7977c0
 10h-timer-abgelaufen 01faded172b32455
 10i-timer-aus 289b3d143294f03b

@@ -54,6 +54,9 @@ void tilt_for(int16_t x, int16_t y, int16_t z, uint32_t ms); /* accelerometer in
 /* Board timing: drawing costs simulated time as on the board, so busy screens read the finger
  * less often (confetti made washing harder on the board, user 2026-10-21). Off by default. */
 void sim_board_timing(bool on);
+/* By default the screen going off pauses LVGL as on the board; this keeps it running (only for
+ * tests of something else). */
+void sim_no_pause(void);
 bool sim_display_on(void);
 uint8_t sim_brightness(void);
 

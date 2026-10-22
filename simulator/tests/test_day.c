@@ -81,7 +81,11 @@ SIM_TEST(battery)
     run_for(500);
     const ui_battery_t critical = {.pct = 8, .usb = false, .full = false};
     ui_set_battery(&critical);
-    run_for(1500); /* the next tick notices it */
+    /* the board pauses LVGL in the dark: the background tick notices it within 30 s */
+    for (int i = 0; i < 320 && !ui_screen_is_on(); i++) {
+        run_for(100);
+    }
+    run_for(1500);
     shot("10e-akku-kritisch");
     EXPECT(ui_screen_is_on(), "a critical battery did not switch the screen on");
     run_for(4000);

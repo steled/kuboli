@@ -117,7 +117,7 @@ static struct {
     lv_obj_t *hud;
     uint8_t pin_tries; /* wrong PINs in a row */
     bool pin_locked;
-    uint32_t pin_locked_at;
+    int64_t pin_locked_utc;          /* real time: the board pauses LVGL's clock while dark */
     lv_timer_t *pin_lock_timer;      /* countdown while the locked pad is open */
     lv_obj_t *star_btn, *star_label; /* stars collected; opens the children's menu */
     lv_obj_t *claim;                 /* a star earned yesterday, waiting to be tapped */
@@ -1656,7 +1656,7 @@ static void parents_open(void)
  * minute, so children cannot simply try all numbers. Every step is visible (user: the second
  * wrong PIN looked like nothing happened): tries left, shaking dots, a countdown. */
 #define PIN_TRIES 3
-#define PIN_LOCK_MS 60000
+#define PIN_LOCK_S 60
 #define PIN_PROMPT "Bitte die PIN fürs Eltern-Menü eingeben."
 
 static uint32_t pin_lock_left_s(void)
@@ -1664,12 +1664,12 @@ static uint32_t pin_lock_left_s(void)
     if (!u.pin_locked) {
         return 0;
     }
-    const uint32_t gone = lv_tick_elaps(u.pin_locked_at);
-    if (gone >= PIN_LOCK_MS) {
+    const int64_t gone = now_utc() - u.pin_locked_utc;
+    if (gone < 0 || gone >= PIN_LOCK_S) { /* also when the clock was set back */
         u.pin_locked = false;
         return 0;
     }
-    return (PIN_LOCK_MS - gone + 999) / 1000;
+    return (uint32_t)(PIN_LOCK_S - gone);
 }
 
 /* while the pad is open and locked: the seconds left, then the normal prompt */
@@ -1725,7 +1725,7 @@ static void pin_entered(int pin)
     if (++u.pin_tries >= PIN_TRIES) {
         trace("pin locked");
         u.pin_tries = 0;
-        u.pin_locked_at = lv_tick_get();
+        u.pin_locked_utc = now_utc();
         u.pin_locked = true;
         pin_lock_watch();
         return;

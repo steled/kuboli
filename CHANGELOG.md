@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix: Die PIN-Sperre lief bei dunklem Bildschirm nicht weiter (das Board hält dann LVGL samt Uhr an); sie zählt jetzt Echtzeit. Gefunden, weil der Simulator den dunklen Bildschirm jetzt wie das Board behandelt (LVGL angehalten, Hintergrund-Tick alle 30 s).
 - Tests: 32-Bit-Build des Simulators (wie der ESP32-S3, LVGL-Speicher 96 KB wie am Board), auch in der CI.
 - Tests: Bildvergleich. Jedes der 793 Simulator-Bilder hat einen Referenz-Hash (`simulator/golden.txt`); weicht ein Bild ab, schlägt der Test fehl, `tools/sim-golden-diff.sh` zeigt alt/neu/Unterschied. PNGs jetzt komprimiert (690 KB → wenige KB).
 - Tests: Bedienung unter Störungen (Füttern, Waschen, Zähneputzen, Spielen, Streicheln und Eltern-Langdruck bei Konfetti, Torte, Wecker, Akku-Hinweis, wartendem Stern, auf der Seite, im Kopfstand, verwirrt), mit Board-Zeit im Simulator (Zeichnen kostet Zeit wie am Board); „alles wieder normal“ nach jeder Reaktion in allen Stufen und Lagen; nichts bleibt nach einer Animation verschoben. Die Oberfläche meldet Pflege-Ergebnisse in der Ereignisspur (`action feed ok`).

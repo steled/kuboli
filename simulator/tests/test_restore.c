@@ -38,6 +38,7 @@ static void restore(int64_t age, pet_theme_t theme)
             if (r == UI_REACT_ALARM) {
                 continue; /* the alarm sign stays up until the alarm is off: tested in "timer" */
             }
+            ui_input_activity(); /* the screen stays on: a dark board pauses LVGL */
             settle();
             char *before = kuboli_snapshot();
             ui_kuboli_react((ui_react_t)r);
