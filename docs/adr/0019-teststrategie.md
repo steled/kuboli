@@ -50,6 +50,7 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
    - Augen und Mund im Gesicht, zur Lage passend.
    - Gerechnet wird im Gesichtskoordinatensystem: Das Bild wird um Kubolis Drehung zurückgedreht, bei Bögen zählt der sichtbare Strich.
    - Gegenproben: Hut dreht nicht mit (492 Meldungen), Locke unter dem Hut versteckt (90).
+   - Kontrast (Nutzer, 2026-10-22: „brauchen wir die Tests auch für die unterschiedlichen Farben?“): Im gerenderten Bild müssen sich die Augen vom Körper direkt daneben abheben, Kontrast nach WCAG mindestens 3:1, in jeder Farbe, Stufe, Stimmung und Lage. Gegenprobe: mittelbraunes Gesicht fällt durch (1,8–2,7).
 4. **Kombinationen** (umgesetzt 2026-10-21, `simulator/tests/test_matrix.c`):
    - 3 Stufen × 7 Themes, je ein Test; dazu das Geschenk in allen Lagen.
    - Je 6 Zustände (froh, traurig, schlafend, jeweils mit und ohne Geburtstagshut) × 5 Lagen: aufrecht, rechts, Kopf, links, von links direkt nach rechts.

@@ -79,6 +79,9 @@ void shot(const char *name);
  * settled. */
 void check_kuboli(const char *ctx, int want_hat);
 
+/* a pixel of the last rendered screen */
+lv_color_t sim_pixel(int32_t x, int32_t y);
+
 /* the automatic checks of shot() without a screenshot or reference hash (random tests) */
 void check_screen(const char *ctx);
 

@@ -20,21 +20,30 @@ static struct {
     uint8_t q;
 } f;
 
-static fpt_t face_point(lv_obj_t *o)
+/* where a part shows on the screen: its centre, for an arc the middle of the stroke */
+static lv_point_t ink_point(lv_obj_t *o)
 {
     lv_area_t a;
     lv_obj_get_coords(o, &a);
-    int32_t dx = (a.x1 + a.x2) / 2 - f.cx, dy = (a.y1 + a.y2) / 2 - f.cy;
+    lv_point_t p = {(a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2};
     if (lv_obj_check_type(o, &lv_arc_class)) { /* the stroke, not the circle around it */
         int32_t start = (int32_t)lv_arc_get_angle_start(o), end = (int32_t)lv_arc_get_angle_end(o);
         if (end < start) {
             end += 360;
         }
         const double mid = (start + end) / 2.0 * M_PI / 180.0; /* clockwise from 3 o'clock */
-        const double r = lv_area_get_width(&a) / 2.0;
-        dx += (int32_t)lround(r * cos(mid));
-        dy += (int32_t)lround(r * sin(mid));
+        const double r =
+            (lv_area_get_width(&a) - lv_obj_get_style_arc_width(o, LV_PART_INDICATOR)) / 2.0;
+        p.x += (int32_t)lround(r * cos(mid));
+        p.y += (int32_t)lround(r * sin(mid));
     }
+    return p;
+}
+
+static fpt_t face_point(lv_obj_t *o)
+{
+    const lv_point_t ip = ink_point(o);
+    int32_t dx = ip.x - f.cx, dy = ip.y - f.cy;
     for (uint8_t i = 0; i < f.q; i++) { /* undo one clockwise quarter turn */
         const int32_t t = dx;
         dx = dy;
@@ -47,6 +56,35 @@ static bool within_body(lv_obj_t *o)
 {
     const fpt_t p = face_point(o);
     return p.x > -f.s / 2 && p.x < f.s / 2 && p.y > -f.s / 2 && p.y < f.s / 2;
+}
+
+/* WCAG relative luminance and contrast ratio */
+static double lum_channel(uint8_t v)
+{
+    const double c = v / 255.0;
+    return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+}
+
+static double luminance(lv_color_t c)
+{
+    return 0.2126 * lum_channel(c.red) + 0.7152 * lum_channel(c.green) +
+           0.0722 * lum_channel(c.blue);
+}
+
+static double contrast(lv_color_t a, lv_color_t b)
+{
+    const double la = luminance(a), lb = luminance(b);
+    return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05);
+}
+
+/* the part's ink against the body right beside it (outside the part, inside the body) */
+static double part_contrast(lv_obj_t *o, int side)
+{
+    lv_area_t a;
+    lv_obj_get_coords(o, &a);
+    const lv_point_t ink = ink_point(o);
+    const int32_t off = side * (lv_area_get_width(&a) / 2 + 6);
+    return contrast(sim_pixel(ink.x, ink.y), sim_pixel(ink.x + off, ink.y));
 }
 
 #define CHECK(cond, ...)                                                                           \
@@ -93,6 +131,11 @@ void check_kuboli(const char *ctx, int want_hat)
         }
     }
     CHECK(p.mouth, "the mouth is missing");
+    /* the face stands out on every body colour (user, 2026-10-22: tests for the colours too) */
+    if (p.eye[0] && p.eye[1] && !p.reacting) {
+        const double cl = part_contrast(p.eye[0], -1), cr = part_contrast(p.eye[1], 1);
+        CHECK(cl >= 3.0 && cr >= 3.0, "the eyes are hard to see (contrast %.1f / %.1f)", cl, cr);
+    }
     /* the party hat on the head, turned with the face */
     CHECK(want_hat < 0 || !want_hat == !p.hat, "the party hat is %s",
           p.hat ? "on (no birthday)" : "missing");

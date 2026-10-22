@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Tests: Kontrastprüfung im Bild: Kubolis Augen heben sich in jeder Körperfarbe (alle Themes) mit mindestens 3:1 vom Körper ab.
 - Tests: Langzeit-Eigenschaften des Spielkerns (zufällige Pflege über Wochen, Zeitsprüngen auch rückwärts): Werte im Bereich, Stufe nur vorwärts, jeder Zustand übersteht Speichern und Laden.
 - Tests: Zufallstest (8 feste Folgen × 400 Bedienschritte über simulierte Tage, prüft Spielstand, Ruhe, Bild, Objektzahl und Speicher); der Simulator liest den Lagesensor jetzt dauerhaft mit 10 Hz wie das Board.
 - Fix: Die Restzeit des Eltern-Timers schaute oben hinter Sprechblasen hervor; sie tritt jetzt wie der Sternezähler zurück, solange eine Blase steht.

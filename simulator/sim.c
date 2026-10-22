@@ -365,6 +365,13 @@ void shot(const char *name)
     }
 }
 
+lv_color_t sim_pixel(int32_t x, int32_t y)
+{
+    const uint16_t c = fb[LV_CLAMP(0, y, H - 1) * W + LV_CLAMP(0, x, W - 1)];
+    return lv_color_make((uint8_t)(((c >> 11) & 0x1F) * 255 / 31),
+                         (uint8_t)(((c >> 5) & 0x3F) * 255 / 63), (uint8_t)((c & 0x1F) * 255 / 31));
+}
+
 void check_screen(const char *ctx)
 {
     lv_refr_now(NULL);
