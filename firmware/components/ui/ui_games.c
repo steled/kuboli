@@ -728,6 +728,11 @@ bool ui_games_is_open(void)
     return g.panel != NULL;
 }
 
+bool ui_games_playing(void)
+{
+    return g.panel != NULL && (g.hide_on || g.ball_on || g.catch_on);
+}
+
 void ui_games_close(void)
 {
     if (!g.panel) {

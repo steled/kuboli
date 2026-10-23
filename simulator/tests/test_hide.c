@@ -187,8 +187,8 @@ SIM_TEST(hide_interrupted)
         case 0:
             tap(game().close.x, game().close.y);
             break;
-        case 1:
-            run_for(UI_SCREEN_TIMEOUT_MS + 1000);
+        case 1: /* forgotten: the screen stays on, the game ends after 2 min without input */
+            run_for(UI_GAME_IDLE_MS + 2000);
             break;
         case 2:
             ui_debug_start_timer(1);

@@ -122,11 +122,7 @@ SIM_TEST(ball_tap_and_nudge)
     tap(b.x, b.y);
     run_for(500);
     EXPECT(!traced("game ball throw 1") && game().ball_ready, "a tap threw the ball");
-    for (int i = 0; i < 15; i++) { /* touches elsewhere keep the screen on, no throw */
-        run_for(1000);
-        tap(30, 200);
-    }
-    run_for(1000);
+    run_for(16000); /* no touch: the game keeps the screen on */
     EXPECT(traced("game ball nudge"), "no nudge after 15 s:\n%s", trace_text());
     EXPECT(wait_ready(), "the nudged ball was not brought back");
     EXPECT(game().throws == 0, "the nudge counted as a throw");
@@ -208,8 +204,7 @@ SIM_TEST(ball_smooth)
         run_smooth(9000, "throw");
     }
     EXPECT(game().throws == 3 && game().ball_ready, "three throws not brought back");
-    for (int i = 0; i < 16 && !traced("game ball nudge"); i++) { /* nobody throws */
-        ui_input_activity();
+    for (int i = 0; i < 16 && !traced("game ball nudge"); i++) { /* nobody throws or touches */
         run_smooth(1000, "waiting");
     }
     EXPECT(traced("game ball nudge"), "no nudge:\n%s", trace_text());

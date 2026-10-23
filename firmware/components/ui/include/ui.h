@@ -60,6 +60,8 @@ typedef struct {
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000
+/* a running game keeps the screen on; without input for this long it ends (ADR 0020) */
+#define UI_GAME_IDLE_MS 120000
 #define UI_SCREEN_TIMEOUT_ASLEEP_MS 10000 /* while Kuboli sleeps */
 #define UI_BRIGHTNESS_DAY 255
 #define UI_BRIGHTNESS_NIGHT 51 /* 20 % during night rest */

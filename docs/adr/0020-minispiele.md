@@ -105,6 +105,27 @@ Entwurf mit Skizzen: Artifact „Kubolis Spielecke“ (2026-10-22).
   - Weckton, kritischer Akku, Speicher.
 - **Messwerte:** höchstens 36,4 KB LVGL-Speicher im 32-Bit-Build, 2,9 % des Bildschirms je Bild neu gezeichnet.
 
+## Bildschirm im Spiel (2026-10-23)
+- Nutzer (2026-10-22): „Während des Spielens sollte der Bildschirm nicht ausgehen.“
+- **Regel:**
+  - Solange ein Spiel läuft, gilt die Abschaltung nach 30 s nicht. Das gilt auch ohne Berührung, z. B. wenn Kuboli den Ball anschubst oder Herzen fallen.
+  - Ein vergessenes Spiel endet nach 2 min ohne Eingabe (`UI_GAME_IDLE_MS`) wie mit ✕: Es zählt, wenn eine Runde gespielt war. Danach geht der Bildschirm aus, wie beim Eltern-Menü.
+  - Die Spielauswahl allein ist kein Spiel: Dort geht der Bildschirm wie sonst nach 30 s aus.
+  - Herzen fangen dauert nur 30 s und endet von selbst.
+- **Nachtruhe während eines Spiels:**
+  - Das Spiel wird nicht abgebrochen.
+  - Endet es in der Nachtruhe, schüttelt Kuboli nicht den Kopf (vorher: „Nein“ nach einem gespielten Spiel). Es ist dann einfach Nacht; Spaß wird nachts nicht gutgeschrieben.
+- **Tests** (`simulator/tests/test_game_screen.c`):
+  - Verstecken und Ball werfen bleiben ohne Berührung an.
+  - Eine Berührung startet die 2 min neu.
+  - Vergessen endet das Spiel, gezählt, Bildschirm aus, Kuboli zurück, keine Objekte übrig.
+  - Ganz ungespielt endet es ohne Zählung.
+  - Herzen fangen läuft die vollen 30 s.
+  - Die Auswahl geht nach 30 s aus.
+  - Ein Spiel läuft in die Nacht.
+- Ältere Tests hielten den Bildschirm mit Tipps oder Tasten an; das ist entfernt, damit sie das neue Verhalten mitprüfen. Der Zufallstest wartet an seinen Kontrollpunkten bei laufendem Spiel die 2 min ab.
+- **Gegenproben:** kein Ende nach 2 min, Auswahl zählt als Spiel, ohne Nacht-Ausnahme.
+
 ## Alle Themes in allen Spielen (2026-10-23)
 - Nutzer: „die 7 Themes in den Tests für die Spiele mit aufnehmen“.
 - Alle drei Spiele laufen in den Tests für jede Stufe mit jedem Theme. Jedes Mal wird geprüft, dass der Spiel-Kuboli Stufe und Theme des großen trägt (`expect_game_look`) und dass wirklich ein Spiel läuft.

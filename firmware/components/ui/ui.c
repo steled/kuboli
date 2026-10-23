@@ -901,7 +901,11 @@ static void games_trace(const char *event)
 static void games_done(bool played)
 {
     lv_obj_set_hidden(u.root, false);
-    if (played) {
+    if (played && pet_is_night(&u.cfg, now_utc())) {
+        /* played before bedtime, ended in the night rest: no "no" for it, it is simply night */
+        trace("game played into the night");
+        refresh();
+    } else if (played) {
         do_action(PET_ACTION_PLAY);
     } else {
         refresh();
@@ -1383,7 +1387,13 @@ static void tick_cb(lv_timer_t *t)
         ui_parents_close();
         parents_done(false, false, 0, &u.settings); /* not saved: st is not used */
     }
-    const uint32_t idle = ui_parents_is_open() ? 0 : inactive;
+    /* a running game keeps the screen on too (user, 2026-10-22); a forgotten one ends after
+     * 2 min without input, as with the close button, and the screen goes dark as usual */
+    if (ui_games_playing() && inactive > UI_GAME_IDLE_MS) {
+        trace("game idle");
+        ui_games_close();
+    }
+    const uint32_t idle = ui_parents_is_open() || ui_games_playing() ? 0 : inactive;
     if (u.controls_shown && idle > CONTROLS_HIDE_MS) {
         controls_show(false);
     }

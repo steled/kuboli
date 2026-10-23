@@ -249,6 +249,9 @@ static void monkey(uint32_t seed)
         /* checkpoint: dark (closes the menus a child can open), parents' menu shut, a key */
         ui_debug_close_parents();
         run_for(UI_SCREEN_TIMEOUT_MS + 2000);
+        if (ui_games_playing()) { /* a running game keeps it on until forgotten for 2 min */
+            run_for(UI_GAME_IDLE_MS - UI_SCREEN_TIMEOUT_MS + 2000);
+        }
         /* a reaction that is still running (e.g. the joy after a game) delays the dark */
         for (int i = 0; i < 50 && sim_display_on(); i++) {
             run_for(100);

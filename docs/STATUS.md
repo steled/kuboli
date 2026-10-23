@@ -7,7 +7,7 @@ Stand: 2026-10-19. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 Als Nächstes:
 - **Offene Punkte des Nutzers zu den Spielen (2026-10-22, zuerst angehen):**
-  1. Während eines Spiels soll der Bildschirm nicht ausgehen. Heute gilt auch im Spiel die Abschaltung nach 30 s ohne Berührung. Zu klären: Was passiert mit einem vergessenen Spiel? Vorschlag: an lassen, bis das Spiel endet; bei Verstecken und Ball werfen ohne Eingabe nach 2 min beenden.
+  1. ✔ 2026-10-23 Im Spiel bleibt der Bildschirm an; ein vergessenes Spiel endet nach 2 min ohne Eingabe (ADR 0020). Läuft ein Spiel in die Nachtruhe, kein Kopfschütteln mehr danach. Board-Test steht aus.
   2. ✔ 2026-10-23 Das Anschubsen beim Ball (Nutzer) läuft ohne Sprünge, mit Tests je Bild (ADR 0020). Board-Test steht aus.
   3. ✔ 2026-10-23 Alle 7 Themes × 3 Stufen in allen Spielen getestet, mit Prüfung, dass der Spiel-Kuboli Theme und Stufe des großen trägt. Dabei eine Testlücke geschlossen: Die Spielpause hatte die Prüfungen ab dem 5. Spiel still übersprungen.
 - **Spiele (ADR 0020, Nutzer 2026-10-22):** Verstecken fertig, getestet und am Board ausprobiert (passt, Nutzer); Alle drei Spiele fertig, getestet und am Board ausprobiert (Nutzer, 2026-10-22: passt; Anschubsen beim Ball zählt nicht mehr). Vor der Übergabe des ersten Geräts ans Kind.

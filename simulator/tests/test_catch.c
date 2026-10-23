@@ -136,9 +136,8 @@ SIM_TEST(catch_idle_and_early_close)
     run_for(3000);
     trace_clear();
     start_catch();
-    for (int i = 0; i < 40 && game().open; i++) { /* keys keep the screen on, nobody plays */
+    for (int i = 0; i < 40 && game().open; i++) { /* nobody plays */
         run_for(1000);
-        ui_input_activity();
     }
     EXPECT(!game().open && traced("game closed, played 1") && traced("action play ok"),
            "an unplayed game:\n%s", trace_text());

@@ -23,6 +23,8 @@ enum { UI_GAME_SOUND_HIT = 0, UI_GAME_SOUND_MISS, UI_GAME_SOUND_DONE, UI_GAME_SO
 
 void ui_games_open(const ui_games_ctx_t *ctx);
 bool ui_games_is_open(void);
+/* A game runs (not just the chooser): the screen stays on (user, 2026-10-22). */
+bool ui_games_playing(void);
 /* The accelerometer sideways while a game runs (mg, > 0: right side down). True when it steers
  * (catching hearts by tilting is playing: the screen stays on). */
 bool ui_games_tilt(int32_t lateral_mg);
