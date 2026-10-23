@@ -386,6 +386,9 @@ pet_state_t pet_with(int64_t age_days, int sat, int energy, int fun, int hyg, bo
     s.asleep = asleep;
     s.dizzy_until_utc = 0;
     s.comfort_ready_utc = INT64_MAX; /* keep tests free of the comfort bonus */
+    s.play_window_utc = 0;           /* no play pause left over from earlier games of the test */
+    s.play_rest_until_utc = 0;
+    s.play_count = 0;
     s.last_utc = plat_now(NULL);
     return s;
 }

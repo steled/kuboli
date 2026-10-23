@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Tests: Alle drei Spiele laufen in allen 7 Themes × 3 Stufen, und jedes Mal wird geprüft, dass der Spiel-Kuboli Theme und Stufe des großen trägt (Nutzer). Dabei fiel eine Testlücke auf: Nach 4 Spielen griff die Spielpause, und die Bildprüfungen bei Ball werfen und Herzen fangen liefen ab da ohne Spiel weiter. Testzustände starten jetzt ohne Spielpause, und ein Test schlägt fehl, wenn kein Spiel läuft.
 - Ball werfen: Das Anschubsen nach 15 s ohne Wurf läuft jetzt ohne Sprünge (Nutzer: „sieht unsauber aus“). Kuboli wartet neben dem Ball, geht den Schritt hin, schubst ihn von sich weg und lässt ihn ausrollen; erst dann holt er ihn. Beim Hinterherlaufen bleibt Kuboli am Ball statt in ihn hineinzulaufen. Der gefangene Ball gleitet an Kubolis Seite statt hinüberzuspringen, und der Hüpfer landet weich statt auf null zu springen (auch bei Herzen fangen). Neue Tests: Host-Tests für Sprünge, Schubs-Richtung, Abstand und Ausrollen; Simulator-Test prüft jedes Bild (20 ms) auf Sprünge von Ball und Kuboli.
 - Ball werfen: Schubst Kuboli den Ball selbst an (15 s ohne Wurf), ist das nur ein Hinweis und zählt nicht als Wurf (Nutzer nach dem Board-Test).
 - Drittes Spiel **Herzen fangen** (ADR 0020): 30 s fallen Herzen, Kuboli unten rutscht beim Kippen und folgt zugleich dem Finger. Während des Spiels fällt das große Kuboli nicht um; Kippen hält den Bildschirm an, solange es Kuboli bewegt.

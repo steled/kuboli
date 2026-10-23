@@ -1,6 +1,7 @@
 /* Playing the mini games with real taps (ADR 0020), shared by the tests. */
 #include "sim.h"
 #include "ui_games.h"
+#include "ui_kuboli.h"
 
 bool play_hide_game(int misses)
 {
@@ -26,4 +27,17 @@ bool play_hide_game(int misses)
         run_for(100);
     }
     return false;
+}
+
+void expect_game_look(int st, int th)
+{
+    ui_games_debug_t d;
+    ui_games_debug(&d);
+    EXPECT(d.open && (d.hide || d.ball || d.catching), "stage %d theme %d: no game runs", st, th);
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(
+        d.kub_stage == p.stage && d.kub_theme == p.theme && (int)p.theme == th,
+        "stage %d theme %d: the game's Kuboli is stage %d theme %d, the big one stage %d theme %d",
+        st, th, (int)d.kub_stage, (int)d.kub_theme, (int)p.stage, (int)p.theme);
 }

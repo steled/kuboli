@@ -139,14 +139,16 @@ SIM_TEST(ball_every_look)
     static const int k_age[3] = {1, 4, 15};
     static const int32_t k_dir[4][2] = {{160, -160}, {-160, -160}, {-160, 120}, {160, 120}};
     for (int st = 0; st < 3; st++) {
-        for (int th = 0; th < PET_THEME_COUNT; th += 3) { /* no ears, round, floppy */
+        for (int th = 0; th < PET_THEME_COUNT; th++) {
             pet_state_t s = pet_with(k_age[st], 80, 80, 40, 80, false);
             s.themes = 0x7E;
             s.theme = (uint8_t)th;
             set_pet(&s);
             start_ball();
+            expect_game_look(st, th);
             for (int k = 0; k < 4; k++) {
                 if (!wait_ready()) {
+                    EXPECT(false, "stage %d theme %d throw %d: the ball is not ready", st, th, k);
                     break;
                 }
                 fling(k_dir[k][0], k_dir[k][1]);

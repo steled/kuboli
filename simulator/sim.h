@@ -109,6 +109,8 @@ const ui_settings_t *sim_saved_settings(void);
 /* the ball button, hide and seek, every round tapped (the first misses ones wrong) until the
  * game closes; false if the chooser or the game did not show up or it never ended */
 bool play_hide_game(int misses);
+/* the game's Kuboli wears the stage and theme of the big one (st, th: for the message) */
+void expect_game_look(int st, int th);
 
 /* a pixel of the last rendered screen */
 lv_color_t sim_pixel(int32_t x, int32_t y);

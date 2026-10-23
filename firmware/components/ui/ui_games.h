@@ -36,7 +36,9 @@ typedef struct {
     lv_point_t tile_hide, tile_ball, tile_catch, bush[3], close; /* centres; bushes by place */
     lv_point_t ball_pos, kub_pos; /* ball: drawn centre; Kuboli: where the rules have it */
     lv_point_t kub_drawn;         /* Kuboli as drawn, with its hops */
-    int32_t heart_x;              /* the lowest falling heart, -1: none */
+    pet_stage_t kub_stage;        /* the look the game's Kuboli was drawn in */
+    pet_theme_t kub_theme;
+    int32_t heart_x; /* the lowest falling heart, -1: none */
 } ui_games_debug_t;
 void ui_games_debug(ui_games_debug_t *d);
 /* shows or hides the game's Kuboli (the test of the hiding place compares the two pictures) */

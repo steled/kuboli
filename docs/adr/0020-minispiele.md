@@ -80,7 +80,7 @@ Entwurf mit Skizzen: Artifact „Kubolis Spielecke“ (2026-10-22).
   - ganzes Spiel mit echten Wischbewegungen,
   - Tippen ohne Wurf, Anschubsen,
   - jedes Bild (20 ms) über drei Würfe und einen Schubs: kein Sprung von Ball oder Kuboli, kein Sprung im Stand (Gegenproben: Hüpfer springt auf null, Ball springt zu Kuboli),
-  - harte Würfe in alle Ecken in allen Stufen und drei Ohrformen mit Bildprüfung im Flug,
+  - harte Würfe in alle Ecken in allen Stufen und allen 7 Themes mit Bildprüfung im Flug,
   - Abbruch im Flug, Bildschirm aus mit dem Ball in der Hand, Weckton,
   - Speicher und Zeichnen,
   - der Zufallstest wirft mit.
@@ -101,9 +101,15 @@ Entwurf mit Skizzen: Artifact „Kubolis Spielecke“ (2026-10-22).
   - mit dem Finger 12 von 12,
   - nur mit Kippen 12 von 12, der Bildschirm bleibt an, das große Kuboli fällt nicht um,
   - Leerlauf, früher Abbruch,
-  - alle Stufen und Ohrformen,
+  - alle Stufen und alle 7 Themes,
   - Weckton, kritischer Akku, Speicher.
 - **Messwerte:** höchstens 36,4 KB LVGL-Speicher im 32-Bit-Build, 2,9 % des Bildschirms je Bild neu gezeichnet.
+
+## Alle Themes in allen Spielen (2026-10-23)
+- Nutzer: „die 7 Themes in den Tests für die Spiele mit aufnehmen“.
+- Alle drei Spiele laufen in den Tests für jede Stufe mit jedem Theme. Jedes Mal wird geprüft, dass der Spiel-Kuboli Stufe und Theme des großen trägt (`expect_game_look`) und dass wirklich ein Spiel läuft.
+- **Fund:** Nach 4 Spielen griff die Spielpause, und die Bildprüfungen bei Ball werfen und Herzen fangen liefen ohne Spiel weiter (nur 4 von 9 Kombinationen waren wirklich geprüft). `pet_with()` setzt die Spielpause jetzt zurück.
+- **Gegenproben:** falsches Theme im Spiel, Spielpause nicht zurückgesetzt.
 
 ## Konsequenzen
 - **Neu:** ein Bedienschritt (die Auswahl) vor dem Spielen. Ein schnelles „Spielen“ auf einen Tipp gibt es nicht mehr.

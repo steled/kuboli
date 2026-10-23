@@ -149,12 +149,13 @@ SIM_TEST(catch_every_look)
 {
     static const int k_age[3] = {1, 4, 15};
     for (int st = 0; st < 3; st++) {
-        for (int th = 0; th < PET_THEME_COUNT; th += 3) {
+        for (int th = 0; th < PET_THEME_COUNT; th++) {
             pet_state_t s = pet_with(k_age[st], 80, 80, 40, 80, false);
             s.themes = 0x7E;
             s.theme = (uint8_t)th;
             set_pet(&s);
             start_catch();
+            expect_game_look(st, th);
             for (int k = 0; k < 6; k++) { /* to both edges and back */
                 press(k % 2 ? 470 : 10, 300);
                 run_for(1200);

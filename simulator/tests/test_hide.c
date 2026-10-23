@@ -128,6 +128,7 @@ SIM_TEST(hide_really_hidden)
             const ui_games_debug_t c = game();
             tap(c.tile_hide.x, c.tile_hide.y);
             EXPECT(wait_for_tap(), "stage %d theme %d: no round", st, th);
+            expect_game_look(st, th);
             static lv_color_t with[480 * 480];
             lv_refr_now(NULL);
             for (int i = 0; i < 480 * 480; i++) {

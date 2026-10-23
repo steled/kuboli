@@ -782,6 +782,8 @@ void ui_games_debug(ui_games_debug_t *d)
     }
     if (g.kub) {
         d->kub_drawn = centre(g.kub);
+        d->kub_stage = g.ctx.stage;
+        d->kub_theme = g.ctx.theme;
     }
     d->catching = g.catch_on;
     if (g.catch_on) {
