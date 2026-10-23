@@ -442,6 +442,38 @@ static void test_catch_at_head(void)
     }
 }
 
+/* from the side (user, 2026-10-23): a heart beside Kuboli that has fallen past its head is not
+ * caught when Kuboli moves under it late; one still at head height is */
+static void test_catch_side(void)
+{
+    for (int late = 0; late < 2; late++) {
+        mg_catch_t c;
+        mg_catch_init(&c, 2);
+        mg_catch_step(&c, 1000); /* the first heart appears */
+        int h = 0;
+        while (h < MG_CATCH_HEARTS && !c.heart[h].on) {
+            h++;
+        }
+        CHECK(h < MG_CATCH_HEARTS);
+        h %= MG_CATCH_HEARTS;
+        const int32_t hx = c.heart[h].x / 16;
+        /* Kuboli waits well beside the heart */
+        mg_catch_press(&c);
+        mg_catch_drag(&c, hx + (hx > 240 ? -140 : 140) - c.kx / 16);
+        const int32_t head = MG_CATCH_KUBOLI_Y - MG_CATCH_KUBOLI_R;
+        const int32_t when = late ? head + MG_CATCH_HEART_R + 4 : head + 4;
+        for (int i = 0; i < 1000 && c.heart[h].on && c.heart[h].y / 16 < when; i++) {
+            mg_catch_step(&c, 10);
+        }
+        CHECK(c.heart[h].on && c.caught == 0);
+        mg_catch_drag(&c, hx - c.kx / 16); /* now under it, from the side */
+        for (int i = 0; i < 300 && c.caught + c.missed == 0; i++) {
+            mg_catch_step(&c, 10);
+        }
+        CHECK(late ? c.missed == 1 && c.caught == 0 : c.caught == 1);
+    }
+}
+
 /* the layout: every heart can be reached, and Kuboli with its ears stays on the screen */
 static void test_catch_layout(void)
 {
@@ -644,6 +676,7 @@ void test_games(void)
     test_catch_tap();
     test_catch_layout();
     test_catch_at_head();
+    test_catch_side();
     test_ball_bounces();
     test_ball_game();
     test_ball_odd_throws();

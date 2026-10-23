@@ -121,7 +121,9 @@ static void substep(mg_catch_t *c, uint32_t ms)
         }
         h->y += dy;
         const int32_t dx = h->x > c->kx ? h->x - c->kx : c->kx - h->x;
-        if (h->y >= CATCH_LINE * FP && h->y <= MG_CATCH_KUBOLI_Y * FP &&
+        /* only at head height: a heart beside Kuboli that has fallen further is not caught from
+         * the side any more (user, 2026-10-23) */
+        if (h->y >= CATCH_LINE * FP && h->y <= (CATCH_LINE + MG_CATCH_HEART_R) * FP &&
             dx <= MG_CATCH_REACH * FP) {
             h->on = false;
             c->caught++;

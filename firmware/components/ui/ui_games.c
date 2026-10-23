@@ -620,7 +620,7 @@ static void catch_start(void)
     lv_obj_set_style_text_color(g.count, lv_color_hex(UI_COLOR_HEART), 0);
     g.time_bar = blob(g.panel, UI_COLOR_FUN, 240 - TIME_BAR_W / 2, 56, TIME_BAR_W, 6);
     lv_obj_set_style_radius(g.time_bar, 3, 0);
-    g.kub = kuboli(g.panel, CATCH_S);
+    /* the hearts behind Kuboli: one that falls past goes behind it, not through it */
     for (int i = 0; i < MG_CATCH_HEARTS; i++) {
         lv_obj_t *h = g.heart[i] = lv_image_create(g.panel);
         lv_image_set_src(h, &icon_heart_40);
@@ -629,6 +629,7 @@ static void catch_start(void)
         lv_obj_set_clickable(h, false);
         lv_obj_set_hidden(h, true);
     }
+    g.kub = kuboli(g.panel, CATCH_S);
     lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_RELEASED, NULL);
