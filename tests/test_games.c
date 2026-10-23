@@ -4,6 +4,8 @@
 #include "minigame.h"
 #include "test_common.h"
 
+#define ABS(v) ((v) < 0 ? -(v) : (v))
+
 static int32_t max_abs(int32_t a, int32_t b)
 {
     a = a < 0 ? -a : a;
@@ -237,12 +239,15 @@ static void test_ball_bounces(void)
 
 /* ---- catching hearts --------------------------------------------------------------------- */
 
-/* plays a game: every 20 ms the finger goes to the lowest heart (perfect), or nothing */
+/* plays a game: the finger swipes Kuboli under the lowest heart (perfect), or nothing */
 static void catch_play(mg_catch_t *c, bool perfect, bool *left_field)
 {
     uint32_t t = 0;
+    if (perfect) {
+        mg_catch_press(c); /* the finger stays down and swipes to and fro */
+    }
     while (!c->done && t < 40000) {
-        if (perfect) {
+        if (perfect && c->drag == 0) {
             int32_t best = -1, best_y = -1;
             for (int i = 0; i < MG_CATCH_HEARTS; i++) {
                 if (c->heart[i].on && c->heart[i].y > best_y) {
@@ -250,12 +255,16 @@ static void catch_play(mg_catch_t *c, bool perfect, bool *left_field)
                     best = i;
                 }
             }
-            mg_catch_finger(c, best >= 0 ? c->heart[best].x / 16 : -1);
+            if (best >= 0) {
+                mg_catch_drag(c, (c->heart[best].x - c->kx) / 16);
+            }
         }
+        const int32_t before = c->kx;
         mg_catch_step(c, 20);
         t += 20;
         const int32_t kx = c->kx / 16;
-        *left_field |= kx < MG_CATCH_X1 || kx > MG_CATCH_X2;
+        *left_field |= kx < MG_CATCH_KX1 || kx > MG_CATCH_KX2;
+        *left_field |= ABS(c->kx - before) / 16 > 1200 * 20 / 1000 + 1; /* no jump */
         for (int i = 0; i < MG_CATCH_HEARTS; i++) {
             const int32_t hx = c->heart[i].x / 16;
             *left_field |= c->heart[i].on && (hx < MG_CATCH_X1 || hx > MG_CATCH_X2);
@@ -304,34 +313,90 @@ static void test_catch_tilt(void)
     for (int i = 0; i < 100; i++) {
         mg_catch_step(&c, 20);
     }
-    CHECK(c.kx / 16 == MG_CATCH_X2);
+    CHECK(c.kx / 16 == MG_CATCH_KX2);
     mg_catch_tilt(&c, -1500);
     for (int i = 0; i < 200; i++) {
         mg_catch_step(&c, 20);
     }
-    CHECK(c.kx / 16 == MG_CATCH_X1);
+    CHECK(c.kx / 16 == MG_CATCH_KX1);
     mg_catch_tilt(&c, 60); /* almost level: Kuboli keeps still */
     const int32_t still = c.kx;
     mg_catch_step(&c, 500);
     CHECK(c.kx == still);
 }
 
-/* the finger wins over the tilt while it touches; the same seed drops the same hearts */
+/* a swipe anywhere moves Kuboli by the finger's way sideways (user, 2026-10-23: the finger
+ * covered Kuboli), quickly but without a jump; past the edge nothing is kept for later */
+static void test_catch_swipe(void)
+{
+    mg_catch_t c;
+    mg_catch_init(&c, 4);
+    CHECK(c.kx / 16 == 240);
+    mg_catch_press(&c);
+    mg_catch_drag(&c, 60);
+    mg_catch_drag(&c, 40); /* one swipe in two reports */
+    int32_t last = c.kx;
+    for (int i = 0; i < 5; i++) { /* 100 ms */
+        mg_catch_step(&c, 20);
+        CHECK(ABS(c.kx - last) / 16 <= 1200 * 20 / 1000 + 1);
+        last = c.kx;
+    }
+    CHECK(c.kx / 16 == 340);
+    mg_catch_drag(&c, 1000); /* far beyond the edge */
+    for (int i = 0; i < 5; i++) {
+        mg_catch_step(&c, 20);
+    }
+    CHECK(c.kx / 16 == MG_CATCH_KX2);
+    mg_catch_drag(&c, -50); /* back at once: nothing left over from beyond the edge */
+    for (int i = 0; i < 10; i++) {
+        mg_catch_step(&c, 20);
+    }
+    CHECK(c.kx / 16 == MG_CATCH_KX2 - 50);
+    mg_catch_release(&c, -1); /* lifted after a swipe: Kuboli stays */
+    mg_catch_step(&c, 500);
+    CHECK(c.kx / 16 == MG_CATCH_KX2 - 50);
+}
+
+/* a tap without a swipe: Kuboli runs there; a new touch stops it */
+static void test_catch_tap(void)
+{
+    mg_catch_t c;
+    mg_catch_init(&c, 6);
+    mg_catch_press(&c);
+    mg_catch_release(&c, 100);
+    mg_catch_step(&c, 100);
+    CHECK(c.kx / 16 < 240 && c.kx / 16 > 100); /* on its way, no jump */
+    mg_catch_step(&c, 300);
+    CHECK(c.kx / 16 == 100 || c.kx / 16 == MG_CATCH_KX1);
+    CHECK(c.kx / 16 >= MG_CATCH_KX1);
+    mg_catch_press(&c);
+    mg_catch_release(&c, 470); /* beyond Kuboli's way: to the edge */
+    mg_catch_step(&c, 200);
+    mg_catch_press(&c); /* touched again on the way: it stops */
+    const int32_t stopped = c.kx;
+    mg_catch_step(&c, 300);
+    CHECK(c.kx == stopped && c.kx / 16 < MG_CATCH_KX2);
+    mg_catch_release(&c, 470);
+    mg_catch_step(&c, 1000);
+    CHECK(c.kx / 16 == MG_CATCH_KX2);
+}
+
+/* the finger wins over the tilt while it touches, also when it holds still; the same seed drops
+ * the same hearts */
 static void test_catch_finger_and_seed(void)
 {
     mg_catch_t c;
     mg_catch_init(&c, 5);
     mg_catch_tilt(&c, -1500);
-    mg_catch_finger(&c, 400);
-    for (int i = 0; i < 100; i++) {
-        mg_catch_step(&c, 20);
-    }
-    CHECK(c.kx / 16 == 400);
-    mg_catch_finger(&c, 2000); /* beyond the field: to the edge */
-    for (int i = 0; i < 100; i++) {
-        mg_catch_step(&c, 20);
-    }
-    CHECK(c.kx / 16 == MG_CATCH_X2);
+    mg_catch_press(&c);
+    mg_catch_step(&c, 1000);
+    CHECK(c.kx / 16 == 240);
+    mg_catch_drag(&c, 80);
+    mg_catch_step(&c, 1000);
+    CHECK(c.kx / 16 == 320);
+    mg_catch_release(&c, -1); /* let go: the tilt again */
+    mg_catch_step(&c, 2000);
+    CHECK(c.kx / 16 == MG_CATCH_KX1);
     mg_catch_t a, b;
     mg_catch_init(&a, 11);
     mg_catch_init(&b, 11);
@@ -342,10 +407,57 @@ static void test_catch_finger_and_seed(void)
     CHECK(memcmp(&a, &b, sizeof(a)) == 0);
 }
 
-/* the reach: a heart 30 px beside Kuboli's centre is caught, one 60 px beside falls past */
+/* a heart is caught when it reaches Kuboli's head, not before and not inside its body */
+static void test_catch_at_head(void)
+{
+    for (uint32_t seed = 1; seed <= 10; seed++) {
+        mg_catch_t c;
+        mg_catch_init(&c, seed);
+        int checked = 0;
+        mg_catch_press(&c);
+        while (!c.done) {
+            int32_t y[MG_CATCH_HEARTS];
+            int32_t best = -1, best_y = -1;
+            for (int i = 0; i < MG_CATCH_HEARTS; i++) {
+                y[i] = c.heart[i].on ? c.heart[i].y / 16 : -1;
+                if (c.heart[i].on && c.heart[i].y > best_y) {
+                    best_y = c.heart[i].y;
+                    best = i;
+                }
+            }
+            if (best >= 0 && c.drag == 0) {
+                mg_catch_drag(&c, (c.heart[best].x - c.kx) / 16);
+            }
+            const uint8_t before = c.caught;
+            mg_catch_step(&c, 20);
+            for (int i = 0; c.caught > before && i < MG_CATCH_HEARTS; i++) {
+                if (y[i] >= 0 && !c.heart[i].on) { /* this one was caught: just at the head */
+                    CHECK(y[i] < MG_CATCH_KUBOLI_Y - MG_CATCH_KUBOLI_R &&
+                          y[i] >= MG_CATCH_KUBOLI_Y - MG_CATCH_KUBOLI_R - 4);
+                    checked++;
+                }
+            }
+        }
+        CHECK(checked >= 11);
+    }
+}
+
+/* the layout: every heart can be reached, and Kuboli with its ears stays on the screen */
+static void test_catch_layout(void)
+{
+    CHECK(MG_CATCH_KX1 - MG_CATCH_REACH < MG_CATCH_X1);
+    CHECK(MG_CATCH_KX2 + MG_CATCH_REACH > MG_CATCH_X2);
+    CHECK(MG_CATCH_KX1 - MG_CATCH_KUBOLI_R * 3 / 2 >= 0); /* the figure is 1.5 bodies wide */
+    CHECK(MG_CATCH_KX2 + MG_CATCH_KUBOLI_R * 3 / 2 <= 480);
+    CHECK(MG_CATCH_REACH >= MG_CATCH_KUBOLI_R); /* a heart on Kuboli's shoulder counts */
+}
+
+/* the reach: a heart just inside it beside Kuboli's centre is caught, one just outside falls
+ * past */
 static void test_catch_reach(void)
 {
-    for (int off = 30; off <= 60; off += 30) {
+    for (int k = 0; k < 2; k++) {
+        const int32_t off = k ? MG_CATCH_REACH + 8 : MG_CATCH_REACH - 4;
         mg_catch_t c;
         mg_catch_init(&c, 2);
         mg_catch_step(&c, 1000); /* the first heart appears */
@@ -354,12 +466,14 @@ static void test_catch_reach(void)
             h++;
         }
         CHECK(h < MG_CATCH_HEARTS);
-        mg_catch_finger(&c, c.heart[h % MG_CATCH_HEARTS].x / 16 +
-                                (c.heart[h % MG_CATCH_HEARTS].x / 16 > 240 ? -off : off));
+        const int32_t hx = c.heart[h % MG_CATCH_HEARTS].x / 16;
+        mg_catch_press(&c);
+        mg_catch_drag(&c, hx + (hx > 240 ? -off : off) - c.kx / 16);
+        mg_catch_release(&c, -1);
         for (int i = 0; i < 250 && c.caught + c.missed == 0; i++) {
             mg_catch_step(&c, 20);
         }
-        CHECK(off == 30 ? c.caught == 1 : c.missed == 1);
+        CHECK(k == 0 ? c.caught == 1 : c.missed == 1);
     }
 }
 
@@ -470,6 +584,10 @@ void test_games(void)
     test_catch_idle();
     test_catch_tilt();
     test_catch_finger_and_seed();
+    test_catch_swipe();
+    test_catch_tap();
+    test_catch_layout();
+    test_catch_at_head();
     test_ball_bounces();
     test_ball_game();
     test_ball_odd_throws();

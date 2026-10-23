@@ -98,10 +98,15 @@ static inline int32_t mg_ball_px(int32_t v)
 #define MG_CATCH_EVERY_MS 2500 /* a new heart this often: about 12 */
 #define MG_CATCH_HEARTS 6      /* at most on the screen at once */
 #define MG_CATCH_HEART_R 20
-#define MG_CATCH_KUBOLI_Y 330 /* Kuboli's centre, at the bottom of the field */
-#define MG_CATCH_REACH 44     /* a heart this close to Kuboli's centre (sideways) is caught */
-#define MG_CATCH_X1 (MG_BALL_X1 + 30)
+/* Kuboli is twice as big here as in the other games, so a finger does not cover it (user,
+ * 2026-10-23) */
+#define MG_CATCH_KUBOLI_R 64  /* half its body */
+#define MG_CATCH_KUBOLI_Y 304 /* its centre: at the bottom of the field, above the close button */
+#define MG_CATCH_REACH 72     /* a heart this close to Kuboli's centre (sideways) is caught */
+#define MG_CATCH_X1 (MG_BALL_X1 + 30) /* where hearts fall */
 #define MG_CATCH_X2 (MG_BALL_X2 - 30)
+#define MG_CATCH_KX1 96 /* Kuboli's centre stays here: the figure with its ears on the screen */
+#define MG_CATCH_KX2 384
 
 typedef struct {
     bool on;
@@ -113,16 +118,22 @@ typedef struct {
     uint32_t elapsed_ms, spawn_ms;
     mg_heart_t heart[MG_CATCH_HEARTS];
     int32_t kx;       /* Kuboli's centre x, 1/16 px */
-    int32_t target_x; /* the finger's x (px), -1: none */
+    int32_t drag;     /* the finger's way sideways not yet followed, 1/16 px */
+    int32_t target_x; /* a tap: Kuboli runs to this x (px), -1: none */
     int32_t tilt;     /* sideways tilt, mg (> 0: right side down) */
+    bool touching;    /* a finger is down: the tilt waits */
     uint8_t spawned, caught, missed;
     uint8_t caught_now; /* caught in the last step (sound) */
     bool done;
 } mg_catch_t;
 
 void mg_catch_init(mg_catch_t *c, uint32_t seed);
-/* The finger: Kuboli runs to x (px); -1 when the finger is lifted. */
-void mg_catch_finger(mg_catch_t *c, int32_t x);
+/* The finger, anywhere on the screen (user, 2026-10-23): down; moved sideways by dx px (Kuboli
+ * moves along by the same way); lifted, tap_x >= 0 for a tap without a swipe (Kuboli runs
+ * there), -1 otherwise. */
+void mg_catch_press(mg_catch_t *c);
+void mg_catch_drag(mg_catch_t *c, int32_t dx);
+void mg_catch_release(mg_catch_t *c, int32_t tap_x);
 /* The accelerometer sideways (mg, > 0: right side down): Kuboli slides that way. */
 void mg_catch_tilt(mg_catch_t *c, int32_t lateral_mg);
 void mg_catch_step(mg_catch_t *c, uint32_t dt_ms);

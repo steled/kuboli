@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "minigame.h"
 #include "sim.h"
 #include "ui_games.h"
 #include "ui_kuboli.h"
@@ -38,7 +39,33 @@ static int count_objects(lv_obj_t *o)
     return n;
 }
 
-/* the finger follows the lowest heart: nearly all are caught, the game ends after 30 s */
+/* swipes Kuboli by dx with a finger held above it (user, 2026-10-23: the finger must not cover
+ * Kuboli); near the screen's edge the finger is lifted and put down again in the middle */
+static int32_t s_finger_x = -1;
+static void swipe_by(int32_t dx, uint32_t ms)
+{
+    if (s_finger_x < 0 || s_finger_x + dx < 40 || s_finger_x + dx > 440) {
+        if (s_finger_x >= 0) {
+            release();
+            run_for(20);
+        }
+        s_finger_x = 240 - dx / 2;
+        press(s_finger_x, 160);
+        run_for(20);
+    }
+    s_finger_x += dx;
+    move_to((lv_point_t){s_finger_x, 160}, ms);
+}
+
+static void swipe_end(void)
+{
+    if (s_finger_x >= 0) {
+        release();
+        s_finger_x = -1;
+    }
+}
+
+/* swiping above Kuboli to the lowest heart: nearly all are caught, the game ends after 30 s */
 SIM_TEST(catch_by_finger)
 {
     sim_board_timing(true);
@@ -56,22 +83,30 @@ SIM_TEST(catch_by_finger)
     tap(game().tile_catch.x, game().tile_catch.y);
     run_for(300);
     EXPECT(game().catching && traced("game catch start"), "catching hearts did not start");
+    EXPECT(game().kub_size == 128, "Kuboli is %d px, not twice as big", (int)game().kub_size);
+    const ui_games_debug_t g0 = game();
+    EXPECT(g0.kub_pos.y + g0.kub_size / 2 + 4 <= g0.close.y - 36,
+           "Kuboli's body reaches the close button");
     sim_frames_reset();
-    press(240, 300);
     bool shot_taken = false;
     ui_games_debug_t last = game();
     for (int t = 0; t < 400 && game().open && game().catching; t++) {
         const ui_games_debug_t d = last = game();
-        move_to((lv_point_t){d.heart_x >= 0 ? d.heart_x : 240, 300}, 100);
+        const int32_t dx = d.heart_x >= 0 ? d.heart_x - d.kub_pos.x : 0;
+        if (dx > 4 || dx < -4) {
+            swipe_by(dx, 100);
+        } else {
+            run_for(100);
+        }
         if (!shot_taken && d.spawned >= 2) {
             shot("52b-herzen-fangen");
             shot_taken = true;
         }
     }
-    release();
+    swipe_end();
     const ui_games_debug_t d = last; /* the counts while it ran */
     printf("caught %d of %d\n", d.caught, d.spawned);
-    EXPECT(d.spawned >= 11 && d.caught >= d.spawned - 1, "caught only %d of %d with the finger",
+    EXPECT(d.spawned >= 11 && d.caught >= d.spawned - 1, "caught only %d of %d by swiping",
            d.caught, d.spawned);
     run_for(500);
     shot("52c-nach-dem-fangen");
@@ -156,9 +191,10 @@ SIM_TEST(catch_every_look)
             start_catch();
             expect_game_look(st, th);
             for (int k = 0; k < 6; k++) { /* to both edges and back */
-                press(k % 2 ? 470 : 10, 300);
-                run_for(1200);
-                release();
+                swipe_by(k % 2 ? 300 : -300, 300);
+                swipe_by(k % 2 ? 300 : -300, 300);
+                run_for(600);
+                swipe_end();
                 char name[48];
                 snprintf(name, sizeof(name), "hearts %d/%d %d", st, th, k);
                 check_screen(name);
@@ -167,6 +203,45 @@ SIM_TEST(catch_every_look)
             run_for(2000);
         }
     }
+}
+
+/* a tap sends Kuboli there; a swipe starting on the close button moves Kuboli and does not end
+ * the game, a tap on it does */
+SIM_TEST(catch_tap_and_close)
+{
+    pet_state_t s = pet_with(15, 80, 80, 40, 80, false);
+    set_pet(&s);
+    start_catch();
+    tap(100, 200);
+    run_for(800);
+    EXPECT(game().kub_pos.x == MG_CATCH_KX1 || game().kub_pos.x == 100,
+           "a tap at x 100: Kuboli is at %d", (int)game().kub_pos.x);
+    const ui_games_debug_t d = game();
+    press(d.close.x, d.close.y);
+    run_for(40);
+    move_to((lv_point_t){d.close.x + 120, d.close.y - 10}, 200);
+    run_for(100);
+    EXPECT(game().kub_pos.x >= d.kub_pos.x + 110,
+           "Kuboli does not follow the swipe from the "
+           "close button while the finger is down (%d -> %d)",
+           (int)d.kub_pos.x, (int)game().kub_pos.x);
+    release();
+    run_for(400);
+    EXPECT(game().open, "a swipe from the close button ended the game");
+    EXPECT(game().kub_pos.x >= d.kub_pos.x + 110,
+           "the swipe from the close button did not move "
+           "Kuboli (%d -> %d)",
+           (int)d.kub_pos.x, (int)game().kub_pos.x);
+    press(d.close.x, d.close.y); /* a short slip on it: no swipe, but no close either */
+    run_for(40);
+    move_to((lv_point_t){d.close.x + 24, d.close.y}, 100);
+    release();
+    run_for(400);
+    EXPECT(game().open, "a slip on the close button ended the game");
+    trace_clear();
+    tap(d.close.x, d.close.y);
+    run_for(400);
+    EXPECT(!game().open && traced("game closed, not played"), "a tap on close:\n%s", trace_text());
 }
 
 /* the alarm and a critical battery end the game; memory in the 32-bit build */

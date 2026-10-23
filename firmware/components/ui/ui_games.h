@@ -39,6 +39,7 @@ typedef struct {
     lv_point_t ball_pos, kub_pos; /* ball: drawn centre; Kuboli: where the rules have it */
     lv_point_t kub_drawn;         /* Kuboli as drawn, with its hops */
     pet_stage_t kub_stage;        /* the look the game's Kuboli was drawn in */
+    int32_t kub_size;             /* its body, px */
     pet_theme_t kub_theme;
     int32_t heart_x; /* the lowest falling heart, -1: none */
 } ui_games_debug_t;

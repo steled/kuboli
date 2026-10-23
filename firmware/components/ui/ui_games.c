@@ -42,7 +42,10 @@ static struct {
     lv_obj_t *heart[MG_CATCH_HEARTS], *count, *time_bar;
     mg_catch_t catchg;
     bool catch_on;
-    int32_t tilt_kx; /* Kuboli's x at the last tilt sample: did the tilt move it? */
+    int32_t tilt_kx;     /* Kuboli's x at the last tilt sample: did the tilt move it? */
+    lv_point_t press_at; /* where the finger came down: a tap, or a swipe? */
+    int32_t finger_x;    /* the finger's x at the last report: the swipe's way */
+    bool swiped;
     lv_obj_t *dot[MG_HIDE_ROUNDS];
     lv_timer_t *step, *hint;
     void (*step_fn)(void);
@@ -506,7 +509,18 @@ static void ball_start(void)
 
 /* ---- catching hearts --------------------------------------------------------------------- */
 
+#define TAP_SLOP 16 /* the finger moved less: a tap, more: a swipe */
+
+static bool finger_moved(void)
+{
+    lv_point_t p;
+    lv_indev_get_point(lv_indev_active(), &p);
+    return LV_ABS(p.x - g.press_at.x) > TAP_SLOP || LV_ABS(p.y - g.press_at.y) > TAP_SLOP;
+}
+
 #define TIME_BAR_W 200
+#define CATCH_S (MG_CATCH_KUBOLI_R * 2) /* twice the other games' Kuboli (user, 2026-10-23) */
+#define CATCH_BODY_Y (CATCH_S / 2 + CATCH_S * 3 / 10) /* body top in its wrapper, as KUB_BODY_Y */
 #define CATCH_PLAYED_MS 10000 /* without a heart caught, this long counts as played */
 
 static void catch_finish(void)
@@ -532,8 +546,8 @@ static void catch_frame(uint32_t dt)
     }
     const int32_t phase = g.hop_dist % 48;
     const int32_t hop = HOP_PX - LV_ABS(phase - 24) * HOP_PX / 24;
-    lv_obj_set_pos(g.kub, mg_ball_px(g.catchg.kx) - KUB_W / 2,
-                   MG_CATCH_KUBOLI_Y - KUB_BODY_Y - KUB_S / 2 - hop);
+    lv_obj_set_pos(g.kub, mg_ball_px(g.catchg.kx) - CATCH_S * 3 / 4,
+                   MG_CATCH_KUBOLI_Y - CATCH_BODY_Y - CATCH_S / 2 - hop);
     if (g.catchg.caught_now) {
         sound(UI_GAME_SOUND_HIT);
         lv_label_set_text_fmt(g.count, "%u", (unsigned)g.catchg.caught);
@@ -546,26 +560,41 @@ static void catch_frame(uint32_t dt)
         g.rounds_played = 1;
     }
     if (g.catchg.done) {
-        move(g.kub, set_y, lv_obj_get_y(g.kub), SHOW_Y + 60, HOP_MS); /* a jump for joy */
+        move(g.kub, set_y, lv_obj_get_y(g.kub), lv_obj_get_y(g.kub) - 60, HOP_MS); /* joy */
         sound(UI_GAME_SOUND_DONE);
         after(HOP_MS + 1200, catch_finish);
     }
 }
 
-/* the finger anywhere on the field: Kuboli runs there */
+/* the finger anywhere on the screen, the close button too (user, 2026-10-23): a swipe moves
+ * Kuboli by its way sideways, so the finger need not cover Kuboli; a tap sends it there */
 static void field_cb(lv_event_t *e)
 {
     if (!g.catch_on) {
         return;
     }
     const lv_event_code_t code = lv_event_get_code(e);
-    if (code == LV_EVENT_RELEASED || code == LV_EVENT_PRESS_LOST) {
-        mg_catch_finger(&g.catchg, -1);
-        return;
-    }
     lv_point_t p;
     lv_indev_get_point(lv_indev_active(), &p);
-    mg_catch_finger(&g.catchg, p.x);
+    if (code == LV_EVENT_PRESSED) {
+        g.press_at = p;
+        g.finger_x = p.x;
+        g.swiped = false;
+        mg_catch_press(&g.catchg);
+        return;
+    }
+    if (code == LV_EVENT_PRESS_LOST) {
+        mg_catch_release(&g.catchg, -1);
+        return;
+    }
+    g.swiped |= finger_moved();
+    if (g.swiped) {
+        mg_catch_drag(&g.catchg, p.x - g.finger_x);
+        g.finger_x = p.x;
+    }
+    if (code == LV_EVENT_RELEASED) {
+        mg_catch_release(&g.catchg, g.swiped ? -1 : p.x);
+    }
 }
 
 static void catch_start(void)
@@ -591,7 +620,7 @@ static void catch_start(void)
     lv_obj_set_style_text_color(g.count, lv_color_hex(UI_COLOR_HEART), 0);
     g.time_bar = blob(g.panel, UI_COLOR_FUN, 240 - TIME_BAR_W / 2, 56, TIME_BAR_W, 6);
     lv_obj_set_style_radius(g.time_bar, 3, 0);
-    g.kub = kuboli(g.panel, KUB_S);
+    g.kub = kuboli(g.panel, CATCH_S);
     for (int i = 0; i < MG_CATCH_HEARTS; i++) {
         lv_obj_t *h = g.heart[i] = lv_image_create(g.panel);
         lv_image_set_src(h, &icon_heart_40);
@@ -604,6 +633,10 @@ static void catch_start(void)
     lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_RELEASED, NULL);
     lv_obj_add_event_cb(g.panel, field_cb, LV_EVENT_PRESS_LOST, NULL);
+    lv_obj_add_event_cb(g.close, field_cb, LV_EVENT_PRESSED, NULL); /* a swipe may start there */
+    lv_obj_add_event_cb(g.close, field_cb, LV_EVENT_PRESSING, NULL);
+    lv_obj_add_event_cb(g.close, field_cb, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(g.close, field_cb, LV_EVENT_PRESS_LOST, NULL);
     catch_frame(0);
     lv_obj_move_foreground(g.close);
     g.last_frame = lv_tick_get();
@@ -658,7 +691,13 @@ static void tile_hide_cb(lv_event_t *e)
 
 static void close_cb(lv_event_t *e)
 {
-    (void)e;
+    if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
+        lv_indev_get_point(lv_indev_active(), &g.press_at);
+        return;
+    }
+    if (finger_moved()) {
+        return; /* a swipe over the close button (catching hearts) does not end the game */
+    }
     ui_games_close();
 }
 
@@ -714,6 +753,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
 
     g.close = round_button(g.panel, 72);
     lv_obj_align(g.close, LV_ALIGN_BOTTOM_MID, 0, -26);
+    lv_obj_add_event_cb(g.close, close_cb, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(g.close, close_cb, LV_EVENT_CLICKED, NULL);
     lv_obj_t *x = lv_label_create(g.close);
     lv_label_set_text(x, LV_SYMBOL_CLOSE);
@@ -788,6 +828,7 @@ void ui_games_debug(ui_games_debug_t *d)
     if (g.kub) {
         d->kub_drawn = centre(g.kub);
         d->kub_stage = g.ctx.stage;
+        d->kub_size = g.catch_on ? CATCH_S : KUB_S;
         d->kub_theme = g.ctx.theme;
     }
     d->catching = g.catch_on;

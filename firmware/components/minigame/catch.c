@@ -1,14 +1,15 @@
 /* Catching hearts (ADR 0020): for 30 s hearts fall from the top, a little faster after 10 and
- * 20 s; Kuboli at the bottom slides with the tilt and runs after the finger. Fixed point
+ * 20 s; Kuboli at the bottom slides with the tilt and moves with a swipe. Fixed point
  * (1/16 px), substeps of at most 10 ms. */
 #include "minigame.h"
 
 #define FP 16
-#define FINGER_SPEED (500 * FP) /* px/s */
+#define FINGER_SPEED (500 * FP) /* px/s, to a tapped place */
+#define DRAG_SPEED (1200 * FP)  /* px/s at most along a swipe: quick, without a jump */
 #define TILT_DEAD_MG 120        /* almost level: no sliding */
 #define TILT_FULL_MG 1000
-#define TILT_SPEED (450 * FP)               /* at TILT_FULL_MG */
-#define CATCH_LINE (MG_CATCH_KUBOLI_Y - 30) /* a heart below this line meets Kuboli's head */
+#define TILT_SPEED (450 * FP)                              /* at TILT_FULL_MG */
+#define CATCH_LINE (MG_CATCH_KUBOLI_Y - MG_CATCH_KUBOLI_R) /* a heart here meets Kuboli's head */
 #define SUBSTEP_MS 10
 
 static uint32_t next_rand(mg_catch_t *c)
@@ -37,9 +38,21 @@ void mg_catch_init(mg_catch_t *c, uint32_t seed)
     c->spawn_ms = 1000; /* the first heart soon */
 }
 
-void mg_catch_finger(mg_catch_t *c, int32_t x)
+void mg_catch_press(mg_catch_t *c)
 {
-    c->target_x = x;
+    c->touching = true;
+    c->target_x = -1; /* a new touch stops the run to a tapped place */
+}
+
+void mg_catch_drag(mg_catch_t *c, int32_t dx)
+{
+    c->drag += dx * FP;
+}
+
+void mg_catch_release(mg_catch_t *c, int32_t tap_x)
+{
+    c->touching = false;
+    c->target_x = tap_x;
 }
 
 void mg_catch_tilt(mg_catch_t *c, int32_t lateral_mg)
@@ -55,14 +68,25 @@ static int32_t fall_speed(const mg_catch_t *c)
 static void substep(mg_catch_t *c, uint32_t ms)
 {
     c->elapsed_ms += ms;
-    /* Kuboli: the finger first, otherwise the tilt */
-    const int32_t lo = MG_CATCH_X1 * FP, hi = MG_CATCH_X2 * FP;
-    if (c->target_x >= 0) {
+    /* Kuboli: a swipe first, then a tapped place, otherwise the tilt (not while touched) */
+    const int32_t lo = MG_CATCH_KX1 * FP, hi = MG_CATCH_KX2 * FP;
+    if (c->drag != 0) {
+        const int32_t step =
+            clamp(c->drag, -DRAG_SPEED * (int32_t)ms / 1000, DRAG_SPEED * (int32_t)ms / 1000);
+        c->kx += step;
+        c->drag -= step;
+        if (c->kx <= lo || c->kx >= hi) {
+            c->drag = 0; /* at the edge: the rest of the swipe is not kept for later */
+        }
+    } else if (c->target_x >= 0) {
         const int32_t target = clamp(c->target_x * FP, lo, hi);
         const int32_t step = FINGER_SPEED * (int32_t)ms / 1000;
         c->kx = c->kx < target ? (c->kx + step > target ? target : c->kx + step)
                                : (c->kx - step < target ? target : c->kx - step);
-    } else if (c->tilt > TILT_DEAD_MG || c->tilt < -TILT_DEAD_MG) {
+        if (c->kx == target) {
+            c->target_x = -1;
+        }
+    } else if (!c->touching && (c->tilt > TILT_DEAD_MG || c->tilt < -TILT_DEAD_MG)) {
         const int32_t t = clamp(c->tilt, -TILT_FULL_MG, TILT_FULL_MG);
         c->kx += (int32_t)((int64_t)TILT_SPEED * t / TILT_FULL_MG * (int32_t)ms / 1000);
     }
