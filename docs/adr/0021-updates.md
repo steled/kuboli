@@ -1,6 +1,6 @@
 # ADR 0021: Firmware-Updates für Eltern
 
-Status: vorgeschlagen (2026-10-23), Entscheidung des Nutzers steht aus
+Status: Weg B entschieden (Nutzer, 2026-10-23); Umsetzung mit eigener Freigabe, Umstellung der Partitionstabelle offen
 
 ## Kontext
 - Der Nutzer fragte am 2026-10-20: „Wie werden Updates zukünftig eingespielt? Kuboli sollte dabei seinen Status behalten.“
@@ -120,7 +120,13 @@ B erfüllt die Wünsche des Nutzers am direktesten:
   - Strom weg mitten im Schreiben.
   - Spielstand danach unverändert.
 
-## Offen (Entscheidung des Nutzers)
-1. Weg B (TF-Karte), A (Browser) oder beides?
-2. Darf das Update auch tagsüber starten, wenn Kuboli am Kabel hängt und der Bildschirm dunkel ist, oder nur in der Nachtruhe?
-3. Soll die Umstellung der Partitionstabelle (einmal per USB) vor der Übergabe des ersten Geräts passieren? Dann muss das Gerät dafür nicht noch einmal zurück.
+## Entscheidung (Nutzer, 2026-10-23)
+- **Weg B:** Update von der TF-Karte. C bleibt als Rettungsweg, A entfällt.
+- **Keine Bedienung während des Updates** („sicherstellen, dass während des Updates keine Interaktion stattfindet“):
+  - Während des Schreibens (etwa eine Minute) nimmt Kuboli keine Eingaben an. Touch, Tasten, Hochheben und Kippen werden ignoriert; der Bildschirm bleibt dunkel.
+  - Eine Taste in dieser Zeit weckt Kuboli nicht. Erst nach dem leisen Neustart reagiert Kuboli wieder wie in der Nachtruhe.
+  - Das Update startet nur in der Nachtruhe, wenn der Bildschirm dunkel ist und nichts offen ist (kein Menü, kein Spiel, kein Wecker).
+  - Testfälle dazu: Tippen, Tasten und Hochheben während des Schreibens bleiben ohne Wirkung; danach ist alles wie vorher.
+
+## Offen
+- Die Umstellung der Partitionstabelle (einmal per USB) vor der Übergabe des ersten Geräts? Dann muss das Gerät dafür nicht noch einmal zurück.
