@@ -3,6 +3,8 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Tests: Eingefrorener Beispiel-Spielstand je ausgelieferter Version (`tests/fixtures/saves/`, erzeugt mit `make -C tests fixture VERSION=…`). Jede neue Firmware muss ihn mit unveränderten Werten laden und seine Bytes beim Speichern unverändert lassen (Gegenprobe: zwei vertauschte Felder in Schreib- und Lesecode, die die bisherigen Tests nicht bemerken).
+- Doku: Checkliste zur Übergabe eines Geräts an ein Kind ([docs/uebergabe.md](docs/uebergabe.md)).
 - Speicheraufteilung für Updates von der TF-Karte (ADR 0021): zwei App-Fächer und ein Auswahlfach, Rückfall auf die vorige Firmware im Bootloader an; der Spielstand bleibt an seinem Platz (am Board geprüft). Neue Prüfung `tools/check-partitions.py` bei jedem Firmware-Build. NVS 16 statt 24 KB (ungenutzt).
 - Doku: Vorlage für Firmware-Updates durch Eltern ([ADR 0021](docs/adr/0021-updates.md)).
 - Spiele nach dem Board-Test (Nutzer, 2026-10-23):

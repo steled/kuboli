@@ -3,7 +3,7 @@ COMP := ../firmware/components
 CFLAGS := -std=c11 -g -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
           -fno-sanitize-recover=all -I$(COMP)/pet_core/include -I$(COMP)/pet_core -I$(COMP)/storage/include \
           -I$(COMP)/gesture/include -I$(COMP)/timeutil/include -I$(COMP)/minigame/include
-SRCS := test_main.c test_pet.c test_save.c test_props.c test_games.c $(COMP)/minigame/hide.c $(COMP)/minigame/ball.c $(COMP)/minigame/catch.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c \
+SRCS := test_main.c test_pet.c test_save.c save_sample.c test_props.c test_games.c $(COMP)/minigame/hide.c $(COMP)/minigame/ball.c $(COMP)/minigame/catch.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c \
         $(COMP)/storage/storage.c $(COMP)/storage/save.c \
         $(COMP)/gesture/gesture_shake.c $(COMP)/timeutil/timeutil.c
 
@@ -53,3 +53,11 @@ fuzz: | build
 	mkdir -p build/fuzz-corpus
 	./build/fuzz_save -max_total_time=$(FUZZ_SECONDS) -max_len=1024 -print_final_stats=1 \
 	    build/fuzz-corpus
+
+# The frozen sample save of a shipped version (ADR 0021): make -C tests fixture VERSION=v0.9.0
+.PHONY: fixture
+fixture: | build
+	test -n "$(VERSION)" && test ! -e fixtures/saves/$(VERSION).bin
+	$(CC) $(CFLAGS) -I. tools/gen_save.c save_sample.c $(COMP)/storage/save.c $(COMP)/storage/storage.c $(COMP)/pet_core/pet_core.c \
+	    $(COMP)/pet_core/pet_balance.c $(COMP)/timeutil/timeutil.c -o build/gen_save
+	./build/gen_save fixtures/saves/$(VERSION).bin

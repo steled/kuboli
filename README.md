@@ -23,7 +23,7 @@ Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16
 - **Eltern-Menü** (drei Sekunden auf die obere Leiste drücken): Uhrzeit, automatische Sommerzeit, Nachtruhe, Lautstärke, „Neues Kuboli“.
 - **Gedächtnis und Akku:** Spielstand und Einstellungen bleiben über Ausschalten und leeren Akku erhalten. Kuboli spart Strom bei dunklem Bildschirm und sagt, wann es geladen werden möchte.
 
-Einen Text, mit dem Eltern Kuboli ihren Kindern vorstellen können, gibt es in [docs/vorlesetext.md](docs/vorlesetext.md).
+Einen Text, mit dem Eltern Kuboli ihren Kindern vorstellen können, gibt es in [docs/vorlesetext.md](docs/vorlesetext.md). Was vor der Übergabe an ein Kind zu tun ist: [docs/uebergabe.md](docs/uebergabe.md).
 
 ## Hardware
 [Waveshare ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16): ESP32-S3 mit 8 MB PSRAM und 16 MB Flash, 480 × 480 AMOLED mit Touch, Lagesensor, Uhr, Lautsprecher, LiPo-Akku mit Ladechip. Details und Quellen: [docs/hardware.md](docs/hardware.md).

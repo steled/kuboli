@@ -1,0 +1,37 @@
+# Kuboli übergeben
+
+Eine Checkliste für die Übergabe eines Geräts an ein Kind. Den Alltag mit Kuboli beschreibt der Eltern-Teil im [Vorlesetext](vorlesetext.md).
+
+## Vor der Übergabe (Entwickler)
+1. **Firmware:** Eine getaggte Version aufspielen, nicht einen beliebigen Zwischenstand.
+   - Die Version steht im Start-Log und auf der Admin-Seite.
+   - Zu jeder ausgelieferten Version gibt es einen eingefrorenen Beispiel-Spielstand (`tests/fixtures/saves/`, [ADR 0021](adr/0021-updates.md)). So lädt jede spätere Firmware den Spielstand des Kindes.
+2. **Speicheraufteilung mit zwei App-Fächern:** Sie ist Voraussetzung für spätere Updates von der TF-Karte ([ADR 0021](adr/0021-updates.md)). Prüfen: Im Start-Log steht „app ota_0“ oder „app ota_1“.
+3. **Sicherung:** Den ganzen Flash auf dem PC sichern (`esptool read-flash 0 0x1000000 …`, nicht ins Repo).
+4. **microSD-Karte herausnehmen.** Kuboli braucht sie im Alltag nicht, und eine herausgezogene Karte ist ein Kleinteil. Für ein Update stecken die Eltern sie später kurz ein.
+5. **Voll laden,** bis Kuboli „Das Kabel darf ab.“ sagt.
+
+## Einstellungen im Eltern-Menü
+Das Eltern-Menü öffnet sich, wenn man drei Sekunden lang auf die Leiste mit den Symbolen oben drückt.
+
+1. **Uhr und Datum** stellen, **Sommerzeit automatisch** anlassen (Deutschland).
+2. **Nachtruhe** an den Alltag des Kindes anpassen (Standard 19:30 bis 7:00 Uhr). In der Nachtruhe schläft Kuboli, es gibt keine Töne, und Spiele gehen nicht.
+3. **Lautstärke** einstellen.
+4. **PIN** (Seite 1, „PIN“), wenn das Kind das Eltern-Menü nicht öffnen soll.
+   - Eine PIN wählen, die das Kind nicht errät.
+   - Vergessen: Kuboli per USB an einen PC mit dem Projekt hängen und `tools/pin-reset.py` ausführen.
+5. **Neues Kuboli** (Seite 2): Damit beginnt das Kind mit einem frischen Kuboli im Geschenkpaket und packt es selbst aus. Die Einstellungen bleiben dabei erhalten. Ohne diesen Schritt übernimmt das Kind das Kuboli aus der Testphase.
+
+## Dem Kind zeigen
+- Den [Vorlesetext](vorlesetext.md) gemeinsam lesen.
+- Einmal zusammen füttern, waschen und ein Spiel spielen.
+- Sagen, dass Kuboli nicht sterben kann und sich auch über Pausen freut.
+
+## Sicherheit
+- **Akku (LiPo):** nicht unbeaufsichtigt laden, nicht beschädigen oder quetschen, nicht in der Wärme liegen lassen.
+- Kein Funk: Kuboli hat weder WLAN noch Bluetooth, und das Mikrofon ist aus.
+
+## Wenn etwas ist
+- **Uhr falsch** (nach leerem Akku): im Eltern-Menü neu stellen.
+- **Kuboli reagiert nicht:** die PWR-Taste lange drücken. Nach 4 Sekunden schaltet Kuboli aus, ein kurzer Druck startet es wieder. Der Spielstand bleibt.
+- **Updates:** Bis die Updates von der TF-Karte fertig sind, nur per USB durch die Entwickler.

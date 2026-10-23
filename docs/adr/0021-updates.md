@@ -161,6 +161,9 @@ B erfüllt die Wünsche des Nutzers am direktesten:
 - **Board (erstes Gerät):**
   - Vorher den ganzen Flash gesichert (`~/kuboli-backup/kuboli-before-ota-2026-10-23.bin`, SHA-256 5a6215e9…b7a8).
   - Danach startet Kuboli aus `ota_0`, und der Spielstand ist geladen (`persist: load: ok`, Folgenummer 132).
-- **Offen für die Umsetzung von B:**
-  - Ein echter Spielstand als Datei im Repo für den Test der alten Spielstände. Der des ersten Geräts enthält die PIN, also nur ohne PIN oder mit neutralisierter PIN (keine Geheimnisse im Repo).
-  - Der Rückfall-Test mit kaputter Firmware am zweiten Gerät.
+- **Alte Spielstände:** Der Test ist umgesetzt (2026-10-23).
+  - `tests/save_sample.c` enthält das Beispiel.
+  - `make -C tests fixture VERSION=v0.9.0` friert die Datei ein.
+  - `test_save_fixtures` prüft die Werte und dass die alten Bytes beim erneuten Speichern gleich bleiben.
+  - Gegenprobe: zwei Felder in Schreib- und Lesecode vertauscht. Nur dieser Test schlägt an, die Rundlauf-Tests nicht.
+- **Offen für die Umsetzung von B:** der Rückfall-Test mit kaputter Firmware am zweiten Gerät.

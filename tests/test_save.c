@@ -2,7 +2,10 @@
 #include <stdint.h>
 #include <string.h>
 
+#include <stdio.h>
+
 #include "save.h"
+#include "save_sample.h"
 #include "storage.h"
 #include "test_common.h"
 
@@ -445,8 +448,52 @@ static void test_bad_flash(void)
     CHECK(save_erase_all(&f, NULL) == SAVE_INVALID);
 }
 
+/* Every frozen sample save of a shipped version (ADR 0021) still loads: decoded, it holds the
+ * sample's values, and written again by today's encoder its old bytes come out unchanged (new
+ * fields appended). Add a line for every release: make -C tests fixture VERSION=... */
+static const char *const k_fixtures[] = {
+    "fixtures/saves/v0.9.0.bin",
+};
+
+static void test_save_fixtures(void)
+{
+    save_data_t want;
+    save_sample(&want);
+    for (size_t i = 0; i < sizeof(k_fixtures) / sizeof(k_fixtures[0]); i++) {
+        uint8_t old[SAVE_RECORD_MAX];
+        FILE *f = fopen(k_fixtures[i], "rb");
+        CHECK(f != NULL);
+        if (!f) {
+            continue;
+        }
+        const size_t n = fread(old, 1, sizeof(old), f);
+        fclose(f);
+        save_data_t got;
+        uint32_t seq = 0;
+        CHECK(save_decode(old, n, &got, &seq) == SAVE_OK);
+        /* the values (fields of that version; a later one adds its new fields' defaults here) */
+        for (int k = 0; k < PET_NEED_COUNT; k++) {
+            CHECK(got.pet.need[k] == want.pet.need[k]);
+        }
+        CHECK(got.pet.last_utc == want.pet.last_utc && got.pet.age_s == want.pet.age_s);
+        CHECK(got.pet.asleep == want.pet.asleep && got.pet.teeth_due == want.pet.teeth_due);
+        CHECK(got.pet.hatch_utc == want.pet.hatch_utc && got.pet.stars == want.pet.stars);
+        CHECK(got.pet.themes == want.pet.themes && got.pet.theme == want.pet.theme);
+        CHECK(got.pet.grown == want.pet.grown && got.pet.theme_day == want.pet.theme_day);
+        CHECK(got.settings.night_start_min == want.settings.night_start_min &&
+              got.settings.volume == want.settings.volume && !got.settings.pin_on);
+        CHECK(got.saved_utc == want.saved_utc);
+        /* written again today: the old payload bytes unchanged, anything new appended */
+        uint8_t now[SAVE_RECORD_MAX];
+        const size_t m = save_encode(&got, seq, now, sizeof(now));
+        CHECK(m >= n);
+        CHECK(memcmp(now + SAVE_HEADER_LEN, old + SAVE_HEADER_LEN, n - SAVE_HEADER_LEN) == 0);
+    }
+}
+
 void test_save(void)
 {
+    test_save_fixtures();
     test_format();
     test_slots();
     test_power_loss();
