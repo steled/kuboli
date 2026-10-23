@@ -107,7 +107,16 @@ static void forgotten(int which)
         return;
     }
     EXPECT(!traced("game closed"), "%s: closed although touched:\n%s", k_name[which], trace_text());
-    run_for(12000);
+    /* the end: the screen goes dark first, the game closes in the dark; no main screen flashes
+     * up before (user, 2026-10-23) */
+    for (int i = 0; i < 120; i++) {
+        run_for(100);
+        EXPECT(game().open || !sim_display_on(), "%s: the main screen shows before it gets dark",
+               k_name[which]);
+        if (!game().open && !sim_display_on()) {
+            break;
+        }
+    }
     EXPECT(!game().open && traced("game idle") && traced("game closed, played 1") &&
                traced("action play ok"),
            "%s: a forgotten game did not end as played:\n%s", k_name[which], trace_text());

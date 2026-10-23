@@ -15,7 +15,7 @@
 #define CARRY 64 /* Kuboli carries the ball this far to its left, and waits so beside it */
 #define KUBOLI_HOME_X (MG_BALL_HOME_X + CARRY)
 #define CONTACT (MG_BALL_R + 30) /* Kuboli (64 px wide) touches the ball: a step from its place */
-#define NUDGE_SPEED (350 * FP)   /* a gentle push, away from Kuboli */
+#define NUDGE_SPEED (600 * FP)   /* a short kick, away from Kuboli: the ball rolls off */
 #define GLIDE_SPEED (500 * FP)   /* the caught ball glides to Kuboli's side, no jump */
 #define CATCH_AFTER_MS 400       /* no catch at once: the push must be seen, also a soft throw */
 #define SUBSTEP_MS 10
@@ -173,7 +173,10 @@ static void substep(mg_ball_t *b, uint32_t ms)
                 b->phase = MG_BALL_FETCHING;
             }
         }
-        follow(b, ms);
+        if (!b->nudged || b->phase == MG_BALL_FETCHING ||
+            speed2(b->x - b->kx, b->y - b->ky) < (int64_t)(CONTACT - 4) * FP * (CONTACT - 4) * FP) {
+            follow(b, ms); /* after its own kick it watches the ball roll, unless it comes back */
+        }
         b->flight_ms += ms;
         const int64_t d2 = speed2(b->x - b->kx, b->y - b->ky);
         /* its own push rolls out first: the hint is to be seen */

@@ -142,6 +142,7 @@ SIM_TEST(ball_every_look)
             set_pet(&s);
             start_ball();
             expect_game_look(st, th);
+            expect_game_eyes_shine(st, th);
             for (int k = 0; k < 4; k++) {
                 if (!wait_ready()) {
                     EXPECT(false, "stage %d theme %d throw %d: the ball is not ready", st, th, k);

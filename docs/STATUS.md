@@ -6,7 +6,7 @@ Stand: 2026-10-19. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 **Stand 2026-10-21:** Board läuft mit Stand `aa839cb`. Seit 2026-10-19 dazu: Sterne und Themes, LVGL 9.6, Fixes für Akku-Log (Display-DMA in kleinen Stücken statt Kopie ganzer Bilder), Eltern-Menü per Langdruck auf der ganzen Leiste, Partyhut (dreht mit, im Kopfstand und auf der Seite ganz sichtbar), Tiefschlaf nach 30 min, **Wachsen als Szene mit Geburtstagstorte** (Kind am 7. Tag, groß am 1. Monats-Geburtstag, nach Antippen; am Board getestet). Diagnose: Core Dump in Partition `coredump`, Watchdog-Notiz und Rücksprung-Adressen auf der Admin-Seite (`CRASH` über USB). CI läuft nur noch für betroffene Bereiche (Runner-Minuten, Free Tier).
 
 Als Nächstes:
-- **Punkte des Nutzers zu den Spielen (2026-10-22/23): umgesetzt 2026-10-23, Board-Test mit allen vier steht aus:**
+- **Punkte des Nutzers zu den Spielen (2026-10-22/23): umgesetzt und am Board getestet 2026-10-23; Rückmeldungen (Anschubsen als kurzer Tipp, dunkel vor dem Spielende, Kuboli 112 px mit Glanzpunkten) umgesetzt, erneuter Board-Test steht aus:**
   1. ✔ 2026-10-23 Im Spiel bleibt der Bildschirm an; ein vergessenes Spiel endet nach 2 min ohne Eingabe (ADR 0020). Läuft ein Spiel in die Nachtruhe, kein Kopfschütteln mehr danach. Board-Test steht aus.
   2. ✔ 2026-10-23 Das Anschubsen beim Ball (Nutzer) läuft ohne Sprünge, mit Tests je Bild (ADR 0020). Board-Test steht aus.
   3. ✔ 2026-10-23 Alle 7 Themes × 3 Stufen in allen Spielen getestet, mit Prüfung, dass der Spiel-Kuboli Theme und Stufe des großen trägt. Dabei eine Testlücke geschlossen: Die Spielpause hatte die Prüfungen ab dem 5. Spiel still übersprungen.

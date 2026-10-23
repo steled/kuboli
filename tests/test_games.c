@@ -573,8 +573,64 @@ static void test_ball_no_overlap(void)
     }
 }
 
+/* the nudge is a short kick (user, 2026-10-23: it looked like pushing the ball along): Kuboli
+ * stays where it kicked while the ball rolls well away, and only then fetches it */
+static void test_ball_kick_then_fetch(void)
+{
+    for (uint32_t seed = 1; seed <= 20; seed++) {
+        mg_ball_t b;
+        mg_ball_init(&b, seed);
+        mg_ball_step(&b, MG_BALL_IDLE_MS);
+        for (int i = 0; i < 100 && b.phase == MG_BALL_NUDGING; i++) {
+            mg_ball_step(&b, 20);
+        }
+        CHECK(b.phase == MG_BALL_FLYING);
+        const int32_t bx = b.x, by = b.y;
+        int32_t far = 0, apart = 0;
+        while (b.phase == MG_BALL_FLYING) {
+            const int32_t kx = b.kx, ky = b.ky;
+            const int32_t ex = mg_ball_px(b.x - b.kx), ey = mg_ball_px(b.y - b.ky);
+            mg_ball_step(&b, 20);
+            const int32_t dx = mg_ball_px(b.x - b.kx), dy = mg_ball_px(b.y - b.ky);
+            if (ex * ex + ey * ey > (MG_BALL_R + 40) * (MG_BALL_R + 40) &&
+                b.phase == MG_BALL_FLYING) {
+                CHECK(b.kx == kx && b.ky == ky); /* it watches the ball roll */
+            }
+            const int32_t d = max_abs(mg_ball_px(b.x - bx), mg_ball_px(b.y - by));
+            far = d > far ? d : far;
+            const int32_t sep = max_abs(dx, dy);
+            apart = sep > apart ? sep : apart;
+        }
+        CHECK(far >= 150);   /* rolled well away */
+        CHECK(apart >= 120); /* away from Kuboli too: it did not push it along */
+        CHECK(b.phase == MG_BALL_FETCHING || b.phase == MG_BALL_BRINGING);
+    }
+}
+
+/* after its kick Kuboli watches, but a ball rolling back at it makes it step aside */
+static void test_ball_kick_rolls_back(void)
+{
+    mg_ball_t b;
+    mg_ball_init(&b, 1);
+    b.phase = MG_BALL_FLYING;
+    b.nudged = true;
+    b.flight_ms = 1000;
+    b.x = 200 * 16;
+    b.y = b.ky = 300 * 16;
+    b.kx = 300 * 16;
+    b.vx = 250 * 16; /* back towards Kuboli, gently */
+    b.vy = 0;
+    for (int i = 0; i < 200 && b.phase == MG_BALL_FLYING; i++) {
+        mg_ball_step(&b, 20);
+        CHECK(mg_ball_px(b.kx - b.x) >= MG_BALL_R + 20);
+    }
+    CHECK(b.kx > 300 * 16); /* it stepped back */
+}
+
 void test_games(void)
 {
+    test_ball_kick_rolls_back();
+    test_ball_kick_then_fetch();
     test_ball_no_overlap();
     test_ball_no_jumps();
     test_ball_nudge_by_kuboli();

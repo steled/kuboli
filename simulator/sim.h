@@ -111,6 +111,9 @@ const ui_settings_t *sim_saved_settings(void);
 bool play_hide_game(int misses);
 /* the game's Kuboli wears the stage and theme of the big one (st, th: for the message) */
 void expect_game_look(int st, int th);
+/* the game's Kuboli (visible, standing) has a white sparkle in each eye like the big one (user,
+ * 2026-10-23: the eyes looked dead) */
+void expect_game_eyes_shine(int st, int th);
 
 /* a pixel of the last rendered screen */
 lv_color_t sim_pixel(int32_t x, int32_t y);

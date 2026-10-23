@@ -105,6 +105,27 @@ Entwurf mit Skizzen: Artifact „Kubolis Spielecke“ (2026-10-22).
   - Weckton, kritischer Akku, Speicher.
 - **Messwerte:** höchstens 36,4 KB LVGL-Speicher im 32-Bit-Build, 2,9 % des Bildschirms je Bild neu gezeichnet.
 
+## Nach dem Board-Test (2026-10-23)
+- **Anschubsen:** „Sieht sauberer aus, aber eher als ob er den Ball vor sich her schiebt.“
+  - Jetzt ein kurzer Tipp mit 600 px/s: Kuboli bleibt stehen und schaut dem Ball nach. Erst wenn der Ball liegt, holt er ihn.
+  - Rollt der Ball auf ihn zurück, weicht er aus.
+  - Tests:
+    - Kuboli rührt sich nicht, solange der Ball fern ist.
+    - Der Ball rollt mindestens 150 px weit und kommt mindestens 120 px von Kuboli weg.
+    - Ausweichen bei einem zurückrollenden Ball.
+  - Gegenproben: Mitlaufen beim eigenen Schubs, kein Ausweichen.
+- **Vergessenes Spiel:** „Springt scheinbar auf den Hauptschirm zurück und geht dann aus.“
+  - Jetzt geht zuerst der Bildschirm aus; das schließt das Spiel wie bisher beim Ausschalten.
+  - Test: Zu keinem Zeitpunkt ist der Hauptschirm bei eingeschaltetem Bildschirm zu sehen.
+- **Herzen fangen:** „Kuboli könnte etwas kleiner sein, sein Gesicht sieht etwas tot aus, die Augen sind komplett schwarz.“
+  - Größe und Fang:
+    - Körper 112 px.
+    - Mitte bei y 312.
+    - Fangbreite 64 px.
+  - Der Spiel-Kuboli (`ui_kuboli_preview`, auch im Kinder-Menü) hat jetzt wie der große einen weißen Glanzpunkt in jedem Auge und den Lichtschimmer oben auf dem Körper.
+  - Test: weiße Glanzpunkte in beiden Augen, in allen Stufen und Themes bei Ball werfen und Herzen fangen.
+  - Messwerte: 36,8 KB LVGL-Speicher im 32-Bit-Build, 8,9 % des Bildschirms je Bild.
+
 ## Herzen fangen: größer und Wischen überall (2026-10-23)
 - **Nutzer:** „Kuboli ist zu klein, er wird durch den Finger komplett verdeckt, auch bei einem Kind.“ Gewählt: „Größer + Wischen überall“.
 - **Größe:** Kuboli ist in diesem Spiel doppelt so groß (Körper 128 px statt 64).

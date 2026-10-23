@@ -519,7 +519,7 @@ static bool finger_moved(void)
 }
 
 #define TIME_BAR_W 200
-#define CATCH_S (MG_CATCH_KUBOLI_R * 2) /* twice the other games' Kuboli (user, 2026-10-23) */
+#define CATCH_S (MG_CATCH_KUBOLI_R * 2) /* nearly twice the other games' Kuboli (user) */
 #define CATCH_BODY_Y (CATCH_S / 2 + CATCH_S * 3 / 10) /* body top in its wrapper, as KUB_BODY_Y */
 #define CATCH_PLAYED_MS 10000 /* without a heart caught, this long counts as played */
 

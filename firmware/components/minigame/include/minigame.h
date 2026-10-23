@@ -100,9 +100,9 @@ static inline int32_t mg_ball_px(int32_t v)
 #define MG_CATCH_HEART_R 20
 /* Kuboli is twice as big here as in the other games, so a finger does not cover it (user,
  * 2026-10-23) */
-#define MG_CATCH_KUBOLI_R 64  /* half its body */
-#define MG_CATCH_KUBOLI_Y 304 /* its centre: at the bottom of the field, above the close button */
-#define MG_CATCH_REACH 72     /* a heart this close to Kuboli's centre (sideways) is caught */
+#define MG_CATCH_KUBOLI_R 56  /* half its body (a bit smaller than twice: user, 2026-10-23) */
+#define MG_CATCH_KUBOLI_Y 312 /* its centre: at the bottom of the field, above the close button */
+#define MG_CATCH_REACH 64     /* a heart this close to Kuboli's centre (sideways) is caught */
 #define MG_CATCH_X1 (MG_BALL_X1 + 30) /* where hearts fall */
 #define MG_CATCH_X2 (MG_BALL_X2 - 30)
 #define MG_CATCH_KX1 96 /* Kuboli's centre stays here: the figure with its ears on the screen */

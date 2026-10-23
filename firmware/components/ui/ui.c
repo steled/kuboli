@@ -1388,10 +1388,11 @@ static void tick_cb(lv_timer_t *t)
         parents_done(false, false, 0, &u.settings); /* not saved: st is not used */
     }
     /* a running game keeps the screen on too (user, 2026-10-22); a forgotten one ends after
-     * 2 min without input, as with the close button, and the screen goes dark as usual */
+     * 2 min without input: the screen goes dark first, which closes the game as with the close
+     * button, so the main screen does not flash up before (user, 2026-10-23) */
     if (ui_games_playing() && inactive > UI_GAME_IDLE_MS) {
         trace("game idle");
-        ui_games_close();
+        ui_set_screen_on(false);
     }
     const uint32_t idle = ui_parents_is_open() || ui_games_playing() ? 0 : inactive;
     if (u.controls_shown && idle > CONTROLS_HIDE_MS) {

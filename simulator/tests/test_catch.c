@@ -83,7 +83,7 @@ SIM_TEST(catch_by_finger)
     tap(game().tile_catch.x, game().tile_catch.y);
     run_for(300);
     EXPECT(game().catching && traced("game catch start"), "catching hearts did not start");
-    EXPECT(game().kub_size == 128, "Kuboli is %d px, not twice as big", (int)game().kub_size);
+    EXPECT(game().kub_size >= 100, "Kuboli is only %d px", (int)game().kub_size);
     const ui_games_debug_t g0 = game();
     EXPECT(g0.kub_pos.y + g0.kub_size / 2 + 4 <= g0.close.y - 36,
            "Kuboli's body reaches the close button");
@@ -189,7 +189,9 @@ SIM_TEST(catch_every_look)
             s.theme = (uint8_t)th;
             set_pet(&s);
             start_catch();
+            run_for(400); /* the hop lands */
             expect_game_look(st, th);
+            expect_game_eyes_shine(st, th);
             for (int k = 0; k < 6; k++) { /* to both edges and back */
                 swipe_by(k % 2 ? 300 : -300, 300);
                 swipe_by(k % 2 ? 300 : -300, 300);
