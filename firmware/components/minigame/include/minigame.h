@@ -59,6 +59,7 @@ bool mg_hide_done(const mg_hide_t *h);
 
 typedef enum {
     MG_BALL_READY = 0, /* the ball waits at home for the child */
+    MG_BALL_NUDGING,   /* nobody threw: Kuboli walks to the ball to push it (a hint) */
     MG_BALL_FLYING,    /* thrown, bouncing off the edges, slowing down */
     MG_BALL_FETCHING,  /* it lies still; Kuboli is on its way (it runs after it while flying) */
     MG_BALL_BRINGING,  /* caught: Kuboli carries it home */
@@ -68,13 +69,14 @@ typedef enum {
 typedef struct {
     uint32_t rng;
     mg_ball_phase_t phase;
-    uint8_t throws;   /* finished throws (brought back) */
-    int32_t x, y;     /* ball centre, 1/16 px */
-    int32_t vx, vy;   /* 1/16 px per second */
-    int32_t kx, ky;   /* Kuboli's centre, 1/16 px */
-    uint32_t idle_ms; /* time at home without a throw */
-    bool caught;      /* the moment of the catch (one step), for the sound */
-    bool nudged;      /* the last throw was Kuboli's own nudge */
+    uint8_t throws;     /* finished throws (brought back) */
+    int32_t x, y;       /* ball centre, 1/16 px */
+    int32_t vx, vy;     /* 1/16 px per second */
+    int32_t kx, ky;     /* Kuboli's centre, 1/16 px */
+    uint32_t idle_ms;   /* time at home without a throw */
+    uint32_t flight_ms; /* time since the throw or push: Kuboli catches only after a moment */
+    bool caught;        /* the moment of the catch (one step), for the sound */
+    bool nudged;        /* the last throw was Kuboli's own nudge */
 } mg_ball_t;
 
 void mg_ball_init(mg_ball_t *b, uint32_t seed);

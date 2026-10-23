@@ -359,12 +359,18 @@ static void ball_place(void)
     lv_obj_set_pos(g.ball, mg_ball_px(g.ballg.x) - 32, mg_ball_px(g.ballg.y) - 32);
 }
 
+/* Kuboli's way for the hops; standing still, the hop under way still lands (no snap) */
+static void hop_on(int32_t moved)
+{
+    const int32_t left = (48 - g.hop_dist % 48) % 48;
+    g.hop_dist += moved ? moved : LV_MIN(left, 6);
+}
+
 static void kub_place(void)
 {
     /* little hops while it runs: up and down along its way */
     const int32_t phase = g.hop_dist % 48;
-    const int32_t hop =
-        g.ballg.phase == MG_BALL_READY ? 0 : HOP_PX - LV_ABS(phase - 24) * HOP_PX / 24;
+    const int32_t hop = HOP_PX - LV_ABS(phase - 24) * HOP_PX / 24;
     lv_obj_set_pos(g.kub, mg_ball_px(g.ballg.kx) - KUB_W / 2,
                    mg_ball_px(g.ballg.ky) - KUB_BODY_Y - KUB_S / 2 - hop);
 }
@@ -393,8 +399,8 @@ static void frame_cb(lv_timer_t *t)
     const mg_ball_phase_t was = g.ballg.phase;
     const int32_t kx = g.ballg.kx, ky = g.ballg.ky;
     mg_ball_step(&g.ballg, dt);
-    g.hop_dist += mg_ball_px(LV_ABS(g.ballg.kx - kx) + LV_ABS(g.ballg.ky - ky));
-    if (was == MG_BALL_READY && g.ballg.phase == MG_BALL_FLYING && g.ballg.nudged) {
+    hop_on(mg_ball_px(LV_ABS(g.ballg.kx - kx) + LV_ABS(g.ballg.ky - ky)));
+    if (was == MG_BALL_READY && g.ballg.phase == MG_BALL_NUDGING) {
         trace("game ball nudge", 0, 0);
     }
     if (g.ballg.caught) {
@@ -516,7 +522,7 @@ static void catch_frame(uint32_t dt)
     }
     const int32_t kx = g.catchg.kx;
     mg_catch_step(&g.catchg, dt);
-    g.hop_dist += mg_ball_px(LV_ABS(g.catchg.kx - kx));
+    hop_on(mg_ball_px(LV_ABS(g.catchg.kx - kx)));
     for (int i = 0; i < MG_CATCH_HEARTS; i++) {
         const mg_heart_t *h = &g.catchg.heart[i];
         lv_obj_set_hidden(g.heart[i], !h->on);
@@ -527,7 +533,7 @@ static void catch_frame(uint32_t dt)
     const int32_t phase = g.hop_dist % 48;
     const int32_t hop = HOP_PX - LV_ABS(phase - 24) * HOP_PX / 24;
     lv_obj_set_pos(g.kub, mg_ball_px(g.catchg.kx) - KUB_W / 2,
-                   MG_CATCH_KUBOLI_Y - KUB_BODY_Y - KUB_S / 2 - (kx != g.catchg.kx ? hop : 0));
+                   MG_CATCH_KUBOLI_Y - KUB_BODY_Y - KUB_S / 2 - hop);
     if (g.catchg.caught_now) {
         sound(UI_GAME_SOUND_HIT);
         lv_label_set_text_fmt(g.count, "%u", (unsigned)g.catchg.caught);
@@ -773,6 +779,9 @@ void ui_games_debug(ui_games_debug_t *d)
     }
     if (g.tile_catch) {
         d->tile_catch = centre(g.tile_catch);
+    }
+    if (g.kub) {
+        d->kub_drawn = centre(g.kub);
     }
     d->catching = g.catch_on;
     if (g.catch_on) {

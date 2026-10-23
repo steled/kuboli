@@ -34,8 +34,9 @@ typedef struct {
     bool open, chooser, hide, waiting, ball, ball_ready, catching;
     uint8_t round, hits, kuboli_place, throws, caught, spawned;
     lv_point_t tile_hide, tile_ball, tile_catch, bush[3], close; /* centres; bushes by place */
-    lv_point_t ball_pos, kub_pos;
-    int32_t heart_x; /* the lowest falling heart, -1: none */
+    lv_point_t ball_pos, kub_pos; /* ball: drawn centre; Kuboli: where the rules have it */
+    lv_point_t kub_drawn;         /* Kuboli as drawn, with its hops */
+    int32_t heart_x;              /* the lowest falling heart, -1: none */
 } ui_games_debug_t;
 void ui_games_debug(ui_games_debug_t *d);
 /* shows or hides the game's Kuboli (the test of the hiding place compares the two pictures) */

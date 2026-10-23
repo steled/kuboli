@@ -4,6 +4,13 @@
 #include "minigame.h"
 #include "test_common.h"
 
+static int32_t max_abs(int32_t a, int32_t b)
+{
+    a = a < 0 ? -a : a;
+    b = b < 0 ? -b : b;
+    return a > b ? a : b;
+}
+
 /* plays a whole game: taps the right place (hit) or the next one (miss) */
 static void play(mg_hide_t *h, bool hit, int *swaps_seen)
 {
@@ -181,7 +188,7 @@ static void test_ball_idle_nudge(void)
     }
     CHECK(b.phase == MG_BALL_READY);
     mg_ball_step(&b, 200);
-    CHECK(b.phase == MG_BALL_FLYING && b.nudged);
+    CHECK(b.phase != MG_BALL_READY && b.nudged); /* Kuboli is on its way to push it */
     bool left = false;
     int catches = 0;
     until_home(&b, 20000, &left, &catches);
@@ -373,8 +380,90 @@ static void test_ball_lies_still(void)
     CHECK(!left && catches == 1 && b.throws == 1);
 }
 
+/* Nothing jumps (user, 2026-10-23: the nudge looked unclean): in every 20 ms step the ball moves
+ * at most as far as its speed allows (also when caught and carried home), Kuboli at most as far
+ * as it runs. Whole games with Kuboli's own nudges in between. */
+static void test_ball_no_jumps(void)
+{
+    const int32_t max_ball = 1600 * 20 / 1000 + 2, max_kub = 280 * 20 / 1000 + 2; /* px */
+    for (uint32_t seed = 1; seed <= 40; seed++) {
+        mg_ball_t b;
+        mg_ball_init(&b, seed);
+        int nudges = 0;
+        for (int t = 0; t < 120000 / 20 && !mg_ball_done(&b); t++) {
+            if (b.phase == MG_BALL_READY && b.idle_ms > 5000 && t % 3 == 0 && nudges >= 1) {
+                mg_ball_throw(&b, mg_ball_px(b.x), mg_ball_px(b.y),
+                              (int32_t)(seed * 37 % 900) - 450, -700);
+            }
+            const int32_t bx = mg_ball_px(b.x), by = mg_ball_px(b.y);
+            const int32_t kx = mg_ball_px(b.kx), ky = mg_ball_px(b.ky);
+            const mg_ball_phase_t was = b.phase;
+            mg_ball_step(&b, 20);
+            nudges += was == MG_BALL_READY && b.phase != MG_BALL_READY && b.nudged;
+            const int32_t db = max_abs(mg_ball_px(b.x) - bx, mg_ball_px(b.y) - by);
+            const int32_t dk = max_abs(mg_ball_px(b.kx) - kx, mg_ball_px(b.ky) - ky);
+            CHECK(db <= max_ball);
+            CHECK(dk <= max_kub);
+        }
+        CHECK(nudges >= 1);
+    }
+}
+
+/* the nudge: Kuboli first walks to the ball, then pushes it away from itself */
+static void test_ball_nudge_by_kuboli(void)
+{
+    mg_ball_t b;
+    mg_ball_init(&b, 12);
+    mg_ball_step(&b, MG_BALL_IDLE_MS + 20);
+    CHECK(b.nudged && b.vx == 0 && b.vy == 0); /* it does not roll off by itself */
+    int32_t dist = 0;
+    for (int i = 0; i < 200 && b.vx == 0 && b.vy == 0; i++) {
+        mg_ball_step(&b, 20);
+        const int32_t dx = mg_ball_px(b.x - b.kx), dy = mg_ball_px(b.y - b.ky);
+        dist = dx * dx + dy * dy;
+    }
+    CHECK(b.vx != 0 || b.vy != 0);
+    CHECK(dist <= (MG_BALL_R + 40) * (MG_BALL_R + 40)); /* Kuboli was at the ball */
+    /* away from Kuboli: the velocity points from Kuboli to the ball */
+    CHECK((int64_t)b.vx * (b.x - b.kx) + (int64_t)b.vy * (b.y - b.ky) > 0);
+}
+
+/* Kuboli runs after the ball but never into it; its own push rolls out before it fetches it */
+static void test_ball_no_overlap(void)
+{
+    for (uint32_t seed = 1; seed <= 30; seed++) {
+        mg_ball_t b;
+        mg_ball_init(&b, seed);
+        bool rolled_out = false;
+        for (int i = 0; i < 3000 && b.throws < 2; i++) {
+            if (b.phase == MG_BALL_READY && i > 1000) {
+                mg_ball_throw(&b, mg_ball_px(b.x), mg_ball_px(b.y),
+                              (int32_t)(seed * 53 % 600) - 300, -500);
+            }
+            const mg_ball_phase_t was = b.phase;
+            const bool nudged = b.nudged;
+            const int32_t v = max_abs(mg_ball_px(b.vx), mg_ball_px(b.vy));
+            mg_ball_step(&b, 20);
+            if (was == MG_BALL_FLYING || was == MG_BALL_FETCHING) {
+                /* touching is 60 px; rounding and Kuboli's step leave a little */
+                const int32_t dx = mg_ball_px(b.x - b.kx), dy = mg_ball_px(b.y - b.ky);
+                CHECK(dx * dx + dy * dy >= (MG_BALL_R + 24) * (MG_BALL_R + 24));
+            }
+            if (b.caught && nudged) {
+                rolled_out = v < 40; /* it lay still, or stopped in this very step */
+                CHECK(rolled_out);
+            }
+        }
+        CHECK(rolled_out); /* the first 1000 steps (20 s) bring a nudge */
+        CHECK(b.throws == 2);
+    }
+}
+
 void test_games(void)
 {
+    test_ball_no_overlap();
+    test_ball_no_jumps();
+    test_ball_nudge_by_kuboli();
     test_ball_lies_still();
     test_catch_reach();
     test_catch_perfect();

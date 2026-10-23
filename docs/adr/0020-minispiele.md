@@ -66,11 +66,20 @@ Entwurf mit Skizzen: Artifact „Kubolis Spielecke“ (2026-10-22).
   - Abprallen mit 80 % Schwung, Reibung, Kuboli läuft hinterher (280 px/s) und fängt den Ball, sobald er langsam ist.
   - Höchstgeschwindigkeit begrenzt. Ein Tipp ohne Bewegung ist kein Wurf.
   - Nach 15 s ohne Wurf schubst Kuboli den Ball selbst an. Das ist nur ein Hinweis („komm, spiel!“): Kuboli holt ihn zurück, aber es gibt keinen Punkt (Nutzer nach dem Board-Test, 2026-10-22).
+  - Ablauf ohne Sprünge (Nutzer, 2026-10-23: „sieht unsauber aus“):
+    - Kuboli wartet links neben dem Ball (64 px), geht bis zur Berührung (60 px) und schubst ihn von sich weg (350 px/s, etwas zufällig nach oben oder unten).
+    - Den eigenen Schubs lässt er ausrollen, erst dann holt er ihn.
+    - Kuboli läuft nie in den Ball hinein: Er läuft auf Berührungsabstand und weicht zurück, wenn der Ball auf ihn zurollt.
+    - Gefangen wird frühestens 0,4 s nach Wurf oder Schubs.
+    - Der gefangene Ball gleitet an Kubolis Seite (500 px/s); daheim sind beide genau an ihrem Platz.
+    - Der Hüpfer landet weich statt auf null zu springen.
   - Host-Tests: fünf Würfe in alle Richtungen bei 50 Startwerten, Ball bleibt im Feld, jeder Wurf wird einmal gefangen und in 12 s zurückgebracht, Abprallen (Gegenprobe: Ball klebt am Rand), große Zeitschritte, Anschubsen.
+  - Dazu: keine Sprünge je 20 ms, Schubs erst an der Berührung und von Kuboli weg, Mindestabstand beim Hinterherlaufen, Ausrollen vor dem Holen. Gegenproben: Ball springt zu Kuboli, Schubs aus der Ferne, Schubs zu Kuboli hin, Kuboli läuft zur Ballmitte, sofortiges Fangen.
 - **Oberfläche:** Der Ball folgt dem Finger, die Wurfgeschwindigkeit ergibt sich aus den letzten 100 ms der Bewegung, Kuboli hüpft beim Laufen. Ein Bildtakt von 20 ms treibt die Logik; Pausen über 100 ms (dunkler Bildschirm) zählen nicht als Flugzeit.
 - **Simulator-Tests** (`simulator/tests/test_ball.c`):
   - ganzes Spiel mit echten Wischbewegungen,
   - Tippen ohne Wurf, Anschubsen,
+  - jedes Bild (20 ms) über drei Würfe und einen Schubs: kein Sprung von Ball oder Kuboli, kein Sprung im Stand (Gegenproben: Hüpfer springt auf null, Ball springt zu Kuboli),
   - harte Würfe in alle Ecken in allen Stufen und drei Ohrformen mit Bildprüfung im Flug,
   - Abbruch im Flug, Bildschirm aus mit dem Ball in der Hand, Weckton,
   - Speicher und Zeichnen,

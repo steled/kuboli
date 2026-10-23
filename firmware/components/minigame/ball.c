@@ -12,8 +12,12 @@
 #define BOUNCE_KEEP 80         /* % of the speed kept at an edge */
 #define KUBOLI_SPEED (280 * FP)
 #define CATCH_DIST (MG_BALL_R + 36)
-#define KUBOLI_HOME_X (MG_BALL_HOME_X + 90) /* beside the ball, waiting */
-#define NUDGE_SPEED (500 * FP)
+#define CARRY 64 /* Kuboli carries the ball this far to its left, and waits so beside it */
+#define KUBOLI_HOME_X (MG_BALL_HOME_X + CARRY)
+#define CONTACT (MG_BALL_R + 30) /* Kuboli (64 px wide) touches the ball: a step from its place */
+#define NUDGE_SPEED (350 * FP)   /* a gentle push, away from Kuboli */
+#define GLIDE_SPEED (500 * FP)   /* the caught ball glides to Kuboli's side, no jump */
+#define CATCH_AFTER_MS 400       /* no catch at once: the push must be seen, also a soft throw */
 #define SUBSTEP_MS 10
 
 static uint32_t next_rand(mg_ball_t *b)
@@ -75,6 +79,7 @@ bool mg_ball_throw(mg_ball_t *b, int32_t x, int32_t y, int32_t vx, int32_t vy)
     b->y = clamp(y, MG_BALL_Y1 + MG_BALL_R, MG_BALL_Y2 - MG_BALL_R) * FP;
     b->vx = vx * FP;
     b->vy = vy * FP;
+    b->flight_ms = 0;
     b->nudged = false;
     b->phase = MG_BALL_FLYING;
     return true;
@@ -94,6 +99,13 @@ static void axis(int32_t *p, int32_t *v, int32_t lo, int32_t hi, uint32_t ms)
     *p = clamp(*p, lo, hi);
 }
 
+/* |d| without a square root, within ~6 % */
+static int32_t approx_len(int32_t dx, int32_t dy)
+{
+    const int32_t ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    return ax > ay ? ax + ay * 3 / 8 : ay + ax * 3 / 8;
+}
+
 /* Kuboli walks towards (tx, ty); true once there */
 static bool walk(mg_ball_t *b, int32_t tx, int32_t ty, uint32_t ms)
 {
@@ -105,12 +117,23 @@ static bool walk(mg_ball_t *b, int32_t tx, int32_t ty, uint32_t ms)
         b->ky = ty;
         return true;
     }
-    /* |d| without a square root: scale by step / |d| using the larger component as estimate */
-    int32_t ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
-    const int32_t len = ax > ay ? ax + ay * 3 / 8 : ay + ax * 3 / 8; /* within ~6 % of |d| */
+    const int32_t len = approx_len(dx, dy);
     b->kx += (int32_t)((int64_t)dx * step / len);
     b->ky += (int32_t)((int64_t)dy * step / len);
     return false;
+}
+
+/* Kuboli runs after the ball to touching distance, never into it (it steps back if the ball rolls
+ * towards it) */
+static void follow(mg_ball_t *b, uint32_t ms)
+{
+    const int32_t dx = b->kx - b->x, dy = b->ky - b->y;
+    const int32_t len = approx_len(dx, dy);
+    if (len == 0) {
+        return;
+    }
+    walk(b, b->x + (int32_t)((int64_t)dx * CONTACT * FP / len),
+         b->y + (int32_t)((int64_t)dy * CONTACT * FP / len), ms);
 }
 
 static void substep(mg_ball_t *b, uint32_t ms)
@@ -118,16 +141,26 @@ static void substep(mg_ball_t *b, uint32_t ms)
     switch (b->phase) {
     case MG_BALL_READY:
         b->idle_ms += ms;
-        if (b->idle_ms >= MG_BALL_IDLE_MS) { /* Kuboli nudges it: one of eight directions */
-            static const int8_t k_dir[8][2] = {{10, 0},  {7, -7}, {0, -10}, {-7, -7},
-                                               {-10, 0}, {-7, 7}, {0, 10},  {7, 7}};
-            const int d = (int)(next_rand(b) % 8);
-            b->vx = NUDGE_SPEED / 10 * k_dir[d][0];
-            b->vy = NUDGE_SPEED / 10 * k_dir[d][1];
+        if (b->idle_ms >= MG_BALL_IDLE_MS) { /* "come and play": Kuboli goes to push it */
             b->nudged = true;
-            b->phase = MG_BALL_FLYING;
+            b->phase = MG_BALL_NUDGING;
         }
         return;
+    case MG_BALL_NUDGING: {
+        const int32_t dx = b->x - b->kx, dy = b->y - b->ky;
+        if (speed2(dx, dy) > (int64_t)CONTACT * FP * CONTACT * FP) {
+            walk(b, b->x, b->y, ms); /* on its way to the ball */
+            return;
+        }
+        /* at the ball: a push away from Kuboli, a little up or down by chance */
+        const int32_t len = approx_len(dx, dy);
+        b->vx = (int32_t)((int64_t)NUDGE_SPEED * dx / (len ? len : 1));
+        b->vy = (int32_t)((int64_t)NUDGE_SPEED * dy / (len ? len : 1)) +
+                ((int32_t)(next_rand(b) % 301) - 150) * FP;
+        b->flight_ms = 0;
+        b->phase = MG_BALL_FLYING;
+        return;
+    }
     case MG_BALL_FLYING:
     case MG_BALL_FETCHING: {
         if (b->phase == MG_BALL_FLYING) {
@@ -140,10 +173,14 @@ static void substep(mg_ball_t *b, uint32_t ms)
                 b->phase = MG_BALL_FETCHING;
             }
         }
-        walk(b, b->x, b->y, ms); /* it runs after the ball */
+        follow(b, ms);
+        b->flight_ms += ms;
         const int64_t d2 = speed2(b->x - b->kx, b->y - b->ky);
-        if (d2 <= (int64_t)CATCH_DIST * FP * CATCH_DIST * FP &&
-            speed2(b->vx, b->vy) <= (int64_t)CATCH_SPEED * CATCH_SPEED) {
+        /* its own push rolls out first: the hint is to be seen */
+        const bool may = b->nudged ? b->phase == MG_BALL_FETCHING
+                                   : speed2(b->vx, b->vy) <= (int64_t)CATCH_SPEED * CATCH_SPEED;
+        if (b->flight_ms >= CATCH_AFTER_MS && d2 <= (int64_t)CATCH_DIST * FP * CATCH_DIST * FP &&
+            may) {
             b->caught = true;
             b->vx = b->vy = 0;
             b->phase = MG_BALL_BRINGING;
@@ -151,9 +188,17 @@ static void substep(mg_ball_t *b, uint32_t ms)
         return;
     }
     case MG_BALL_BRINGING: {
-        const bool home = walk(b, KUBOLI_HOME_X * FP, MG_BALL_HOME_Y * FP, ms);
-        b->x = clamp(b->kx - 60 * FP, (MG_BALL_X1 + MG_BALL_R) * FP, (MG_BALL_X2 - MG_BALL_R) * FP);
-        b->y = b->ky; /* carried beside it */
+        const bool kuboli_home = walk(b, KUBOLI_HOME_X * FP, MG_BALL_HOME_Y * FP, ms);
+        /* the ball glides to Kuboli's left side and is carried there: no jump, and it arrives
+         * exactly at its home when Kuboli is at its own */
+        const int32_t tx =
+            clamp(b->kx - CARRY * FP, (MG_BALL_X1 + MG_BALL_R) * FP, (MG_BALL_X2 - MG_BALL_R) * FP);
+        const int32_t step = GLIDE_SPEED * (int32_t)ms / 1000;
+        b->x = b->x < tx ? (b->x + step > tx ? tx : b->x + step)
+                         : (b->x - step < tx ? tx : b->x - step);
+        b->y = b->y < b->ky ? (b->y + step > b->ky ? b->ky : b->y + step)
+                            : (b->y - step < b->ky ? b->ky : b->y - step);
+        const bool home = kuboli_home && b->x == MG_BALL_HOME_X * FP && b->y == MG_BALL_HOME_Y * FP;
         if (home) {
             if (b->nudged) { /* Kuboli's own nudge was a hint, no throw (user, 2026-10-22) */
                 go_home(b);

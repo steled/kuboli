@@ -167,6 +167,56 @@ SIM_TEST(ball_every_look)
     }
 }
 
+/* one frame (20 ms) at a time: no jump of the ball or of Kuboli, apart from the finger moving the
+ * ball; Kuboli's hop lands softly when it stops (user, 2026-10-23: the nudge looked unclean) */
+static int smooth_frames;
+static void run_smooth(uint32_t ms, const char *what)
+{
+    ui_games_debug_t a = game();
+    for (uint32_t t = 0; t < ms && game().ball; t += 20) {
+        run_for(20);
+        const ui_games_debug_t b = game();
+        if (!b.ball) {
+            break;
+        }
+        const int32_t db =
+            LV_MAX(LV_ABS(b.ball_pos.x - a.ball_pos.x), LV_ABS(b.ball_pos.y - a.ball_pos.y));
+        const int32_t dk =
+            LV_MAX(LV_ABS(b.kub_drawn.x - a.kub_drawn.x), LV_ABS(b.kub_drawn.y - a.kub_drawn.y));
+        const bool still = b.kub_pos.x == a.kub_pos.x && b.kub_pos.y == a.kub_pos.y;
+        EXPECT(db <= 40, "%s, %u ms: the ball jumped %d px", what, (unsigned)t, (int)db);
+        EXPECT(dk <= 9, "%s, %u ms: Kuboli jumped %d px", what, (unsigned)t, (int)dk);
+        EXPECT(!still || dk <= 3, "%s, %u ms: Kuboli stands still and jumps %d px", what,
+               (unsigned)t, (int)dk);
+        smooth_frames++;
+        a = b;
+    }
+}
+
+SIM_TEST(ball_smooth)
+{
+    pet_state_t s = pet_with(15, 80, 80, 40, 80, false);
+    set_pet(&s);
+    start_ball();
+    trace_clear();
+    static const int32_t k_dir[3][2] = {{0, -120}, {130, -40}, {-140, 60}};
+    for (int i = 0; i < 3; i++) {
+        EXPECT(wait_ready(), "throw %d: the ball is not ready", i + 1);
+        fling(k_dir[i][0], k_dir[i][1]); /* the finger moves the ball: not checked */
+        run_smooth(9000, "throw");
+    }
+    EXPECT(game().throws == 3 && game().ball_ready, "three throws not brought back");
+    for (int i = 0; i < 16 && !traced("game ball nudge"); i++) { /* nobody throws */
+        ui_input_activity();
+        run_smooth(1000, "waiting");
+    }
+    EXPECT(traced("game ball nudge"), "no nudge:\n%s", trace_text());
+    run_smooth(9000, "nudge");
+    EXPECT(game().ball_ready && game().throws == 3, "the nudge did not end at home");
+    shot("51e-ball-nach-schubs");
+    EXPECT(smooth_frames > 1000, "only %d frames checked", smooth_frames);
+}
+
 /* closing during a flight, the screen going dark while the finger holds the ball, the alarm:
  * nothing is left over, a brought-back throw counts */
 SIM_TEST(ball_interrupted)
