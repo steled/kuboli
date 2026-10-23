@@ -124,10 +124,11 @@ Entwurf mit Skizzen: Artifact „Kubolis Spielecke“ (2026-10-22).
     - Fangbreite 64 px.
   - Der Spiel-Kuboli (`ui_kuboli_preview`, auch im Kinder-Menü) hat jetzt wie der große einen weißen Glanzpunkt in jedem Auge und den Lichtschimmer oben auf dem Körper.
   - Test: weiße Glanzpunkte in beiden Augen, in allen Stufen und Themes bei Ball werfen und Herzen fangen.
-  - „Wenn das Herz schon fast an Kuboli vorbei ist, sollte man es seitlich nicht mehr fangen können.“
-    - Gefangen wird nur, solange die Herzmitte auf Kopfhöhe ist (die obersten 20 px).
+  - Von der Seite soll man ein Herz „noch etwas länger fangen können, statt dass es zu früh durchfällt“ (Nutzer).
+    - Gefangen wird, solange die Herzmitte zwischen Kopf und Unterkante des Körpers ist (vorher nur bis zur Körpermitte).
     - Verpasste Herzen fallen hinter Kuboli vorbei, nicht durch ihn hindurch.
-    - Test: seitlich auf Kopfhöhe gefangen, 24 px tiefer nicht mehr (Gegenprobe: das alte Fenster bis zur Körpermitte).
+    - Test: Seitlich wird ein Herz am Kopf und kurz vor der Unterkante gefangen, darunter nicht mehr.
+    - Gegenproben: Fenster nur auf Kopfhöhe, Fenster zu lang.
   - Messwerte: 36,8 KB LVGL-Speicher im 32-Bit-Build, 8,9 % des Bildschirms je Bild.
 
 ## Herzen fangen: größer und Wischen überall (2026-10-23)

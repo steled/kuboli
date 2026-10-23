@@ -442,11 +442,16 @@ static void test_catch_at_head(void)
     }
 }
 
-/* from the side (user, 2026-10-23): a heart beside Kuboli that has fallen past its head is not
- * caught when Kuboli moves under it late; one still at head height is */
+/* from the side (user, 2026-10-23): a heart beside Kuboli can still be caught while it falls
+ * past its body, down to its lower edge, when Kuboli moves under it late; below that it is gone */
 static void test_catch_side(void)
 {
-    for (int late = 0; late < 2; late++) {
+    static const int32_t k_at[3] = {
+        MG_CATCH_KUBOLI_Y - MG_CATCH_KUBOLI_R + 4, /* at its head */
+        MG_CATCH_KUBOLI_Y + MG_CATCH_KUBOLI_R - 8, /* nearly past its body: still */
+        MG_CATCH_KUBOLI_Y + MG_CATCH_KUBOLI_R + 6, /* past it: no more */
+    };
+    for (int k = 0; k < 3; k++) {
         mg_catch_t c;
         mg_catch_init(&c, 2);
         mg_catch_step(&c, 1000); /* the first heart appears */
@@ -460,9 +465,7 @@ static void test_catch_side(void)
         /* Kuboli waits well beside the heart */
         mg_catch_press(&c);
         mg_catch_drag(&c, hx + (hx > 240 ? -140 : 140) - c.kx / 16);
-        const int32_t head = MG_CATCH_KUBOLI_Y - MG_CATCH_KUBOLI_R;
-        const int32_t when = late ? head + MG_CATCH_HEART_R + 4 : head + 4;
-        for (int i = 0; i < 1000 && c.heart[h].on && c.heart[h].y / 16 < when; i++) {
+        for (int i = 0; i < 1000 && c.heart[h].on && c.heart[h].y / 16 < k_at[k]; i++) {
             mg_catch_step(&c, 10);
         }
         CHECK(c.heart[h].on && c.caught == 0);
@@ -470,7 +473,7 @@ static void test_catch_side(void)
         for (int i = 0; i < 300 && c.caught + c.missed == 0; i++) {
             mg_catch_step(&c, 10);
         }
-        CHECK(late ? c.missed == 1 && c.caught == 0 : c.caught == 1);
+        CHECK(k < 2 ? c.caught == 1 : c.missed == 1 && c.caught == 0);
     }
 }
 
