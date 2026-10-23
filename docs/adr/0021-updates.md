@@ -96,9 +96,16 @@ B erfüllt die Wünsche des Nutzers am direktesten:
 
 ## Testplan (vor dem Code)
 - **Alte Spielstände (Host):**
-  - Zu jedem ausgelieferten Stand liegt ein echter Spielstand als Datei im Repo (`tests/fixtures/saves/`, zuerst der Stand des ersten Geräts).
+  - Zu jeder ausgelieferten Version liegt ein Beispiel-Spielstand als Datei im Repo (`tests/fixtures/saves/`).
+  - Er ist kein Abzug eines Geräts. Ein Host-Programm erzeugt ihn mit dem Speichercode genau dieser Version, mit festen Beispielwerten und ohne PIN (Nutzer, 2026-10-23: „Wieso kommen Spielstände ins Repo?“).
   - Jede neue Firmware lädt alle diese Dateien mit unveränderten Werten.
-  - Der Test läuft in der CI, damit kein Update einen alten Spielstand verwirft.
+  - Der Test läuft in der CI, damit kein Update einen alten Spielstand verwirft. Die heutigen Tests bauen ältere Formate im Testcode nach. Eine eingefrorene Datei fängt zusätzlich Fehler, bei denen sich Schreib- und Lesecode gemeinsam ändern und der Testcode mitwandert.
+- **Prüfsumme der Firmware** (Frage des Nutzers, 2026-10-23: „Sollen wir noch einen CRC-Check einbauen?“):
+  - Jedes ESP-IDF-Abbild trägt schon eine Prüfsumme und einen SHA-256-Wert über das ganze Abbild ([Doku](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32s3/api-reference/system/app_image_format.html)). `esptool image-info` meldet für `kuboli.bin` „Checksum valid, Validation hash valid“.
+  - Keine der Optionen, die die Prüfung beim Start überspringen (`BOOTLOADER_SKIP_VALIDATE_*`), ist gesetzt.
+  - Beim Update prüft `esp_ota_end()` das geschriebene Abbild, bevor umgeschaltet wird. Ein eigener CRC brächte nichts dazu; stattdessen wird die vorhandene Prüfung getestet:
+    - Host: Eine Updatedatei mit einem gekippten Byte, abgeschnitten oder mit falschem Hash wird abgelehnt, die alte Firmware bleibt aktiv.
+    - Board (zweites Gerät): dasselbe mit echten Dateien auf der Karte.
 - **Updatedatei (Host):** Die Prüfung lehnt ab:
   - falschen Projektnamen,
   - fremden Chip,
