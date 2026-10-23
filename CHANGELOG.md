@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Doku: Vorlage für Firmware-Updates durch Eltern ([ADR 0021](docs/adr/0021-updates.md)).
 - Spiele nach dem Board-Test (Nutzer, 2026-10-23):
   - Ball werfen: Kuboli tippt den Ball nach 15 s kurz an und schaut ihm nach, statt ihn vor sich herzuschieben. Erst wenn der Ball liegt, holt er ihn; rollt er zurück, weicht Kuboli aus.
   - Vergessenes Spiel: Nach 2 min geht zuerst der Bildschirm aus, das Spiel endet im Dunkeln (vorher blitzte kurz der Hauptschirm auf).
