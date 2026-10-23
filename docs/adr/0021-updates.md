@@ -1,6 +1,6 @@
 # ADR 0021: Firmware-Updates für Eltern
 
-Status: Weg B entschieden (Nutzer, 2026-10-23); Umsetzung mit eigener Freigabe, Umstellung der Partitionstabelle offen
+Status: Weg B entschieden (Nutzer, 2026-10-23); Partitionstabelle und Bootloader umgestellt (2026-10-23), das Einspielen von der Karte folgt mit eigener Freigabe
 
 ## Kontext
 - Der Nutzer fragte am 2026-10-20: „Wie werden Updates zukünftig eingespielt? Kuboli sollte dabei seinen Status behalten.“
@@ -63,7 +63,7 @@ Eltern kopieren eine Datei `KUBOLI.BIN` auf die TF-Karte und stecken sie ein. Ku
   5. Danach benennt Kuboli die Datei um (`KUBOLI.OK`), damit sie nicht noch einmal eingespielt wird. Im Eltern-Menü steht „Update auf v1.2.0 eingespielt“.
   6. Schlägt etwas fehl, läuft die alte Firmware weiter, und im Eltern-Menü steht der Grund.
 - **Einmalige Umstellung per USB:** Die neue Partitionstabelle muss einmal per USB aufgespielt werden:
-  - `otadata` bei 0xF000 (8 KB, zwischen NVS und App),
+  - `otadata` bei 0xD000 (8 KB); dafür schrumpft NVS von 24 auf 16 KB wie in Espressifs Standardtabelle mit zwei OTA-Fächern. Kuboli nutzt NVS nicht, kein Funk.
   - `ota_0` bei 0x10000 (4 MB, genau dort, wo heute `factory` liegt),
   - `save` und `coredump` bleiben, wo sie sind,
   - `ota_1` bei 0x440000 (4 MB).
@@ -128,5 +128,32 @@ B erfüllt die Wünsche des Nutzers am direktesten:
   - Das Update startet nur in der Nachtruhe, wenn der Bildschirm dunkel ist und nichts offen ist (kein Menü, kein Spiel, kein Wecker).
   - Testfälle dazu: Tippen, Tasten und Hochheben während des Schreibens bleiben ohne Wirkung; danach ist alles wie vorher.
 
-## Offen
-- Die Umstellung der Partitionstabelle (einmal per USB) vor der Übergabe des ersten Geräts? Dann muss das Gerät dafür nicht noch einmal zurück.
+## Umstellung per USB (2026-10-23, Nutzer: „die Umstellung können wir jetzt machen“)
+- **Tabelle** (`firmware/partitions.csv`):
+  - `nvs` 0x9000 (16 KB),
+  - `otadata` 0xD000 (8 KB),
+  - `ota_0` 0x10000 (4 MB),
+  - `save` 0x410000 (8 KB, unverändert),
+  - `coredump` 0x420000 (128 KB, unverändert),
+  - `ota_1` 0x440000 (4 MB).
+
+  Frei bleiben 0xF000–0x10000 und ab 0x840000 rund 7,7 MB.
+- **Bootloader:** `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`. Der Bootloader lässt sich nur per USB tauschen, deshalb ist das schon jetzt an.
+  - Die Firmware bestätigt sich nach dem Laden des Spielstands und dem Start der Oberfläche (`esp_ota_mark_app_valid_cancel_rollback()`, Log „game started (app ota_0, confirm: ESP_OK)“).
+  - Anti-Rollback bleibt aus, weil es eFuses brennt.
+- **Prüfung** `tools/check-partitions.py` läuft bei jedem Firmware-Build, lokal und in der CI. Sie prüft:
+  - `save` bleibt bei 0x410000 mit 8 KB.
+  - Zwei gleich große App-Fächer und kein `factory`.
+  - 8 KB `otadata`.
+  - Keine Überlappung, alles innerhalb von 16 MB.
+  - Die App lässt mindestens 512 KB Luft im Fach.
+  - Rückfall an, Anti-Rollback aus.
+  - `flash_args` setzt `otadata` zurück.
+
+  Sie hat die erste, überlappende Fassung der Tabelle (`otadata` bei 0xF000) selbst erkannt.
+- **Board (erstes Gerät):**
+  - Vorher den ganzen Flash gesichert (`~/kuboli-backup/kuboli-before-ota-2026-10-23.bin`, SHA-256 5a6215e9…b7a8).
+  - Danach startet Kuboli aus `ota_0`, und der Spielstand ist geladen (`persist: load: ok`, Folgenummer 132).
+- **Offen für die Umsetzung von B:**
+  - Ein echter Spielstand als Datei im Repo für den Test der alten Spielstände. Der des ersten Geräts enthält die PIN, also nur ohne PIN oder mit neutralisierter PIN (keine Geheimnisse im Repo).
+  - Der Rückfall-Test mit kaputter Firmware am zweiten Gerät.

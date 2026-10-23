@@ -15,6 +15,7 @@
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
 #include "esp_system.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
@@ -506,5 +507,9 @@ void app_main(void)
     persist_start();
     power_start();
     usbcmd_start(set_utc_from_usb, save_now);
-    ESP_LOGI(TAG, "game started");
+    /* the save game is loaded and the UI runs: a freshly updated app confirms itself here, else
+     * the bootloader returns to the previous one after a reset (ADR 0021); harmless otherwise */
+    const esp_err_t valid = esp_ota_mark_app_valid_cancel_rollback();
+    ESP_LOGI(TAG, "game started (app %s, confirm: %s)", esp_ota_get_running_partition()->label,
+             esp_err_to_name(valid));
 }

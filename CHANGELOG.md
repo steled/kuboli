@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Speicheraufteilung für Updates von der TF-Karte (ADR 0021): zwei App-Fächer und ein Auswahlfach, Rückfall auf die vorige Firmware im Bootloader an; der Spielstand bleibt an seinem Platz (am Board geprüft). Neue Prüfung `tools/check-partitions.py` bei jedem Firmware-Build. NVS 16 statt 24 KB (ungenutzt).
 - Doku: Vorlage für Firmware-Updates durch Eltern ([ADR 0021](docs/adr/0021-updates.md)).
 - Spiele nach dem Board-Test (Nutzer, 2026-10-23):
   - Ball werfen: Kuboli tippt den Ball nach 15 s kurz an und schaut ihm nach, statt ihn vor sich herzuschieben. Erst wenn der Ball liegt, holt er ihn; rollt er zurück, weicht Kuboli aus.

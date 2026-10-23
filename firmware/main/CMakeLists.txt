@@ -1,4 +1,4 @@
 idf_component_register(SRCS "main.c" "crashinfo.c" "diag.c" "persist.c" "powerlog.c" "power.c" "usbcmd.c" INCLUDE_DIRS "."
                        REQUIRES board gesture pet_core storage timeutil ui esp_timer esp_app_format
-                                esp_partition vfs esp_pm esp_driver_gpio esp_driver_usb_serial_jtag)
+                                esp_partition app_update vfs esp_pm esp_driver_gpio esp_driver_usb_serial_jtag)
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wextra -Werror)

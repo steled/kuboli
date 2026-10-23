@@ -12,6 +12,7 @@ idf.py size | tee build/size-report.txt
 export NM=xtensa-esp32s3-elf-nm STRINGS=xtensa-esp32s3-elf-strings OBJCOPY=xtensa-esp32s3-elf-objcopy
 /work/tools/network-gate.sh build/kuboli.elf | tee build/network-gate.txt
 /work/tools/size-budget.sh build/kuboli.bin | tee -a build/size-report.txt
+python3 /work/tools/check-partitions.py /work/firmware | tee -a build/size-report.txt
 
 pip install --quiet esp-idf-sbom==1.4.0
 esp-idf-sbom create build/project_description.json --output-file build/kuboli.spdx
