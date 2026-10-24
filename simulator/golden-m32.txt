@@ -128,7 +128,7 @@
 60a-nachtlicht d1200a2ef67a34b7
 60b-nachtlicht-verschoben 71b82880e0f18d79
 60c-nachtlicht-naechste-nacht 86e7b177498d9417
-60d-nachtlicht-sichel 78e497395799d416
+60d-nachtlicht-sichel 8a9da11e74f1308c
 60e-nachtlicht-neue-sterne e027564a37a706be
 60f-nachtlicht-mond-oben 22ba44abb510e1ac
 i-akku-brush 2d529ddc693ff2c2

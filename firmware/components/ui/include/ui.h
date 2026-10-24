@@ -68,10 +68,11 @@ typedef struct {
 #define UI_SCREEN_TIMEOUT_ASLEEP_MS 10000 /* while Kuboli sleeps */
 #define UI_BRIGHTNESS_DAY 255
 #define UI_BRIGHTNESS_NIGHT 51 /* 20 % during night rest */
-/* night light levels (user, 2026-10-24): dim, medium, bright; at most a third (burn-in, power) */
+/* night light levels (user, 2026-10-24): dim, medium, bright; at most about half (burn-in, power)
+ */
 #define UI_NIGHTLIGHT_DIM 10
-#define UI_NIGHTLIGHT_MEDIUM 30
-#define UI_NIGHTLIGHT_BRIGHT 80
+#define UI_NIGHTLIGHT_MEDIUM 45 /* board test 2026-10-24: the brightest was a little dark at 80 */
+#define UI_NIGHTLIGHT_BRIGHT 140
 #define UI_NIGHTLIGHT_MIN 30 /* on for so long, the last 2 of them fading out */
 
 /* Builds the main screen on the default display. settings == NULL uses UI_SETTINGS_DEFAULT,
