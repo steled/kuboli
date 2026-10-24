@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix: Der eingefrorene Spielstand `v0.9.0.bin` war nie im Repo, weil `.gitignore` alle `.bin` ausschließt; lokal lag er nur auf der Platte, die CI wäre gescheitert. Ausnahme für `tests/fixtures/saves/`, und `tools/check-fixtures.sh` prüft in `test-all`, dass jede erwartete Datei in git ist.
 - Versionen und Releases nach SemVer (Nutzer, [ADR 0022](docs/adr/0022-versionen-releases.md), Vorbild steled/shopping-list):
   - `tools/next-version.sh` berechnet die Version aus den Conventional Commits.
   - Ein `commit-msg`-Hook prüft die Nachrichten.

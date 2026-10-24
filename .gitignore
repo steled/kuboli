@@ -3,6 +3,7 @@ sdkconfig
 sdkconfig.old
 managed_components/
 *.bin
+!tests/fixtures/saves/*.bin
 *.elf
 .vscode/
 .cache/
