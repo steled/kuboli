@@ -36,6 +36,8 @@ static portMUX_TYPE s_event_mux = portMUX_INITIALIZER_UNLOCKED;
 
 static volatile bool s_save = true, s_screen_on = true, s_paused, s_usb, s_sleep_on;
 static volatile bool s_deep;        /* panel deep standby and touch asleep (long darkness) */
+static volatile bool s_still;       /* a lit still picture (night light): drawing may pause */
+static bool s_lock_held = true;     /* s_screen_lock, taken in power_init() */
 static volatile uint32_t s_dark_ms; /* how long the screen has been dark */
 
 static void apply(void)
@@ -101,6 +103,22 @@ void power_deep_soon(void)
     s_dark_ms = DEEP_AFTER_MS;
 }
 
+/* Full speed only while the screen shows a moving UI; dark or a still picture: LVGL paused (with
+ * power saving), the clock may drop and the chip may sleep on battery. */
+static void update_display(void)
+{
+    const bool busy = s_screen_on && !s_still;
+    if (busy != s_lock_held) {
+        if (busy) {
+            esp_pm_lock_acquire(s_screen_lock);
+        } else {
+            esp_pm_lock_release(s_screen_lock);
+        }
+        s_lock_held = busy;
+    }
+    pause_display(!busy && s_save);
+}
+
 /* Called from the UI (LVGL task, display lock held). */
 void power_screen(bool on)
 {
@@ -110,23 +128,25 @@ void power_screen(bool on)
     s_screen_on = on;
     if (on) {
         s_dark_ms = 0;
-    }
-    if (on) {
-        esp_pm_lock_acquire(s_screen_lock);
-        pause_display(false);
     } else {
-        esp_pm_lock_release(s_screen_lock);
-        pause_display(s_save);
+        s_still = false;
     }
+    update_display();
+}
+
+/* Called from the UI (display lock held): the lit screen shows a still picture (night light,
+ * user 2026-10-24); the background tick keeps the UI going meanwhile. */
+void power_still(bool still)
+{
+    s_still = still && s_screen_on;
+    update_display();
 }
 
 void power_toggle_save(void)
 {
     s_save = !s_save;
     apply();
-    if (!s_screen_on) {
-        pause_display(s_save);
-    }
+    update_display();
 }
 
 bool power_saving(void)

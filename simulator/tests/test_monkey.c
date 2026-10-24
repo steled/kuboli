@@ -67,7 +67,15 @@ static lv_point_t body_point(void)
 
 static void act(void)
 {
-    switch (rnd(17)) {
+    switch (rnd(18)) {
+    case 17: /* the right key: the night light at night, a key by day (user, 2026-10-24) */
+        note("night light key");
+        for (int i = 0, n = 1 + (int)rnd(4); i < n; i++) {
+            ui_input_nightlight_key();
+            run_for(rnd(800));
+        }
+        run_for(rnd(6 * 60 * 1000)); /* a few of its steps: moon, stars, shift */
+        break;
     case 16: { /* the ball button, a game, wild taps in it (ADR 0020) */
         note("game");
         tap(BTN_X(1), BTN_Y);
@@ -248,6 +256,9 @@ static void monkey(uint32_t seed)
         }
         /* checkpoint: dark (closes the menus a child can open), parents' menu shut, a key */
         ui_debug_close_parents();
+        for (int i = 0; i < 4 && ui_nightlight_level(); i++) { /* the night light is the parents' */
+            ui_input_nightlight_key();
+        }
         run_for(UI_SCREEN_TIMEOUT_MS + 2000);
         if (ui_games_playing()) { /* a running game keeps it on until forgotten for 2 min */
             run_for(UI_GAME_IDLE_MS - UI_SCREEN_TIMEOUT_MS + 2000);

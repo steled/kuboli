@@ -57,7 +57,7 @@ file(GLOB UI_ASSETS ${FW}/ui/assets/*.c)
 file(GLOB SIM_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/*.c)
 add_executable(kuboli_sim
     main.c sim.c sim_check.c sim_kuboli.c sim_games.c png_write.c ${SIM_TESTS}
-    ${FW}/ui/ui.c ${FW}/ui/ui_kuboli.c ${FW}/ui/ui_parents.c ${FW}/ui/ui_kids.c ${FW}/ui/ui_pin.c ${FW}/ui/ui_games.c ${UI_ASSETS}
+    ${FW}/ui/ui.c ${FW}/ui/ui_kuboli.c ${FW}/ui/ui_parents.c ${FW}/ui/ui_kids.c ${FW}/ui/ui_pin.c ${FW}/ui/ui_games.c ${FW}/ui/ui_nightlight.c ${UI_ASSETS}
     ${FW}/minigame/hide.c ${FW}/minigame/ball.c ${FW}/minigame/catch.c
     ${FW}/timeutil/timeutil.c
     ${FW}/pet_core/pet_core.c ${FW}/pet_core/pet_balance.c)

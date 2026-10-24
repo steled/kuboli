@@ -19,6 +19,7 @@ Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16
 - **Pflege per Finger:** Äpfel zu Kuboli ziehen, mit der Seife rubbeln, spielen, streicheln (wischen) und kitzeln (schnell tippen). Mond-Knopf zum Schlafenlegen.
 - **Bewegung:** Kuboli schaut in die Richtung, in die man das Gerät neigt, freut sich mit wechselnden Begrüßungen, wenn man es hochhebt, und ist nach zu starkem Schütteln kurz verwirrt.
 - **Wachsen:** Ein neues Kuboli wartet in einem wackelnden Geschenkpaket und schlüpft beim Antippen, dann Baby, Kind, groß. Kuboli kann nicht sterben; vergessen macht es höchstens traurig, und Zuwendung tröstet es schnell.
+- **Nachtlicht:** In der Nachtruhe schaltet die rechte Taste Mond und Sterne ein (drei Helligkeiten). Der Mond wandert und nimmt ab, bis er nach 30 Minuten ausdimmt.
 - **Kinderfreundliche Grenzen:** Nachtruhe (Standard 19:30–7:00), Spielpause nach viel Spielen, große Bedienflächen, Grundfunktionen ohne Lesen verständlich.
 - **Eltern-Menü** (drei Sekunden auf die obere Leiste drücken): Uhrzeit, automatische Sommerzeit, Nachtruhe, Lautstärke, „Neues Kuboli“.
 - **Gedächtnis und Akku:** Spielstand und Einstellungen bleiben über Ausschalten und leeren Akku erhalten. Kuboli spart Strom bei dunklem Bildschirm und sagt, wann es geladen werden möchte.

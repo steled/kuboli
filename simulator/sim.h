@@ -70,6 +70,13 @@ void sim_board_timing(bool on);
 /* drawing: the mean share of the screen drawn per frame since sim_frames_reset() */
 void sim_frames_reset(void);
 double sim_frames_mean_share(void);
+/* every frame sent to the panel since sim_frames_reset(), also outside the LVGL timer */
+int sim_frames_count(void);
+/* LVGL paused: screen off, or a still picture (night light) */
+bool sim_lvgl_paused(void);
+/* how long LVGL ran (the chip awake at full speed on the board) since sim_lvgl_run_reset() */
+void sim_lvgl_run_reset(void);
+uint64_t sim_lvgl_run_ms(void);
 /* By default the screen going off pauses LVGL as on the board; this keeps it running (only for
  * tests of something else). */
 void sim_no_pause(void);

@@ -31,6 +31,7 @@ static struct {
     uint32_t sim_ms;       /* simulated milliseconds since start (wall clock) */
     uint32_t lv_ms;        /* LVGL's clock: stands still while the board pauses LVGL */
     bool paused;           /* screen off: the board stops LVGL (power.c, lvgl_port_stop) */
+    bool still;            /* a still picture on a lit screen (night light): LVGL paused too */
     bool no_pause;         /* tests of the UI alone: LVGL runs on in the dark */
     uint32_t dark_tick_ms; /* wall time since the last background tick */
     struct {
@@ -50,6 +51,8 @@ static struct {
     bool board_timing;
     uint64_t flushed_px;       /* drawn during one lv_timer_handler() */
     uint64_t frames, frame_px; /* frames drawn and their pixels since sim_frames_reset() */
+    int refreshes;             /* every frame sent to the panel since sim_frames_reset() */
+    uint64_t run_ms;           /* time LVGL ran (not paused) since sim_lvgl_run_reset() */
     const char *out_dir;       /* PNG output, NULL = none */
     const char *test;          /* the running test */
     int failures;
@@ -81,8 +84,35 @@ static void plat_display_on(void *ctx, bool on)
 {
     (void)ctx;
     g.display_on = on;
-    g.paused = !on && !g.no_pause;
+    if (!on) {
+        g.still = false;
+    }
+    g.paused = (!on || g.still) && !g.no_pause;
     g.dark_tick_ms = 0;
+}
+
+/* as power.c: a still picture pauses LVGL like the dark screen, the panel stays lit */
+static void plat_still(void *ctx, bool still)
+{
+    (void)ctx;
+    g.still = still && g.display_on;
+    g.paused = (!g.display_on || g.still) && !g.no_pause;
+    g.dark_tick_ms = 0;
+}
+
+bool sim_lvgl_paused(void)
+{
+    return g.paused;
+}
+
+void sim_lvgl_run_reset(void)
+{
+    g.run_ms = 0;
+}
+
+uint64_t sim_lvgl_run_ms(void)
+{
+    return g.run_ms;
 }
 
 void sim_no_pause(void)
@@ -186,6 +216,7 @@ const ui_platform_t sim_platform = {
     .now_utc = plat_now,
     .set_brightness = plat_brightness,
     .set_display_on = plat_display_on,
+    .set_still = plat_still,
     .play_sound = plat_sound,
     .trace = plat_trace,
 };
@@ -204,12 +235,21 @@ static void flush_cb(lv_display_t *d, const lv_area_t *area, uint8_t *px)
 {
     (void)px;
     g.flushed_px += (uint64_t)lv_area_get_size(area);
+    if (lv_display_flush_is_last(d)) {
+        g.refreshes++; /* also frames drawn outside the LVGL timer (lv_refr_now) */
+    }
     lv_display_flush_ready(d);
 }
 
 void sim_frames_reset(void)
 {
     g.frames = g.frame_px = 0;
+    g.refreshes = 0;
+}
+
+int sim_frames_count(void)
+{
+    return g.refreshes;
 }
 
 double sim_frames_mean_share(void)
@@ -241,6 +281,7 @@ void run_for(uint32_t ms)
             continue;
         }
         g.lv_ms += 5;
+        g.run_ms += 5;
         g.flushed_px = 0;
         lv_timer_handler();
         if (g.flushed_px) {

@@ -10,6 +10,7 @@
 #include "ui_games.h"
 #include "ui_kids.h"
 #include "ui_kuboli.h"
+#include "ui_nightlight.h"
 #include "ui_parents.h"
 #include "ui_pin.h"
 #include "ui_theme.h"
@@ -113,6 +114,9 @@ static struct {
     bool need_pulsing[PET_NEED_COUNT], cell_visible[PET_NEED_COUNT];
     bool ready; /* ui_init() done; inputs before that are ignored */
     bool screen_on, night, brightness_set, controls_shown;
+    uint8_t nl_level; /* night light: 0 off, 1..3 */
+    bool nl_fading, nl_root_was_hidden, nl_changing;
+    int64_t nl_start_utc, nl_shift_utc, nl_change_utc;
     uint8_t shift;
     uint32_t hold_start, last_pet, last_tap;
     bool hold_armed;
@@ -1350,6 +1354,176 @@ static void parents_timer(int minutes)
 }
 
 static void parents_done(bool saved, bool clock_set, int64_t new_utc, const ui_settings_t *st);
+/* ---- night light (user, 2026-10-24) ---------------------------------------------------- */
+
+#define NL_STEP_S 120 /* every 2 min the moon wanes a bit and the picture moves (burn-in) */
+#define NL_STEPS ((UI_NIGHTLIGHT_MIN - 2) * 60 / NL_STEP_S) /* full moon to thin crescent */
+#define NL_FADE_MS 120000
+
+static void nl_still(bool still)
+{
+    if (u.p.set_still) {
+        u.p.set_still(u.p.ctx, still);
+    }
+}
+
+static void nl_brightness(void *obj, int32_t v)
+{
+    (void)obj;
+    if (u.p.set_brightness) {
+        u.p.set_brightness(u.p.ctx, (uint8_t)v);
+    }
+}
+
+static uint8_t nl_value(uint8_t level)
+{
+    static const uint8_t k_value[4] = {0, UI_NIGHTLIGHT_DIM, UI_NIGHTLIGHT_MEDIUM,
+                                       UI_NIGHTLIGHT_BRIGHT};
+    return k_value[level <= 3 ? level : 3];
+}
+
+/* ends the night light; dark: the screen goes off (else something else switches it on) */
+static void nl_off(const char *why, bool dark)
+{
+    if (!u.nl_level) {
+        return;
+    }
+    u.nl_level = 0;
+    u.nl_fading = u.nl_changing = false;
+    lv_anim_delete(&u.nl_level, nl_brightness);
+    ui_nightlight_hide();
+    lv_obj_set_hidden(u.root, u.nl_root_was_hidden);
+    nl_still(false);
+    trace("%s", why);
+    if (dark) {
+        lv_display_enable_invalidation(lv_display_get_default(), false);
+        if (u.p.set_display_on) {
+            u.p.set_display_on(u.p.ctx, false);
+        }
+        nl_brightness(NULL, 0);
+    }
+}
+
+/* the stars' change is over: the picture stands still again */
+static void nl_change_done(void)
+{
+    u.nl_changing = false;
+    if (u.nl_level && !u.nl_fading) {
+        nl_still(true);
+    }
+}
+
+static void nl_fade_done(lv_anim_t *a)
+{
+    (void)a;
+    nl_off("nightlight off (time)", true);
+}
+
+/* from the clock tick (also the background tick while the picture stands still) */
+static void nl_tick(int64_t now)
+{
+    if (!u.nl_level) {
+        return;
+    }
+    const bool critical = u.batt_known && !u.battery.usb && u.battery.pct <= BATT_CRITICAL_PCT;
+    if (!pet_is_night(&u.cfg, now) || critical) {
+        nl_off(critical ? "nightlight off (battery)" : "nightlight off (morning)", true);
+        return;
+    }
+    if (!u.nl_fading && now - u.nl_shift_utc >= NL_STEP_S) {
+        u.nl_shift_utc = now;
+        const int32_t step = (int32_t)((now - u.nl_start_utc) / NL_STEP_S);
+        /* the 30 min can be seen: from the full moon to a thin crescent (user, 2026-10-24) */
+        ui_nightlight_step(1000 - 750 * LV_MIN(step, NL_STEPS) / NL_STEPS);
+        lv_refr_now(NULL); /* one frame, then the picture stands still again */
+    }
+    /* a minute after each moon step: three stars go, three new ones come (user, 2026-10-24);
+     * LVGL runs only for the cross-fade */
+    if (!u.nl_fading && !u.nl_changing && now - u.nl_change_utc >= NL_STEP_S) {
+        u.nl_change_utc = now;
+        nl_still(false);
+        u.nl_changing = ui_nightlight_change_stars(nl_change_done);
+        if (!u.nl_changing) {
+            nl_still(true);
+        }
+    }
+    if (!u.nl_fading && now - u.nl_start_utc >= (UI_NIGHTLIGHT_MIN - 2) * 60) {
+        u.nl_fading = true; /* LVGL runs again for the gentle fade */
+        nl_still(false);
+        lv_anim_t a;
+        lv_anim_init(&a);
+        lv_anim_set_var(&a, &u.nl_level);
+        lv_anim_set_exec_cb(&a, nl_brightness);
+        lv_anim_set_values(&a, nl_value(u.nl_level), 0);
+        lv_anim_set_duration(&a, NL_FADE_MS);
+        lv_anim_set_completed_cb(&a, nl_fade_done);
+        lv_anim_start(&a);
+    }
+}
+
+void ui_input_nightlight_key(void)
+{
+    if (!u.ready) {
+        return;
+    }
+    const int64_t now = now_utc();
+    if (!u.nl_level && (!pet_is_night(&u.cfg, now) || u.screen_on || menu_open())) {
+        ui_input_activity(); /* by day, or Kuboli is on screen: a key like any other */
+        return;
+    }
+    if (u.nl_level == 3) {
+        nl_off("nightlight off", true);
+        return;
+    }
+    if (!u.nl_level) {
+        u.nl_start_utc = u.nl_shift_utc = now;
+        u.nl_change_utc = now - NL_STEP_S / 2; /* the stars change between the moon's steps */
+        u.nl_fading = u.nl_changing = false;
+        u.nl_root_was_hidden = lv_obj_is_hidden(u.root);
+        lv_obj_set_hidden(u.root, true); /* nothing of Kuboli is drawn below the sky */
+        lv_display_enable_invalidation(lv_display_get_default(), true);
+        /* a number per night: the picture sits differently each night (burn-in) */
+        ui_nightlight_show(lv_layer_top(), (uint32_t)((now + u.cfg.utc_offset_min * 60) / 86400));
+        if (u.p.set_display_on) {
+            u.p.set_display_on(u.p.ctx, true);
+        }
+    }
+    u.nl_level++;
+    u.nl_fading = false;
+    lv_anim_delete(&u.nl_level, nl_brightness);
+    nl_brightness(NULL, nl_value(u.nl_level));
+    trace("nightlight %d", u.nl_level);
+    lv_refr_now(NULL);
+    if (!u.nl_changing) { /* a change of stars under way stills the picture when it is done */
+        nl_still(true);
+    }
+}
+
+uint8_t ui_nightlight_level(void)
+{
+    return u.nl_level;
+}
+
+lv_point_t ui_nightlight_debug_offset(void)
+{
+    return ui_nightlight_offset();
+}
+
+int ui_nightlight_debug_moon(void)
+{
+    return ui_nightlight_moon();
+}
+
+int ui_nightlight_debug_stars(lv_point_t *out, int max)
+{
+    return ui_nightlight_stars(out, max);
+}
+
+lv_point_t ui_nightlight_debug_moon_at(void)
+{
+    return ui_nightlight_moon_at();
+}
+
 static void tick_cb(lv_timer_t *t)
 {
     (void)t;
@@ -1358,6 +1532,7 @@ static void tick_cb(lv_timer_t *t)
     if (ev != 0) {
         saved();
     }
+    nl_tick(now);
     /* gentle call: one soft sound when a need runs low, at most every 2 h, never at night or
      * while asleep; the screen stays as it is, Kuboli greets when it is next switched on */
     if (((ev & PET_EVENT_NEED_LOW) || u.call_test) && !u.s.asleep && !pet_is_night(&u.cfg, now) &&
@@ -2192,6 +2367,9 @@ void ui_set_screen_on(bool on)
     }
     if (on == u.screen_on) {
         return;
+    }
+    if (on) {
+        nl_off("nightlight off", false); /* a key, the alarm, a warning: the screen as before */
     }
     u.screen_on = on;
     if (on) {

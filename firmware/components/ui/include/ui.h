@@ -57,6 +57,9 @@ typedef struct {
     void (*toggle_power_log)(void *ctx);  /* admin page: battery log on the TF card (phase 8) */
     void (*toggle_power_save)(void *ctx); /* admin page: sleep and clock scaling on/off */
     void (*trace)(void *ctx, const char *event); /* optional: UI events for the log and tests */
+    /* the screen shows a still picture (night light): drawing may pause and the chip may sleep
+     * while the panel stays lit; ui_background_tick() then keeps the UI going (optional) */
+    void (*set_still)(void *ctx, bool still);
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000
@@ -65,6 +68,11 @@ typedef struct {
 #define UI_SCREEN_TIMEOUT_ASLEEP_MS 10000 /* while Kuboli sleeps */
 #define UI_BRIGHTNESS_DAY 255
 #define UI_BRIGHTNESS_NIGHT 51 /* 20 % during night rest */
+/* night light levels (user, 2026-10-24): dim, medium, bright; at most a third (burn-in, power) */
+#define UI_NIGHTLIGHT_DIM 10
+#define UI_NIGHTLIGHT_MEDIUM 30
+#define UI_NIGHTLIGHT_BRIGHT 80
+#define UI_NIGHTLIGHT_MIN 30 /* on for so long, the last 2 of them fading out */
 
 /* Builds the main screen on the default display. settings == NULL uses UI_SETTINGS_DEFAULT,
  * initial == NULL starts a new pet. */
@@ -86,6 +94,18 @@ ui_pickup_t ui_input_pickup(void);
 /* Accelerometer sample (board axes, mg) for "eyes follow the tilt"; call at ~10 Hz. */
 void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg);
 void ui_input_activity(void);
+/* The night light key (KEY3, the right key seen from the front; user, 2026-10-24): in the
+ * night rest it steps off -> dim -> medium -> bright -> off (moon and stars, a still picture);
+ * by day it wakes the screen like any key. */
+void ui_input_nightlight_key(void);
+uint8_t ui_nightlight_level(void);           /* 0 = off, 1..3 */
+lv_point_t ui_nightlight_debug_offset(void); /* simulator checks: the picture's pixel shift */
+int ui_nightlight_debug_moon(void);          /* simulator checks: the moon left, 1000 = full */
+int ui_nightlight_debug_stars(lv_point_t *out, int max); /* the shown stars' centres */
+lv_point_t ui_nightlight_debug_moon_at(void);            /* the moon's centre in the picture */
+#define UI_NIGHTLIGHT_MOON_R 66                          /* the moon's radius, px */
+#define UI_NIGHTLIGHT_STARS 40      /* stars on the sky (user, 2026-10-24: a few more) */
+#define UI_NIGHTLIGHT_STAR_CHANGE 4 /* stars that go and come per change */
 
 /* Screen power: off after UI_SCREEN_TIMEOUT_MS (UI_SCREEN_TIMEOUT_ASLEEP_MS while Kuboli
  * sleeps) without input; the waking touch itself triggers no action. */

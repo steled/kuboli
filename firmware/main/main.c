@@ -236,6 +236,13 @@ static void plat_display_on(void *ctx, bool on)
     power_screen(on); /* dark: LVGL paused, clock may drop, light sleep on battery */
 }
 
+static void plat_still(void *ctx, bool still)
+{
+    (void)ctx;
+    power_event("still %d", still);
+    power_still(still);
+}
+
 static void plat_toggle_power_save(void *ctx)
 {
     (void)ctx;
@@ -361,7 +368,11 @@ static void input_task(void *arg)
                     persist_flush(); /* holding PWR switches off after 4 s: save first */
                 }
                 if (s_ui_ready && board_display_lock(100)) {
-                    ui_input_activity();
+                    if (k == BOARD_KEY_3) { /* the right key: the night light (user, 2026-10-24) */
+                        ui_input_nightlight_key();
+                    } else {
+                        ui_input_activity();
+                    }
                     board_display_unlock();
                 }
             }
@@ -491,6 +502,7 @@ void app_main(void)
         .toggle_power_log = plat_toggle_power_log,
         .toggle_power_save = plat_toggle_power_save,
         .trace = plat_trace,
+        .set_still = plat_still,
     };
     const ui_settings_t settings =
         have_save ? from_save(&saved.settings) : (ui_settings_t)UI_SETTINGS_DEFAULT;

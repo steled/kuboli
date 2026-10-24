@@ -24,6 +24,10 @@ Das Eltern-Menü öffnet sich, wenn man drei Sekunden lang auf die Leiste mit de
    - Vergessen: Kuboli per USB an einen PC mit dem Projekt hängen und `tools/pin-reset.py` ausführen.
 5. **Neues Kuboli** (Seite 2): Damit beginnt das Kind mit einem frischen Kuboli im Geschenkpaket und packt es selbst aus. Die Einstellungen bleiben dabei erhalten. Ohne diesen Schritt übernimmt das Kind das Kuboli aus der Testphase.
 
+## Nachtlicht
+- Die rechte Taste oben am Gerät schaltet in der Nachtruhe Mond und Sterne ein: schwach, mittel, hell, aus. Nach 30 Minuten dunkelt es von selbst aus.
+- Am Board testen, welche Stufe im Kinderzimmer passt.
+
 ## Dem Kind zeigen
 - Den [Vorlesetext](vorlesetext.md) gemeinsam lesen.
 - Einmal zusammen füttern, waschen und ein Spiel spielen.

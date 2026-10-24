@@ -3,6 +3,14 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **Nachtlicht** (Nutzer): In der Nachtruhe schaltet die rechte Taste (KEY3) das Nachtlicht ein. Weiteres Drücken wechselt schwach → mittel → hell → aus.
+  - Bild: Mond und 40 Sterne in gedämpften, warmen Farben auf Schwarz.
+  - Der Mond beginnt als Vollmond, wandert in 28 Minuten auf einem Bogen von links nach rechts und nimmt dabei bis zur Sichel ab. Dazwischen verglimmen jede zweite Minute 4 Sterne, und 4 neue erscheinen.
+  - Danach dimmt es über 2 Minuten aus.
+  - Gegen Einbrennen: Jede Nacht sitzt das Bild anders, und bei jedem Schritt rückt es ein paar Pixel weiter.
+  - Strom: Das Bild steht die meiste Zeit still. Die Oberfläche pausiert, und der Chip darf schlafen, obwohl das Panel leuchtet (neu: `set_still`/`power_still()`). Im Simulator läuft die Oberfläche 1,2 % der Zeit.
+  - Andere Tasten beenden das Nachtlicht und wecken wie bisher; Tippen, Hochheben, Kippen und Schütteln bleiben ohne Wirkung. Am Morgen und bei kritischem Akku geht es aus.
+  - Tests: 9 Simulator-Tests (Stufen, stehendes Bild, Ausdimmen, Pixel-Shift, Mondbahn und -phasen, Sternwechsel, andere Taste und Tag, Morgen und Akku, Speicher); der Zufallstest drückt die Taste mit.
 - Tests: Eingefrorener Beispiel-Spielstand je ausgelieferter Version (`tests/fixtures/saves/`, erzeugt mit `make -C tests fixture VERSION=…`). Jede neue Firmware muss ihn mit unveränderten Werten laden und seine Bytes beim Speichern unverändert lassen (Gegenprobe: zwei vertauschte Felder in Schreib- und Lesecode, die die bisherigen Tests nicht bemerken).
 - Doku: Checkliste zur Übergabe eines Geräts an ein Kind ([docs/uebergabe.md](docs/uebergabe.md)).
 - Speicheraufteilung für Updates von der TF-Karte (ADR 0021): zwei App-Fächer und ein Auswahlfach, Rückfall auf die vorige Firmware im Bootloader an; der Spielstand bleibt an seinem Platz (am Board geprüft). Neue Prüfung `tools/check-partitions.py` bei jedem Firmware-Build. NVS 16 statt 24 KB (ungenutzt).
