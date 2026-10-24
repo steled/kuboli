@@ -53,6 +53,9 @@ void sim_fail(const char *file, int line, const char *fmt, ...)
 /* ---- time and input ------------------------------------------------------------------------- */
 
 void run_for(uint32_t ms);
+/* draws now, as the LVGL task would (for the test's own pixel checks); the UI itself must never
+ * draw outside the LVGL task: on the board that overflows the input or power task's stack */
+void sim_refr_now(void);
 void at(int64_t utc); /* sets the simulated clock */
 int64_t sim_now(void);
 void tap(int32_t x, int32_t y);

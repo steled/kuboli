@@ -130,13 +130,13 @@ SIM_TEST(hide_really_hidden)
             EXPECT(wait_for_tap(), "stage %d theme %d: no round", st, th);
             expect_game_look(st, th);
             static lv_color_t with[480 * 480];
-            lv_refr_now(NULL);
+            sim_refr_now();
             for (int i = 0; i < 480 * 480; i++) {
                 with[i] = sim_pixel(i % 480, i / 480);
             }
             ui_games_debug_kuboli_shown(false);
             lv_obj_invalidate(lv_layer_top());
-            lv_refr_now(NULL);
+            sim_refr_now();
             int differ = 0;
             for (int i = 0; i < 480 * 480; i++) {
                 const lv_color_t p = sim_pixel(i % 480, i / 480);

@@ -49,7 +49,7 @@ void expect_game_eyes_shine(int st, int th)
     const int32_t sz = d.kub_size;
     /* the body in its wrapper (1.5 x 2 bodies, see ui_games.c): its upper half holds the eyes */
     const int32_t x1 = d.kub_drawn.x - sz * 3 / 4 + sz / 4, y1 = d.kub_drawn.y - sz + sz * 8 / 10;
-    lv_refr_now(NULL);
+    sim_refr_now();
     int white[2] = {0, 0};
     for (int32_t y = y1; y < y1 + sz / 2; y++) {
         for (int32_t x = x1; x < x1 + sz; x++) {

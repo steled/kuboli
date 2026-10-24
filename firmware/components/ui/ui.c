@@ -115,7 +115,8 @@ static struct {
     bool ready; /* ui_init() done; inputs before that are ignored */
     bool screen_on, night, brightness_set, controls_shown;
     uint8_t nl_level; /* night light: 0 off, 1..3 */
-    bool nl_fading, nl_root_was_hidden, nl_changing;
+    bool nl_fading, nl_root_was_hidden, nl_changing, nl_shown;
+    uint32_t nl_night; /* a number per night: where moon and stars sit (burn-in) */
     int64_t nl_start_utc, nl_shift_utc, nl_change_utc;
     uint8_t shift;
     uint32_t hold_start, last_pet, last_tap;
@@ -1389,7 +1390,7 @@ static void nl_off(const char *why, bool dark)
         return;
     }
     u.nl_level = 0;
-    u.nl_fading = u.nl_changing = false;
+    u.nl_fading = u.nl_changing = u.nl_shown = false;
     lv_anim_delete(&u.nl_level, nl_brightness);
     ui_nightlight_hide();
     lv_obj_set_hidden(u.root, u.nl_root_was_hidden);
@@ -1402,6 +1403,33 @@ static void nl_off(const char *why, bool dark)
         }
         nl_brightness(NULL, 0);
     }
+}
+
+/* Draws the changed picture in the LVGL task, then lets it stand still. Never lv_refr_now() from
+ * the caller: keys come from the input task, the background tick from the power task, and their
+ * small stacks overflow while drawing (board test 2026-10-24). */
+static void nl_settle_cb(lv_timer_t *t)
+{
+    (void)t;
+    const bool first = u.nl_level && !u.nl_shown;
+    if (first) { /* the scene is built here too: ~45 objects are too much for the input task */
+        ui_nightlight_show(lv_layer_top(), u.nl_night);
+        u.nl_shown = true;
+    }
+    lv_refr_now(NULL);
+    if (first) {
+        nl_brightness(NULL, nl_value(u.nl_level)); /* light only once the sky is drawn */
+    }
+    if (u.nl_level && !u.nl_fading && !u.nl_changing) {
+        nl_still(true);
+    }
+}
+
+static void nl_settle(void)
+{
+    nl_still(false); /* LVGL runs until the frame is drawn */
+    lv_timer_t *t = lv_timer_create(nl_settle_cb, 40, NULL);
+    lv_timer_set_repeat_count(t, 1);
 }
 
 /* the stars' change is over: the picture stands still again */
@@ -1435,7 +1463,7 @@ static void nl_tick(int64_t now)
         const int32_t step = (int32_t)((now - u.nl_start_utc) / NL_STEP_S);
         /* the 30 min can be seen: from the full moon to a thin crescent (user, 2026-10-24) */
         ui_nightlight_step(1000 - 750 * LV_MIN(step, NL_STEPS) / NL_STEPS);
-        lv_refr_now(NULL); /* one frame, then the picture stands still again */
+        nl_settle(); /* one frame, then the picture stands still again */
     }
     /* a minute after each moon step: three stars go, three new ones come (user, 2026-10-24);
      * LVGL runs only for the cross-fade */
@@ -1478,25 +1506,27 @@ void ui_input_nightlight_key(void)
     if (!u.nl_level) {
         u.nl_start_utc = u.nl_shift_utc = now;
         u.nl_change_utc = now - NL_STEP_S / 2; /* the stars change between the moon's steps */
-        u.nl_fading = u.nl_changing = false;
+        u.nl_fading = u.nl_changing = u.nl_shown = false;
+        u.nl_night = (uint32_t)((now + u.cfg.utc_offset_min * 60) / 86400);
         u.nl_root_was_hidden = lv_obj_is_hidden(u.root);
         lv_obj_set_hidden(u.root, true); /* nothing of Kuboli is drawn below the sky */
         lv_display_enable_invalidation(lv_display_get_default(), true);
-        /* a number per night: the picture sits differently each night (burn-in) */
-        ui_nightlight_show(lv_layer_top(), (uint32_t)((now + u.cfg.utc_offset_min * 60) / 86400));
+        nl_brightness(NULL, 0); /* the panel's old picture must not flash up */
         if (u.p.set_display_on) {
             u.p.set_display_on(u.p.ctx, true);
         }
+        u.nl_level = 1;
+    } else {
+        u.nl_level++;
+        u.nl_fading = false;
+        lv_anim_delete(&u.nl_level, nl_brightness);
+        if (u.nl_shown) {
+            nl_brightness(NULL, nl_value(u.nl_level));
+        }
     }
-    u.nl_level++;
-    u.nl_fading = false;
-    lv_anim_delete(&u.nl_level, nl_brightness);
-    nl_brightness(NULL, nl_value(u.nl_level));
     trace("nightlight %d", u.nl_level);
-    lv_refr_now(NULL);
-    if (!u.nl_changing) { /* a change of stars under way stills the picture when it is done */
-        nl_still(true);
-    }
+    /* built and drawn in the LVGL task; a change of stars under way stills it when done */
+    nl_settle();
 }
 
 uint8_t ui_nightlight_level(void)

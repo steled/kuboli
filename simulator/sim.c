@@ -53,6 +53,7 @@ static struct {
     uint64_t frames, frame_px; /* frames drawn and their pixels since sim_frames_reset() */
     int refreshes;             /* every frame sent to the panel since sim_frames_reset() */
     uint64_t run_ms;           /* time LVGL ran (not paused) since sim_lvgl_run_reset() */
+    bool in_lvgl;              /* drawing allowed: the LVGL task (or the test's own pictures) */
     const char *out_dir;       /* PNG output, NULL = none */
     const char *test;          /* the running test */
     int failures;
@@ -234,6 +235,11 @@ static uint16_t fb[W * H];
 static void flush_cb(lv_display_t *d, const lv_area_t *area, uint8_t *px)
 {
     (void)px;
+    if (!g.in_lvgl) { /* the board's input and power tasks have small stacks (2026-10-24) */
+        sim_fail(__FILE__, __LINE__,
+                 "a frame was drawn outside the LVGL task: on the board the calling task (keys, "
+                 "background tick) has a small stack and overflows");
+    }
     g.flushed_px += (uint64_t)lv_area_get_size(area);
     if (lv_display_flush_is_last(d)) {
         g.refreshes++; /* also frames drawn outside the LVGL timer (lv_refr_now) */
@@ -283,7 +289,9 @@ void run_for(uint32_t ms)
         g.lv_ms += 5;
         g.run_ms += 5;
         g.flushed_px = 0;
+        g.in_lvgl = true;
         lv_timer_handler();
+        g.in_lvgl = false;
         if (g.flushed_px) {
             g.frames++;
             g.frame_px += g.flushed_px;
@@ -299,8 +307,16 @@ void run_for(uint32_t ms)
         }
     }
     if (!g.paused) {
-        lv_refr_now(NULL);
+        sim_refr_now();
     }
+}
+
+void sim_refr_now(void)
+{
+    const bool was = g.in_lvgl;
+    g.in_lvgl = true;
+    lv_refr_now(NULL);
+    g.in_lvgl = was;
 }
 
 void at(int64_t utc)
@@ -459,7 +475,7 @@ void sim_fail(const char *file, int line, const char *fmt, ...)
 
 void shot(const char *name)
 {
-    lv_refr_now(NULL);
+    sim_refr_now();
     sim_check_screen(name);
     static uint8_t rgb[W * H * 3];
     const uint32_t level = g.display_on ? g.brightness : 0;
@@ -573,7 +589,7 @@ void set_roller(lv_obj_t *roller, uint32_t index)
 
 void check_screen(const char *ctx)
 {
-    lv_refr_now(NULL);
+    sim_refr_now();
     sim_check_screen(ctx);
 }
 
