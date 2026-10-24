@@ -335,3 +335,62 @@ SIM_TEST(nightlight_from_a_lit_screen)
     run_for(500);
     EXPECT(ui_nightlight_level() == 0, "the night light over the parents' menu");
 }
+
+/* the sky is black: nothing of the main screen lies over or under it (user, 2026-10-24: after a
+ * button the night light was grey all over); checked away from the moon's way and the stars */
+static void expect_black_sky(const char *what)
+{
+    sim_refr_now();
+    lv_point_t st[64];
+    const int ns = ui_nightlight_debug_stars(st, 64);
+    const lv_point_t sh = ui_nightlight_debug_offset();
+    int grey = 0, seen = 0;
+    for (int32_t y = 8; y < 472; y += 16) {
+        for (int32_t x = 8; x < 472; x += 16) {
+            bool near = false;
+            for (int i = 0; i < ns && !near; i++) {
+                near = LV_ABS(st[i].x + sh.x - x) < 10 && LV_ABS(st[i].y + sh.y - y) < 10;
+            }
+            const lv_point_t m = ui_nightlight_debug_moon_at();
+            near |= LV_ABS(m.x + sh.x - x) < UI_NIGHTLIGHT_MOON_R + 4 &&
+                    LV_ABS(m.y + sh.y - y) < UI_NIGHTLIGHT_MOON_R + 4;
+            if (near) {
+                continue;
+            }
+            const lv_color_t p = sim_pixel(x, y);
+            seen++;
+            grey += p.red || p.green || p.blue;
+        }
+    }
+    EXPECT(seen > 500 && grey == 0, "%s: %d of %d sky points are not black", what, grey, seen);
+}
+
+/* a button at night, then quickly the key: the reaction must not show through the sky */
+SIM_TEST(nightlight_after_a_button)
+{
+    static const int k_btn[4] = {0, 1, 2, 3}; /* apple, ball, soap, moon */
+    for (int b = 0; b < 4; b++) {
+        asleep_at_night();
+        ui_input_activity();
+        run_for(800);
+        tap(240 + (2 * k_btn[b] - 3) * 102 / 2, 480 - 26 - 44);
+        run_for(300);
+        ui_input_nightlight_key();
+        run_for(500);
+        char what[32];
+        snprintf(what, sizeof(what), "button %d", b);
+        EXPECT(ui_nightlight_level() == 1, "%s: no night light", what);
+        for (int t = 0; t < 12; t++) { /* delayed reactions and bubbles of the button too */
+            snprintf(what, sizeof(what), "button %d, %d ms", b, 500 + t * 500);
+            expect_black_sky(what);
+            run_for(500);
+        }
+        if (b == 0) {
+            shot("60h-nachtlicht-nach-apfel");
+        }
+        ui_input_nightlight_key();
+        ui_input_nightlight_key();
+        ui_input_nightlight_key();
+        run_for(3000);
+    }
+}

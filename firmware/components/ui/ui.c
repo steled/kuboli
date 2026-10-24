@@ -1357,6 +1357,8 @@ static void parents_timer(int minutes)
 static void parents_done(bool saved, bool clock_set, int64_t new_utc, const ui_settings_t *st);
 /* ---- night light (user, 2026-10-24) ---------------------------------------------------- */
 
+static void dark_ui(void);
+
 #define NL_STEP_S 120 /* every 2 min the moon wanes a bit and the picture moves (burn-in) */
 #define NL_STEPS ((UI_NIGHTLIGHT_MIN - 2) * 60 / NL_STEP_S) /* full moon to thin crescent */
 #define NL_FADE_MS 120000
@@ -1500,10 +1502,14 @@ void ui_input_nightlight_key(void)
         ui_input_activity(); /* by day, for the parents or the alarm: a key like any other */
         return;
     }
+    bool panel_on = false;
     if (!u.nl_level && u.screen_on) {
-        /* in the night rest at once, no waiting for the dark (user, 2026-10-24): the screen goes
-         * off as usual first, which also closes the children's menu or a game */
-        ui_set_screen_on(false);
+        /* in the night rest at once, no waiting for the dark (user, 2026-10-24): the UI goes
+         * dark as usual (closing the children's menu or a game), but the panel stays on;
+         * sleeping and waking it in one go showed a grey picture on the board */
+        u.screen_on = false;
+        dark_ui();
+        panel_on = true;
     }
     if (u.nl_level == 3) {
         nl_off("nightlight off", true);
@@ -1518,7 +1524,7 @@ void ui_input_nightlight_key(void)
         lv_obj_set_hidden(u.root, true); /* nothing of Kuboli is drawn below the sky */
         lv_display_enable_invalidation(lv_display_get_default(), true);
         nl_brightness(NULL, 0); /* the panel's old picture must not flash up */
-        if (u.p.set_display_on) {
+        if (u.p.set_display_on && !panel_on) {
             u.p.set_display_on(u.p.ctx, true);
         }
         u.nl_level = 1;
@@ -2396,6 +2402,20 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     u.ready = true;
 }
 
+/* the UI side of a dark screen, without the panel's power */
+static void dark_ui(void)
+{
+    lv_obj_set_hidden(u.wake_layer, false); /* next touch only wakes */
+    ui_kids_close();
+    ui_games_close();
+    if (ui_pin_is_open()) {
+        ui_pin_close();
+        lv_obj_set_hidden(u.root, false);
+    }
+    /* nothing is visible: animations keep running, but no frame is drawn (phase 8) */
+    lv_display_enable_invalidation(lv_display_get_default(), false);
+}
+
 void ui_set_screen_on(bool on)
 {
     if (!u.ready) {
@@ -2422,15 +2442,7 @@ void ui_set_screen_on(bool on)
         }
         battery_note();
     } else {
-        lv_obj_set_hidden(u.wake_layer, false); /* next touch only wakes */
-        ui_kids_close();
-        ui_games_close();
-        if (ui_pin_is_open()) {
-            ui_pin_close();
-            lv_obj_set_hidden(u.root, false);
-        }
-        /* nothing is visible: animations keep running, but no frame is drawn (phase 8) */
-        lv_display_enable_invalidation(lv_display_get_default(), false);
+        dark_ui();
     }
     if (u.p.set_display_on) {
         u.p.set_display_on(u.p.ctx, on);

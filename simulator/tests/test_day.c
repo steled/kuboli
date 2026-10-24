@@ -141,6 +141,7 @@ SIM_TEST(pickup)
     for (int i = 0; i < 50 && ui_screen_is_on(); i++) { /* the screen waits for its end */
         run_for(100);
     }
+    run_for(20); /* a pickup comes a moment after the screen went dark, never in the same instant */
     const ui_pickup_t r = ui_screen_is_on() ? UI_PICKUP_SCREEN_ON : ui_input_pickup();
     EXPECT(r == UI_PICKUP_GREETED, "pickup during a frozen reaction: result %d", r);
 }

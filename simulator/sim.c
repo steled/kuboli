@@ -54,6 +54,7 @@ static struct {
     int refreshes;             /* every frame sent to the panel since sim_frames_reset() */
     uint64_t run_ms;           /* time LVGL ran (not paused) since sim_lvgl_run_reset() */
     bool in_lvgl;              /* drawing allowed: the LVGL task (or the test's own pictures) */
+    uint32_t off_at;           /* sim_ms when the panel was last switched off */
     const char *out_dir;       /* PNG output, NULL = none */
     const char *test;          /* the running test */
     int failures;
@@ -84,6 +85,14 @@ static void plat_brightness(void *ctx, uint8_t level)
 static void plat_display_on(void *ctx, bool on)
 {
     (void)ctx;
+    /* off and on again in one go puts the panel to sleep and wakes it at once: on the board it
+     * then showed a grey picture (night light from a lit screen, 2026-10-24) */
+    if (on && !g.display_on && g.sim_ms == g.off_at && g.off_at != 0) {
+        sim_fail(__FILE__, __LINE__, "the UI switched the panel off and on again in one go");
+    }
+    if (!on && g.display_on) {
+        g.off_at = g.sim_ms;
+    }
     g.display_on = on;
     if (!on) {
         g.still = false;

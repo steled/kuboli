@@ -17,6 +17,7 @@ Alle Änderungen nach [SemVer](https://semver.org/).
   - Strom: Das Bild steht die meiste Zeit still. Die Oberfläche pausiert, und der Chip darf schlafen, obwohl das Panel leuchtet (neu: `set_still`/`power_still()`). Im Simulator läuft die Oberfläche 1,2 % der Zeit.
   - Andere Tasten beenden das Nachtlicht und wecken wie bisher; Tippen, Hochheben, Kippen und Schütteln bleiben ohne Wirkung. Am Morgen und bei kritischem Akku geht es aus.
   - In der Nachtruhe startet die Taste das Nachtlicht sofort, auch wenn der Bildschirm noch an ist (Board-Test des Nutzers); nur über dem Eltern-Menü und dem Wecker wirkt sie wie jede Taste.
+  - Fix (Board-Test): Startete das Nachtlicht aus dem hellen Bildschirm, legte die Firmware das Panel schlafen und weckte es sofort wieder; danach war das Bild grau. Das Panel bleibt jetzt an. Der Simulator meldet, wenn die Oberfläche das Panel in einem Rutsch aus- und wieder einschaltet.
   - Helligkeit: schwach 10, mittel 45, hell 140 von 255 (Board-Test: die hellste Stufe war mit 80 etwas dunkel).
   - Fix nach dem Board-Test: Die Taste ließ Kuboli neu starten (Stapelüberlauf in der Eingabe-Aufgabe, weil sie das erste Bild selbst zeichnete). Szene und Bilder entstehen jetzt nur noch in der LVGL-Aufgabe. Der Simulator meldet ab sofort jedes Bild, das außerhalb der LVGL-Aufgabe gezeichnet wird.
   - Tests: 9 Simulator-Tests (Stufen, stehendes Bild, Ausdimmen, Pixel-Shift, Mondbahn und -phasen, Sternwechsel, andere Taste und Tag, Morgen und Akku, Speicher); der Zufallstest drückt die Taste mit.
