@@ -193,6 +193,26 @@ static int32_t lunch_extra(const pet_state_t *s, const pet_config_t *cfg, int64_
     return above <= 0 ? 0 : above < b->lunch_extra_per_min ? above : b->lunch_extra_per_min;
 }
 
+static int32_t local_day(const pet_config_t *cfg, int64_t utc);
+
+/* The evening's teeth (user, 2026-10-21): due in the half hour before the night rest, once per
+ * evening. The whole window counts, not one minute: a night rest set in the evening, or moved
+ * earlier, must not skip it (board test 2026-10-24). The evening is the night's local day. */
+static void teeth_evening(pet_state_t *s, const pet_config_t *cfg, int64_t t)
+{
+    const int32_t before = k_pet_balance.teeth_before_night_min;
+    const int32_t to_night =
+        ((int32_t)cfg->night_start_min - (int32_t)local_minute(cfg, t) + 1440) % 1440;
+    if (cfg->night_start_min == cfg->night_end_min || to_night == 0 || to_night > before) {
+        return;
+    }
+    const uint8_t eve = (uint8_t)(local_day(cfg, t + (int64_t)to_night * 60) % 254 + 1);
+    if (s->teeth_eve != eve) {
+        s->teeth_eve = eve;
+        s->teeth_due = 1;
+    }
+}
+
 static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, bool *was_night)
 {
     const pet_balance_t *b = &k_pet_balance;
@@ -207,10 +227,8 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
         s->teeth_due = 1; /* first thing in the morning: brush the teeth */
         ev |= PET_EVENT_WOKE_UP;
     }
-    if (!night && cfg->night_start_min != cfg->night_end_min &&
-        local_minute(cfg, t) ==
-            (uint32_t)((cfg->night_start_min + 1440 - b->teeth_before_night_min) % 1440)) {
-        s->teeth_due = 1; /* and before bed (user, 2026-10-21) */
+    if (!night) {
+        teeth_evening(s, cfg, t); /* and before bed */
     }
     if (night && !*was_night) { /* the day ends: was it a well cared-for one? (user) */
         bool low = false;

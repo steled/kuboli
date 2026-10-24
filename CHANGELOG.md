@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix (Board-Test): Die Zähne am Abend wurden nur in genau einer Minute fällig (30 min vor der Nachtruhe). Wurde die Nachtruhe am Abend umgestellt, fiel das Zähneputzen aus. Jetzt gilt das ganze Fenster, einmal pro Abend; Kuboli merkt sich den Abend im bisher reservierten Byte 117 des Spielstands.
 
 ## [0.10.0] - 2026-10-24
 - Fix: Der eingefrorene Spielstand `v0.9.0.bin` war nie im Repo, weil `.gitignore` alle `.bin` ausschließt; lokal lag er nur auf der Platte, die CI wäre gescheitert. Ausnahme für `tests/fixtures/saves/`, und `tools/check-fixtures.sh` prüft in `test-all`, dass jede erwartete Datei in git ist.

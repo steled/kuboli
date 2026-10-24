@@ -702,6 +702,56 @@ static void test_teeth(void)
     CHECK(!pet_teeth_due(NULL));
 }
 
+/* The evening's teeth are due for the whole half hour before the night rest, once per evening
+ * (board test 2026-10-24: the night rest was set back from a test value at 19:15, the minute
+ * 19:00 had passed under the old setting and the teeth never came). */
+static void test_teeth_evening_window(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    new_pet(&s, &c, AT(12, 0));
+    /* at 16:31 a test night rest from 16:00 (no window before it); back to 19:30 at 19:15 */
+    pet_advance(&s, &c, AT(16, 31));
+    c.night_start_min = 16 * 60;
+    pet_advance(&s, &c, AT(16, 32));
+    CHECK(s.asleep && !pet_teeth_due(&s));
+    pet_advance(&s, &c, AT(19, 15)); /* the device ran on under the test setting */
+    c.night_start_min = 19 * 60 + 30;
+    pet_advance(&s, &c, AT(19, 16));
+    s.asleep = 0; /* woken by the moon button, as on the board */
+    pet_advance(&s, &c, AT(19, 17));
+    CHECK(pet_teeth_due(&s));
+    /* brushed: no second time this evening */
+    s.need[PET_NEED_HYGIENE] = 50 * 1000;
+    CHECK(pet_action(&s, &c, PET_ACTION_BRUSH, AT(19, 18)) == PET_RESULT_OK);
+    pet_advance(&s, &c, AT(19, 29));
+    CHECK(!pet_teeth_due(&s));
+    /* the next evening again, also when the night rest moves earlier inside the half hour */
+    pet_advance(&s, &c, AT(24 + 7, 5));
+    s.need[PET_NEED_HYGIENE] = 50 * 1000;
+    CHECK(pet_action(&s, &c, PET_ACTION_BRUSH, AT(24 + 7, 5)) == PET_RESULT_OK); /* morning */
+    c.night_start_min = 20 * 60;
+    pet_advance(&s, &c, AT(24 + 19, 10));
+    CHECK(!pet_teeth_due(&s));
+    c.night_start_min = 19 * 60 + 30; /* at 19:10 the parents move it from 20:00 to 19:30 */
+    pet_advance(&s, &c, AT(24 + 19, 11));
+    CHECK(pet_teeth_due(&s));
+    /* a night rest just after midnight: the window 23:50..00:20 crosses the day */
+    pet_config_t m = pet_default_config();
+    m.night_start_min = 20;
+    m.night_end_min = 7 * 60;
+    pet_state_t t;
+    new_pet(&t, &m, AT(2 * 24 + 12, 0));
+    pet_advance(&t, &m, AT(2 * 24 + 23, 49));
+    CHECK(!pet_teeth_due(&t));
+    pet_advance(&t, &m, AT(2 * 24 + 23, 51));
+    CHECK(pet_teeth_due(&t));
+    t.need[PET_NEED_HYGIENE] = 50 * 1000;
+    CHECK(pet_action(&t, &m, PET_ACTION_BRUSH, AT(2 * 24 + 23, 55)) == PET_RESULT_OK);
+    pet_advance(&t, &m, AT(3 * 24, 10)); /* after midnight, still the same evening */
+    CHECK(!pet_teeth_due(&t));
+}
+
 /* Pre-stage (user, 2026-10-19): a new Kuboli waits in its gift box; no time passes for it. */
 static void test_gift(void)
 {
@@ -875,6 +925,7 @@ void test_pet(void)
     test_need_to_show();
     test_play_rest();
     test_wash_partial();
+    test_teeth_evening_window();
     test_teeth();
     test_gift();
     test_stars_themes();

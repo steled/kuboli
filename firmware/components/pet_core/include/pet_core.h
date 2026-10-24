@@ -109,6 +109,7 @@ typedef struct {
     uint8_t day_cared;            /* this day: got care at least once */
     int32_t theme_day;            /* local day number of the last theme change (0 = never) */
     uint8_t grown;                /* stage reached + 1 (0: unknown, older save: set from age) */
+    uint8_t teeth_eve;            /* the evening the teeth were last due (local day % 254 + 1) */
     int64_t meal_window_utc;      /* start of the current meal (0 = none) */
 } pet_state_t;
 

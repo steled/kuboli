@@ -18,6 +18,7 @@
  *   104 stars u16, themes u16 | 108 theme, star_pending, day_sad, day_cared u8
  *   112 theme_day i32 (payload 116, stars and themes; shorter payloads read 0 = classic look)
  *   116 grown u8, 3 reserved (payload 120; shorter payloads read 0: stage from the age)
+ *   117 teeth_eve u8 (2026-10-24, was reserved: older saves read 0 = no evening yet)
  *   120 pin_on u8, reserved u8, pin u16 (payload 124; shorter payloads: no PIN)
  * A newer firmware may append fields; longer payloads are accepted and the tail is ignored. */
 
@@ -101,6 +102,7 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     p[111] = d->pet.day_cared;
     put32(p + 112, (uint32_t)d->pet.theme_day);
     p[116] = d->pet.grown;
+    p[117] = d->pet.teeth_eve;
     p[120] = d->settings.pin_on ? 1 : 0;
     put16(p + 122, d->settings.pin);
 
@@ -185,6 +187,7 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
     }
     if (plen >= 120) {
         d.pet.grown = p[116];
+        d.pet.teeth_eve = p[117];
     }
     if (plen >= 124) {
         if (p[120] > 1) {

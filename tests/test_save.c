@@ -123,6 +123,7 @@ static save_data_t sample(int k)
     d.pet.day_cared = (uint8_t)((k >> 5) & 1);
     d.pet.theme_day = 20740 + k;
     d.pet.grown = (uint8_t)(k % (PET_STAGE_COUNT + 1));
+    d.pet.teeth_eve = (uint8_t)(1 + k % 254);
     d.settings.auto_dst = k & 1;
     d.settings.fixed_offset_min = (int16_t)(k % 2 ? -720 : 840);
     d.settings.night_start_min = (uint16_t)(19 * 60 + 30 + k % 60);
@@ -154,7 +155,8 @@ static bool same(const save_data_t *a, const save_data_t *b)
            a->pet.themes == b->pet.themes && a->pet.theme == b->pet.theme &&
            a->pet.star_pending == b->pet.star_pending && a->pet.day_sad == b->pet.day_sad &&
            a->pet.day_cared == b->pet.day_cared && a->pet.theme_day == b->pet.theme_day &&
-           a->pet.grown == b->pet.grown && a->settings.auto_dst == b->settings.auto_dst &&
+           a->pet.grown == b->pet.grown && a->pet.teeth_eve == b->pet.teeth_eve &&
+           a->settings.auto_dst == b->settings.auto_dst &&
            a->settings.fixed_offset_min == b->settings.fixed_offset_min &&
            a->settings.night_start_min == b->settings.night_start_min &&
            a->settings.night_end_min == b->settings.night_end_min &&
@@ -250,7 +252,7 @@ static void test_format(void)
     reseal(mid);
     CHECK(save_decode(mid, SAVE_HEADER_LEN + 116, &out, NULL) == SAVE_OK);
     CHECK(out.pet.stars == d.pet.stars && out.pet.theme_day == d.pet.theme_day &&
-          out.pet.grown == 0);
+          out.pet.grown == 0 && out.pet.teeth_eve == 0);
     /* a record with the stage (120-byte payload): no PIN */
     memcpy(mid, buf, SAVE_HEADER_LEN + 120);
     mid[6] = 120;
