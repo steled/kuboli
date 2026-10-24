@@ -3,6 +3,12 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Versionen und Releases nach SemVer (Nutzer, [ADR 0022](docs/adr/0022-versionen-releases.md), Vorbild steled/shopping-list):
+  - `tools/next-version.sh` berechnet die Version aus den Conventional Commits.
+  - Ein `commit-msg`-Hook prüft die Nachrichten.
+  - `tools/release.sh` macht den bewussten Release mit CHANGELOG, eingefrorenem Spielstand, Tag und Build.
+  - Die CI schreibt beim Tag gruppierte Release-Notes und legt `flash_args` und `ota_data_initial.bin` mit ins Release.
+  - Tests in einem Wegwerf-Repo.
 - **Nachtlicht** (Nutzer): In der Nachtruhe schaltet die rechte Taste (KEY3) das Nachtlicht ein. Weiteres Drücken wechselt schwach → mittel → hell → aus.
   - Bild: Mond und 40 Sterne in gedämpften, warmen Farben auf Schwarz.
   - Der Mond beginnt als Vollmond, wandert in 28 Minuten auf einem Bogen von links nach rechts und nimmt dabei bis zur Sichel ab. Dazwischen verglimmen jede zweite Minute 4 Sterne, und 4 neue erscheinen.
@@ -10,6 +16,7 @@ Alle Änderungen nach [SemVer](https://semver.org/).
   - Gegen Einbrennen: Jede Nacht sitzt das Bild anders, und bei jedem Schritt rückt es ein paar Pixel weiter.
   - Strom: Das Bild steht die meiste Zeit still. Die Oberfläche pausiert, und der Chip darf schlafen, obwohl das Panel leuchtet (neu: `set_still`/`power_still()`). Im Simulator läuft die Oberfläche 1,2 % der Zeit.
   - Andere Tasten beenden das Nachtlicht und wecken wie bisher; Tippen, Hochheben, Kippen und Schütteln bleiben ohne Wirkung. Am Morgen und bei kritischem Akku geht es aus.
+  - Helligkeit: schwach 10, mittel 45, hell 140 von 255 (Board-Test: die hellste Stufe war mit 80 etwas dunkel).
   - Fix nach dem Board-Test: Die Taste ließ Kuboli neu starten (Stapelüberlauf in der Eingabe-Aufgabe, weil sie das erste Bild selbst zeichnete). Szene und Bilder entstehen jetzt nur noch in der LVGL-Aufgabe. Der Simulator meldet ab sofort jedes Bild, das außerhalb der LVGL-Aufgabe gezeichnet wird.
   - Tests: 9 Simulator-Tests (Stufen, stehendes Bild, Ausdimmen, Pixel-Shift, Mondbahn und -phasen, Sternwechsel, andere Taste und Tag, Morgen und Akku, Speicher); der Zufallstest drückt die Taste mit.
 - Tests: Eingefrorener Beispiel-Spielstand je ausgelieferter Version (`tests/fixtures/saves/`, erzeugt mit `make -C tests fixture VERSION=…`). Jede neue Firmware muss ihn mit unveränderten Werten laden und seine Bytes beim Speichern unverändert lassen (Gegenprobe: zwei vertauschte Felder in Schreib- und Lesecode, die die bisherigen Tests nicht bemerken).

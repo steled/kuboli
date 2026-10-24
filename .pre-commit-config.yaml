@@ -1,6 +1,8 @@
 # Generated assets (build_icons.py, build_fonts.sh) are checked by their pipelines; third-party
 # license texts must stay byte-for-byte unchanged.
 exclude: ^(firmware/components/ui/assets/|licenses/)
+# commit-msg needs: pre-commit install --hook-type commit-msg (ADR 0022)
+default_install_hook_types: [pre-commit, commit-msg]
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
@@ -23,3 +25,10 @@ repos:
     hooks:
       - id: gitleaks
         args: [--config=.gitleaks.toml]
+  - repo: local
+    hooks:
+      - id: conventional-commit
+        name: Conventional Commits (ADR 0022)
+        entry: tools/check-commit-msg.sh
+        language: script
+        stages: [commit-msg]

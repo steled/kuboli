@@ -91,6 +91,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: make -C tests test   # ASan + UBSan, warnings as errors
+      # the versioning tools (ADR 0022) against a throw-away repository
+      - run: tools/tests/test-release-tools.sh
 
   fuzz:
     needs: changes
@@ -163,6 +165,8 @@ jobs:
             firmware/build/kuboli.elf
             firmware/build/bootloader/bootloader.bin
             firmware/build/partition_table/partition-table.bin
+            firmware/build/ota_data_initial.bin
+            firmware/build/flash_args
             firmware/build/size-report.txt
             firmware/build/network-gate.txt
             firmware/build/kuboli.spdx
@@ -205,13 +209,21 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: firmware, path: dist }
+      # release notes grouped by commit type, as in steled/shopping-list (ADR 0022)
+      - run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || git rev-list --max-parents=0 HEAD)
+          tools/release-notes.sh "$prev" "$GITHUB_REF_NAME" > dist/NOTES.md
+          printf '## 📦 Flashen\n\n```bash\nesptool write-flash @flash_args\n```\n' >> dist/NOTES.md
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
-          find . -type f \( -name '*.bin' -o -name '*.spdx' \) -exec cp {} . \;
-          sha256sum *.bin *.spdx > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --generate-notes \
-            *.bin *.spdx SHA256SUMS
+          find . -mindepth 2 -type f \( -name '*.bin' -o -name '*.spdx' -o -name flash_args \) -exec cp {} . \;
+          sed -i 's#[^ ]*/##g' flash_args # the files lie side by side in the release
+          sha256sum *.bin *.spdx flash_args > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file NOTES.md \
+            *.bin *.spdx flash_args SHA256SUMS

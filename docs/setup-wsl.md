@@ -32,7 +32,7 @@ git config --global user.email "34886888+steled@users.noreply.github.com"
 ```
 mkdir -p ~/repositories/github && cd ~/repositories/github
 git clone https://github.com/steled/kuboli.git
-cd kuboli && pre-commit install
+cd kuboli && pre-commit install   # pre-commit- und commit-msg-Hook (ADR 0022)
 tools/build.sh        # erster lokaler Build, sollte grün sein
 make -C tests test
 ```

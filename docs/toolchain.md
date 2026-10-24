@@ -7,7 +7,7 @@ tools/build.sh
 Baut die Firmware im ESP-IDF-Container (5.5.x, Image per Digest gepinnt in [tools/idf-image.env](../tools/idf-image.env)), erzeugt Größenbericht, führt das Netzwerk-Gate aus und erstellt die SBOM. Die CI ruft exakt dasselbe auf. Ergebnisse liegen in `firmware/build/`.
 
 Host-Tests (ASan + UBSan, Warnungen als Fehler): `make -C tests test`.
-Hooks lokal: `pre-commit install`.
+Hooks lokal: `pre-commit install` (installiert auch den `commit-msg`-Hook für Conventional Commits, [ADR 0022](adr/0022-versionen-releases.md)).
 
 Der Image-Digest steht zusätzlich in `.devcontainer/devcontainer.json`; beide Stellen gemeinsam ändern.
 
