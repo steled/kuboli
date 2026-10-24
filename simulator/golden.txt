@@ -131,6 +131,7 @@
 60d-nachtlicht-sichel 8a9da11e74f1308c
 60e-nachtlicht-neue-sterne e027564a37a706be
 60f-nachtlicht-mond-oben 22ba44abb510e1ac
+60g-nachtlicht-aus-hellem-bildschirm d1200a2ef67a34b7
 i-akku-brush 2d529ddc693ff2c2
 i-akku-feed da0c5a1475c3dca0
 i-akku-hold 5b63a4b1a5c88fa3

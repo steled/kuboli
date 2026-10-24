@@ -305,3 +305,33 @@ SIM_TEST(nightlight_memory)
            "LVGL heap grew from %u to %u", (unsigned)before,
            (unsigned)(mon.total_size - mon.free_size));
 }
+
+/* in the night rest the key starts it at once, also while the screen is still on (user,
+ * 2026-10-24: no waiting until it goes dark); not over the open parents' menu */
+SIM_TEST(nightlight_from_a_lit_screen)
+{
+    asleep_at_night();
+    ui_input_activity(); /* the screen is on, Kuboli sleeps */
+    run_for(1000);
+    EXPECT(sim_display_on() && !ui_debug_root_hidden(), "the screen is not on");
+    trace_clear();
+    ui_input_nightlight_key();
+    run_for(1000);
+    EXPECT(ui_nightlight_level() == 1 && sim_display_on() && sim_lvgl_paused() &&
+               sim_brightness() == UI_NIGHTLIGHT_DIM,
+           "from a lit screen: level %d, paused %d, brightness %u\n%s", ui_nightlight_level(),
+           sim_lvgl_paused(), (unsigned)sim_brightness(), trace_text());
+    shot("60g-nachtlicht-aus-hellem-bildschirm");
+    for (int i = 0; i < 3; i++) {
+        ui_input_nightlight_key();
+    }
+    run_for(1000);
+    EXPECT(ui_nightlight_level() == 0 && !sim_display_on(), "not off again");
+    ui_input_activity();
+    run_for(500);
+    hold_bar(); /* the parents' menu */
+    run_for(500);
+    ui_input_nightlight_key();
+    run_for(500);
+    EXPECT(ui_nightlight_level() == 0, "the night light over the parents' menu");
+}

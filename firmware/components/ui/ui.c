@@ -1495,9 +1495,15 @@ void ui_input_nightlight_key(void)
         return;
     }
     const int64_t now = now_utc();
-    if (!u.nl_level && (!pet_is_night(&u.cfg, now) || u.screen_on || menu_open())) {
-        ui_input_activity(); /* by day, or Kuboli is on screen: a key like any other */
+    if (!u.nl_level &&
+        (!pet_is_night(&u.cfg, now) || ui_parents_is_open() || ui_pin_is_open() || u.alarm)) {
+        ui_input_activity(); /* by day, for the parents or the alarm: a key like any other */
         return;
+    }
+    if (!u.nl_level && u.screen_on) {
+        /* in the night rest at once, no waiting for the dark (user, 2026-10-24): the screen goes
+         * off as usual first, which also closes the children's menu or a game */
+        ui_set_screen_on(false);
     }
     if (u.nl_level == 3) {
         nl_off("nightlight off", true);
