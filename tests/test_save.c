@@ -453,6 +453,7 @@ static void test_bad_flash(void)
  * fields appended). Add a line for every release: make -C tests fixture VERSION=... */
 static const char *const k_fixtures[] = {
     "fixtures/saves/v0.9.0.bin",
+    "fixtures/saves/v0.10.0.bin",
 };
 
 static void test_save_fixtures(void)
