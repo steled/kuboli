@@ -43,3 +43,5 @@ Claude Code in WSL installieren (Anleitung: https://docs.claude.com/en/docs/clau
 
 ## 5. Board anschließen (Phase 3)
 Siehe [toolchain.md](toolchain.md) (usbipd). Hinweis: Das Board wechselt beim Reset in den Bootloader-Modus und meldet sich dabei mit anderer USB-ID; `usbipd attach` ggf. wiederholen (`usbipd attach --wsl --auto-attach --busid <BUSID>` hilft). Für das reine Flash-Backup ist alternativ `esptool` direkt unter Windows (`pip install esptool`) robuster als der Umweg über WSL.
+
+**Serielle Aufzeichnung** für Board-Tests (ohne Reset, mit UTC-Zeitstempeln): `~/.venvs/esptool/bin/python tools/serial-log.py /dev/ttyACM0 log.txt [Sekunden]`.
