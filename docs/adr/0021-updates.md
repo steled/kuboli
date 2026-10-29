@@ -94,6 +94,11 @@ B erfüllt die Wünsche des Nutzers am direktesten:
 - **Leiser Start:** Startet Kuboli in der Nachtruhe oder mit dem Merker „leiser Start“ neu, bleibt der Bildschirm dunkel. Es gibt keine Begrüßung und keinen Ton, und Kuboli schläft weiter. Das gilt auch für ein Flashen per USB in der Nacht.
 - **Spielstand:** Jede neue Firmware muss jeden früher ausgelieferten Spielstand laden.
 
+## Ergänzung des Nutzers (IDEAS.md, 2026-10-29)
+- „Via SD-Karte und Neustart, mit Anzeige der aktuellen Firmware und Auswahl der neuen Firmware.“
+- Das heißt: Die Eltern sehen im Eltern-Menü die laufende Version und wählen eine Datei von der Karte; Kuboli spielt sie dann ein.
+- Offen für die Umsetzung: Zusammenspiel mit dem Einspielen in der Nachtruhe. Mögliche Lösung: Die Eltern wählen am Tag, eingespielt wird in der Nacht. Zu klären mit dem Nutzer, bevor B umgesetzt wird.
+
 ## Testplan (vor dem Code)
 - **Alte Spielstände (Host):**
   - Zu jeder ausgelieferten Version liegt ein Beispiel-Spielstand als Datei im Repo (`tests/fixtures/saves/`).

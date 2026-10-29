@@ -13,6 +13,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "measure.h"
+#include "pet_core.h"
 #include "power.h"
 #include "powerlog.h"
 #include "timeutil.h"
@@ -64,6 +65,19 @@ static void handle(const char *line)
     if (strcmp(line, "CHARGE 1") == 0 || strcmp(line, "CHARGE 0") == 0) { /* measurement */
         ESP_LOGI(TAG, "OK CHARGE %c: %s", line[7],
                  esp_err_to_name(board_pmu_set_charging(line[7] == '1')));
+        return;
+    }
+    if (strcmp(line, "STATE") == 0) { /* why no star? (2026-10-29): the pet's day as saved */
+        if (board_display_lock(1000)) {
+            const pet_state_t *p = ui_pet_state();
+            ESP_LOGI(TAG,
+                     "OK STATE needs %u/%u/%u/%u %% (sat/energy/fun/hyg), asleep %u, "
+                     "today sad %u cared %u, stars %u waiting %u, teeth due %u",
+                     pet_need_percent(p, PET_NEED_SATIETY), pet_need_percent(p, PET_NEED_ENERGY),
+                     pet_need_percent(p, PET_NEED_FUN), pet_need_percent(p, PET_NEED_HYGIENE),
+                     p->asleep, p->day_sad, p->day_cared, p->stars, p->star_pending, p->teeth_due);
+            board_display_unlock();
+        }
         return;
     }
     if (strcmp(line, "MEASURE") == 0) { /* power measurement with a USB meter (measure.h) */
