@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Tests for the binary audit (tools/network-gate.sh, ADR 0007, phase 11): small host ELFs with
+# forbidden symbols and strings must fail it, a clean one with the microphone lock must pass.
+set -euo pipefail
+tools="$(cd "$(dirname "$0")/.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+fails=0
+
+check() { # check NAME EXPECTED ACTUAL
+    if [[ "$2" == "$3" ]]; then
+        echo "ok    $1"
+    else
+        echo "FAIL  $1: expected '$2', got '$3'"
+        fails=$((fails + 1))
+    fi
+}
+
+# elf NAME C-SOURCE: a host ELF built from the source (with the microphone lock unless the source
+# says NO_LOCK)
+elf() {
+    local lock='int __wrap_i2s_channel_read(void) { return -1; }'
+    [[ "$2" == *NO_LOCK* ]] && lock=''
+    printf '%s\n%s\nint main(void) { return 0; }\n' "$lock" "${2//NO_LOCK/}" >"$work/$1.c"
+    gcc -O0 -o "$work/$1.elf" "$work/$1.c"
+}
+
+config() { # config NAME LINE: an sdkconfig with this line
+    printf '# test\n%s\n' "$2" >"$work/$1.sdkconfig"
+}
+
+gate() { # gate ELF SDKCONFIG -> pass | fail
+    "$tools/network-gate.sh" "$work/$1.elf" "$work/$2.sdkconfig" >"$work/out" 2>&1 && echo pass || echo fail
+}
+
+config off '# CONFIG_KUBOLI_MICROPHONE is not set'
+config on 'CONFIG_KUBOLI_MICROPHONE=y'
+config none '# nothing about the microphone'
+
+elf clean 'int board_audio_init(void) { return 0; }'
+check "clean firmware passes" pass "$(gate clean off)"
+
+# network and radio (ADR 0007)
+elf wifi 'void esp_wifi_init(void) {}'
+check "Wi-Fi symbol fails" fail "$(gate wifi off)"
+elf ble 'void esp_ble_gap_start_advertising(void) {}'
+check "Bluetooth symbol fails" fail "$(gate ble off)"
+elf lwip 'void lwip_socket(void) {}'
+check "IP stack symbol fails" fail "$(gate lwip off)"
+elf url 'const char *u = "https://example.com/upload"; int use(void) { return u[0]; }'
+check "unknown URL fails" fail "$(gate url off)"
+elf ip 'const char *u = "10.0.0.17"; int use(void) { return u[0]; }'
+check "IP address fails" fail "$(gate ip off)"
+elf allowed 'const char *u = "https://docs.espressif.com/x"; int use(void) { return u[0]; }'
+check "allowlisted URL passes" pass "$(gate allowed off)"
+
+# microphone (phase 11): off in the configuration, reading blocked, no ES7210 driver
+check "microphone switched on fails" fail "$(gate clean on)"
+check "configuration without the switch fails" fail "$(gate clean none)"
+elf nolock 'NO_LOCK int board_audio_init(void) { return 0; }'
+check "missing read lock fails" fail "$(gate nolock off)"
+elf es7210 'void es7210_codec_new(void) {}'
+check "ES7210 driver fails" fail "$(gate es7210 off)"
+elf realread 'int i2s_channel_read(void) { return 0; }'
+check "the real I2S read linked fails" fail "$(gate realread off)"
+
+# a tool that fails must not let the URL scan pass silently
+out=$(OBJCOPY=false "$tools/network-gate.sh" "$work/url.elf" "$work/off.sdkconfig" >/dev/null 2>&1 && echo pass || echo fail)
+check "failing objcopy fails" fail "$out"
+out=$(OBJCOPY=false "$tools/network-gate.sh" "$work/clean.elf" "$work/off.sdkconfig" >/dev/null 2>&1 && echo pass || echo fail)
+check "failing objcopy fails a clean one too" fail "$out"
+
+echo "$fails failed"
+[[ $fails -eq 0 ]]

@@ -1,0 +1,12 @@
+menu "Kuboli"
+
+config KUBOLI_MICROPHONE
+    bool "Microphone (phase 13, not implemented)"
+    default n
+    help
+        The microphones (ES7210) stay off until phase 13 is done and reviewed (phase 11,
+        ADR 0024). Off, reading from I2S is blocked at link time and no ES7210 driver is
+        built; tools/network-gate.sh checks all three on every build. Switching it on fails
+        the build until phase 13 exists.
+
+endmenu

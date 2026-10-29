@@ -8,12 +8,35 @@
 #include "driver/i2s_std.h"
 #include "esp_codec_dev.h"
 #include "esp_codec_dev_defaults.h"
+#include "sdkconfig.h"
 
 #define I2S_PORT I2S_NUM_0
 #define TONE_AMPLITUDE 8192 /* -12 dBFS, the level the volume was tuned with */
 #define TONE_CHUNK 256      /* samples per write */
 #define FADE_SAMPLES 160    /* short fade in/out against clicks */
 #define SETTLE_MS 40        /* silence after opening: the amplifier settles, no cut-off tone */
+
+#if CONFIG_KUBOLI_MICROPHONE
+#error "the microphone is phase 13: not implemented, and must pass the review first (ADR 0024)"
+#endif
+
+/* The microphone lock (phase 11, ADR 0024): the linker sends every call of i2s_channel_read here,
+ * also those inside esp_codec_dev (its I2S data interface links the read path although we only
+ * play). Nothing reads audio; the receive channel is never created either. */
+esp_err_t __wrap_i2s_channel_read(i2s_chan_handle_t handle, void *dest, size_t size,
+                                  size_t *bytes_read, uint32_t timeout_ms);
+esp_err_t __wrap_i2s_channel_read(i2s_chan_handle_t handle, void *dest, size_t size,
+                                  size_t *bytes_read, uint32_t timeout_ms)
+{
+    (void)handle;
+    (void)dest;
+    (void)size;
+    (void)timeout_ms;
+    if (bytes_read) {
+        *bytes_read = 0;
+    }
+    return ESP_ERR_NOT_SUPPORTED;
+}
 
 static esp_codec_dev_handle_t s_dev;
 static uint32_t s_rate;

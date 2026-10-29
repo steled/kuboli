@@ -28,7 +28,7 @@ head="$(git rev-parse HEAD)"
 jobs=("$@")
 [[ ${#jobs[@]} -gt 0 ]] || read -r -a jobs <<<"$ci_jobs"
 
-job_host-tests() { tools/check-fixtures.sh && make -C tests test && tools/tests/test-release-tools.sh; }
+job_host-tests() { tools/check-fixtures.sh && make -C tests test && tools/tests/test-release-tools.sh && tools/tests/test-network-gate.sh; }
 
 job_fuzz() { tools/fuzz.sh 120; } # the CI's 120 s, in the pinned image (clang)
 

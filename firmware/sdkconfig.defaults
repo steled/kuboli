@@ -42,3 +42,7 @@ CONFIG_PM_PROFILING=y
 CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
 CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
+
+# Phase 11 (ADR 0024): the microphone stays off until phase 13 is done and reviewed; the network
+# gate checks this line in the built configuration
+# CONFIG_KUBOLI_MICROPHONE is not set

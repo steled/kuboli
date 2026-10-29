@@ -93,6 +93,8 @@ jobs:
       - run: make -C tests test   # ASan + UBSan, warnings as errors
       # the versioning tools (ADR 0022) against a throw-away repository
       - run: tools/tests/test-release-tools.sh
+      # the network and microphone gate (ADR 0007, ADR 0024) against small host ELFs
+      - run: tools/tests/test-network-gate.sh
 
   fuzz:
     needs: changes

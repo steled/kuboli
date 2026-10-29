@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Network gate (ADR 0007): fails if the ELF contains radio/IP-stack symbols or unexpected
-# URLs, hostnames or IP addresses. Usage: network-gate.sh path/to/app.elf
+# Network gate (ADR 0007) and microphone gate (phase 11, ADR 0024): fails if the ELF contains
+# radio/IP-stack symbols or unexpected URLs, hostnames or IP addresses, or if the microphone is
+# not locked: switched off in the configuration, reading from I2S blocked at link time
+# (__wrap_i2s_channel_read, and the real read is then not linked at all), no ES7210 (microphone
+# ADC) driver.
+# Usage: network-gate.sh path/to/app.elf path/to/sdkconfig
 # Env: NM, STRINGS, OBJCOPY (cross tools), ALLOWLIST (default tools/network-gate-allowlist.txt).
 set -uo pipefail
-ELF="${1:?usage: network-gate.sh app.elf}"
+ELF="${1:?usage: network-gate.sh app.elf sdkconfig}"
+SDKCONFIG="${2:?usage: network-gate.sh app.elf sdkconfig}"
 NM="${NM:-nm}"
 STRINGS="${STRINGS:-strings}"
 OBJCOPY="${OBJCOPY:-objcopy}"
@@ -23,8 +28,13 @@ allow=$(grep -vE '^\s*(#|$)' "$ALLOWLIST" 2>/dev/null || true)
 # Only what is flashed: DWARF bytes can look like a host name by chance ("T.io").
 nodebug=$(mktemp)
 trap 'rm -f "$nodebug"' EXIT
-"$OBJCOPY" --strip-debug "$ELF" "$nodebug"
-hits=$("$STRINGS" -a "$nodebug" | grep -E "$pattern" || true)
+# a failing tool must not let the scan pass silently (found 2026-10-29: host objcopy on the
+# Xtensa ELF left an empty file, and the gate said OK)
+if ! "$OBJCOPY" --strip-debug "$ELF" "$nodebug" || ! all=$("$STRINGS" -a "$nodebug"); then
+    echo "NETWORK GATE FAIL: could not read the strings of $ELF (OBJCOPY=$OBJCOPY STRINGS=$STRINGS)"
+    exit 1
+fi
+hits=$(grep -E "$pattern" <<<"$all" || true)
 if [ -n "$allow" ] && [ -n "$hits" ]; then
     hits=$(echo "$hits" | grep -vE -f <(echo "$allow") || true)
 fi
@@ -34,5 +44,28 @@ if [ -n "$hits" ]; then
     rc=1
 fi
 
-[ "$rc" -eq 0 ] && echo "network gate: OK"
+# The microphone (phase 11): all three locks, each checked on what is built
+if ! grep -qx '# CONFIG_KUBOLI_MICROPHONE is not set' "$SDKCONFIG"; then
+    echo "MICROPHONE GATE FAIL: CONFIG_KUBOLI_MICROPHONE is not switched off in $SDKCONFIG"
+    rc=1
+fi
+# the symbols once: grep -q in a pipe ends it early, and with pipefail nm's SIGPIPE would count
+# as "not found"
+symbols=$("$NM" "$ELF")
+if ! grep -qE ' [Tt] __wrap_i2s_channel_read$' <<<"$symbols"; then
+    echo "MICROPHONE GATE FAIL: reading from I2S is not blocked (__wrap_i2s_channel_read missing)"
+    rc=1
+fi
+if grep -qE ' [A-Za-z] i2s_channel_read$' <<<"$symbols"; then
+    echo "MICROPHONE GATE FAIL: the real I2S read is linked (with the lock nothing calls it)"
+    rc=1
+fi
+mic=$(grep -E ' [A-Za-z] es7210_' <<<"$symbols" || true)
+if [ -n "$mic" ]; then
+    echo "MICROPHONE GATE FAIL: the microphone ADC driver (ES7210) is linked:"
+    echo "$mic" | head -20
+    rc=1
+fi
+
+[ "$rc" -eq 0 ] && echo "network gate: OK (no radio, no network, microphone locked)"
 exit "$rc"
