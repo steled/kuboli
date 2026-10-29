@@ -3,7 +3,7 @@
 # radio/IP-stack symbols or unexpected URLs, hostnames or IP addresses, or if the microphone is
 # not locked: switched off in the configuration, reading from I2S blocked at link time
 # (__wrap_i2s_channel_read, and the real read is then not linked at all), no ES7210 (microphone
-# ADC) driver.
+# ADC) driver; and if the developer USB commands are off, they are not compiled.
 # Usage: network-gate.sh path/to/app.elf path/to/sdkconfig
 # Env: NM, STRINGS, OBJCOPY (cross tools), ALLOWLIST (default tools/network-gate-allowlist.txt).
 set -uo pipefail
@@ -67,5 +67,20 @@ if [ -n "$mic" ]; then
     rc=1
 fi
 
-[ "$rc" -eq 0 ] && echo "network gate: OK (no radio, no network, microphone locked)"
+# Developer USB commands (finding B4, phase 11): off in a normal build, and then not compiled
+# (measure_start stands for them); tools/build.sh --dev switches them on
+dev=""
+if grep -qx '# CONFIG_KUBOLI_DEV_COMMANDS is not set' "$SDKCONFIG"; then
+    if grep -qE ' [A-Za-z] measure_start$' <<<"$symbols"; then
+        echo "DEV COMMAND GATE FAIL: developer commands are compiled although switched off"
+        rc=1
+    fi
+elif grep -qx 'CONFIG_KUBOLI_DEV_COMMANDS=y' "$SDKCONFIG"; then
+    dev=", DEVELOPER BUILD: USB test commands on, not for a child's device"
+else
+    echo "DEV COMMAND GATE FAIL: CONFIG_KUBOLI_DEV_COMMANDS is missing in $SDKCONFIG"
+    rc=1
+fi
+
+[ "$rc" -eq 0 ] && echo "network gate: OK (no radio, no network, microphone locked$dev)"
 exit "$rc"

@@ -12,10 +12,10 @@ Phase 11 ([PROJEKT-PROMPT.md](PROJEKT-PROMPT.md)). Bedrohungen und Schnittstelle
 |---|---|---|
 | 1 | Bedrohungsmodell | [threat-model.md](threat-model.md) |
 | 2 | Binär-Audit | ✔ automatisch bei jedem Firmware-Build (`tools/network-gate.sh`), selbst getestet (`tools/tests/test-network-gate.sh`) |
-| 3 | Funk-Test am laufenden Gerät | **offen:** WLAN-Adapter mit Monitor-Modus fehlt; Anleitung und Skript in [tools/network-audit/](../tools/network-audit/README.md) |
+| 3 | Funk-Test am laufenden Gerät | **offen:** braucht Monitor-Modus, mit der Laptop-Karte nur unter Linux (B6); Anleitung und Skript in [tools/network-audit/](../tools/network-audit/README.md) |
 | 4 | Lieferkette | ✔ keine offene CVE, die uns betrifft (siehe unten) |
 | 5 | Code-Sicherheit | ✔ Sanitizer, Fuzzing, statische Analyse; Stack-Schutz neu eingeschaltet |
-| 6 | Secure Boot v2 / Flash-Verschlüsselung | erklärt, nicht umgesetzt (siehe unten); Entscheidung des Nutzers |
+| 6 | Secure Boot v2 / Flash-Verschlüsselung | erklärt; nicht umsetzen (Nutzer, 2026-10-29) |
 | 7 | Kindersicherheit | ✔ Mikrofon gesperrt und nachgewiesen, keine personenbezogenen Daten, Akku- und Lautstärkeschutz |
 
 ### 2. Binär-Audit
@@ -67,7 +67,8 @@ Zur Entscheidung, nicht umgesetzt:
   - Der private Signierschlüssel muss sicher aufbewahrt werden, aber nie im Repo.
   - Jede Entwicklungs-Firmware muss signiert werden. JTAG und das freie Flashen über USB entfallen (auch für die Hilfe bei vergessener PIN).
   - Ein Zurück zur Werks-Firmware ist nicht mehr möglich.
-- **Einschätzung:** Für ein Spielgerät ohne Netz und ohne Geheimnisse steht der Nutzen in keinem Verhältnis zum Risiko. Wer Gerät und PC hat, gefährdet höchstens den Spielstand. **Empfehlung: nicht umsetzen.** Umsetzen nur nach ausdrücklicher Zustimmung, zuerst auf dem zweiten Gerät.
+- **Einschätzung:** Für ein Spielgerät ohne Netz und ohne Geheimnisse steht der Nutzen in keinem Verhältnis zum Risiko. Wer Gerät und PC hat, gefährdet höchstens den Spielstand.
+- **Entscheidung (Nutzer, 2026-10-29): nicht umsetzen.**
 
 ### 7. Kindersicherheit
 - **Mikrofon:** gesperrt und bei jedem Build nachgewiesen ([ADR 0024](adr/0024-mikrofon-sperre.md)).
@@ -81,6 +82,6 @@ Zur Entscheidung, nicht umgesetzt:
 | B1 | Mikrofon nur im Quelltext aus: Das ELF enthielt den I²S-Lesepfad (über `esp_codec_dev`) | mittel | ✔ behoben: drei Sperren, im Gate geprüft ([ADR 0024](adr/0024-mikrofon-sperre.md)) |
 | B2 | Netzwerk-Gate meldete OK, wenn `objcopy` das ELF nicht lesen konnte (URL-Suche fiel still aus) | mittel | ✔ behoben, mit Tests |
 | B3 | Stack-Schutz aus | niedrig | ✔ behoben (strong) |
-| B4 | USB-Befehle zur Entwicklung im Release (`CHARGE 0` schaltet das Laden bis zum Neustart ab, `ALDO1 0` den Ton, `RAILS 0`, `SLEEPUSB`, `MEASURE`, `DEEP`) | niedrig (Kabel und PC nötig) | **offen:** Entscheidung des Nutzers, ob sie im Release wegfallen |
-| B5 | Flash und JTAG über USB offen; PIN im Klartext | niedrig | akzeptiert: gewollt für Updates und PIN-Hilfe; Abhilfe nur mit Secure Boot (Punkt 6) |
-| B6 | Kein Funk-Test am laufenden Gerät | – | **offen:** Adapter fehlt |
+| B4 | USB-Befehle zur Entwicklung im Release (`CHARGE 0` schaltet das Laden bis zum Neustart ab, `ALDO1 0` den Ton, `RAILS 0`, `SLEEPUSB`, `MEASURE`, `DEEP`) | niedrig (Kabel und PC nötig) | ✔ behoben (Nutzer, 2026-10-29): nur noch im Entwickler-Build (`tools/build.sh --dev`, eigener Ordner `build-dev`, Kconfig `KUBOLI_DEV_COMMANDS`); das Gate prüft, dass der normale Build keinen Messcode enthält. Am Board: `CHARGE 0` wird abgelehnt, `STATE` geht |
+| B5 | Flash und JTAG über USB offen; PIN im Klartext | niedrig | akzeptiert: gewollt für Updates und PIN-Hilfe; Secure Boot wird nicht umgesetzt (Nutzer, 2026-10-29) |
+| B6 | Kein Funk-Test am laufenden Gerät | – | **offen:** Die WLAN-Karte des Laptops (Intel AX211) kann unter Windows keinen Monitor-Modus („Nicht unterstützt“, `netsh wlan show wirelesscapabilities`), unter Linux (`iwlwifi`) schon: Test von einem Linux-Live-USB-Stick aus möglich |

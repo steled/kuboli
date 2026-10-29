@@ -8,7 +8,9 @@ Alle Änderungen nach [SemVer](https://semver.org/).
   - **Netzwerk-Gate** mit eigenen Tests (kleine Host-ELFs mit jeder Verletzung). Fix: Es meldete OK, wenn `objcopy` das ELF nicht lesen konnte.
   - **Stack-Schutz** eingeschaltet (strong): Ein Pufferüberlauf startet neu, statt still Speicher zu überschreiben (+25,5 KB Flash, +4,6 KB DIRAM).
   - **Lieferkette:** SBOM-Abgleich ohne offene CVE; die Sicherheitshinweise zu ESP-IDF einzeln geprüft, keiner betrifft uns.
-  - Anleitung und Skript für den Funk-Test am laufenden Gerät (`tools/network-audit/`); noch nicht durchgeführt, es fehlt ein WLAN-Adapter mit Monitor-Modus.
+  - **USB-Befehle zur Entwicklung** (`CHARGE`, `SLEEPUSB`, `MEASURE`, `ALDO1`, `RAILS`, `DEEP`) nur noch im Entwickler-Build: `tools/build.sh --dev` baut sie in einen eigenen Ordner `firmware/build-dev`. Der normale Build hat sie nicht, das Gate prüft es (Befund B4, Nutzer). `TIME`, `STATE`, `PIN OFF`, `CRASH`, `LOG`, `PM`, `EVENTS` bleiben.
+  - Secure Boot und Flash-Verschlüsselung erklärt; Entscheidung des Nutzers: nicht umsetzen.
+  - Anleitung und Skript für den Funk-Test am laufenden Gerät (`tools/network-audit/`); noch nicht durchgeführt. Die Laptop-Karte kann Monitor-Modus nur unter Linux.
 - **Stern-Tagebuch** (Nutzer, 2026-10-29: „in den letzten Tagen gab es keinen Stern“): Zu Beginn jeder Nachtruhe merkt sich Kuboli für die letzten 7 Abende, ob es einen Stern gab und sonst warum nicht:
   - traurig, mit Uhrzeit und den Bedürfnissen in diesem Moment (unter 30 %, unter 10 %);
   - nicht versorgt;

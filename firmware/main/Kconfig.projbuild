@@ -9,4 +9,13 @@ config KUBOLI_MICROPHONE
         built; tools/network-gate.sh checks all three on every build. Switching it on fails
         the build until phase 13 exists.
 
+config KUBOLI_DEV_COMMANDS
+    bool "USB commands for measurements and tests"
+    default n
+    help
+        CHARGE, SLEEPUSB, MEASURE, ALDO1, RAILS and DEEP over the USB cable (phase 8). They act
+        until the next reset (e.g. CHARGE 0 stops charging), so a child's device does not
+        have them (finding B4, docs/security-report.md). tools/build.sh --dev builds with them
+        into firmware/build-dev; the network gate checks they are not compiled otherwise.
+
 endmenu

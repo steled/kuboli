@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the partition table and boot settings for updates from the TF card (ADR 0021).
 
-Usage: check-partitions.py FIRMWARE_DIR   (with FIRMWARE_DIR/build from a finished build)
+Usage: check-partitions.py FIRMWARE_DIR [BUILD]   (FIRMWARE_DIR/BUILD from a finished build, default build)
 
 - The save game stays at 0x410000, 8 KB, forever (ADR 0009): moving it loses every Kuboli.
 - Two app slots of equal size plus otadata; no factory app (the bootloader could fall back to an
@@ -61,7 +61,7 @@ def main():
         need(a1 <= b0, f"{an} overlaps {bn}")
     need(spans[-1][1] <= FLASH, "the table reaches past the 16 MB flash")
 
-    build = os.path.join(fw, "build")
+    build = os.path.join(fw, sys.argv[2] if len(sys.argv) > 2 else "build")
     app = os.path.join(build, "kuboli.bin")
     if apps and os.path.exists(app):
         size = os.path.getsize(app)

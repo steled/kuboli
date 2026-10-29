@@ -50,3 +50,7 @@ CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
 # Phase 11 (docs/security-report.md): stack canaries on functions with buffers; an overflow
 # (e.g. from a broken input) resets the device instead of silently corrupting memory
 CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y
+
+# Phase 11, finding B4: no USB commands for measurements and tests on a child's device; a
+# developer build switches them on (tools/build.sh --dev, sdkconfig.dev)
+# CONFIG_KUBOLI_DEV_COMMANDS is not set

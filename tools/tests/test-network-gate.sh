@@ -25,8 +25,9 @@ elf() {
     gcc -O0 -o "$work/$1.elf" "$work/$1.c"
 }
 
-config() { # config NAME LINE: an sdkconfig with this line
-    printf '# test\n%s\n' "$2" >"$work/$1.sdkconfig"
+config() { # config NAME LINE [LINE2]: an sdkconfig with these lines (LINE2: developer commands,
+    # default off)
+    printf '# test\n%s\n%s\n' "$2" "${3:-# CONFIG_KUBOLI_DEV_COMMANDS is not set}" >"$work/$1.sdkconfig"
 }
 
 gate() { # gate ELF SDKCONFIG -> pass | fail
@@ -69,6 +70,14 @@ out=$(OBJCOPY=false "$tools/network-gate.sh" "$work/url.elf" "$work/off.sdkconfi
 check "failing objcopy fails" fail "$out"
 out=$(OBJCOPY=false "$tools/network-gate.sh" "$work/clean.elf" "$work/off.sdkconfig" >/dev/null 2>&1 && echo pass || echo fail)
 check "failing objcopy fails a clean one too" fail "$out"
+
+# developer USB commands (finding B4, phase 11): off in a normal build and then not compiled
+config devon '# CONFIG_KUBOLI_MICROPHONE is not set' 'CONFIG_KUBOLI_DEV_COMMANDS=y'
+config devnone '# CONFIG_KUBOLI_MICROPHONE is not set' '# nothing about developer commands'
+elf measure 'void measure_start(void) {}'
+check "developer build with measurement passes" pass "$(gate measure devon)"
+check "measurement compiled although off fails" fail "$(gate measure off)"
+check "configuration without the developer switch fails" fail "$(gate clean devnone)"
 
 echo "$fails failed"
 [[ $fails -eq 0 ]]

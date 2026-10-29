@@ -2,10 +2,10 @@
 
 Phase 11, Punkt 3. Die Offline-Firmware darf **keinen** Funk senden: keine WLAN-Frames (auch keine Probe Requests) und keine Bluetooth-Werbung. Das Netzwerk-Gate belegt am Binary, dass kein Funk-Code einkompiliert ist ([ADR 0007](../../docs/adr/0007-kein-netzwerk.md)). Dieser Test belegt es am laufenden Gerät.
 
-**Stand:** noch nicht durchgeführt. Es fehlt ein WLAN-Adapter mit Monitor-Modus (siehe [security-report.md](../../docs/security-report.md)).
+**Stand:** noch nicht durchgeführt (siehe [security-report.md](../../docs/security-report.md), B6). Die Karte im Laptop `pc-dev` (Intel Wi-Fi 6E AX211) kann unter Windows keinen Monitor-Modus, unter Linux mit `iwlwifi` schon. Weg: den Laptop von einem Linux-Live-USB-Stick starten (z. B. Ubuntu), `iw` und `tcpdump` nachinstallieren, Skript ausführen.
 
 ## Was man braucht
-- Einen USB-WLAN-Adapter mit Monitor-Modus unter Linux, z. B. mit Chipsatz MediaTek MT7612U oder Atheros AR9271.
+- Eine WLAN-Karte mit Monitor-Modus unter Linux: die Intel-Karte des Laptops unter einem Live-Linux, oder ein USB-Adapter z. B. mit Chipsatz MediaTek MT7612U oder Atheros AR9271.
   - Unter WSL2 lässt er sich wie das Board mit `usbipd` durchreichen; der WSL-Kernel braucht dann den passenden Treiber.
   - Einfacher ist ein Linux-Rechner oder ein Raspberry Pi.
 - `iw`, `tcpdump`, Root-Rechte.

@@ -18,6 +18,7 @@
 #include "pet_core.h"
 #include "power.h"
 #include "powerlog.h"
+#include "sdkconfig.h"
 #include "timeutil.h"
 #include "ui.h"
 
@@ -95,9 +96,61 @@ static void report_diary_day(const pet_diary_day_t *e)
     ESP_LOGI(TAG, "DIARY %s", buf);
 }
 
+#if CONFIG_KUBOLI_DEV_COMMANDS
+/* Developer commands (phase 8 measurements and tests): only in a developer build
+ * (tools/build.sh --dev). They act until the next reset, e.g. CHARGE 0 stops charging, so a
+ * child's device does not have them (finding B4, docs/security-report.md). */
+static bool handle_dev(const char *line)
+{
+    if (strcmp(line, "SLEEPUSB 1") == 0 || strcmp(line, "SLEEPUSB 0") == 0) { /* measurement */
+        power_test_sleep_on_usb(line[9] == '1');
+        ESP_LOGI(TAG, "OK SLEEPUSB %c", line[9]);
+        return true;
+    }
+    if (strcmp(line, "CHARGE 1") == 0 || strcmp(line, "CHARGE 0") == 0) { /* measurement */
+        ESP_LOGI(TAG, "OK CHARGE %c: %s", line[7],
+                 esp_err_to_name(board_pmu_set_charging(line[7] == '1')));
+        return true;
+    }
+    if (strcmp(line, "MEASURE") == 0) { /* power measurement with a USB meter (measure.h) */
+        measure_start();
+        ESP_LOGI(TAG, "OK MEASURE");
+        return true;
+    }
+    if (strcmp(line, "ALDO1 0") == 0 || strcmp(line, "ALDO1 1") == 0) { /* phase 8 test */
+        const esp_err_t err = board_pmu_set_aldo1(line[6] == '1');
+        uint8_t dcdc = 0, ldo0 = 0, ldo1 = 0;
+        board_pmu_rails(&dcdc, &ldo0, &ldo1);
+        ESP_LOGI(TAG, "%s %s: DCDC 0x%02x LDO 0x%02x 0x%02x", err == ESP_OK ? "OK" : "ERR", line,
+                 dcdc, ldo0, ldo1);
+        return true;
+    }
+    if (strcmp(line, "RAILS 0") == 0) { /* phase 8 test: unused PMU outputs off */
+        const esp_err_t err = board_pmu_unused_rails_off();
+        uint8_t dcdc = 0, ldo0 = 0, ldo1 = 0, pwm = 0;
+        board_pmu_rails(&dcdc, &ldo0, &ldo1);
+        board_pmu_dcdc_pwm(&pwm);
+        ESP_LOGI(TAG, "%s RAILS 0: DCDC 0x%02x LDO 0x%02x 0x%02x PWM 0x%02x",
+                 err == ESP_OK ? "OK" : "ERR", dcdc, ldo0, ldo1, pwm);
+        return true;
+    }
+    if (strcmp(line, "DEEP") == 0) { /* tests: deep sleep at the next check, once it is dark */
+        power_deep_soon();
+        ESP_LOGI(TAG, "OK DEEP");
+        return true;
+    }
+    return false;
+}
+#endif
+
 /* The line comes from the cable: untrusted, parsed strictly. */
 static void handle(const char *line)
 {
+#if CONFIG_KUBOLI_DEV_COMMANDS
+    if (handle_dev(line)) {
+        return;
+    }
+#endif
     if (strcmp(line, "TIME?") == 0) {
         report("TIME", s_now_utc());
         return;
@@ -115,16 +168,6 @@ static void handle(const char *line)
         }
         s_set_utc(v);
         report("TIME SET", v);
-        return;
-    }
-    if (strcmp(line, "SLEEPUSB 1") == 0 || strcmp(line, "SLEEPUSB 0") == 0) { /* measurement */
-        power_test_sleep_on_usb(line[9] == '1');
-        ESP_LOGI(TAG, "OK SLEEPUSB %c", line[9]);
-        return;
-    }
-    if (strcmp(line, "CHARGE 1") == 0 || strcmp(line, "CHARGE 0") == 0) { /* measurement */
-        ESP_LOGI(TAG, "OK CHARGE %c: %s", line[7],
-                 esp_err_to_name(board_pmu_set_charging(line[7] == '1')));
         return;
     }
     if (strcmp(line, "STATE") == 0) { /* why no star? (2026-10-29): the pet's day as saved */
@@ -146,11 +189,6 @@ static void handle(const char *line)
         }
         return;
     }
-    if (strcmp(line, "MEASURE") == 0) { /* power measurement with a USB meter (measure.h) */
-        measure_start();
-        ESP_LOGI(TAG, "OK MEASURE");
-        return;
-    }
     if (strcmp(line, "PM") == 0) { /* time awake vs. light sleep since boot, power locks */
         esp_pm_dump_locks(stdout);
         ESP_LOGI(TAG, "OK PM");
@@ -159,23 +197,6 @@ static void handle(const char *line)
     if (strcmp(line, "EVENTS") == 0) {
         power_dump_events();
         ESP_LOGI(TAG, "OK EVENTS");
-        return;
-    }
-    if (strcmp(line, "ALDO1 0") == 0 || strcmp(line, "ALDO1 1") == 0) { /* phase 8 test */
-        const esp_err_t err = board_pmu_set_aldo1(line[6] == '1');
-        uint8_t dcdc = 0, ldo0 = 0, ldo1 = 0;
-        board_pmu_rails(&dcdc, &ldo0, &ldo1);
-        ESP_LOGI(TAG, "%s %s: DCDC 0x%02x LDO 0x%02x 0x%02x", err == ESP_OK ? "OK" : "ERR", line,
-                 dcdc, ldo0, ldo1);
-        return;
-    }
-    if (strcmp(line, "RAILS 0") == 0) { /* phase 8 test: unused PMU outputs off */
-        const esp_err_t err = board_pmu_unused_rails_off();
-        uint8_t dcdc = 0, ldo0 = 0, ldo1 = 0, pwm = 0;
-        board_pmu_rails(&dcdc, &ldo0, &ldo1);
-        board_pmu_dcdc_pwm(&pwm);
-        ESP_LOGI(TAG, "%s RAILS 0: DCDC 0x%02x LDO 0x%02x 0x%02x PWM 0x%02x",
-                 err == ESP_OK ? "OK" : "ERR", dcdc, ldo0, ldo1, pwm);
         return;
     }
     if (strcmp(line, "PIN OFF") == 0) { /* forgotten PIN: only with a cable and a PC (user) */
@@ -192,11 +213,6 @@ static void handle(const char *line)
         ESP_LOGI(TAG, "CRASH %s", crashinfo_last());
         ESP_LOGI(TAG, "CRASH backtrace %s", crashinfo_backtrace());
         ESP_LOGI(TAG, "OK CRASH");
-        return;
-    }
-    if (strcmp(line, "DEEP") == 0) { /* tests: deep sleep at the next check, once it is dark */
-        power_deep_soon();
-        ESP_LOGI(TAG, "OK DEEP");
         return;
     }
     if (strcmp(line, "LOG") == 0) {

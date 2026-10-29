@@ -10,9 +10,14 @@
  *   PM                        power statistics: awake vs. light sleep, locks
  *   EVENTS                    the event memory (power.c)
  *   STATE                     the star diary (last 7 evenings), the needs, today's star checks
+ *   PIN OFF                   forgotten PIN (tools/pin-reset.py)
+ *   CRASH                     the watchdog note from before the last reset
+ * Only in a developer build (tools/build.sh --dev, CONFIG_KUBOLI_DEV_COMMANDS; not on a child's
+ * device, finding B4 in docs/security-report.md):
  *   CHARGE 0|1, SLEEPUSB 0|1  power measurement by hand: charging, light sleep on the cable
  *   MEASURE                   power measurement with a USB meter: charging off, fixed states
  *                             (measure.h), then everything as before
+ *   ALDO1 0|1, RAILS 0, DEEP  phase 8 tests: PMU outputs, deep sleep at the next check
  * Replies are log lines "usbcmd: OK ..." or "usbcmd: ERR ...". No network involved. */
 void usbcmd_start(void (*set_utc)(int64_t utc), int64_t (*now_utc)(void));
 
