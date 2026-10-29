@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "sim.h"
+#include "ui_theme.h"
 
 /* the parents' menu opens after holding the need bar for 3 s, wherever on the bar, also while
  * the controls are hidden (user, 2026-10-21: "harder to open again") */
@@ -71,6 +72,135 @@ SIM_TEST(parents_pages)
     }
     run_for(300);
     shot("13-admin");
+}
+
+/* ---- star diary page (user, 2026-10-29, after the mockup) ---------------------------------- */
+
+LV_IMAGE_DECLARE(icon_apple_24);
+LV_IMAGE_DECLARE(icon_ball_24);
+LV_IMAGE_DECLARE(icon_bolt_24);
+LV_IMAGE_DECLARE(icon_drop_24);
+LV_IMAGE_DECLARE(icon_star_24);
+
+/* The need symbols in the row of the label with this text, in order. */
+static int row_needs(const char *text, const void **src, int max)
+{
+    lv_obj_t *l = find_text(text);
+    EXPECT(l != NULL, "no diary row '%s'", text);
+    if (!l) {
+        return 0;
+    }
+    lv_obj_t *r = lv_obj_get_parent(l);
+    int n = 0;
+    for (uint32_t i = lv_obj_get_index(l) + 1; i < lv_obj_get_child_count(r) && n < max; i++) {
+        lv_obj_t *c = lv_obj_get_child(r, (int32_t)i);
+        if (lv_obj_check_type(c, &lv_image_class)) {
+            src[n++] = lv_image_get_src(c);
+        }
+    }
+    return n;
+}
+
+/* The star at the start of the row of the label with this text: earned or not. */
+static bool row_star(const char *text)
+{
+    lv_obj_t *l = find_text(text);
+    lv_obj_t *star = l ? lv_obj_get_child(lv_obj_get_parent(l), 1) : NULL;
+    EXPECT(star && lv_image_get_src(star) == &icon_star_24, "row '%s' has no star", text);
+    return star && lv_color_to_u32(lv_obj_get_style_image_recolor(star, 0)) ==
+                       lv_color_to_u32(lv_color_hex(UI_COLOR_BODY_TOP));
+}
+
+static void open_diary(void)
+{
+    ui_input_activity();
+    hold_bar();
+    tap_text("Weiter");
+    lv_obj_t *save = find_text("Speichern");
+    EXPECT(save != NULL, "page 2 is not shown");
+    if (!save) {
+        return;
+    }
+    lv_obj_t *b = lv_obj_get_parent(save); /* the star button sits right of "Speichern" */
+    lv_obj_t *star = lv_obj_get_child(lv_obj_get_parent(b), (int32_t)lv_obj_get_index(b) + 1);
+    EXPECT(star && lv_obj_check_type(star, &lv_button_class), "no star button beside 'Speichern'");
+    if (!star) {
+        return;
+    }
+    lv_area_t a;
+    lv_obj_get_coords(star, &a);
+    tap((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2);
+    run_for(300);
+}
+
+SIM_TEST(parents_star_diary)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    /* newest first: Sat 31.10. back to Sun 25.10. */
+    s.diary[0] = (pet_diary_day_t){.day = 20757, .flags = PET_DIARY_STAR};
+    s.diary[1] = (pet_diary_day_t){.day = 20756,
+                                   .flags = PET_DIARY_SAD | PET_DIARY_LOW,
+                                   .sad_min = 15 * 60 + 40,
+                                   .sad_needs = (1u << PET_NEED_SATIETY) | (1u << PET_NEED_FUN) |
+                                                (1u << (4 + PET_NEED_FUN)),
+                                   .low_needs = 1u << PET_NEED_ENERGY};
+    s.diary[2] =
+        (pet_diary_day_t){.day = 20755, .flags = PET_DIARY_LOW, .low_needs = 1u << PET_NEED_ENERGY};
+    s.diary[3] = (pet_diary_day_t){.day = 20754,
+                                   .flags = PET_DIARY_UNCARED | PET_DIARY_SAD,
+                                   .sad_min = 9 * 60,
+                                   .sad_needs = 0x0F};
+    s.diary[4] = (pet_diary_day_t){
+        .day = 20753, .flags = PET_DIARY_LOW, .low_needs = 0x0F}; /* the widest row */
+    s.diary[5] = (pet_diary_day_t){.day = 20752, .flags = PET_DIARY_FULL};
+    s.diary[6] = (pet_diary_day_t){.day = 20751,
+                                   .flags = PET_DIARY_SAD,
+                                   .sad_min = 7 * 60,
+                                   .sad_needs = 0x0F}; /* all four symbols must still fit */
+    set_pet(&s);
+    open_diary();
+    shot("12d-eltern-sterne");
+    EXPECT(find_text("Sterne der letzten Tage") != NULL, "the diary page is not shown");
+    static const char *const k_days[] = {"Sa", "Fr", "Do", "Mi", "Di", "Mo", "So"};
+    for (int i = 0; i < 7; i++) {
+        EXPECT(find_text(k_days[i]) != NULL, "no row for '%s'", k_days[i]);
+    }
+    EXPECT(row_star("gut versorgt"), "a star day shows no yellow star");
+    /* sad comes first (it was earlier than bedtime), with the needs at that moment */
+    EXPECT(!row_star("traurig ab 15:40"), "a day without a star shows a yellow star");
+    const void *src[4] = {0};
+    EXPECT(row_needs("traurig ab 15:40", src, 4) == 2 && src[0] == &icon_apple_24 &&
+               src[1] == &icon_ball_24,
+           "sad: not apple and ball (fun is the ball, not the star: user)");
+    EXPECT(row_needs("müde beim Schlafen", src, 4) == 1 && src[0] == &icon_bolt_24,
+           "tired at bedtime: not the bolt");
+    /* no care is the root cause, even when it got sad as well */
+    EXPECT(find_text("nicht versorgt") && row_needs("nicht versorgt", src, 4) == 0,
+           "no care: wrong text or symbols");
+    EXPECT(row_needs("knapp zur Nacht", src, 4) == 4 && src[0] == &icon_apple_24 &&
+               src[1] == &icon_bolt_24 && src[2] == &icon_ball_24 && src[3] == &icon_drop_24,
+           "low at bedtime: not apple, bolt, ball and drop");
+    EXPECT(find_text("7 Sterne warteten schon") != NULL, "full: no text");
+    EXPECT(row_needs("traurig ab 07:00", src, 4) == 4, "sad with all needs: not 4 symbols");
+    check_screen("star diary"); /* nothing cut off, nothing overlapping */
+
+    tap_text(LV_SYMBOL_LEFT " Zurück");
+    EXPECT(find_text("Speichern") != NULL && !find_text("Sterne der letzten Tage"),
+           "'Zurück' does not lead back to page 2");
+}
+
+SIM_TEST(parents_star_diary_empty)
+{
+    pet_state_t s = pet_with(1, 80, 60, 65, 80, false);
+    set_pet(&s);
+    open_diary();
+    EXPECT(find_text("Sterne der letzten Tage") != NULL, "the diary page is not shown");
+    EXPECT(find_text("Noch keine Einträge. Kuboli schreibt jeden Abend zu Beginn der "
+                     "Nachtruhe eine Zeile.") != NULL,
+           "an empty diary does not say so");
+    check_screen("empty star diary");
+    tap_text(LV_SYMBOL_LEFT " Zurück");
+    EXPECT(find_text("Speichern") != NULL, "'Zurück' does not lead back to page 2");
 }
 
 /* ---- the parents' menu in use (ADR 0019, step 11: these paths had no test) ------------------ */

@@ -2,7 +2,9 @@
 #include "ui_pin.h"
 
 #include <stdio.h>
+#include <string.h>
 
+#include "assets/ui_icons.h"
 #include "timeutil.h"
 #include "ui_fonts.h"
 #include "ui_theme.h"
@@ -24,7 +26,8 @@ static struct {
     lv_timer_t *admin_timer; /* keeps the admin info current (e.g. battery log status) */
     ui_parents_timer_cb_t timer;
     void (*pin_changed)(bool on, uint16_t pin);
-    lv_obj_t *page6;
+    lv_obj_t *page6, *page7;
+    pet_diary_day_t diary[PET_DIARY_DAYS]; /* the star diary when the menu was opened */
     int pin_first; /* the new PIN while it is typed a second time, -1 = none */
     int64_t now_utc, timer_end_utc;
     uint8_t title_taps;
@@ -566,6 +569,107 @@ static void timer_page_cb(lv_event_t *e)
     lv_obj_set_hidden(p.page5, false);
 }
 
+/* ---- star diary (user, 2026-10-29, after the mockup): why a star was missing ------------ */
+
+static void diary_back_cb(lv_event_t *e)
+{
+    (void)e;
+    lv_obj_set_hidden(p.page7, true);
+    lv_obj_set_hidden(p.page2, false);
+}
+
+static lv_obj_t *icon(lv_obj_t *parent, const lv_image_dsc_t *src, uint32_t color)
+{
+    lv_obj_t *img = lv_image_create(parent);
+    lv_image_set_src(img, src);
+    lv_obj_set_style_image_recolor(img, lv_color_hex(color), 0);
+    lv_obj_set_style_image_recolor_opa(img, LV_OPA_COVER, 0);
+    return img;
+}
+
+/* One evening: weekday, star (yellow) or none (dark), one short reason with the needs it
+ * names. No care is the root cause, then sad (it came before bedtime), then low at bedtime;
+ * STATE over USB has every reason. Fun is the ball here, not the star of the needs bar: next
+ * to the reward star they were mixed up (user). */
+static void diary_row(lv_obj_t *parent, const pet_diary_day_t *e)
+{
+    static const char *const k_wday[7] = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
+    static const lv_image_dsc_t *const k_need_icon[PET_NEED_COUNT] = {&icon_apple_24, &icon_bolt_24,
+                                                                      &icon_ball_24, &icon_drop_24};
+    static const uint32_t k_need_color[PET_NEED_COUNT] = {UI_COLOR_SATIETY, UI_COLOR_ENERGY,
+                                                          UI_COLOR_FUN, UI_COLOR_HYGIENE};
+    lv_obj_t *r = row(parent, NULL);
+    lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
+    lv_obj_set_height(r, 40);
+    lv_obj_set_style_pad_column(r, 4, 0);
+    lv_obj_t *day = label(r, k_wday[((e->day % 7) + 10) % 7]); /* 1970-01-01 was a Thursday */
+    lv_obj_set_width(day, 40);
+    lv_obj_set_style_text_color(day, lv_color_hex(UI_COLOR_MUTED), 0);
+    const bool star = (e->flags & PET_DIARY_STAR) != 0;
+    icon(r, &icon_star_24, star ? UI_COLOR_BODY_TOP : UI_COLOR_LINE);
+    char text[32];
+    uint8_t needs = 0;
+    uint32_t color = TEXT_COLOR;
+    if (star) {
+        snprintf(text, sizeof(text), "gut versorgt");
+    } else if (e->flags & PET_DIARY_FULL) {
+        snprintf(text, sizeof(text), "%d Sterne warteten schon", PET_STAR_PENDING_MAX);
+        color = UI_COLOR_MUTED;
+    } else if (e->flags & PET_DIARY_UNCARED) {
+        snprintf(text, sizeof(text), "nicht versorgt");
+    } else if (e->flags & PET_DIARY_SAD) {
+        snprintf(text, sizeof(text), "traurig ab %02u:%02u", e->sad_min / 60u, e->sad_min % 60u);
+        needs = e->sad_needs & 0x0Fu;
+    } else {
+        needs = e->low_needs;
+        /* shorter for the others: up to four symbols must fit beside it */
+        snprintf(text, sizeof(text), "%s",
+                 needs == 1u << PET_NEED_ENERGY ? "müde beim Schlafen" : "knapp zur Nacht");
+    }
+    lv_obj_t *why = label(r, text);
+    lv_obj_set_style_text_color(why, lv_color_hex(color), 0);
+    bool first = true;
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        if ((needs >> n) & 1u) {
+            lv_obj_t *img = icon(r, k_need_icon[n], k_need_color[n]);
+            lv_obj_set_style_margin_left(img, first ? 0 : -2, 0); /* symbols close together */
+            first = false;
+        }
+    }
+}
+
+static void diary_page_cb(lv_event_t *e)
+{
+    (void)e;
+    if (!p.page7) {
+        p.page7 = page(p.panel);
+        lv_obj_set_style_pad_row(p.page7, 4, 0);
+        lv_obj_t *t = label(p.page7, "Sterne der letzten Tage");
+        lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_BODY_TOP), 0);
+        lv_obj_set_style_margin_bottom(t, 6, 0);
+        int shown = 0;
+        for (int i = 0; i < PET_DIARY_DAYS; i++) {
+            if (p.diary[i].flags) {
+                diary_row(p.page7, &p.diary[i]);
+                shown++;
+            }
+        }
+        if (!shown) {
+            lv_obj_t *none = label(p.page7, "Noch keine Einträge. Kuboli schreibt jeden Abend zu "
+                                            "Beginn der Nachtruhe eine Zeile.");
+            lv_obj_set_width(none, LV_PCT(100));
+            lv_label_set_long_mode(none, LV_LABEL_LONG_MODE_WRAP);
+            lv_obj_set_style_text_color(none, lv_color_hex(UI_COLOR_MUTED), 0);
+        }
+        lv_obj_t *r = row(p.page7, NULL);
+        lv_obj_set_style_margin_top(r, 8, 0);
+        lv_obj_set_size(button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, diary_back_cb), 160,
+                        56);
+    }
+    lv_obj_set_hidden(p.page2, true);
+    lv_obj_set_hidden(p.page7, false);
+}
+
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
                      ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume),
@@ -584,6 +688,8 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.page4 = NULL;
     p.page5 = NULL;
     p.page6 = NULL;
+    p.page7 = NULL;
+    memcpy(p.diary, pet->diary, sizeof(p.diary));
     p.pin_changed = pin_changed;
     p.timer = timer;
     p.now_utc = now_utc;
@@ -674,6 +780,10 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     r = row(p.page2, NULL);
     button(r, LV_SYMBOL_LEFT " Uhr", UI_COLOR_MUTED, back_cb);
     button(r, "Speichern", UI_COLOR_FUN, save_cb);
+    lv_obj_t *diary = button(r, "", UI_COLOR_BODY_TOP, diary_page_cb); /* star diary */
+    lv_obj_delete(lv_obj_get_child(diary, 0));
+    lv_obj_set_width(diary, 64);
+    lv_obj_center(icon(diary, &icon_star_40, UI_COLOR_BODY_TOP));
     r = row(p.page2, NULL);
     lv_obj_set_size(button(r, LV_SYMBOL_BELL " Timer", UI_COLOR_ENERGY, timer_page_cb), 142, 56);
     lv_obj_set_size(button(r, "Neues Kuboli …", UI_COLOR_NO, reset_ask_cb), 228, 56);

@@ -21,7 +21,8 @@ OUT = ROOT / "firmware" / "components" / "ui" / "assets"
 SIZES = (40, 64)  # needs bar / thought bubble, action buttons
 # dragged items (feed and wash by dragging): drawn at this size instead of scaling at run time,
 # which cost ~10 ms per frame in the software renderer (measured 2026-10-18)
-EXTRA_SIZES = {"apple": (112,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
+# 24: the star diary in the parents' menu (2026-10-29)
+EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
 
 
 def build(lvgl: pathlib.Path, out: pathlib.Path) -> list[str]:

@@ -68,13 +68,14 @@
 10i-timer-aus 85b4746791e52057
 11-eltern-uhr 8fbd71a073a8baef
 11b-eltern-ton-aus 5f5a8a3cba084c09
-12-eltern-nachtruhe b3c9b946fcac0a70
+12-eltern-nachtruhe 4a410360bf4b3071
 12b-eltern-neues-kuboli 1a783ac28561f907
 12c-eltern-timer 314a527729eb6893
-12d-eltern-sommerzeit 045f7d476865d494
+12d-eltern-sommerzeit d13fb1951f0f8695
+12d-eltern-sterne c087a91caf705456
 12e-neues-kuboli-geschenk 5964b647a4ffa2d0
 12f-eltern-timer-laeuft f27e07f260c00c76
-13-admin a6350fe8aaa1aba0
+13-admin 40bd512106074e02
 14a-pin-seite b0e71a6858c6fb68
 14b-pin-neu 6f5a00cf621435b1
 14c-pin-leicht 9951a02054a6748a
