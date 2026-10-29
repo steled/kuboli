@@ -6,6 +6,7 @@
 /* AXP2101 Datasheet V1.0, section 6.13.2 */
 #define REG_STATUS1 0x00    /* [5] VBUS good, [3] battery present */
 #define REG_STATUS2 0x01    /* [6:5] current direction, [2:0] charging status */
+#define REG_CHG_CTRL 0x18   /* [3] fuel gauge, [1] cell charging enable (XPowersLib, hardware.md) */
 #define REG_PWRON_SRC 0x20  /* power-on source flags */
 #define REG_PWROFF_SRC 0x21 /* power-off source flags */
 #define REG_LEVELS 0x27     /* [5:4] IRQLEVEL, [3:2] OFFLEVEL, [1:0] ONLEVEL */
@@ -144,6 +145,23 @@ const char *board_pmu_dir_name(board_pmu_dir_t d)
 
 /* Phase 8 test (2026-10-21): ALDO1 feeds only the analog part of the ES8311 and ES7210 (A3V3,
  * docs/hardware.md). Switched off, no sound comes out; does the board then draw less? */
+/* Charging on or off (phase 8 power measurement, 2026-10-29): with charging off, USB powers only
+ * the system and a meter in the cable reads Kuboli's own consumption. The bit survives as long as
+ * the battery is connected, so every start switches charging on again (main.c). */
+esp_err_t board_pmu_set_charging(bool on)
+{
+    if (!s_dev) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    uint8_t v = 0;
+    esp_err_t err = read_regs(REG_CHG_CTRL, &v, 1);
+    if (err != ESP_OK) {
+        return err;
+    }
+    const uint8_t w[2] = {REG_CHG_CTRL, on ? (uint8_t)(v | 0x02u) : (uint8_t)(v & ~0x02u)};
+    return i2c_master_transmit(s_dev, w, sizeof(w), I2C_TIMEOUT_MS);
+}
+
 esp_err_t board_pmu_set_aldo1(bool on)
 {
     if (!s_dev) {

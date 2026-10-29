@@ -13,6 +13,8 @@ void power_start(void); /* after the UI exists: background tick and USB check */
 void power_screen(bool on);
 /* the lit screen shows a still picture (night light): pause drawing as when dark */
 void power_still(bool still);
+/* power measurement: light sleep also on the cable (the USB console drops meanwhile) */
+void power_test_sleep_on_usb(bool on);
 /* Before the screen comes on: undoes the deep sleep of long darkness (touch controller). */
 void power_wake(void);
 /* Tests (USB command DEEP): the deep sleep follows within 2 s of darkness. */

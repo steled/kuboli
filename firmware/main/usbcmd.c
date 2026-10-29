@@ -12,6 +12,7 @@
 #include "esp_pm.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "measure.h"
 #include "power.h"
 #include "powerlog.h"
 #include "timeutil.h"
@@ -53,6 +54,21 @@ static void handle(const char *line)
         }
         s_set_utc(v);
         report("TIME SET", v);
+        return;
+    }
+    if (strcmp(line, "SLEEPUSB 1") == 0 || strcmp(line, "SLEEPUSB 0") == 0) { /* measurement */
+        power_test_sleep_on_usb(line[9] == '1');
+        ESP_LOGI(TAG, "OK SLEEPUSB %c", line[9]);
+        return;
+    }
+    if (strcmp(line, "CHARGE 1") == 0 || strcmp(line, "CHARGE 0") == 0) { /* measurement */
+        ESP_LOGI(TAG, "OK CHARGE %c: %s", line[7],
+                 esp_err_to_name(board_pmu_set_charging(line[7] == '1')));
+        return;
+    }
+    if (strcmp(line, "MEASURE") == 0) { /* power measurement with a USB meter (measure.h) */
+        measure_start();
+        ESP_LOGI(TAG, "OK MEASURE");
         return;
     }
     if (strcmp(line, "PM") == 0) { /* time awake vs. light sleep since boot, power locks */

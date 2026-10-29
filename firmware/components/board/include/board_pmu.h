@@ -61,6 +61,8 @@ const char *board_pmu_dir_name(board_pmu_dir_t d);
 
 /* ALDO1 (analog supply of both audio codecs) on or off; read back and checked. */
 esp_err_t board_pmu_set_aldo1(bool on);
+/* Battery charging on/off (REG 0x18 bit 1); for power measurements, on again at every start. */
+esp_err_t board_pmu_set_charging(bool on);
 /* Enable registers of the outputs: DCDC (0x80), LDO (0x90, 0x91). */
 esp_err_t board_pmu_rails(uint8_t *dcdc, uint8_t *ldo0, uint8_t *ldo1);
 /* DCDC2-4 and all LDOs except ALDO1 off (unused on this board, schematic). */

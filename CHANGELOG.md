@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Strommessung mit USB-Messgerät (Phase 8): `tools/tc66c-log.py` liest ein TC66C über Bluetooth LE aus; USB-Befehle `MEASURE` (fester Messablauf), `CHARGE 0/1` (Laden aus/an, beim Start immer an) und `SLEEPUSB 0/1` (Light Sleep am Kabel); `tools/usbcmd.py` und `tools/serial-log.py` für Befehle und Aufzeichnung ohne Reset. Ergebnisse in [docs/power.md](docs/power.md).
 - Fix (Board-Test): Die Zähne am Abend wurden nur in genau einer Minute fällig (30 min vor der Nachtruhe). Wurde die Nachtruhe am Abend umgestellt, fiel das Zähneputzen aus. Jetzt gilt das ganze Fenster, einmal pro Abend; Kuboli merkt sich den Abend im bisher reservierten Byte 117 des Spielstands.
 
 ## [0.10.0] - 2026-10-24

@@ -450,6 +450,8 @@ void app_main(void)
      * (docs/backlog.md, user decision 2026-10-18) */
     ESP_LOGI(TAG, "charge voltage %d mV: %s", CHARGE_MV,
              esp_err_to_name(board_pmu_set_charge_voltage(CHARGE_MV)));
+    /* a power measurement switches charging off (measure.c); whatever happened, charge again */
+    ESP_LOGI(TAG, "charging on: %s", esp_err_to_name(board_pmu_set_charging(true)));
     {
         uint8_t dcdc = 0, ldo0 = 0, ldo1 = 0; /* which outputs are on (phase 8, unused ones?) */
         if (board_pmu_rails(&dcdc, &ldo0, &ldo1) == ESP_OK) {

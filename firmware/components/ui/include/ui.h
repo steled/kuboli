@@ -102,6 +102,8 @@ void ui_input_nightlight_key(void);
 uint8_t ui_nightlight_level(void);           /* 0 = off, 1..3 */
 lv_point_t ui_nightlight_debug_offset(void); /* simulator checks: the picture's pixel shift */
 int ui_nightlight_debug_moon(void);          /* simulator checks: the moon left, 1000 = full */
+/* power measurement (firmware measure.c): the night light at a level 0..3, also by day */
+void ui_debug_nightlight(uint8_t level);
 int ui_nightlight_debug_stars(lv_point_t *out, int max); /* the shown stars' centres */
 lv_point_t ui_nightlight_debug_moon_at(void);            /* the moon's centre in the picture */
 #define UI_NIGHTLIGHT_MOON_R 66                          /* the moon's radius, px */

@@ -116,6 +116,7 @@ static struct {
     bool screen_on, night, brightness_set, controls_shown;
     uint8_t nl_level; /* night light: 0 off, 1..3 */
     bool nl_fading, nl_root_was_hidden, nl_changing, nl_shown;
+    bool nl_forced;    /* power measurement: the night light by day (ui_debug_nightlight) */
     uint32_t nl_night; /* a number per night: where moon and stars sit (burn-in) */
     int64_t nl_start_utc, nl_shift_utc, nl_change_utc;
     uint8_t shift;
@@ -1392,7 +1393,7 @@ static void nl_off(const char *why, bool dark)
         return;
     }
     u.nl_level = 0;
-    u.nl_fading = u.nl_changing = u.nl_shown = false;
+    u.nl_fading = u.nl_changing = u.nl_shown = u.nl_forced = false;
     lv_anim_delete(&u.nl_level, nl_brightness);
     ui_nightlight_hide();
     lv_obj_set_hidden(u.root, u.nl_root_was_hidden);
@@ -1456,7 +1457,7 @@ static void nl_tick(int64_t now)
         return;
     }
     const bool critical = u.batt_known && !u.battery.usb && u.battery.pct <= BATT_CRITICAL_PCT;
-    if (!pet_is_night(&u.cfg, now) || critical) {
+    if ((!pet_is_night(&u.cfg, now) && !u.nl_forced) || critical) {
         nl_off(critical ? "nightlight off (battery)" : "nightlight off (morning)", true);
         return;
     }
@@ -1491,14 +1492,30 @@ static void nl_tick(int64_t now)
     }
 }
 
+static void nl_key(bool any_time);
+
 void ui_input_nightlight_key(void)
+{
+    nl_key(false);
+}
+
+void ui_debug_nightlight(uint8_t level)
+{
+    for (int i = 0; i < 4 && u.ready && u.nl_level != level; i++) {
+        u.nl_forced = true;
+        nl_key(true);
+    }
+    u.nl_forced = u.nl_level != 0;
+}
+
+static void nl_key(bool any_time)
 {
     if (!u.ready) {
         return;
     }
     const int64_t now = now_utc();
-    if (!u.nl_level &&
-        (!pet_is_night(&u.cfg, now) || ui_parents_is_open() || ui_pin_is_open() || u.alarm)) {
+    if (!u.nl_level && ((!pet_is_night(&u.cfg, now) && !any_time) || ui_parents_is_open() ||
+                        ui_pin_is_open() || u.alarm)) {
         ui_input_activity(); /* by day, for the parents or the alarm: a key like any other */
         return;
     }

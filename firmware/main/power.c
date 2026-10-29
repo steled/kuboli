@@ -35,15 +35,16 @@ static uint8_t s_event_next;
 static portMUX_TYPE s_event_mux = portMUX_INITIALIZER_UNLOCKED;
 
 static volatile bool s_save = true, s_screen_on = true, s_paused, s_usb, s_sleep_on;
-static volatile bool s_deep;        /* panel deep standby and touch asleep (long darkness) */
-static volatile bool s_still;       /* a lit still picture (night light): drawing may pause */
-static bool s_lock_held = true;     /* s_screen_lock, taken in power_init() */
-static volatile uint32_t s_dark_ms; /* how long the screen has been dark */
+static volatile bool s_sleep_on_usb; /* power measurement: light sleep also on the cable */
+static volatile bool s_deep;         /* panel deep standby and touch asleep (long darkness) */
+static volatile bool s_still;        /* a lit still picture (night light): drawing may pause */
+static bool s_lock_held = true;      /* s_screen_lock, taken in power_init() */
+static volatile uint32_t s_dark_ms;  /* how long the screen has been dark */
 
 static void apply(void)
 {
     /* light sleep only on battery: it would cut the USB console */
-    const bool sleep = s_save && !s_usb;
+    const bool sleep = s_save && (!s_usb || s_sleep_on_usb);
     const esp_pm_config_t cfg = {.max_freq_mhz = FREQ_MAX_MHZ,
                                  .min_freq_mhz = s_save ? FREQ_MIN_MHZ : FREQ_MAX_MHZ,
                                  .light_sleep_enable = sleep};
@@ -140,6 +141,14 @@ void power_still(bool still)
 {
     s_still = still && s_screen_on;
     update_display();
+}
+
+/* Power measurement (measure.c, 2026-10-29): light sleep also with USB, as on the battery. The
+ * USB console drops while the chip sleeps. */
+void power_test_sleep_on_usb(bool on)
+{
+    s_sleep_on_usb = on;
+    apply();
 }
 
 void power_toggle_save(void)
