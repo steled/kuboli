@@ -94,13 +94,20 @@ check "configuration without the developer switch fails" fail "$(gate clean devn
 config ssp '# CONFIG_KUBOLI_MICROPHONE is not set' '# CONFIG_KUBOLI_DEV_COMMANDS is not set
 CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y'
 "$tools/network-gate.sh" "$work/clean.elf" "$work/ssp.sdkconfig" >"$work/out" 2>&1 || true
-check "facts of a clean build" "radio=off addresses=none microphone=locked dev-commands=off stack-protector=strong" \
+check "facts of a clean build" "radio=off addresses=none microphone=locked dev-commands=off stack-protector=strong tf-files=none" \
     "$(sed -n 's/^FACT //p' "$work/out" | tr '\n' ' ' | sed 's/ $//')"
 "$tools/network-gate.sh" "$work/measure.elf" "$work/devon.sdkconfig" >"$work/out" 2>&1 || true
 check "facts of a developer build" "dev-commands=on stack-protector=none" \
     "$(sed -n 's/^FACT \(dev-commands\|stack-protector\)/\1/p' "$work/out" | tr '\n' ' ' | sed 's/ $//')"
 "$tools/network-gate.sh" "$work/wifi.elf" "$work/off.sdkconfig" >"$work/out" 2>&1 || true
 check "no facts when the gate fails" 0 "$(grep -c '^FACT' "$work/out" || true)"
+# the files on the TF card: every path under the mount point named in the firmware
+elf tf 'const char *a = "/sdcard/KUBOPWR.CSV", *b = "/sdcard"; int use(void) { return a[0] + b[0]; }'
+"$tools/network-gate.sh" "$work/tf.elf" "$work/off.sdkconfig" >"$work/out" 2>&1 || true
+check "TF card: the battery log" "tf-files=KUBOPWR.CSV" "$(sed -n 's/^FACT \(tf-files\)/\1/p' "$work/out")"
+elf tf2 'const char *a = "/sdcard/KUBOPWR.CSV", *b = "/sdcard/PHOTO.JPG"; int use(void) { return a[0] + b[0]; }'
+"$tools/network-gate.sh" "$work/tf2.elf" "$work/off.sdkconfig" >"$work/out" 2>&1 || true
+check "TF card: every file listed" "tf-files=KUBOPWR.CSV,PHOTO.JPG" "$(sed -n 's/^FACT \(tf-files\)/\1/p' "$work/out")"
 
 echo "$fails failed"
 [[ $fails -eq 0 ]]

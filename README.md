@@ -80,15 +80,19 @@ Ideen und geplante Erweiterungen: [docs/backlog.md](docs/backlog.md).
 Diese Liste entsteht aus der Prüfung der fertigen Firmware. Passt sie nicht mehr zum Gerät, bricht der Build ab.
 
 <!-- firmware-facts:start -->
-| Funktion | Im Gerät | Bei jedem Build nachgewiesen durch |
-|---|---|---|
-| WLAN, Bluetooth, Internet | ❌ nicht vorhanden | keine Funk- und Netzwerk-Symbole, kein Funkteil (PHY, RF-Kalibrierung) gelinkt: Der Chip kann nicht senden |
-| Verbindungen nach außen | ❌ keine | keine URLs, Hostnamen oder IP-Adressen in der Firmware |
-| Mikrofon | ❌ gesperrt | Einstellung aus, Lesen beim Linken gesperrt, kein Mikrofon-Treiber ([ADR 0024](docs/adr/0024-mikrofon-sperre.md)) |
-| USB-Befehle für Messungen und Tests | ❌ nicht vorhanden | Einstellung aus, kein Messcode gelinkt |
-| Schutz vor Speicherüberlauf (Stack-Schutz) | ✅ an | Einstellung `strong` |
+| Funktion | Im Gerät | Nachweis bei jedem Build | Wo |
+|---|---|---|---|
+| WLAN, Bluetooth, Internet | ❌ nicht vorhanden | Binary: keine Funk- und Netzwerk-Symbole, kein Funkteil (PHY, RF-Kalibrierung) gelinkt: Der Chip kann nicht senden | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh) |
+| Verbindungen nach außen | ❌ keine | Binary: keine URLs, Hostnamen oder IP-Adressen in der Firmware | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Ausnahmen mit Begründung](tools/network-gate-allowlist.txt) |
+| Mikrofon | ❌ gesperrt | Binary: Einstellung aus, Lesen beim Linken gesperrt, kein Mikrofon-Treiber | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Sperre](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-mikrofon-sperre.md) |
+| USB-Befehle für Messungen und Tests | ❌ nicht vorhanden | Binary: Einstellung aus, kein Messcode gelinkt | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Einstellung](firmware/main/Kconfig.projbuild) |
+| Schutz vor Speicherüberlauf (Stack-Schutz) | ✅ an | Binary: Einstellung `strong` | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [sdkconfig.defaults](firmware/sdkconfig.defaults) |
+| TF-Karte | ✅ nur das Akku-Log (`KUBOPWR.CSV`), nur wenn es im Admin-Menü eingeschaltet ist | Binary: kein anderer Dateiname auf der Karte in der Firmware | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Akku-Log](firmware/main/powerlog.c) |
+| Lautsprecher | ✅ an, Lautstärke im Eltern-Menü; Töne höchstens −12 dBFS, Lautstärke höchstens 100 (am Gerät erprobt) | Code: Grenzen beim Kompilieren geprüft | [board_audio.c](firmware/components/board/board_audio.c), [ADR 0014](docs/adr/0014-audio-codec-treiber.md) |
+| Spielstand | ✅ im Flash, mit Prüfsumme in zwei Fächern; übersteht Stromausfall | Test: Format, Prüfsumme, Stromausfall an jedem Byte; Fuzzing des Lesers | [test_save.c](tests/test_save.c), [Fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-spielstand-format.md) |
+| USB-Kabel | ✅ Uhr stellen, Zustand und Akku-Log lesen, PIN zurücksetzen, Absturz-Notiz | Code: Befehle zeilenweise, streng geprüft; Entwickler-Befehle siehe oben | [usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c) |
 
-Geprüft von `tools/network-gate.sh` am gebauten Binary; die Ausgabe liegt jedem Release bei (`network-gate.txt`). Weitere Prüfungen: [Sicherheitsbericht](docs/security-report.md).
+**Binary:** geprüft am gebauten Binary; die Ausgabe des Gates liegt jedem Release bei (`network-gate.txt`). **Test:** läuft bei jedem Build in der CI. **Code:** steht im Quelltext, beim Kompilieren geprüft. Weitere Prüfungen: [Sicherheitsbericht](docs/security-report.md).
 <!-- firmware-facts:end -->
 
 ## Sicherheit

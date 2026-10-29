@@ -64,15 +64,19 @@ Built in phases ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md), German); deci
 This list comes from checking the finished firmware. If it no longer matches the device, the build fails.
 
 <!-- firmware-facts:start -->
-| Feature | In the device | Proven on every build by |
-|---|---|---|
-| Wi-Fi, Bluetooth, internet | ❌ not present | no radio or network symbols, no radio part (PHY, RF calibration) linked: the chip cannot transmit |
-| Connections to the outside | ❌ none | no URLs, host names or IP addresses in the firmware |
-| Microphone | ❌ locked | switched off, reading blocked at link time, no microphone driver ([ADR 0024](docs/adr/0024-mikrofon-sperre.md), in German) |
-| USB commands for measurements and tests | ❌ not present | switched off, no measurement code linked |
-| Protection against stack overflows | ✅ on | setting `strong` |
+| Feature | In the device | Proof on every build | Where |
+|---|---|---|---|
+| Wi-Fi, Bluetooth, internet | ❌ not present | binary: no radio or network symbols, no radio part (PHY, RF calibration) linked: the chip cannot transmit | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh) |
+| Connections to the outside | ❌ none | binary: no URLs, host names or IP addresses in the firmware | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [exceptions with reasons](tools/network-gate-allowlist.txt) |
+| Microphone | ❌ locked | binary: switched off, reading blocked at link time, no microphone driver | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [lock](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-mikrofon-sperre.md) (German) |
+| USB commands for measurements and tests | ❌ not present | binary: switched off, no measurement code linked | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [setting](firmware/main/Kconfig.projbuild) |
+| Protection against stack overflows | ✅ on | binary: setting `strong` | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [sdkconfig.defaults](firmware/sdkconfig.defaults) |
+| TF card | ✅ only the battery log (`KUBOPWR.CSV`), only when switched on in the admin menu | binary: no other file name on the card in the firmware | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [battery log](firmware/main/powerlog.c) |
+| Speaker | ✅ on, volume in the parents' menu; sounds at most −12 dBFS, volume at most 100 (tried out on the device) | code: limits checked when compiling | [board_audio.c](firmware/components/board/board_audio.c), [ADR 0014](docs/adr/0014-audio-codec-treiber.md) (German) |
+| Save game | ✅ in flash, with a checksum in two slots; survives a power cut | test: format, checksum, power cut at every byte; fuzzing of the reader | [test_save.c](tests/test_save.c), [fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-spielstand-format.md) (German) |
+| USB cable | ✅ set the clock, read the state and the battery log, reset the PIN, crash note | code: commands line by line, strictly parsed; developer commands see above | [usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c) |
 
-Checked by `tools/network-gate.sh` on the built binary; its output comes with every release (`network-gate.txt`). More checks: [security report](docs/security-report.md) (in German).
+**binary:** checked on the built binary; the gate's output comes with every release (`network-gate.txt`). **test:** runs on every build in CI. **code:** in the source, checked when compiling. More checks: [security report](docs/security-report.md) (in German).
 <!-- firmware-facts:end -->
 
 ## Safety

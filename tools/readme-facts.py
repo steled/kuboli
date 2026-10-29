@@ -14,38 +14,68 @@ import sys
 
 START = "<!-- firmware-facts:start -->"
 END = "<!-- firmware-facts:end -->"
-KEYS = ("radio", "addresses", "microphone", "dev-commands", "stack-protector")
+KEYS = ("radio", "addresses", "microphone", "dev-commands", "stack-protector", "tf-files")
+
+# Where each claim is checked (the "where" column): links relative to the repository root.
+GATE = {"de": "[Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh)",
+        "en": "[gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh)"}
+AUDIO = "[board_audio.c](firmware/components/board/board_audio.c)"
+
+
+def row(*cells):
+    return "| " + " | ".join(cells) + " |"
+
 
 TEXT = {
     "de": {
-        "head": "| Funktion | Im Gerät | Bei jedem Build nachgewiesen durch |\n|---|---|---|",
-        "radio": {"off": "| WLAN, Bluetooth, Internet | ❌ nicht vorhanden | keine Funk- und Netzwerk-Symbole, kein Funkteil (PHY, RF-Kalibrierung) gelinkt: Der Chip kann nicht senden |"},
-        "addresses": {"none": "| Verbindungen nach außen | ❌ keine | keine URLs, Hostnamen oder IP-Adressen in der Firmware |"},
-        "microphone": {"locked": "| Mikrofon | ❌ gesperrt | Einstellung aus, Lesen beim Linken gesperrt, kein Mikrofon-Treiber ([ADR 0024](docs/adr/0024-mikrofon-sperre.md)) |"},
+        "head": "| Funktion | Im Gerät | Nachweis bei jedem Build | Wo |\n|---|---|---|---|",
+        "radio": {"off": row("WLAN, Bluetooth, Internet", "❌ nicht vorhanden", "Binary: keine Funk- und Netzwerk-Symbole, kein Funkteil (PHY, RF-Kalibrierung) gelinkt: Der Chip kann nicht senden", GATE["de"])},
+        "addresses": {"none": row("Verbindungen nach außen", "❌ keine", "Binary: keine URLs, Hostnamen oder IP-Adressen in der Firmware", GATE["de"] + ", [Ausnahmen mit Begründung](tools/network-gate-allowlist.txt)")},
+        "microphone": {"locked": row("Mikrofon", "❌ gesperrt", "Binary: Einstellung aus, Lesen beim Linken gesperrt, kein Mikrofon-Treiber", GATE["de"] + ", [Sperre](" + "firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-mikrofon-sperre.md)")},
         "dev-commands": {
-            "off": "| USB-Befehle für Messungen und Tests | ❌ nicht vorhanden | Einstellung aus, kein Messcode gelinkt |",
-            "on": "| USB-Befehle für Messungen und Tests | ⚠️ vorhanden (Entwickler-Build, nicht für ein Kind) | Einstellung an |",
+            "off": row("USB-Befehle für Messungen und Tests", "❌ nicht vorhanden", "Binary: Einstellung aus, kein Messcode gelinkt", GATE["de"] + ", [Einstellung](firmware/main/Kconfig.projbuild)"),
+            "on": row("USB-Befehle für Messungen und Tests", "⚠️ vorhanden (Entwickler-Build, nicht für ein Kind)", "Binary: Einstellung an", GATE["de"] + ", [Einstellung](firmware/main/Kconfig.projbuild)"),
         },
         "stack-protector": {
-            "strong": "| Schutz vor Speicherüberlauf (Stack-Schutz) | ✅ an | Einstellung `strong` |",
-            "none": "| Schutz vor Speicherüberlauf (Stack-Schutz) | ⚠️ aus | Einstellung aus |",
+            "strong": row("Schutz vor Speicherüberlauf (Stack-Schutz)", "✅ an", "Binary: Einstellung `strong`", GATE["de"] + ", [sdkconfig.defaults](firmware/sdkconfig.defaults)"),
+            "none": row("Schutz vor Speicherüberlauf (Stack-Schutz)", "⚠️ aus", "Binary: Einstellung aus", GATE["de"] + ", [sdkconfig.defaults](firmware/sdkconfig.defaults)"),
         },
-        "foot": "Geprüft von `tools/network-gate.sh` am gebauten Binary; die Ausgabe liegt jedem Release bei (`network-gate.txt`). Weitere Prüfungen: [Sicherheitsbericht](docs/security-report.md).",
+        "tf-files": {
+            "KUBOPWR.CSV": row("TF-Karte", "✅ nur das Akku-Log (`KUBOPWR.CSV`), nur wenn es im Admin-Menü eingeschaltet ist", "Binary: kein anderer Dateiname auf der Karte in der Firmware", GATE["de"] + ", [Akku-Log](firmware/main/powerlog.c)"),
+            "none": row("TF-Karte", "❌ nicht benutzt", "Binary: kein Dateiname auf der Karte in der Firmware", GATE["de"]),
+            "*": row("TF-Karte", "⚠️ Dateien: {v}", "Binary: Dateinamen auf der Karte in der Firmware", GATE["de"]),
+        },
+        "static": [
+            row("Lautsprecher", "✅ an, Lautstärke im Eltern-Menü; Töne höchstens −12 dBFS, Lautstärke höchstens 100 (am Gerät erprobt)", "Code: Grenzen beim Kompilieren geprüft", AUDIO + ", [ADR 0014](docs/adr/0014-audio-codec-treiber.md)"),
+            row("Spielstand", "✅ im Flash, mit Prüfsumme in zwei Fächern; übersteht Stromausfall", "Test: Format, Prüfsumme, Stromausfall an jedem Byte; Fuzzing des Lesers", "[test_save.c](tests/test_save.c), [Fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-spielstand-format.md)"),
+            row("USB-Kabel", "✅ Uhr stellen, Zustand und Akku-Log lesen, PIN zurücksetzen, Absturz-Notiz", "Code: Befehle zeilenweise, streng geprüft; Entwickler-Befehle siehe oben", "[usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c)"),
+        ],
+        "foot": "**Binary:** geprüft am gebauten Binary; die Ausgabe des Gates liegt jedem Release bei (`network-gate.txt`). **Test:** läuft bei jedem Build in der CI. **Code:** steht im Quelltext, beim Kompilieren geprüft. Weitere Prüfungen: [Sicherheitsbericht](docs/security-report.md).",
     },
     "en": {
-        "head": "| Feature | In the device | Proven on every build by |\n|---|---|---|",
-        "radio": {"off": "| Wi-Fi, Bluetooth, internet | ❌ not present | no radio or network symbols, no radio part (PHY, RF calibration) linked: the chip cannot transmit |"},
-        "addresses": {"none": "| Connections to the outside | ❌ none | no URLs, host names or IP addresses in the firmware |"},
-        "microphone": {"locked": "| Microphone | ❌ locked | switched off, reading blocked at link time, no microphone driver ([ADR 0024](docs/adr/0024-mikrofon-sperre.md), in German) |"},
+        "head": "| Feature | In the device | Proof on every build | Where |\n|---|---|---|---|",
+        "radio": {"off": row("Wi-Fi, Bluetooth, internet", "❌ not present", "binary: no radio or network symbols, no radio part (PHY, RF calibration) linked: the chip cannot transmit", GATE["en"])},
+        "addresses": {"none": row("Connections to the outside", "❌ none", "binary: no URLs, host names or IP addresses in the firmware", GATE["en"] + ", [exceptions with reasons](tools/network-gate-allowlist.txt)")},
+        "microphone": {"locked": row("Microphone", "❌ locked", "binary: switched off, reading blocked at link time, no microphone driver", GATE["en"] + ", [lock](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-mikrofon-sperre.md) (German)")},
         "dev-commands": {
-            "off": "| USB commands for measurements and tests | ❌ not present | switched off, no measurement code linked |",
-            "on": "| USB commands for measurements and tests | ⚠️ present (developer build, not for a child) | switched on |",
+            "off": row("USB commands for measurements and tests", "❌ not present", "binary: switched off, no measurement code linked", GATE["en"] + ", [setting](firmware/main/Kconfig.projbuild)"),
+            "on": row("USB commands for measurements and tests", "⚠️ present (developer build, not for a child)", "binary: switched on", GATE["en"] + ", [setting](firmware/main/Kconfig.projbuild)"),
         },
         "stack-protector": {
-            "strong": "| Protection against stack overflows | ✅ on | setting `strong` |",
-            "none": "| Protection against stack overflows | ⚠️ off | switched off |",
+            "strong": row("Protection against stack overflows", "✅ on", "binary: setting `strong`", GATE["en"] + ", [sdkconfig.defaults](firmware/sdkconfig.defaults)"),
+            "none": row("Protection against stack overflows", "⚠️ off", "binary: switched off", GATE["en"] + ", [sdkconfig.defaults](firmware/sdkconfig.defaults)"),
         },
-        "foot": "Checked by `tools/network-gate.sh` on the built binary; its output comes with every release (`network-gate.txt`). More checks: [security report](docs/security-report.md) (in German).",
+        "tf-files": {
+            "KUBOPWR.CSV": row("TF card", "✅ only the battery log (`KUBOPWR.CSV`), only when switched on in the admin menu", "binary: no other file name on the card in the firmware", GATE["en"] + ", [battery log](firmware/main/powerlog.c)"),
+            "none": row("TF card", "❌ not used", "binary: no file name on the card in the firmware", GATE["en"]),
+            "*": row("TF card", "⚠️ files: {v}", "binary: file names on the card in the firmware", GATE["en"]),
+        },
+        "static": [
+            row("Speaker", "✅ on, volume in the parents' menu; sounds at most −12 dBFS, volume at most 100 (tried out on the device)", "code: limits checked when compiling", AUDIO + ", [ADR 0014](docs/adr/0014-audio-codec-treiber.md) (German)"),
+            row("Save game", "✅ in flash, with a checksum in two slots; survives a power cut", "test: format, checksum, power cut at every byte; fuzzing of the reader", "[test_save.c](tests/test_save.c), [fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-spielstand-format.md) (German)"),
+            row("USB cable", "✅ set the clock, read the state and the battery log, reset the PIN, crash note", "code: commands line by line, strictly parsed; developer commands see above", "[usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c)"),
+        ],
+        "foot": "**binary:** checked on the built binary; the gate's output comes with every release (`network-gate.txt`). **test:** runs on every build in CI. **code:** in the source, checked when compiling. More checks: [security report](docs/security-report.md) (in German).",
     },
 }
 
@@ -57,7 +87,7 @@ def fail(msg):
 
 def read_facts(path):
     text = open(path, encoding="utf-8").read()
-    facts = dict(re.findall(r"^FACT ([a-z-]+)=([a-z-]+)$", text, re.M))
+    facts = dict(re.findall(r"^FACT ([a-z-]+)=([A-Za-z0-9_.,-]+)$", text, re.M))
     missing = [k for k in KEYS if k not in facts]
     if missing:
         fail(f"{path}: no facts for {', '.join(missing)} (did the gate fail?)")
@@ -68,11 +98,11 @@ def checklist(facts, lang):
     t = TEXT[lang]
     rows = []
     for k in KEYS:
-        row = t[k].get(facts[k])
-        if row is None:
+        row = t[k].get(facts[k], t[k].get("*", "").replace("{v}", facts[k].replace(",", ", ")))
+        if not row:
             fail(f"no text for {k}={facts[k]}")
         rows.append(row)
-    return "\n".join([START, t["head"], *rows, "", t["foot"], END])
+    return "\n".join([START, t["head"], *rows, *t["static"], "", t["foot"], END])
 
 
 def main():

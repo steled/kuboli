@@ -101,6 +101,9 @@ if [ "$rc" -eq 0 ]; then
     echo "FACT dev-commands=$([ -n "$dev" ] && echo on || echo off)"
     ssp=$(sed -n 's/^CONFIG_COMPILER_STACK_CHECK_MODE_\([A-Z]*\)=y$/\1/p' "$SDKCONFIG" | tr 'A-Z' 'a-z')
     echo "FACT stack-protector=${ssp:-none}"
+    # every file on the TF card the firmware names (a path is a string literal)
+    tf=$(grep -oE '^/sdcard/[A-Za-z0-9_.-]+$' <<<"$all" | sed 's#^/sdcard/##' | sort -u | paste -sd, -)
+    echo "FACT tf-files=${tf:-none}"
 fi
 [ "$rc" -eq 0 ] && echo "network gate: OK (no radio, no network, microphone locked$dev)"
 exit "$rc"

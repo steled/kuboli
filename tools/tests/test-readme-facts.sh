@@ -17,7 +17,7 @@ check() { # check NAME EXPECTED ACTUAL
 }
 
 facts() { # facts FILE DEV: a gate output
-    printf 'network gate: OK\nFACT radio=off\nFACT addresses=none\nFACT microphone=locked\nFACT dev-commands=%s\nFACT stack-protector=strong\n' "$2" >"$1"
+    printf 'network gate: OK\nFACT radio=off\nFACT addresses=none\nFACT microphone=locked\nFACT dev-commands=%s\nFACT stack-protector=strong\nFACT tf-files=%s\n' "$2" "${3:-KUBOPWR.CSV}" >"$1"
 }
 readme() { # readme FILE: a README with an old checklist between the markers
     printf '# Kuboli\n\nText before.\n\n<!-- firmware-facts:start -->\nold\n<!-- firmware-facts:end -->\n\nText after.\n' >"$1"
@@ -43,6 +43,26 @@ check "a developer build does not match the checklist" 1 "$(run --check "$work/d
 run --update "$work/dev.txt" "$work/README.md" >/dev/null
 grep -q 'Entwickler-Build' "$work/README.md" && dev=yes || dev=no
 check "a developer build says so" yes "$dev"
+
+# the TF card: the battery log only, or every other file listed
+grep -q 'TF-Karte.*Akku-Log' "$work/README.md" && tf=yes || tf=no
+check "TF card row" yes "$tf"
+facts "$work/tf.txt" off "KUBOPWR.CSV,PHOTO.JPG"
+check "another file on the card does not match" 1 "$(run --check "$work/tf.txt" "$work/README.md")"
+run --update "$work/tf.txt" "$work/README.md" >/dev/null
+grep -q 'PHOTO.JPG' "$work/README.md" && photo=yes || photo=no
+check "the other file is named" yes "$photo"
+# rows proven by tests or by the code say so
+grep -q 'Spielstand.*Test:' "$work/README.md" && grep -q 'Lautsprecher.*Code:' "$work/README.md" && kinds=yes || kinds=no
+check "rows name how they are proven" yes "$kinds"
+# every row says where it is checked, and the linked files exist
+cols=$(sed -n '/firmware-facts:start/,/firmware-facts:end/p' "$work/README.md" | grep '^| ' | awk -F' [|] ' '{print NF}' | sort -u | tr '\n' ' ')
+check "four columns in every row" "4 " "$cols"
+missing=""
+for f in $(sed -n '/firmware-facts:start/,/firmware-facts:end/p' "$work/README.md" | grep -oE '\]\([^)#]+\)' | sed 's/^](//; s/)$//' | sort -u); do
+    [[ -e "$tools/../$f" ]] || missing+="$f "
+done
+check "every linked file exists" "" "$missing"
 
 # broken inputs
 printf 'network gate: OK\nFACT radio=off\n' >"$work/short.txt"

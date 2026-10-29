@@ -16,6 +16,11 @@
 #define FADE_SAMPLES 160    /* short fade in/out against clicks */
 #define SETTLE_MS 40        /* silence after opening: the amplifier settles, no cut-off tone */
 
+/* Child safety (ADR 0014, README checklist): the level the volume was tried out with on the
+ * device; louder tones or a higher volume must not slip in unnoticed. */
+_Static_assert(TONE_AMPLITUDE <= 8192, "tones at most -12 dBFS");
+_Static_assert(BOARD_AUDIO_MAX_VOLUME <= 100, "volume at most 100");
+
 #if CONFIG_KUBOLI_MICROPHONE
 #error "the microphone is phase 13: not implemented, and must pass the review first (ADR 0024)"
 #endif
