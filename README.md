@@ -70,7 +70,9 @@ Entwickelt in Phasen ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md)); Entsche
 
 - ✅ Phase 0–7: Entscheidungen, Repo, Toolchain und CI, Hardware, Spielkern, Oberfläche, Spielstand
 - 🔄 Phase 8: Energie (Stromsparen, Akku-Hinweise, Laufzeitmessung)
-- ⏳ danach: Sound, Sicherheitsprüfung, Release mit Gehäuse
+- 🔄 Phase 9: eigene Klänge
+- 🔄 Phase 11: Sicherheits- und Privatsphäre-Prüfung ([Bericht](docs/security-report.md), [Bedrohungsmodell](docs/threat-model.md))
+- ⏳ danach: Release 1.0 (das Board steckt im Gehäuse von Waveshare)
 
 Ideen und geplante Erweiterungen: [docs/backlog.md](docs/backlog.md).
 

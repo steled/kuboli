@@ -56,7 +56,9 @@ Built in phases ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md), German); deci
 
 - ✅ Phases 0–7: decisions, repo, toolchain and CI, hardware, game core, user interface, save game
 - 🔄 Phase 8: power (power saving, battery notes, runtime measurement)
-- ⏳ next: sound, security review, release with enclosure
+- 🔄 Phase 9: own sounds
+- 🔄 Phase 11: security and privacy review ([report](docs/security-report.md), [threat model](docs/threat-model.md), in German)
+- ⏳ next: release 1.0 (the board comes in Waveshare's case)
 
 ## Safety
 - **Battery (LiPo):** do not charge unattended; do not damage or crush it; keep it away from heat.

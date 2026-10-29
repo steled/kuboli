@@ -99,6 +99,7 @@ Erster Renovate-Lauf (2026-10-19), 9 PRs; in allen liefen alle CI-Prüfungen, 7 
 |---|---|
 | Begleittext zum Vorlesen: Eltern stellen ihren Kindern Kuboli vor (wer es ist, was es kann, wie man es pflegt, Schlafen und Nachtruhe) | ✔ Entwurf 2026-10-18: [vorlesetext.md](vorlesetext.md), mit Hinweis „noch in Arbeit“; bei jeder Verhaltensänderung mitpflegen |
 | README.md aufpeppen (Bilder aus dem Simulator, kurze Feature-Übersicht, Bedienung) | ✔ 2026-10-18: README und README.en mit 9 Simulator-Bildern (`docs/images/`, erzeugt mit `tools/assets/readme_shots.py SZENEN`), Funktionen, Bauen, Stand, Sicherheit; bei Änderungen der Oberfläche Bilder neu erzeugen |
+| USB-Befehle zur Entwicklung im Release abschalten? (Befund B4, Phase 11, 2026-10-29) | `CHARGE 0`, `ALDO1 0`, `RAILS 0`, `SLEEPUSB`, `MEASURE`, `DEEP` wirken bis zum Neustart. Möglich: hinter eine Kconfig-Option, im Release aus; `TIME`, `STATE`, `PIN OFF`, `CRASH`, `LOG`, `PM`, `EVENTS` bleiben. Entscheidung des Nutzers. |
 | ✘ 2026-10-29 Eigenes 3D-druckbares Gehäuse (Phase 12, optional) | entfällt: Das Board sitzt schon im Gehäuse von Waveshare (Nutzer). |
 | Demo zum Ausprobieren, sonst Screenshots in der README (Idee des Nutzers) | möglich: Simulator als WebAssembly (LVGL läuft mit Emscripten) im Browser; Aufwand prüfen, Screenshots als Rückfallebene |
 

@@ -3,6 +3,12 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **Sicherheits- und Privatsphäre-Prüfung** (Phase 11, Nutzer 2026-10-29): [Bedrohungsmodell](docs/threat-model.md) und [Bericht](docs/security-report.md).
+  - **Mikrofon dreifach gesperrt und bei jedem Build nachgewiesen** ([ADR 0024](docs/adr/0024-mikrofon-sperre.md)): Kconfig `KUBOLI_MICROPHONE` aus (an bricht den Build ab), jedes Lesen von I²S beim Linken auf eine Funktion umgeleitet, die nichts liest, kein ES7210-Treiber. Befund dabei: Das ELF enthielt den Lesepfad über `esp_codec_dev`, obwohl wir nur abspielen; jetzt ist er gar nicht mehr gelinkt.
+  - **Netzwerk-Gate** mit eigenen Tests (kleine Host-ELFs mit jeder Verletzung). Fix: Es meldete OK, wenn `objcopy` das ELF nicht lesen konnte.
+  - **Stack-Schutz** eingeschaltet (strong): Ein Pufferüberlauf startet neu, statt still Speicher zu überschreiben (+25,5 KB Flash, +4,6 KB DIRAM).
+  - **Lieferkette:** SBOM-Abgleich ohne offene CVE; die Sicherheitshinweise zu ESP-IDF einzeln geprüft, keiner betrifft uns.
+  - Anleitung und Skript für den Funk-Test am laufenden Gerät (`tools/network-audit/`); noch nicht durchgeführt, es fehlt ein WLAN-Adapter mit Monitor-Modus.
 - **Stern-Tagebuch** (Nutzer, 2026-10-29: „in den letzten Tagen gab es keinen Stern“): Zu Beginn jeder Nachtruhe merkt sich Kuboli für die letzten 7 Abende, ob es einen Stern gab und sonst warum nicht:
   - traurig, mit Uhrzeit und den Bedürfnissen in diesem Moment (unter 30 %, unter 10 %);
   - nicht versorgt;

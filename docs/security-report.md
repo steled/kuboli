@@ -1,0 +1,86 @@
+# Sicherheits- und Privatsphäre-Bericht
+
+Phase 11 ([PROJEKT-PROMPT.md](PROJEKT-PROMPT.md)). Bedrohungen und Schnittstellen: [threat-model.md](threat-model.md).
+
+## Stand
+- **Datum:** 2026-10-29
+- **Firmware:** wird beim Abschluss der Phase mit Version und SHA-256 der `kuboli.bin` eingetragen.
+- **ESP-IDF** 5.5.6 (Docker-Image per Digest gepinnt), **LVGL** 9.6.0, **esp_codec_dev** 1.6.2, **esp_lvgl_port** 2.9.0, **esp_lcd_co5300** 2.2.0, **esp_lcd_touch** 1.2.1, **esp_lcd_touch_cst9217** 2.0.0 (`firmware/dependencies.lock`).
+
+## Ergebnisse
+| # | Punkt | Ergebnis |
+|---|---|---|
+| 1 | Bedrohungsmodell | [threat-model.md](threat-model.md) |
+| 2 | Binär-Audit | ✔ automatisch bei jedem Firmware-Build (`tools/network-gate.sh`), selbst getestet (`tools/tests/test-network-gate.sh`) |
+| 3 | Funk-Test am laufenden Gerät | **offen:** WLAN-Adapter mit Monitor-Modus fehlt; Anleitung und Skript in [tools/network-audit/](../tools/network-audit/README.md) |
+| 4 | Lieferkette | ✔ keine offene CVE, die uns betrifft (siehe unten) |
+| 5 | Code-Sicherheit | ✔ Sanitizer, Fuzzing, statische Analyse; Stack-Schutz neu eingeschaltet |
+| 6 | Secure Boot v2 / Flash-Verschlüsselung | erklärt, nicht umgesetzt (siehe unten); Entscheidung des Nutzers |
+| 7 | Kindersicherheit | ✔ Mikrofon gesperrt und nachgewiesen, keine personenbezogenen Daten, Akku- und Lautstärkeschutz |
+
+### 2. Binär-Audit
+Das Gate läuft im Firmware-Build und bricht ihn bei einem Fund ab. Es prüft am gebauten ELF:
+- **Kein Funk, kein Netz:** keine Symbole von WLAN, Bluetooth/BLE, lwIP und TCP/IP, HTTP, MQTT, TLS.
+- **Keine fremden Adressen:** keine URLs, Hostnamen oder IP-Adressen in den geflashten Daten. Ausnahmen nur mit Begründung in `tools/network-gate-allowlist.txt` (Doku-Links in ESP-IDF-Fehlermeldungen, Log-Namen von `esp_lcd`).
+- **Mikrofon gesperrt** ([ADR 0024](adr/0024-mikrofon-sperre.md)): Kconfig aus, Lesen von I²S beim Linken gesperrt, die echte Lesefunktion nicht gelinkt, kein ES7210-Treiber.
+- **Komponenten:** die Liste aller einkompilierten Pakete liefert die SBOM (`build/kuboli.spdx`, SPDX, `esp-idf-sbom` 1.4.0), im Release-Artefakt.
+
+Die Tests bauen kleine Host-ELFs mit jeder Verletzung einzeln. Gegenprobe an der echten Firmware: Ohne Linker-Sperre schlägt das Gate an.
+
+### 4. Lieferkette
+- **Pinning:** Docker-Images per Digest, GitHub Actions per Commit-SHA, IDF-Komponenten im Lockfile, Python-Werkzeuge mit Version. Renovate schlägt Updates vor, die erst nach Tests übernommen werden.
+- **SBOM-Abgleich** mit der NVD bei jedem Build: 63 Pakete, **0 offene CVEs**. 7 CVEs hat Espressif mit Begründung ausgeschlossen, keine betrifft uns:
+
+  | Paket | CVE | Warum nicht betroffen |
+  |---|---|---|
+  | FreeRTOS 10.5.1 | CVE-2024-28115, CVE-2026-77234, -77235, -77236, -77237 | nur Ports mit MPU oder ARMv8-M-Secure-Kontext; ESP32-S3 nutzt keinen davon |
+  | newlib 4.3.0 | CVE-2024-30949 | RISC-V-`libgloss`; ESP-IDF linkt sie nicht |
+  | ESP-IDF 5.5.6 | CVE-2025-27840 | Bluetooth-Controller; nicht einkompiliert |
+
+- **GitHub-Sicherheitshinweise** zu ESP-IDF (Stand 2026-10-29, ab 2025-06) einzeln geprüft. Alle sind in 5.5.6 behoben oder betreffen Teile, die nicht einkompiliert sind (das Gate belegt es):
+  - Bluetooth: Bluedroid, Controller, BLE-Provisioning, BluFi, protocomm;
+  - WLAN: WPS, ESP-NOW;
+  - lwIP-DHCP-Server und WebSocket-Server;
+  - ESP-TEE: gibt es auf dem ESP32-S3 nicht;
+  - JPEG-Decoder: Hardware des ESP32-P4; im Binary steckt kein JPEG-Code.
+- **LVGL:** keine Sicherheitshinweise bei GitHub und keine CVE zu 9.x gefunden. Espressif-Komponenten (`esp-bsp`, `esp-adf`, `esp-iot-solution`): keine Hinweise.
+
+### 5. Code-Sicherheit
+- **Eingaben, die nicht vertrauenswürdig sind:**
+  - Zeilen über USB: zeilenweise, Länge begrenzt, Zahlen streng geprüft (`usbcmd.c`).
+  - Spielstand: CRC, Wertebereiche, zwei Fächer; Fuzzing des Parsers mit libFuzzer (`tests/fuzz/fuzz_save.c`), Stromausfall an jedem Byte getestet.
+  - TF-Karte: heute nur die eigene Log-Datei.
+- **Prüfungen bei jedem Lauf:**
+  - Host-Tests mit ASan und UBSan;
+  - Simulator-Tests auch mit ASan und als 32-Bit-Build;
+  - cppcheck (warning, performance, portability);
+  - Fuzzing.
+- **Neu: Stack-Schutz** (`CONFIG_COMPILER_STACK_CHECK_MODE_STRONG`). Er war aus. Ein Pufferüberlauf startet das Gerät jetzt neu, statt still Speicher zu überschreiben. Kosten: 25,5 KB Flash, 4,6 KB DIRAM. Am Board läuft es (2026-10-29).
+
+### 6. Secure Boot v2 und Flash-Verschlüsselung
+Zur Entscheidung, nicht umgesetzt:
+- **Nutzen:**
+  - Mit Secure Boot startet nur Firmware, die mit unserem Schlüssel signiert ist; eine fremde Firmware über USB oder TF-Karte läuft dann nicht.
+  - Mit Flash-Verschlüsselung lässt sich der Flash nicht mehr auslesen (Spielstand, PIN).
+- **Nachteile:**
+  - Beides setzt **eFuses, unumkehrbar**. Ein Fehler (verlorener Schlüssel, falsche Reihenfolge) macht das Board unbrauchbar oder sperrt Updates für immer.
+  - Der private Signierschlüssel muss sicher aufbewahrt werden, aber nie im Repo.
+  - Jede Entwicklungs-Firmware muss signiert werden. JTAG und das freie Flashen über USB entfallen (auch für die Hilfe bei vergessener PIN).
+  - Ein Zurück zur Werks-Firmware ist nicht mehr möglich.
+- **Einschätzung:** Für ein Spielgerät ohne Netz und ohne Geheimnisse steht der Nutzen in keinem Verhältnis zum Risiko. Wer Gerät und PC hat, gefährdet höchstens den Spielstand. **Empfehlung: nicht umsetzen.** Umsetzen nur nach ausdrücklicher Zustimmung, zuerst auf dem zweiten Gerät.
+
+### 7. Kindersicherheit
+- **Mikrofon:** gesperrt und bei jedem Build nachgewiesen ([ADR 0024](adr/0024-mikrofon-sperre.md)).
+- **Keine personenbezogenen Daten:** kein Name, keine Aufnahmen, keine Fotos. Gespeichert werden Kubolis Zustand, Einstellungen, PIN und das Stern-Tagebuch (wann Kuboli traurig war); alles bleibt auf dem Gerät.
+- **Lautstärke:** Pegel aller Klänge höchstens −12 dBFS, Lautstärke nach oben begrenzt ([ADR 0014](adr/0014-audio-codec-treiber.md)).
+- **Akku:** Laden nur bis 4,1 V. Hinweise zur Akkusicherheit stehen in [README](../README.md) und [Übergabe-Checkliste](uebergabe.md).
+
+## Befunde
+| # | Befund | Schwere | Stand |
+|---|---|---|---|
+| B1 | Mikrofon nur im Quelltext aus: Das ELF enthielt den I²S-Lesepfad (über `esp_codec_dev`) | mittel | ✔ behoben: drei Sperren, im Gate geprüft ([ADR 0024](adr/0024-mikrofon-sperre.md)) |
+| B2 | Netzwerk-Gate meldete OK, wenn `objcopy` das ELF nicht lesen konnte (URL-Suche fiel still aus) | mittel | ✔ behoben, mit Tests |
+| B3 | Stack-Schutz aus | niedrig | ✔ behoben (strong) |
+| B4 | USB-Befehle zur Entwicklung im Release (`CHARGE 0` schaltet das Laden bis zum Neustart ab, `ALDO1 0` den Ton, `RAILS 0`, `SLEEPUSB`, `MEASURE`, `DEEP`) | niedrig (Kabel und PC nötig) | **offen:** Entscheidung des Nutzers, ob sie im Release wegfallen |
+| B5 | Flash und JTAG über USB offen; PIN im Klartext | niedrig | akzeptiert: gewollt für Updates und PIN-Hilfe; Abhilfe nur mit Secure Boot (Punkt 6) |
+| B6 | Kein Funk-Test am laufenden Gerät | – | **offen:** Adapter fehlt |
