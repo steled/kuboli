@@ -60,6 +60,21 @@ Built in phases ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md), German); deci
 - 🔄 Phase 11: security and privacy review ([report](docs/security-report.md), [threat model](docs/threat-model.md), in German)
 - ⏳ next: release 1.0 (the board comes in Waveshare's case)
 
+## What is in the device
+This list comes from checking the finished firmware. If it no longer matches the device, the build fails.
+
+<!-- firmware-facts:start -->
+| Feature | In the device | Proven on every build by |
+|---|---|---|
+| Wi-Fi, Bluetooth, internet | ❌ not present | no radio or network symbols, no radio part (PHY, RF calibration) linked: the chip cannot transmit |
+| Connections to the outside | ❌ none | no URLs, host names or IP addresses in the firmware |
+| Microphone | ❌ locked | switched off, reading blocked at link time, no microphone driver ([ADR 0024](docs/adr/0024-mikrofon-sperre.md), in German) |
+| USB commands for measurements and tests | ❌ not present | switched off, no measurement code linked |
+| Protection against stack overflows | ✅ on | setting `strong` |
+
+Checked by `tools/network-gate.sh` on the built binary; its output comes with every release (`network-gate.txt`). More checks: [security report](docs/security-report.md) (in German).
+<!-- firmware-facts:end -->
+
 ## Safety
 - **Battery (LiPo):** do not charge unattended; do not damage or crush it; keep it away from heat.
 - **Privacy:** no network functions; the build checks that no Wi-Fi or Bluetooth code is linked ([ADR 0007](docs/adr/0007-kein-netzwerk.md)). Please report vulnerabilities as described in [SECURITY.md](SECURITY.md).

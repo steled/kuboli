@@ -10,6 +10,8 @@ Alle Änderungen nach [SemVer](https://semver.org/).
   - **Lieferkette:** SBOM-Abgleich ohne offene CVE; die Sicherheitshinweise zu ESP-IDF einzeln geprüft, keiner betrifft uns.
   - **USB-Befehle zur Entwicklung** (`CHARGE`, `SLEEPUSB`, `MEASURE`, `ALDO1`, `RAILS`, `DEEP`) nur noch im Entwickler-Build: `tools/build.sh --dev` baut sie in einen eigenen Ordner `firmware/build-dev`. Der normale Build hat sie nicht, das Gate prüft es (Befund B4, Nutzer). `TIME`, `STATE`, `PIN OFF`, `CRASH`, `LOG`, `PM`, `EVENTS` bleiben.
   - Secure Boot und Flash-Verschlüsselung erklärt; Entscheidung des Nutzers: nicht umsetzen.
+  - **Kein Funkteil:** Das Gate prüft jetzt auch, dass kein Code für PHY, RF-Kalibrierung oder Koexistenz gelinkt ist; ohne ihn kann der Chip nicht senden.
+  - **README-Checkliste „Was im Gerät steckt“** (Idee des Nutzers): entsteht aus den Fakten, die das Gate am Binary festgestellt hat. Der Firmware-Build vergleicht seine Fakten mit `tools/firmware-facts.txt`, die Host-Tests die README damit; passt etwas nicht, schlägt die CI fehl. Die Fakten stehen in den Release-Notes, `network-gate.txt` liegt im Release.
   - Anleitung und Skript für den Funk-Test am laufenden Gerät (`tools/network-audit/`); noch nicht durchgeführt. Die Laptop-Karte kann Monitor-Modus nur unter Linux.
 - **Stern-Tagebuch** (Nutzer, 2026-10-29: „in den letzten Tagen gab es keinen Stern“): Zu Beginn jeder Nachtruhe merkt sich Kuboli für die letzten 7 Abende, ob es einen Stern gab und sonst warum nicht:
   - traurig, mit Uhrzeit und den Bedürfnissen in diesem Moment (unter 30 %, unter 10 %);

@@ -55,6 +55,17 @@ check "IP address fails" fail "$(gate ip off)"
 elf allowed 'const char *u = "https://docs.espressif.com/x"; int use(void) { return u[0]; }'
 check "allowlisted URL passes" pass "$(gate allowed off)"
 
+# the radio part (PHY, RF calibration, coexistence): without it the chip cannot transmit; ROM
+# entry points (absolute symbols from the linker script) are in every ESP32-S3 and allowed
+elf phy 'void esp_phy_enable(void) {}'
+check "radio PHY code fails" fail "$(gate phy off)"
+elf coex 'void coex_init(void) {}'
+check "radio coexistence code fails" fail "$(gate coex off)"
+printf 'int main(void) { return 0; }\nint __wrap_i2s_channel_read(void) { return -1; }\n' >"$work/rom.c"
+gcc -O0 -o "$work/rom.elf" "$work/rom.c" -Wl,--defsym=btdm_controller_rom_data_init=0x40002ab4 \
+    -Wl,--defsym=phy_get_romfunc_addr=0x40001234
+check "ROM entry points pass" pass "$(gate rom off)"
+
 # microphone (phase 11): off in the configuration, reading blocked, no ES7210 driver
 check "microphone switched on fails" fail "$(gate clean on)"
 check "configuration without the switch fails" fail "$(gate clean none)"
@@ -78,6 +89,18 @@ elf measure 'void measure_start(void) {}'
 check "developer build with measurement passes" pass "$(gate measure devon)"
 check "measurement compiled although off fails" fail "$(gate measure off)"
 check "configuration without the developer switch fails" fail "$(gate clean devnone)"
+
+# the facts for the README checklist
+config ssp '# CONFIG_KUBOLI_MICROPHONE is not set' '# CONFIG_KUBOLI_DEV_COMMANDS is not set
+CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y'
+"$tools/network-gate.sh" "$work/clean.elf" "$work/ssp.sdkconfig" >"$work/out" 2>&1 || true
+check "facts of a clean build" "radio=off addresses=none microphone=locked dev-commands=off stack-protector=strong" \
+    "$(sed -n 's/^FACT //p' "$work/out" | tr '\n' ' ' | sed 's/ $//')"
+"$tools/network-gate.sh" "$work/measure.elf" "$work/devon.sdkconfig" >"$work/out" 2>&1 || true
+check "facts of a developer build" "dev-commands=on stack-protector=none" \
+    "$(sed -n 's/^FACT \(dev-commands\|stack-protector\)/\1/p' "$work/out" | tr '\n' ' ' | sed 's/ $//')"
+"$tools/network-gate.sh" "$work/wifi.elf" "$work/off.sdkconfig" >"$work/out" 2>&1 || true
+check "no facts when the gate fails" 0 "$(grep -c '^FACT' "$work/out" || true)"
 
 echo "$fails failed"
 [[ $fails -eq 0 ]]

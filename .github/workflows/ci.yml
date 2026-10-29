@@ -95,6 +95,10 @@ jobs:
       - run: tools/tests/test-release-tools.sh
       # the network and microphone gate (ADR 0007, ADR 0024) against small host ELFs
       - run: tools/tests/test-network-gate.sh
+      # the README checklist of what is in the device (phase 11): its tool, and the README
+      # against the facts the firmware job checked
+      - run: tools/tests/test-readme-facts.sh
+      - run: tools/readme-facts.py --check tools/firmware-facts.txt README.md README.en.md
 
   fuzz:
     needs: changes
@@ -220,12 +224,14 @@ jobs:
           prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || git rev-list --max-parents=0 HEAD)
           tools/release-notes.sh "$prev" "$GITHUB_REF_NAME" > dist/NOTES.md
           printf '## 📦 Flashen\n\n```bash\nesptool write-flash @flash_args\n```\n' >> dist/NOTES.md
+          # what this firmware was checked to hold (phase 11, network-gate.txt in the release)
+          { printf '\n## 🔒 Am Binary geprüft\n\n```\n'; find dist -name network-gate.txt -exec sed -n '/^FACT /p' {} + | sort -u; printf '```\n'; } >> dist/NOTES.md
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd dist
-          find . -mindepth 2 -type f \( -name '*.bin' -o -name '*.spdx' -o -name flash_args \) -exec cp {} . \;
+          find . -mindepth 2 -type f \( -name '*.bin' -o -name '*.spdx' -o -name flash_args -o -name network-gate.txt \) -exec cp {} . \;
           sed -i 's#[^ ]*/##g' flash_args # the files lie side by side in the release
-          sha256sum *.bin *.spdx flash_args > SHA256SUMS
+          sha256sum *.bin *.spdx flash_args network-gate.txt > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file NOTES.md \
-            *.bin *.spdx flash_args SHA256SUMS
+            *.bin *.spdx flash_args network-gate.txt SHA256SUMS

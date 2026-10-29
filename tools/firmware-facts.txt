@@ -1,0 +1,7 @@
+# The facts of a normal firmware build (tools/network-gate.sh), checked on every build
+# (tools/container-build.sh); the README checklist follows them (tools/readme-facts.py).
+FACT radio=off
+FACT addresses=none
+FACT microphone=locked
+FACT dev-commands=off
+FACT stack-protector=strong

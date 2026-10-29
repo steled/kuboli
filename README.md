@@ -76,6 +76,21 @@ Entwickelt in Phasen ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md)); Entsche
 
 Ideen und geplante Erweiterungen: [docs/backlog.md](docs/backlog.md).
 
+## Was im Gerät steckt
+Diese Liste entsteht aus der Prüfung der fertigen Firmware. Passt sie nicht mehr zum Gerät, bricht der Build ab.
+
+<!-- firmware-facts:start -->
+| Funktion | Im Gerät | Bei jedem Build nachgewiesen durch |
+|---|---|---|
+| WLAN, Bluetooth, Internet | ❌ nicht vorhanden | keine Funk- und Netzwerk-Symbole, kein Funkteil (PHY, RF-Kalibrierung) gelinkt: Der Chip kann nicht senden |
+| Verbindungen nach außen | ❌ keine | keine URLs, Hostnamen oder IP-Adressen in der Firmware |
+| Mikrofon | ❌ gesperrt | Einstellung aus, Lesen beim Linken gesperrt, kein Mikrofon-Treiber ([ADR 0024](docs/adr/0024-mikrofon-sperre.md)) |
+| USB-Befehle für Messungen und Tests | ❌ nicht vorhanden | Einstellung aus, kein Messcode gelinkt |
+| Schutz vor Speicherüberlauf (Stack-Schutz) | ✅ an | Einstellung `strong` |
+
+Geprüft von `tools/network-gate.sh` am gebauten Binary; die Ausgabe liegt jedem Release bei (`network-gate.txt`). Weitere Prüfungen: [Sicherheitsbericht](docs/security-report.md).
+<!-- firmware-facts:end -->
+
 ## Sicherheit
 - **Akku (LiPo):** nicht unbeaufsichtigt laden, nicht beschädigen oder quetschen, nicht in der Wärme liegen lassen.
 - **Privatsphäre:** keine Netzwerkfunktionen; der Build prüft, dass kein WLAN- oder Bluetooth-Code enthalten ist ([ADR 0007](docs/adr/0007-kein-netzwerk.md)). Schwachstellen bitte nach [SECURITY.md](SECURITY.md) melden.

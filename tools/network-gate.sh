@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Network gate (ADR 0007) and microphone gate (phase 11, ADR 0024): fails if the ELF contains
-# radio/IP-stack symbols or unexpected URLs, hostnames or IP addresses, or if the microphone is
-# not locked: switched off in the configuration, reading from I2S blocked at link time
+# radio/IP-stack symbols, radio PHY code or unexpected URLs, hostnames or IP addresses, or if the
+# microphone is not locked: switched off in the configuration, reading from I2S blocked at link time
 # (__wrap_i2s_channel_read, and the real read is then not linked at all), no ES7210 (microphone
 # ADC) driver; and if the developer USB commands are off, they are not compiled.
 # Usage: network-gate.sh path/to/app.elf path/to/sdkconfig
@@ -44,14 +44,25 @@ if [ -n "$hits" ]; then
     rc=1
 fi
 
+# the symbols once: grep -q in a pipe ends it early, and with pipefail nm's SIGPIPE would count
+# as "not found"
+symbols=$("$NM" "$ELF")
+
+# The radio part (phase 11): without PHY, RF calibration and coexistence code the chip cannot
+# transmit at all. ROM entry points (type A, from the linker script) are in every ESP32-S3 and
+# run only if code here calls them.
+phy=$(grep -E ' [TtDdBbRrWwVv] (esp_phy_|phy_|register_chipv7_phy|rf_cal|coex_|esp_coex_|ieee80211|btdm|esp_rom_.*phy)' <<<"$symbols" || true)
+if [ -n "$phy" ]; then
+    echo "RADIO GATE FAIL: radio (PHY/RF/coexistence) code is linked:"
+    echo "$phy" | head -20
+    rc=1
+fi
+
 # The microphone (phase 11): all three locks, each checked on what is built
 if ! grep -qx '# CONFIG_KUBOLI_MICROPHONE is not set' "$SDKCONFIG"; then
     echo "MICROPHONE GATE FAIL: CONFIG_KUBOLI_MICROPHONE is not switched off in $SDKCONFIG"
     rc=1
 fi
-# the symbols once: grep -q in a pipe ends it early, and with pipefail nm's SIGPIPE would count
-# as "not found"
-symbols=$("$NM" "$ELF")
 if ! grep -qE ' [Tt] __wrap_i2s_channel_read$' <<<"$symbols"; then
     echo "MICROPHONE GATE FAIL: reading from I2S is not blocked (__wrap_i2s_channel_read missing)"
     rc=1
@@ -82,5 +93,14 @@ else
     rc=1
 fi
 
+# Facts for the README checklist (tools/readme-facts.py): what this build was checked to be
+if [ "$rc" -eq 0 ]; then
+    echo "FACT radio=off"
+    echo "FACT addresses=none"
+    echo "FACT microphone=locked"
+    echo "FACT dev-commands=$([ -n "$dev" ] && echo on || echo off)"
+    ssp=$(sed -n 's/^CONFIG_COMPILER_STACK_CHECK_MODE_\([A-Z]*\)=y$/\1/p' "$SDKCONFIG" | tr 'A-Z' 'a-z')
+    echo "FACT stack-protector=${ssp:-none}"
+fi
 [ "$rc" -eq 0 ] && echo "network gate: OK (no radio, no network, microphone locked$dev)"
 exit "$rc"

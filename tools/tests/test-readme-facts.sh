@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Tests for tools/readme-facts.py (phase 11): the README checklist follows the facts the network
+# gate found in the built firmware; a stale checklist fails the check.
+set -euo pipefail
+tools="$(cd "$(dirname "$0")/.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+fails=0
+
+check() { # check NAME EXPECTED ACTUAL
+    if [[ "$2" == "$3" ]]; then
+        echo "ok    $1"
+    else
+        echo "FAIL  $1: expected '$2', got '$3'"
+        fails=$((fails + 1))
+    fi
+}
+
+facts() { # facts FILE DEV: a gate output
+    printf 'network gate: OK\nFACT radio=off\nFACT addresses=none\nFACT microphone=locked\nFACT dev-commands=%s\nFACT stack-protector=strong\n' "$2" >"$1"
+}
+readme() { # readme FILE: a README with an old checklist between the markers
+    printf '# Kuboli\n\nText before.\n\n<!-- firmware-facts:start -->\nold\n<!-- firmware-facts:end -->\n\nText after.\n' >"$1"
+}
+run() { python3 "$tools/readme-facts.py" "$@" >/dev/null 2>&1 && echo 0 || echo $?; }
+
+facts "$work/gate.txt" off
+readme "$work/README.md"
+readme "$work/README.en.md"
+check "a stale checklist fails the check" 1 "$(run --check "$work/gate.txt" "$work/README.md")"
+check "update" 0 "$(run --update "$work/gate.txt" "$work/README.md" "$work/README.en.md")"
+check "then the check passes" 0 "$(run --check "$work/gate.txt" "$work/README.md" "$work/README.en.md")"
+grep -q 'Mikrofon.*gesperrt' "$work/README.md" && de=yes || de=no
+check "German row for the microphone" yes "$de"
+grep -q 'Microphone.*locked' "$work/README.en.md" && en=yes || en=no
+check "English row for the microphone" yes "$en"
+grep -q '^Text before\.$' "$work/README.md" && grep -q '^Text after\.$' "$work/README.md" && kept=yes || kept=no
+check "the rest of the README is kept" yes "$kept"
+
+# the firmware changes: the checklist no longer matches
+facts "$work/dev.txt" on
+check "a developer build does not match the checklist" 1 "$(run --check "$work/dev.txt" "$work/README.md")"
+run --update "$work/dev.txt" "$work/README.md" >/dev/null
+grep -q 'Entwickler-Build' "$work/README.md" && dev=yes || dev=no
+check "a developer build says so" yes "$dev"
+
+# broken inputs
+printf 'network gate: OK\nFACT radio=off\n' >"$work/short.txt"
+check "missing facts are an error" 2 "$(run --check "$work/short.txt" "$work/README.md")"
+printf 'MICROPHONE GATE FAIL\n' >"$work/failed.txt"
+check "a failed gate is an error" 2 "$(run --check "$work/failed.txt" "$work/README.md")"
+printf '# no markers\n' >"$work/plain.md"
+check "a README without markers is an error" 2 "$(run --check "$work/gate.txt" "$work/plain.md")"
+
+echo "$fails failed"
+[[ $fails -eq 0 ]]

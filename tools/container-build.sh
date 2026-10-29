@@ -24,6 +24,15 @@ cd /work/firmware
 
 export NM=xtensa-esp32s3-elf-nm STRINGS=xtensa-esp32s3-elf-strings OBJCOPY=xtensa-esp32s3-elf-objcopy
 /work/tools/network-gate.sh "$B/kuboli.elf" "$SDK" | tee "$B/network-gate.txt"
+if [[ "$B" == build ]]; then
+    # the README checklist follows this firmware (phase 11): its facts must be the committed
+    # ones, which the host tests compare with the README
+    if ! diff <(grep '^FACT' "$B/network-gate.txt") <(grep '^FACT' /work/tools/firmware-facts.txt); then
+        echo "FACTS FAIL: this firmware's facts differ from tools/firmware-facts.txt; update it and"
+        echo "  run tools/readme-facts.py --update tools/firmware-facts.txt README.md README.en.md"
+        exit 1
+    fi
+fi
 /work/tools/size-budget.sh "$B/kuboli.bin" | tee -a "$B/size-report.txt"
 python3 /work/tools/check-partitions.py /work/firmware "$B" | tee -a "$B/size-report.txt"
 

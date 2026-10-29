@@ -12,7 +12,7 @@ Phase 11 ([PROJEKT-PROMPT.md](PROJEKT-PROMPT.md)). Bedrohungen und Schnittstelle
 |---|---|---|
 | 1 | Bedrohungsmodell | [threat-model.md](threat-model.md) |
 | 2 | Binär-Audit | ✔ automatisch bei jedem Firmware-Build (`tools/network-gate.sh`), selbst getestet (`tools/tests/test-network-gate.sh`) |
-| 3 | Funk-Test am laufenden Gerät | **offen:** braucht Monitor-Modus, mit der Laptop-Karte nur unter Linux (B6); Anleitung und Skript in [tools/network-audit/](../tools/network-audit/README.md) |
+| 3 | Funk-Test am laufenden Gerät | **zurückgestellt (Nutzer):** Bei jedem Build belegt das Gate, dass kein Funkteil gelinkt ist. Der Mitschnitt am Gerät braucht Monitor-Modus, mit der Laptop-Karte nur unter Linux (B6); Anleitung und Skript in [tools/network-audit/](../tools/network-audit/README.md) |
 | 4 | Lieferkette | ✔ keine offene CVE, die uns betrifft (siehe unten) |
 | 5 | Code-Sicherheit | ✔ Sanitizer, Fuzzing, statische Analyse; Stack-Schutz neu eingeschaltet |
 | 6 | Secure Boot v2 / Flash-Verschlüsselung | erklärt; nicht umsetzen (Nutzer, 2026-10-29) |
@@ -21,6 +21,7 @@ Phase 11 ([PROJEKT-PROMPT.md](PROJEKT-PROMPT.md)). Bedrohungen und Schnittstelle
 ### 2. Binär-Audit
 Das Gate läuft im Firmware-Build und bricht ihn bei einem Fund ab. Es prüft am gebauten ELF:
 - **Kein Funk, kein Netz:** keine Symbole von WLAN, Bluetooth/BLE, lwIP und TCP/IP, HTTP, MQTT, TLS.
+- **Kein Funkteil:** kein Code für PHY, RF-Kalibrierung oder Koexistenz im Flash oder RAM. Ohne ihn kann der Chip nicht senden. Die Einsprungadressen in den Chip-ROM (Typ `A` im Linker-Skript) gibt es in jedem ESP32-S3; sie laufen nur, wenn Code aus der Firmware sie aufruft.
 - **Keine fremden Adressen:** keine URLs, Hostnamen oder IP-Adressen in den geflashten Daten. Ausnahmen nur mit Begründung in `tools/network-gate-allowlist.txt` (Doku-Links in ESP-IDF-Fehlermeldungen, Log-Namen von `esp_lcd`).
 - **Mikrofon gesperrt** ([ADR 0024](adr/0024-mikrofon-sperre.md)): Kconfig aus, Lesen von I²S beim Linken gesperrt, die echte Lesefunktion nicht gelinkt, kein ES7210-Treiber.
 - **Komponenten:** die Liste aller einkompilierten Pakete liefert die SBOM (`build/kuboli.spdx`, SPDX, `esp-idf-sbom` 1.4.0), im Release-Artefakt.
@@ -82,6 +83,7 @@ Zur Entscheidung, nicht umgesetzt:
 | B1 | Mikrofon nur im Quelltext aus: Das ELF enthielt den I²S-Lesepfad (über `esp_codec_dev`) | mittel | ✔ behoben: drei Sperren, im Gate geprüft ([ADR 0024](adr/0024-mikrofon-sperre.md)) |
 | B2 | Netzwerk-Gate meldete OK, wenn `objcopy` das ELF nicht lesen konnte (URL-Suche fiel still aus) | mittel | ✔ behoben, mit Tests |
 | B3 | Stack-Schutz aus | niedrig | ✔ behoben (strong) |
+| B7 | Die README konnte behaupten, was die Firmware nicht hält | – | ✔ neu: Checkliste „Was im Gerät steckt“ entsteht aus den Fakten des Gates; Build und Host-Tests prüfen, dass sie passt |
 | B4 | USB-Befehle zur Entwicklung im Release (`CHARGE 0` schaltet das Laden bis zum Neustart ab, `ALDO1 0` den Ton, `RAILS 0`, `SLEEPUSB`, `MEASURE`, `DEEP`) | niedrig (Kabel und PC nötig) | ✔ behoben (Nutzer, 2026-10-29): nur noch im Entwickler-Build (`tools/build.sh --dev`, eigener Ordner `build-dev`, Kconfig `KUBOLI_DEV_COMMANDS`); das Gate prüft, dass der normale Build keinen Messcode enthält. Am Board: `CHARGE 0` wird abgelehnt, `STATE` geht |
 | B5 | Flash und JTAG über USB offen; PIN im Klartext | niedrig | akzeptiert: gewollt für Updates und PIN-Hilfe; Secure Boot wird nicht umgesetzt (Nutzer, 2026-10-29) |
-| B6 | Kein Funk-Test am laufenden Gerät | – | **offen:** Die WLAN-Karte des Laptops (Intel AX211) kann unter Windows keinen Monitor-Modus („Nicht unterstützt“, `netsh wlan show wirelesscapabilities`), unter Linux (`iwlwifi`) schon: Test von einem Linux-Live-USB-Stick aus möglich |
+| B6 | Kein Funk-Test am laufenden Gerät | – | **zurückgestellt (Nutzer, 2026-10-29).** Ersatz bei jedem Build: kein Funkteil gelinkt (Gate). Automatisch am Gerät nur mit einem Testaufbau (Backlog). Weg für einen einmaligen Test: Die WLAN-Karte des Laptops (Intel AX211) kann unter Windows keinen Monitor-Modus („Nicht unterstützt“, `netsh wlan show wirelesscapabilities`), unter Linux (`iwlwifi`) schon: Test von einem Linux-Live-USB-Stick aus möglich |

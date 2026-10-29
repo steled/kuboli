@@ -15,9 +15,9 @@ CI_PIPELINE='^\.github/workflows/ci\.yml$|^tools/ci-inputs\.sh$|^tools/test-all\
 
 ci_filter() {
     case "$1" in
-    firmware) echo '^firmware/|^tools/(build|container-build|network-gate|size-budget|update-lockfile)\.sh$|^tools/check-partitions\.py$|^tools/idf-image\.env$' ;;
+    firmware) echo '^firmware/|^tools/(build|container-build|network-gate|size-budget|update-lockfile)\.sh$|^tools/check-partitions\.py$|^tools/idf-image\.env$|^tools/firmware-facts\.txt$' ;;
     simulator) echo '^firmware/components/(ui|pet_core|timeutil|minigame)/|^firmware/components/[^/]+/idf_component\.yml$|^simulator/|^assets/|^tools/assets/|^tools/check-lvgl-pins\.sh$' ;;
-    host-tests) echo '^firmware/components/(pet_core|storage|gesture|timeutil|minigame)/|^tests/|^tools/pet_sim/|^tools/(next-version|check-commit-msg|release-notes|check-fixtures|network-gate)\.sh$|^tools/network-gate-allowlist\.txt$|^tools/tests/' ;;
+    host-tests) echo '^firmware/components/(pet_core|storage|gesture|timeutil|minigame)/|^tests/|^tools/pet_sim/|^tools/(next-version|check-commit-msg|release-notes|check-fixtures|network-gate)\.sh$|^tools/network-gate-allowlist\.txt$|^tools/tests/|^tools/(readme-facts\.py|firmware-facts\.txt)$|^README(\.en)?\.md$' ;;
     fuzz) echo '^firmware/components/storage/|^tests/fuzz/|^tools/fuzz\.sh$' ;;
     static-analysis) echo '^firmware/|^tests/' ;;
     *) return 1 ;;
