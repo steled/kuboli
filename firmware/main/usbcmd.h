@@ -9,7 +9,7 @@
  *   LOG                       print the battery log from the TF card (docs/power.md)
  *   PM                        power statistics: awake vs. light sleep, locks
  *   EVENTS                    the event memory (power.c)
- *   STATE                     the pet's needs and today's star checks (sad, cared)
+ *   STATE                     the star diary (last 7 evenings), the needs, today's star checks
  *   CHARGE 0|1, SLEEPUSB 0|1  power measurement by hand: charging, light sleep on the cable
  *   MEASURE                   power measurement with a USB meter: charging off, fixed states
  *                             (measure.h), then everything as before

@@ -34,6 +34,14 @@ void save_sample(save_data_t *d)
     p->theme_day = 20746;
     p->grown = 2; /* child */
     p->meal_window_utc = 1792432800;
+    p->day_sad_min = 0; /* star diary (2026-10-29): two evenings */
+    p->day_sad_needs = 0;
+    p->diary[0] = (pet_diary_day_t){.day = 20747, .flags = PET_DIARY_STAR};
+    p->diary[1] = (pet_diary_day_t){.day = 20746,
+                                    .sad_min = 15 * 60 + 40,
+                                    .flags = PET_DIARY_SAD | PET_DIARY_LOW,
+                                    .sad_needs = 0x05,
+                                    .low_needs = 0x02};
     d->settings.auto_dst = true;
     d->settings.fixed_offset_min = 60;
     d->settings.night_start_min = 19 * 60 + 30;

@@ -213,6 +213,40 @@ static void teeth_evening(pet_state_t *s, const pet_config_t *cfg, int64_t t)
     }
 }
 
+/* The star at the start of the night rest, and the day's line in the star diary. */
+static void end_of_day(pet_state_t *s, const pet_config_t *cfg, int64_t t)
+{
+    pet_diary_day_t e = {.day = local_day(cfg, t)};
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        e.low_needs |= (uint8_t)(pet_need_low(s, (pet_need_t)n) << n);
+    }
+    if (s->day_sad) {
+        e.flags |= PET_DIARY_SAD;
+        e.sad_min = s->day_sad_min;
+        e.sad_needs = s->day_sad_needs;
+    }
+    if (!s->day_cared) {
+        e.flags |= PET_DIARY_UNCARED;
+    }
+    if (e.low_needs) {
+        e.flags |= PET_DIARY_LOW;
+    }
+    if (!e.flags) {
+        if (s->star_pending < k_pet_balance.star_pending_max) {
+            s->star_pending++;
+            e.flags = PET_DIARY_STAR;
+        } else {
+            e.flags = PET_DIARY_FULL;
+        }
+    }
+    memmove(&s->diary[1], &s->diary[0], sizeof(s->diary[0]) * (PET_DIARY_DAYS - 1));
+    s->diary[0] = e;
+    s->day_sad = 0;
+    s->day_cared = 0;
+    s->day_sad_min = 0;
+    s->day_sad_needs = 0;
+}
+
 static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, bool *was_night)
 {
     const pet_balance_t *b = &k_pet_balance;
@@ -231,19 +265,17 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
         teeth_evening(s, cfg, t); /* and before bed */
     }
     if (night && !*was_night) { /* the day ends: was it a well cared-for one? (user) */
-        bool low = false;
-        for (int n = 0; n < PET_NEED_COUNT; n++) {
-            low |= pet_need_low(s, (pet_need_t)n);
-        }
-        if (!s->day_sad && s->day_cared && !low &&
-            s->star_pending < k_pet_balance.star_pending_max) {
-            s->star_pending++;
-        }
-        s->day_sad = 0;
-        s->day_cared = 0;
+        end_of_day(s, cfg, t);
     }
     if (!night && !s->asleep && !s->day_sad && sad_awake(s, t)) {
         s->day_sad = 1;
+        s->day_sad_min = (uint16_t)local_minute(cfg, t);
+        s->day_sad_needs = 0;
+        for (int n = 0; n < PET_NEED_COUNT; n++) {
+            s->day_sad_needs |= (uint8_t)(pet_need_low(s, (pet_need_t)n) << n);
+            s->day_sad_needs |=
+                (uint8_t)((s->need[n] < k_pet_balance.very_low_threshold) << (4 + n));
+        }
     }
     *was_night = night;
 

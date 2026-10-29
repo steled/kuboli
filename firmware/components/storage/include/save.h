@@ -15,8 +15,8 @@
 #define SAVE_VERSION 1         /* major format version; newer fields are appended (ADR 0018) */
 #define SAVE_HEADER_LEN 16
 #define SAVE_PAYLOAD_V1_LEN 84 /* first v1 layout (phase 7): still accepted */
-/* v1 + teeth (96) + hatch (104) + stars/themes (116) + stage (120) + PIN (124) */
-#define SAVE_PAYLOAD_LEN 124
+/* v1 + teeth (96) + hatch (104) + stars/themes (116) + stage (120) + PIN (124) + diary (198) */
+#define SAVE_PAYLOAD_LEN 198
 #define SAVE_RECORD_MAX 512 /* upper bound for one record, header included */
 #define SAVE_SLOTS 2
 

@@ -124,6 +124,15 @@ static save_data_t sample(int k)
     d.pet.theme_day = 20740 + k;
     d.pet.grown = (uint8_t)(k % (PET_STAGE_COUNT + 1));
     d.pet.teeth_eve = (uint8_t)(1 + k % 254);
+    d.pet.day_sad_min = (uint16_t)(k * 97 % 1440);
+    d.pet.day_sad_needs = (uint8_t)(k * 29);
+    for (int i = 0; i < k % PET_DIARY_DAYS; i++) { /* the older entries stay empty */
+        d.pet.diary[i].day = 20740 + k - i;
+        d.pet.diary[i].sad_min = (uint16_t)((k * 13 + i) % 1440);
+        d.pet.diary[i].flags = (uint8_t)(1 + (k + i) % PET_DIARY_FLAGS);
+        d.pet.diary[i].sad_needs = (uint8_t)(k * 31 + i);
+        d.pet.diary[i].low_needs = (uint8_t)((k + i) & 0x0F);
+    }
     d.settings.auto_dst = k & 1;
     d.settings.fixed_offset_min = (int16_t)(k % 2 ? -720 : 840);
     d.settings.night_start_min = (uint16_t)(19 * 60 + 30 + k % 60);
@@ -135,12 +144,27 @@ static save_data_t sample(int k)
     return d;
 }
 
+static bool same_diary(const pet_state_t *a, const pet_state_t *b)
+{
+    for (int i = 0; i < PET_DIARY_DAYS; i++) {
+        const pet_diary_day_t *x = &a->diary[i], *y = &b->diary[i];
+        if (x->day != y->day || x->sad_min != y->sad_min || x->flags != y->flags ||
+            x->sad_needs != y->sad_needs || x->low_needs != y->low_needs) {
+            return false;
+        }
+    }
+    return a->day_sad_min == b->day_sad_min && a->day_sad_needs == b->day_sad_needs;
+}
+
 static bool same(const save_data_t *a, const save_data_t *b)
 {
     for (int n = 0; n < PET_NEED_COUNT; n++) {
         if (a->pet.need[n] != b->pet.need[n]) {
             return false;
         }
+    }
+    if (!same_diary(&a->pet, &b->pet)) {
+        return false;
     }
     return a->pet.last_utc == b->pet.last_utc && a->pet.age_s == b->pet.age_s &&
            a->pet.dizzy_until_utc == b->pet.dizzy_until_utc &&
@@ -259,6 +283,13 @@ static void test_format(void)
     reseal(mid);
     CHECK(save_decode(mid, SAVE_HEADER_LEN + 120, &out, NULL) == SAVE_OK);
     CHECK(out.pet.grown == d.pet.grown && !out.settings.pin_on && out.settings.pin == 0);
+    /* a record with the PIN (124-byte payload): the star diary starts empty */
+    memcpy(mid, buf, SAVE_HEADER_LEN + 124);
+    mid[6] = 124;
+    reseal(mid);
+    CHECK(save_decode(mid, SAVE_HEADER_LEN + 124, &out, NULL) == SAVE_OK);
+    CHECK(out.settings.pin == d.settings.pin && out.pet.day_sad_min == 0 &&
+          out.pet.day_sad_needs == 0 && out.pet.diary[0].flags == 0 && out.pet.diary[0].day == 0);
 
     /* values out of range are rejected even with a correct CRC */
     static const struct {
@@ -286,6 +317,12 @@ static void test_format(void)
         {SAVE_HEADER_LEN + 116, PET_STAGE_COUNT + 1}, /* grown */
         {SAVE_HEADER_LEN + 120, 2},                   /* pin_on */
         {SAVE_HEADER_LEN + 123, 0x28},                /* pin 10240 > 9999 */
+        {SAVE_HEADER_LEN + 125, 0x06},                /* day_sad_min >= 1440 */
+        {SAVE_HEADER_LEN + 133, 0x06},                /* diary[0].sad_min >= 1440 */
+        {SAVE_HEADER_LEN + 134, 0x20},                /* diary[0].flags: unknown bit */
+        {SAVE_HEADER_LEN + 136, 0x10},                /* diary[0].low_needs: no such need */
+        {SAVE_HEADER_LEN + 188, 1},                   /* diary[6] empty but has a day */
+        {SAVE_HEADER_LEN + 195, 1},                   /* diary[6] empty but has needs */
     };
     for (size_t i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         uint8_t r[SAVE_RECORD_MAX];
@@ -486,6 +523,11 @@ static void test_save_fixtures(void)
         CHECK(got.settings.night_start_min == want.settings.night_start_min &&
               got.settings.volume == want.settings.volume && !got.settings.pin_on);
         CHECK(got.saved_utc == want.saved_utc);
+        if (old[6] + (old[7] << 8) >= 198) { /* the star diary since v0.11.0 */
+            CHECK(same_diary(&got.pet, &want.pet));
+        } else {
+            CHECK(got.pet.diary[0].flags == 0 && got.pet.day_sad_min == 0);
+        }
         /* written again today: the old payload bytes unchanged, anything new appended */
         uint8_t now[SAVE_RECORD_MAX];
         const size_t m = save_encode(&got, seq, now, sizeof(now));

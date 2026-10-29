@@ -82,8 +82,40 @@ typedef struct {
     int apples;
     int brushed;
     int star;     /* a reward star earned at the start of this day's night rest */
-    char why[48]; /* why not: sad, not cared for, a need low (and which) */
+    char why[96]; /* why not, from the star diary: sad (since when, which needs), ... */
 } day_stats_t;
+
+static void diary_why(const pet_diary_day_t *e, day_stats_t *d)
+{
+    static const char *const k_need_de[PET_NEED_COUNT] = {"Saettigung", "Energie", "Spass",
+                                                          "Sauberkeit"};
+    char *w = d->why;
+    w[0] = 0;
+    d->star = (e->flags & PET_DIARY_STAR) != 0;
+    if (e->flags & PET_DIARY_FULL) {
+        strcat(w, "schon 7 Sterne offen ");
+    }
+    if (e->flags & PET_DIARY_SAD) {
+        sprintf(w + strlen(w), "traurig ab %02u:%02u (", e->sad_min / 60u, e->sad_min % 60u);
+        for (int n = 0; n < PET_NEED_COUNT; n++) {
+            if ((e->sad_needs >> n) & 1u) {
+                strcat(w, k_need_de[n]);
+                strcat(w, (e->sad_needs >> (4 + n)) & 1u ? "<10% " : "<30% ");
+            }
+        }
+        w[strlen(w) - 1] = ')';
+        strcat(w, " ");
+    }
+    if (e->flags & PET_DIARY_UNCARED) {
+        strcat(w, "nicht versorgt ");
+    }
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        if ((e->low_needs >> n) & 1u) {
+            strcat(w, k_need_de[n]);
+            strcat(w, "<30% ");
+        }
+    }
+}
 
 int main(int argc, char **argv)
 {
@@ -131,29 +163,12 @@ int main(int argc, char **argv)
         int64_t local = t + UTC_OFFSET_MIN * MIN;
         int minute_of_day = (int)(((local % DAY) + DAY) % DAY / MIN);
         int on = device_on(sc, t);
-        if (on &&
-            minute_of_day + 1 == cfg.night_start_min) { /* the star's checks, a minute early */
-            char *w = days[day].why;
-            w[0] = 0;
-            if (s.day_sad) {
-                strcat(w, "traurig ");
-            }
-            if (!s.day_cared) {
-                strcat(w, "nicht versorgt ");
-            }
-            static const char *const k_need_de[PET_NEED_COUNT] = {"Saettigung", "Energie", "Spass",
-                                                                  "Sauberkeit"};
-            for (int n = 0; n < PET_NEED_COUNT; n++) {
-                if (pet_need_low(&s, (pet_need_t)n)) {
-                    strcat(w, k_need_de[n]);
-                    strcat(w, "<30% ");
-                }
-            }
-        }
         if (on) {
-            const uint8_t pending = s.star_pending;
+            const pet_diary_day_t before = s.diary[0];
             pet_advance(&s, &cfg, t);
-            days[day].star += s.star_pending > pending;
+            if (s.diary[0].flags && (s.diary[0].day != before.day || !before.flags)) {
+                diary_why(&s.diary[0], &days[day]); /* the day ended: the firmware's verdict */
+            }
             if (child_active(sc, day) && minute_of_day == 7 * 60 + 15 && s.star_pending) {
                 pet_claim_star(&s); /* the child taps the waiting star in the morning */
             }
@@ -254,8 +269,10 @@ int main(int argc, char **argv)
             printf(" %d |", days[d].min_need[n]);
         }
         printf(" %d | %d | %d | %d | %s%s |\n", days[d].declined, days[d].extra_meals,
-               days[d].apples, days[d].brushed,
-               days[d].star ? "ja" : "nein: ", days[d].star ? "" : days[d].why);
+               days[d].apples, days[d].brushed, days[d].star ? "ja" : "nein: ",
+               days[d].star     ? ""
+               : days[d].why[0] ? days[d].why
+                                : "aus zur Nachtruhe");
     }
     printf("\nEnde: Phase %s, Alter %.1f Tage, Stimmung %s.\n", k_stage_de[pet_stage(&s)],
            s.age_s / (double)DAY, k_mood_de[pet_mood(&s, WEEK_START_UTC + total_days * DAY)]);

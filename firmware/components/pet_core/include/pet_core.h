@@ -85,6 +85,24 @@ typedef enum {
 #define PET_EVENT_CLOCK_BACK (1u << 4)
 #define PET_EVENT_CAPPED (1u << 5) /* offline time exceeded the cap */
 
+/* Star diary (2026-10-29, "no star in the last days"): the verdict of each of the last days,
+ * written at the start of the night rest, so parents (and we) can see why a star was missing. */
+#define PET_DIARY_DAYS 7
+#define PET_DIARY_STAR (1u << 0)    /* a star was earned */
+#define PET_DIARY_SAD (1u << 1)     /* was sad while awake: no star */
+#define PET_DIARY_UNCARED (1u << 2) /* got no care all day: no star */
+#define PET_DIARY_LOW (1u << 3)     /* a need was low at bedtime: no star */
+#define PET_DIARY_FULL (1u << 4)    /* earned, but too many stars were waiting: none added */
+#define PET_DIARY_FLAGS 0x1Fu       /* 0 marks an empty entry */
+
+typedef struct {
+    int32_t day;       /* local day number of the evening (days since 1970-01-01) */
+    uint16_t sad_min;  /* PET_DIARY_SAD: local minute of the day it first got sad */
+    uint8_t flags;     /* PET_DIARY_*; 0 = empty */
+    uint8_t sad_needs; /* at that moment: bit n need n low, bit 4 + n need n very low */
+    uint8_t low_needs; /* PET_DIARY_LOW: bit n need n low at bedtime */
+} pet_diary_day_t;
+
 /* Persistent state; fixed-width fields for the save game (phase 7). */
 typedef struct {
     int32_t need[PET_NEED_COUNT]; /* 0..PET_NEED_MAX */
@@ -111,6 +129,9 @@ typedef struct {
     uint8_t grown;                /* stage reached + 1 (0: unknown, older save: set from age) */
     uint8_t teeth_eve;            /* the evening the teeth were last due (local day % 254 + 1) */
     int64_t meal_window_utc;      /* start of the current meal (0 = none) */
+    uint16_t day_sad_min;         /* this day: local minute it first got sad (day_sad) */
+    uint8_t day_sad_needs;        /* this day: the needs then, as pet_diary_day_t.sad_needs */
+    pet_diary_day_t diary[PET_DIARY_DAYS]; /* the last days, newest first */
 } pet_state_t;
 
 /* Settings (parents' menu later). Night window in local minutes since midnight; it may wrap

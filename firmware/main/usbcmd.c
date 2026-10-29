@@ -1,6 +1,8 @@
 #include "usbcmd.h"
 
 #include <ctype.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -33,6 +35,64 @@ static void report(const char *what, int64_t utc)
     const timeutil_civil_t c = timeutil_from_utc(utc);
     ESP_LOGI(TAG, "OK %s %lld = %04d-%02u-%02u %02u:%02u:%02u UTC", what, (long long)utc,
              (int)c.year, c.month, c.day, c.hour, c.minute, c.second);
+}
+
+static void append(char *buf, size_t cap, size_t *len, const char *fmt, ...)
+{
+    if (*len >= cap) {
+        return;
+    }
+    va_list ap;
+    va_start(ap, fmt);
+    const int n = vsnprintf(buf + *len, cap - *len, fmt, ap);
+    va_end(ap);
+    *len = n < 0 ? cap : *len + (size_t)n;
+}
+
+/* One evening of the star diary, e.g. "2026-10-28 no star: sad from 15:40 (sat fun!), low at
+ * bedtime (energy)"; "!" marks a need that was very low. */
+static void report_diary_day(const pet_diary_day_t *e)
+{
+    static const char *const k_need[PET_NEED_COUNT] = {"sat", "energy", "fun", "hyg"};
+    char buf[160];
+    size_t len = 0;
+    const timeutil_civil_t c = timeutil_from_utc((int64_t)e->day * 86400);
+    append(buf, sizeof(buf), &len, "%04d-%02u-%02u ", (int)c.year, c.month, c.day);
+    if (e->flags & PET_DIARY_STAR) {
+        append(buf, sizeof(buf), &len, "star");
+    } else if (e->flags & PET_DIARY_FULL) {
+        append(buf, sizeof(buf), &len, "earned, but %u stars were waiting",
+               (unsigned)PET_STAR_PENDING_MAX);
+    } else {
+        append(buf, sizeof(buf), &len, "no star:");
+    }
+    if (e->flags & PET_DIARY_SAD) {
+        append(buf, sizeof(buf), &len, " sad from %02u:%02u (", e->sad_min / 60u, e->sad_min % 60u);
+        const char *sep = "";
+        for (int n = 0; n < PET_NEED_COUNT; n++) {
+            if ((e->sad_needs >> n) & 1u) {
+                append(buf, sizeof(buf), &len, "%s%s%s", sep, k_need[n],
+                       (e->sad_needs >> (4 + n)) & 1u ? "!" : "");
+                sep = " ";
+            }
+        }
+        append(buf, sizeof(buf), &len, ")");
+    }
+    if (e->flags & PET_DIARY_UNCARED) {
+        append(buf, sizeof(buf), &len, " no care");
+    }
+    if (e->flags & PET_DIARY_LOW) {
+        append(buf, sizeof(buf), &len, " low at bedtime (");
+        const char *sep = "";
+        for (int n = 0; n < PET_NEED_COUNT; n++) {
+            if ((e->low_needs >> n) & 1u) {
+                append(buf, sizeof(buf), &len, "%s%s", sep, k_need[n]);
+                sep = " ";
+            }
+        }
+        append(buf, sizeof(buf), &len, ")");
+    }
+    ESP_LOGI(TAG, "DIARY %s", buf);
 }
 
 /* The line comes from the cable: untrusted, parsed strictly. */
@@ -69,14 +129,20 @@ static void handle(const char *line)
     }
     if (strcmp(line, "STATE") == 0) { /* why no star? (2026-10-29): the pet's day as saved */
         if (board_display_lock(1000)) {
-            const pet_state_t *p = ui_pet_state();
+            const pet_state_t p = *ui_pet_state(); /* a copy: log outside the lock */
+            board_display_unlock();
+            for (int i = PET_DIARY_DAYS - 1; i >= 0; i--) { /* oldest first */
+                if (p.diary[i].flags) {
+                    report_diary_day(&p.diary[i]);
+                }
+            }
             ESP_LOGI(TAG,
                      "OK STATE needs %u/%u/%u/%u %% (sat/energy/fun/hyg), asleep %u, "
-                     "today sad %u cared %u, stars %u waiting %u, teeth due %u",
-                     pet_need_percent(p, PET_NEED_SATIETY), pet_need_percent(p, PET_NEED_ENERGY),
-                     pet_need_percent(p, PET_NEED_FUN), pet_need_percent(p, PET_NEED_HYGIENE),
-                     p->asleep, p->day_sad, p->day_cared, p->stars, p->star_pending, p->teeth_due);
-            board_display_unlock();
+                     "today sad %u (from %02u:%02u) cared %u, stars %u waiting %u, teeth due %u",
+                     pet_need_percent(&p, PET_NEED_SATIETY), pet_need_percent(&p, PET_NEED_ENERGY),
+                     pet_need_percent(&p, PET_NEED_FUN), pet_need_percent(&p, PET_NEED_HYGIENE),
+                     p.asleep, p.day_sad, p.day_sad_min / 60u, p.day_sad_min % 60u, p.day_cared,
+                     p.stars, p.star_pending, p.teeth_due);
         }
         return;
     }
@@ -178,5 +244,5 @@ void usbcmd_start(void (*set_utc)(int64_t utc), int64_t (*now_utc)(void))
         ESP_LOGE(TAG, "driver: %s", esp_err_to_name(err));
         return;
     }
-    xTaskCreate(usbcmd_task, "usbcmd", 3072, NULL, 2, NULL);
+    xTaskCreate(usbcmd_task, "usbcmd", 4096, NULL, 2, NULL); /* 4 KB: STATE copies the pet */
 }

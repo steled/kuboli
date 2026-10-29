@@ -20,6 +20,9 @@
  *   116 grown u8, 3 reserved (payload 120; shorter payloads read 0: stage from the age)
  *   117 teeth_eve u8 (2026-10-24, was reserved: older saves read 0 = no evening yet)
  *   120 pin_on u8, reserved u8, pin u16 (payload 124; shorter payloads: no PIN)
+ *   124 day_sad_min u16, day_sad_needs u8, reserved u8 | 128 star diary, PET_DIARY_DAYS x 10:
+ *   day i32, sad_min u16, flags, sad_needs, low_needs, reserved u8 (payload 198, 2026-10-29;
+ *   shorter payloads: an empty diary)
  * A newer firmware may append fields; longer payloads are accepted and the tail is ignored. */
 
 static void put16(uint8_t *p, uint16_t v)
@@ -54,6 +57,11 @@ static uint64_t get64(const uint8_t *p)
 {
     return (uint64_t)get32(p) | ((uint64_t)get32(p + 4) << 32);
 }
+
+#define DIARY_OFF 128 /* star diary in the payload */
+#define DIARY_LEN 10  /* bytes per day */
+_Static_assert(DIARY_OFF + DIARY_LEN * PET_DIARY_DAYS == SAVE_PAYLOAD_LEN,
+               "diary ends the payload");
 
 static uint32_t record_crc(const uint8_t *rec, size_t payload_len)
 {
@@ -105,6 +113,17 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     p[117] = d->pet.teeth_eve;
     p[120] = d->settings.pin_on ? 1 : 0;
     put16(p + 122, d->settings.pin);
+    put16(p + 124, d->pet.day_sad_min);
+    p[126] = d->pet.day_sad_needs;
+    for (int i = 0; i < PET_DIARY_DAYS; i++) {
+        const pet_diary_day_t *e = &d->pet.diary[i];
+        uint8_t *q = p + DIARY_OFF + DIARY_LEN * i;
+        put32(q, (uint32_t)e->day);
+        put16(q + 4, e->sad_min);
+        q[6] = e->flags;
+        q[7] = e->sad_needs;
+        q[8] = e->low_needs;
+    }
 
     put32(buf, SAVE_MAGIC);
     put16(buf + 4, SAVE_VERSION);
@@ -112,6 +131,22 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     put32(buf + 8, seq);
     put32(buf + 12, record_crc(buf, SAVE_PAYLOAD_LEN));
     return len;
+}
+
+/* An entry is empty (all zero) or has a verdict; times inside a day, needs that exist. */
+static bool valid_diary(const pet_state_t *p)
+{
+    if (p->day_sad_min >= 1440) {
+        return false;
+    }
+    for (int i = 0; i < PET_DIARY_DAYS; i++) {
+        const pet_diary_day_t *e = &p->diary[i];
+        if (e->flags & ~PET_DIARY_FLAGS || e->sad_min >= 1440 || e->low_needs >> PET_NEED_COUNT ||
+            (!e->flags && (e->day || e->sad_min || e->sad_needs || e->low_needs))) {
+            return false;
+        }
+    }
+    return true;
 }
 
 static bool valid(const save_data_t *d)
@@ -125,7 +160,7 @@ static bool valid(const save_data_t *d)
     if (p->themes >> PET_THEME_COUNT || p->theme >= PET_THEME_COUNT ||
         (p->theme != PET_THEME_CLASSIC && !((p->themes >> p->theme) & 1u)) ||
         p->star_pending > PET_STAR_PENDING_MAX || p->day_sad > 1 || p->day_cared > 1 ||
-        p->grown > PET_STAGE_COUNT) {
+        p->grown > PET_STAGE_COUNT || !valid_diary(p)) {
         return false;
     }
     const save_settings_t *s = &d->settings;
@@ -195,6 +230,19 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
         }
         d.settings.pin_on = p[120] == 1;
         d.settings.pin = get16(p + 122);
+    }
+    if (plen >= DIARY_OFF + DIARY_LEN * PET_DIARY_DAYS) {
+        d.pet.day_sad_min = get16(p + 124);
+        d.pet.day_sad_needs = p[126];
+        for (int i = 0; i < PET_DIARY_DAYS; i++) {
+            pet_diary_day_t *e = &d.pet.diary[i];
+            const uint8_t *q = p + DIARY_OFF + DIARY_LEN * i;
+            e->day = (int32_t)get32(q);
+            e->sad_min = get16(q + 4);
+            e->flags = q[6];
+            e->sad_needs = q[7];
+            e->low_needs = q[8];
+        }
     }
     if (p[68] > 1) {
         return SAVE_INVALID;
