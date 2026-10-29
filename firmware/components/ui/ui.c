@@ -2478,6 +2478,12 @@ void ui_background_tick(void)
     }
 }
 
+uint32_t ui_deep_sleep_after_ms(void)
+{
+    return u.ready && pet_is_night(&u.cfg, now_utc()) ? UI_DEEP_AFTER_NIGHT_MS
+                                                      : UI_DEEP_AFTER_DAY_MS;
+}
+
 bool ui_screen_is_on(void)
 {
     return u.screen_on;

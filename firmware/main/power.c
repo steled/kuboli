@@ -20,8 +20,6 @@ static const char *TAG = "power";
 
 #define FREQ_MAX_MHZ 240
 #define FREQ_MIN_MHZ 80
-#define DEEP_AFTER_MS                                                                              \
-    (30 * 60 * 1000)          /* dark this long: panel deep standby, touch asleep (user: 30 min) */
 #define CHECK_MS 2000         /* USB plugged in or not: the "thanks" comes within 2 s */
 #define BG_TICK_MS 30000      /* game tick while LVGL is paused */
 #define BG_TICK_TIMER_MS 5000 /* ... while the parents' timer runs: the alarm comes within 5 s */
@@ -101,7 +99,7 @@ static void deep_sleep(void)
 
 void power_deep_soon(void)
 {
-    s_dark_ms = DEEP_AFTER_MS;
+    s_dark_ms = UI_DEEP_AFTER_DAY_MS; /* at the next check, day or night */
 }
 
 /* Full speed only while the screen shows a moving UI; dark or a still picture: LVGL paused (with
@@ -256,7 +254,9 @@ static void power_task(void *arg)
         }
         if (!s_screen_on && s_save && !s_deep) {
             s_dark_ms += CHECK_MS;
-            if (s_dark_ms >= DEEP_AFTER_MS && board_display_lock(1000)) {
+            /* dark this long: panel deep standby, touch asleep; 30 min by day, 2 min in the
+             * night rest (ui.h, user 2026-10-29) */
+            if (s_dark_ms >= ui_deep_sleep_after_ms() && board_display_lock(1000)) {
                 if (!s_screen_on) { /* it may have come on while waiting for the lock */
                     deep_sleep();
                 }

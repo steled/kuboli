@@ -119,6 +119,11 @@ void ui_background_tick(void);
 /* true while the parents' timer runs or rings: the background tick should be frequent */
 bool ui_timer_active(void);
 bool ui_screen_is_on(void);
+/* How long the screen must be dark before panel and touch go to deep sleep (waking then takes
+ * about 1.4 s): 30 min by day, 2 min in the night rest (user, 2026-10-29). */
+#define UI_DEEP_AFTER_DAY_MS (30u * 60 * 1000)
+#define UI_DEEP_AFTER_NIGHT_MS (2u * 60 * 1000)
+uint32_t ui_deep_sleep_after_ms(void);
 
 /* Battery state from the platform (phase 8); call when it changes. Kuboli says when it needs
  * power, thanks for the cable and says when the cable may come off. */

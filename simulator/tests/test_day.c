@@ -145,3 +145,21 @@ SIM_TEST(pickup)
     const ui_pickup_t r = ui_screen_is_on() ? UI_PICKUP_SCREEN_ON : ui_input_pickup();
     EXPECT(r == UI_PICKUP_GREETED, "pickup during a frozen reaction: result %d", r);
 }
+
+/* Panel and touch go to deep sleep after a long darkness; in the night rest after 2 min already
+ * (user, 2026-10-29: by day the 1.4 s it then takes to wake would be too long; it saves about
+ * 6 mA, docs/power.md) */
+SIM_TEST(deep_sleep_delay)
+{
+    pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
+    set_pet(&s);
+    run_for(1000);
+    EXPECT(ui_deep_sleep_after_ms() == 30u * 60 * 1000, "by day: %u ms",
+           (unsigned)ui_deep_sleep_after_ms());
+    at(SCENE_T0 + 14 * 3600); /* 22:00 */
+    pet_state_t n = pet_with(15, 80, 80, 80, 80, true);
+    set_pet(&n);
+    run_for(UI_SCREEN_TIMEOUT_MS + 2000);
+    EXPECT(ui_deep_sleep_after_ms() == 2u * 60 * 1000, "in the night rest: %u ms",
+           (unsigned)ui_deep_sleep_after_ms());
+}
