@@ -3,6 +3,13 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **Stern-Tagebuch** (Nutzer, 2026-10-29: „in den letzten Tagen gab es keinen Stern“): Zu Beginn jeder Nachtruhe merkt sich Kuboli für die letzten 7 Abende, ob es einen Stern gab und sonst warum nicht:
+  - traurig, mit Uhrzeit und den Bedürfnissen in diesem Moment (unter 30 %, unter 10 %);
+  - nicht versorgt;
+  - ein Bedürfnis zur Schlafenszeit unter 30 % (welches);
+  - verdient, aber schon 7 Sterne offen.
+  - Gespeichert im Spielstand (Nutzdaten 124 → 198 Byte). Ältere Spielstände laden mit leerem Tagebuch.
+  - `STATE` gibt das Tagebuch aus, die Wochensimulation nimmt ihre Stern-Spalte daraus. Der USB-Befehls-Task hat dafür 4 statt 3 KB Stack.
 - Diagnose: USB-Befehl `STATE` zeigt Bedürfnisse und die Stern-Merker des Tages (traurig, versorgt, wartende Sterne); die Wochensimulation zeigt je Tag, ob ein Stern verdient wurde und sonst warum nicht.
 - Strom: In der Nachtruhe gehen Panel und Touch schon nach 2 statt 30 Minuten Dunkelheit in den Tiefschlaf (spart rund 6 mA, gemessen). Tagsüber bleibt es bei 30 Minuten, weil das Aufwachen aus dem Tiefschlaf etwa 1,4 s dauert (Nutzer).
 - Strommessung mit USB-Messgerät (Phase 8): `tools/tc66c-log.py` liest ein TC66C über Bluetooth LE aus; USB-Befehle `MEASURE` (fester Messablauf), `CHARGE 0/1` (Laden aus/an, beim Start immer an) und `SLEEPUSB 0/1` (Light Sleep am Kabel); `tools/usbcmd.py` und `tools/serial-log.py` für Befehle und Aufzeichnung ohne Reset. Ergebnisse in [docs/power.md](docs/power.md).
