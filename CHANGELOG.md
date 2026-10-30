@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **Geschwindigkeitsstreifen beim Umfallen** (Idee des Nutzers, nach Mockup und Animation aus dem Simulator): Während Kuboli kippt, wachsen drei warme Streifen hinter ihm, gegen die Fallrichtung; beim Landen verblassen sie, und drei kurze Aufprall-Striche springen aus der neuen Unterseite. In alle vier Richtungen. Das Umfallen ist dafür langsamer (Nutzer: Variante B): kippen 0,52 statt 0,26 s, landen 0,78 statt 0,52 s. Simulator-Test für alle Richtungen (Streifen hinter Kuboli und längs der Bewegung, Aufprall an der neuen Unterseite, danach nichts übrig), Szenen `04q`, `04r`; die übrigen Referenzbilder ändern sich nur durch die verschobene Phase des Wippens.
 - **Sicherheits- und Privatsphäre-Prüfung** (Phase 11, Nutzer 2026-10-29): [Bedrohungsmodell](docs/threat-model.md) und [Bericht](docs/security-report.md).
   - **Mikrofon dreifach gesperrt und bei jedem Build nachgewiesen** ([ADR 0024](docs/adr/0024-mikrofon-sperre.md)): Kconfig `KUBOLI_MICROPHONE` aus (an bricht den Build ab), jedes Lesen von I²S beim Linken auf eine Funktion umgeleitet, die nichts liest, kein ES7210-Treiber. Befund dabei: Das ELF enthielt den Lesepfad über `esp_codec_dev`, obwohl wir nur abspielen; jetzt ist er gar nicht mehr gelinkt.
   - **Netzwerk-Gate** mit eigenen Tests (kleine Host-ELFs mit jeder Verletzung). Fix: Es meldete OK, wenn `objcopy` das ELF nicht lesen konnte.

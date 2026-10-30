@@ -80,6 +80,86 @@ SIM_TEST(turning_over)
     shot("04p-links-nach-rechts");
 }
 
+/* Speed streaks when falling over (user, 2026-10-29, after the mockup): while Kuboli tips, three
+ * streaks trail on the side it falls away from, along the fall; on landing short impact lines at
+ * the new floor; then nothing is left. All four directions. */
+static const int k_dx[4] = {0, -1, 0, 1}, k_dy[4] = {1, 0, -1, 0}; /* floor per orientation */
+
+static int shown_count(lv_obj_t *const *o)
+{
+    return (o[0] != NULL) + (o[1] != NULL) + (o[2] != NULL);
+}
+
+/* tilts until the fall to orientation `to` starts, checks the streaks, the impact and the end */
+static void fall_with_streaks(int16_t x, int16_t y, uint8_t to, const char *tip_shot,
+                              const char *land_shot)
+{
+    ui_kuboli_parts_t p;
+    int waited = 0;
+    do {
+        tilt_for(x, y, 0, 20);
+        ui_kuboli_debug_parts(&p);
+        waited += 20;
+    } while (shown_count(p.streak) < 3 && waited < 6000); /* they grow in one by one */
+    EXPECT(shown_count(p.streak) == 3, "orient %u: no speed streaks while tipping", to);
+    tilt_for(x, y, 0, 120); /* well into the tip */
+    ui_kuboli_debug_parts(&p);
+    if (tip_shot) {
+        shot(tip_shot);
+    }
+    lv_area_t b;
+    lv_obj_get_coords(p.body, &b);
+    for (int i = 0; i < 3 && p.streak[i]; i++) {
+        lv_area_t s;
+        lv_obj_get_coords(p.streak[i], &s);
+        const int32_t w = lv_area_get_width(&s), h = lv_area_get_height(&s);
+        const bool behind = (k_dx[to] == 1 && s.x2 <= b.x1) || (k_dx[to] == -1 && s.x1 >= b.x2) ||
+                            (k_dy[to] == 1 && s.y2 <= b.y1) || (k_dy[to] == -1 && s.y1 >= b.y2);
+        const bool along = k_dx[to] != 0 ? w > 3 * h : h > 3 * w;
+        EXPECT(behind && along, "orient %u: streak %d not behind Kuboli along the fall", to, i);
+    }
+    int landed = 0;
+    for (int t = 0; t < 400 && !landed; t += 20) {
+        tilt_for(x, y, 0, 20);
+        ui_kuboli_debug_parts(&p);
+        landed = p.orient == to && shown_count(p.impact) == 3;
+    }
+    EXPECT(landed, "orient %u: no impact lines on landing", to);
+    if (land_shot) {
+        shot(land_shot);
+    }
+    lv_obj_get_coords(p.body, &b);
+    for (int i = 0; i < 3 && p.impact[i]; i++) {
+        lv_area_t s;
+        lv_obj_get_coords(p.impact[i], &s);
+        const bool at_floor =
+            (k_dx[to] == 1 && s.x1 >= b.x2 - 4) || (k_dx[to] == -1 && s.x2 <= b.x1 + 4) ||
+            (k_dy[to] == 1 && s.y1 >= b.y2 - 4) || (k_dy[to] == -1 && s.y2 <= b.y1 + 4);
+        EXPECT(at_floor, "orient %u: impact line %d not at the new floor", to, i);
+    }
+    for (int t = 0; t < 5000 && !kuboli_settled(); t += 100) { /* it wonders a moment, too */
+        tilt_for(x, y, 0, 100);
+    }
+    ui_kuboli_debug_parts(&p);
+    EXPECT(shown_count(p.streak) == 0 && shown_count(p.impact) == 0,
+           "orient %u: streaks or impact lines left over", to);
+    EXPECT(kuboli_settled(), "orient %u: not settled after the fall: %s", to, kuboli_unrest());
+}
+
+SIM_TEST(fall_streaks)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    set_pet(&s);
+    run_for(1500);
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(shown_count(p.streak) == 0 && shown_count(p.impact) == 0, "streaks while upright");
+    fall_with_streaks(-1000, 0, 3, "04q-faellt-streifen", "04r-landet-aufprall"); /* right */
+    fall_with_streaks(0, -1000, 2, NULL, NULL);                                   /* on its head */
+    fall_with_streaks(1000, 0, 1, NULL, NULL);                                    /* left */
+    fall_with_streaks(0, 1000, 0, NULL, NULL);                                    /* on its feet */
+}
+
 SIM_TEST(reactions)
 {
     pet_state_t s = pet_with(15, 80, 60, 65, 80, false);

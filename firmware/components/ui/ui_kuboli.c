@@ -46,10 +46,12 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define CHEW_MS 260 /* one bite: mouth open and closed again */
 #define CHEWS 3
 #define UI_COLOR_CRUMB UI_COLOR_SATIETY /* bits of apple peel */
-#define UI_COLOR_DIRT 0x5A3418          /* muddy brown */
-#define GAZE_EYE_MAX 70                 /* eyes move up to 7 % of the body size */
-#define GAZE_EYE_MAX_Y 50               /* and up to 5 % up or down */
-#define UPSIDE_SLIDE_PX 20              /* upside down: slides towards the (now lower) top edge */
+#define UI_COLOR_STREAK 0xFFE3A3        /* speed streaks and impact lines, a light body colour */
+#define STREAKS 3
+#define UI_COLOR_DIRT 0x5A3418 /* muddy brown */
+#define GAZE_EYE_MAX 70        /* eyes move up to 7 % of the body size */
+#define GAZE_EYE_MAX_Y 50      /* and up to 5 % up or down */
+#define UPSIDE_SLIDE_PX 20     /* upside down: slides towards the (now lower) top edge */
 
 typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING } eyes_t;
 typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_t;
@@ -108,6 +110,7 @@ static struct {
     lv_obj_t *root, *halo, *arm[2], *stick[2], *hand[2], *finger[2][4], *body, *shine, *eye[2],
         *spark[2], *mouth, *mouth_o, *bubble, *bubble_icon, *cheek[2], *curl;
     lv_obj_t *zzz, *heart[HEARTS], *dirt_spot[DIRT_SPOTS], *crumb[CRUMBS];
+    lv_obj_t *streak[STREAKS], *impact[STREAKS]; /* falling over (user, 2026-10-29) */
     lv_obj_t *touch; /* stroking = touching Kuboli; leaves out the room for raised hands */
     lv_timer_t *blink, *react_end, *glide;
     int32_t size;
@@ -706,6 +709,12 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         lv_obj_set_style_radius(k.ear_in[i], LV_RADIUS_CIRCLE, 0);
         lv_obj_set_hidden(k.ear_back[i], true);
     }
+    for (int i = 0; i < STREAKS; i++) { /* speed streaks trail behind the body */
+        k.streak[i] = plain(k.root, UI_COLOR_STREAK);
+        lv_obj_set_style_bg_grad_color(k.streak[i], lv_color_hex(UI_COLOR_STREAK), 0);
+        lv_obj_set_style_radius(k.streak[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_hidden(k.streak[i], true);
+    }
     k.body = plain(k.root, UI_COLOR_BODY_TOP);
     lv_obj_set_style_bg_grad_color(k.body, lv_color_hex(UI_COLOR_BODY_BOTTOM), 0);
     lv_obj_set_style_bg_grad_dir(k.body, LV_GRAD_DIR_VER, 0);
@@ -765,6 +774,13 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_obj_center(k.bubble_icon);
     lv_obj_set_style_image_recolor_opa(k.bubble_icon, LV_OPA_COVER, 0);
 
+    for (int i = 0; i < STREAKS; i++) { /* impact lines at the new floor, in front */
+        k.impact[i] = lv_line_create(k.root);
+        lv_obj_set_style_line_color(k.impact[i], lv_color_hex(UI_COLOR_STREAK), 0);
+        lv_obj_set_style_line_rounded(k.impact[i], true, 0);
+        lv_obj_set_clickable(k.impact[i], false);
+        lv_obj_set_hidden(k.impact[i], true);
+    }
     k.zzz = lv_label_create(k.root);
     lv_label_set_text(k.zzz, "z Z");
     lv_obj_set_style_text_color(k.zzz, lv_color_hex(UI_COLOR_MUTED), 0);
@@ -1358,11 +1374,94 @@ bool ui_kuboli_unwrapping(void)
 /* Falling over (user: "a better plop"): the body first tips towards the new floor, then the
  * face is laid out turned and the body lands with squash and stretch. Only sizes and positions
  * change, no transform, so no full-size layer is needed. */
-#define TIP_MS 260
+#define TIP_MS 520 /* user, 2026-10-30: twice as slow as before, the tip is easy to follow */
 #define TIP_PX 16
-#define LAND_MS 520
+#define LAND_MS 780
 static const int8_t k_floor_dx[4] = {0, -1, 0, 1}, k_floor_dy[4] = {1, 0, -1, 0};
 static uint8_t s_fall_to;
+
+/* Speed streaks and impact lines (user, 2026-10-29, after a mockup): while tipping, three
+ * streaks trail on the side Kuboli falls away from, along the fall, bright towards the body; on
+ * landing they fade and three short lines spring from the new floor. */
+#define STREAK_FADE_MS 300
+#define IMPACT_MS 390
+static const int16_t k_streak_len[STREAKS] = {420, 300, 380}; /* permille of the body */
+static const int16_t k_streak_at[STREAKS] = {250, 500, 750};  /* across the body */
+static lv_point_precise_t s_impact_pt[STREAKS][2];
+
+/* v: 0..1000, the streaks' length and opacity; 0 hides them */
+static void set_streaks(void *obj, int32_t v)
+{
+    (void)obj;
+    const int32_t s = k.size, t = s / 30 + 2, gap = s / 20;
+    const int32_t dx = k_floor_dx[s_fall_to], dy = k_floor_dy[s_fall_to];
+    /* where the body is now: tipped, or squashed against its new floor on landing */
+    const int32_t bx = lv_obj_get_style_x(k.body, 0) + lv_obj_get_style_translate_x(k.body, 0);
+    const int32_t by = lv_obj_get_style_y(k.body, 0) + lv_obj_get_style_translate_y(k.body, 0);
+    const int32_t bw = lv_obj_get_style_width(k.body, 0), bh = lv_obj_get_style_height(k.body, 0);
+    for (int i = 0; i < STREAKS; i++) {
+        lv_obj_t *o = k.streak[i];
+        const int32_t len = s * k_streak_len[i] / 1000 * v / 1000;
+        lv_obj_set_hidden(o, v <= 0 || len < t);
+        if (v <= 0 || len < t) {
+            continue;
+        }
+        const int32_t across = s * k_streak_at[i] / 1000;
+        if (dx != 0) { /* sideways: horizontal streaks, the bright end towards the body */
+            lv_obj_set_size(o, len, t);
+            lv_obj_set_pos(o, dx > 0 ? bx - gap - len : bx + bw + gap,
+                           by + bh * across / s - t / 2);
+            lv_obj_set_style_bg_grad_dir(o, LV_GRAD_DIR_HOR, 0);
+        } else { /* onto its head or back on its feet: vertical streaks */
+            lv_obj_set_size(o, t, len);
+            lv_obj_set_pos(o, bx + bw * across / s - t / 2,
+                           dy > 0 ? by - gap - len : by + bh + gap);
+            lv_obj_set_style_bg_grad_dir(o, LV_GRAD_DIR_VER, 0);
+        }
+        const bool bright_last = dx > 0 || dy > 0; /* the body lies right of or below them */
+        lv_obj_set_style_bg_main_opa(o, bright_last ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
+        lv_obj_set_style_bg_grad_opa(o, bright_last ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+        lv_obj_set_style_opa(o, (lv_opa_t)(LV_OPA_90 * v / 1000), 0);
+    }
+}
+
+/* v: 1000..0, the impact lines fading; they spring out from the floor a little */
+static void set_impact(void *obj, int32_t v)
+{
+    (void)obj;
+    const int32_t s = k.size, gap = s / 24, len = s / 9 + s / 20 * (1000 - v) / 1000;
+    const int32_t nx = k_floor_dx[k.orient], ny = k_floor_dy[k.orient]; /* out of the floor */
+    const int32_t tx = ny, ty = nx;                                     /* along the floor */
+    const int32_t cx = BODY_X + s / 2 + nx * (s / 2 + gap),
+                  cy = BODY_Y + s / 2 + ny * (s / 2 + gap);
+    for (int j = -1; j <= 1; j++) {
+        lv_obj_t *o = k.impact[j + 1];
+        lv_obj_set_hidden(o, v <= 0);
+        if (v <= 0) {
+            continue;
+        }
+        const int32_t x0 = cx + tx * j * s * 32 / 100, y0 = cy + ty * j * s * 32 / 100;
+        const int32_t x1 = x0 + nx * len + tx * j * len * 7 / 10;
+        const int32_t y1 = y0 + ny * len + ty * j * len * 7 / 10;
+        const int32_t w = s / 34 + 2, ox = LV_MIN(x0, x1) - w, oy = LV_MIN(y0, y1) - w;
+        lv_point_precise_t *pt = s_impact_pt[j + 1];
+        pt[0] = (lv_point_precise_t){x0 - ox, y0 - oy};
+        pt[1] = (lv_point_precise_t){x1 - ox, y1 - oy};
+        lv_line_set_points(o, pt, 2);
+        lv_obj_set_style_line_width(o, w, 0);
+        lv_obj_set_pos(o, ox, oy);
+        lv_obj_set_size(o, LV_ABS(x1 - x0) + 2 * w, LV_ABS(y1 - y0) + 2 * w);
+        lv_obj_set_style_opa(o, (lv_opa_t)(LV_OPA_90 * v / 1000), 0);
+    }
+}
+
+static void streaks_off(void)
+{
+    lv_anim_delete(k.streak[0], set_streaks);
+    lv_anim_delete(k.impact[0], set_impact);
+    set_streaks(NULL, 0);
+    set_impact(NULL, 0);
+}
 
 /* v: squash in permille along the fall (1000 = round); the body keeps touching its floor */
 static void set_squash(void *obj, int32_t v)
@@ -1414,6 +1513,9 @@ static void tip_done(lv_anim_t *a)
     lv_anim_set_path_cb(&l, lv_anim_path_overshoot);
     lv_anim_set_completed_cb(&l, land_done);
     lv_anim_start(&l);
+    lv_anim_delete(k.streak[0], set_streaks);
+    anim(k.streak[0], set_streaks, 1000, 0, STREAK_FADE_MS, 0, false, lv_anim_path_ease_out);
+    anim(k.impact[0], set_impact, 1000, 0, IMPACT_MS, 0, false, lv_anim_path_ease_in);
 }
 
 void ui_kuboli_set_orient(uint8_t quarter_turns)
@@ -1425,6 +1527,7 @@ void ui_kuboli_set_orient(uint8_t quarter_turns)
     s_fall_to = quarter_turns;
     lv_anim_delete(k.body, set_squash);
     lv_anim_delete(k.body, set_tip);
+    streaks_off();
     lv_anim_t a; /* tip towards the floor it falls onto (seen from the screen) */
     lv_anim_init(&a);
     lv_anim_set_var(&a, k.body);
@@ -1434,6 +1537,8 @@ void ui_kuboli_set_orient(uint8_t quarter_turns)
     lv_anim_set_values(&a, 0, TIP_PX);
     lv_anim_set_completed_cb(&a, tip_done);
     lv_anim_start(&a);
+    /* the streaks grow while it tips, early enough to be seen in its quarter second */
+    anim(k.streak[0], set_streaks, 0, 1000, TIP_MS, 0, false, lv_anim_path_ease_out);
 }
 
 void ui_kuboli_set_teeth(bool due)
@@ -1683,6 +1788,8 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .mouth = shown(k.mouth) ? k.mouth : shown(k.mouth_o),
         .box = gift ? shown(k.box) : NULL,
         .cake = shown(k.cake),
+        .streak = {shown(k.streak[0]), shown(k.streak[1]), shown(k.streak[2])},
+        .impact = {shown(k.impact[0]), shown(k.impact[1]), shown(k.impact[2])},
         .stage = k.stage,
         .theme = k.theme,
         .orient = k.orient,

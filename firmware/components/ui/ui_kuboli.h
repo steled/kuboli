@@ -94,6 +94,7 @@ void ui_kuboli_set_blink(bool on);
 /* Simulator checks (ADR 0019): where Kubolis parts are on the screen; NULL = hidden. */
 typedef struct {
     lv_obj_t *body, *hat, *curl, *eye[2], *mouth, *ear[2], *box, *cake;
+    lv_obj_t *streak[3], *impact[3]; /* falling over: speed streaks, impact lines */
     pet_stage_t stage;
     pet_theme_t theme;
     uint8_t orient; /* face turned by quarter turns clockwise */
