@@ -102,6 +102,7 @@ static void fall_with_streaks(int16_t x, int16_t y, uint8_t to, const char *tip_
         waited += 20;
     } while (shown_count(p.streak) < 3 && waited < 6000); /* they grow in one by one */
     EXPECT(shown_count(p.streak) == 3, "orient %u: no speed streaks while tipping", to);
+    trace_clear(); /* the plop belongs to the landing (user, 2026-10-30: it came too early) */
     tilt_for(x, y, 0, 120); /* well into the tip */
     ui_kuboli_debug_parts(&p);
     if (tip_shot) {
@@ -119,11 +120,16 @@ static void fall_with_streaks(int16_t x, int16_t y, uint8_t to, const char *tip_
         EXPECT(behind && along, "orient %u: streak %d not behind Kuboli along the fall", to, i);
     }
     int landed = 0;
-    for (int t = 0; t < 400 && !landed; t += 20) {
+    bool early = false;
+    for (int t = 0; t < 1000 && !landed; t += 20) {
+        early |= traced("sound giggle") && shown_count(p.impact) == 0;
         tilt_for(x, y, 0, 20);
         ui_kuboli_debug_parts(&p);
         landed = p.orient == to && shown_count(p.impact) == 3;
     }
+    EXPECT(!early, "orient %u: the plop came before the landing", to);
+    EXPECT(to == 0 || traced("sound giggle"), "orient %u: no plop on landing:\n%s", to,
+           trace_text());
     EXPECT(landed, "orient %u: no impact lines on landing", to);
     if (land_shot) {
         shot(land_shot);
@@ -158,6 +164,27 @@ SIM_TEST(fall_streaks)
     fall_with_streaks(0, -1000, 2, NULL, NULL);                                   /* on its head */
     fall_with_streaks(1000, 0, 1, NULL, NULL);                                    /* left */
     fall_with_streaks(0, 1000, 0, NULL, NULL);                                    /* on its feet */
+}
+
+/* Turning Kuboli is using it (user, 2026-10-30: the screen went dark while waiting for it to
+ * fall onto its head): after 29 s without a touch, turned and held on its head, the screen stays
+ * on until it has fallen and settled. */
+SIM_TEST(turning_keeps_screen_on)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    set_pet(&s);
+    run_for(29000);
+    EXPECT(sim_display_on(), "dark before the test");
+    for (int t = 0; t < 8000; t += 100) {
+        tilt_for(0, -1000, 0, 100);
+        EXPECT(sim_display_on(), "dark %d ms after turning it onto its head", t);
+        if (!sim_display_on()) {
+            break;
+        }
+    }
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.orient == 2, "it did not fall onto its head");
 }
 
 SIM_TEST(reactions)

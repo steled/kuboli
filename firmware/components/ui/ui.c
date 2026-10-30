@@ -114,7 +114,8 @@ static struct {
     bool need_pulsing[PET_NEED_COUNT], cell_visible[PET_NEED_COUNT];
     bool ready; /* ui_init() done; inputs before that are ignored */
     bool screen_on, night, brightness_set, controls_shown;
-    uint8_t nl_level; /* night light: 0 off, 1..3 */
+    uint32_t turned_tick; /* Kuboli was last turned onto another edge (keeps the screen on) */
+    uint8_t nl_level;     /* night light: 0 off, 1..3 */
     bool nl_fading, nl_root_was_hidden, nl_changing, nl_shown;
     bool nl_forced;    /* power measurement: the night light by day (ui_debug_nightlight) */
     uint32_t nl_night; /* a number per night: where moon and stars sit (burn-in) */
@@ -167,6 +168,15 @@ static void sound(ui_sound_t s)
 {
     if (u.p.play_sound && !u.night) { /* no sounds during night rest (ADR 0016) */
         u.p.play_sound(u.p.ctx, s);
+    }
+}
+
+/* fallen over: the plop on landing (user, 2026-10-30: at the start of the slower tip it came
+ * half a second early); getting back up is quiet, as before */
+static void landed_cb(uint8_t quarter_turns)
+{
+    if (quarter_turns != 0) {
+        sound(UI_SOUND_GIGGLE);
     }
 }
 
@@ -1633,8 +1643,9 @@ static void tick_cb(lv_timer_t *t)
         controls_show(false);
     }
     const uint32_t timeout = u.s.asleep ? UI_SCREEN_TIMEOUT_ASLEEP_MS : UI_SCREEN_TIMEOUT_MS;
+    const uint32_t untouched = LV_MIN(idle, lv_tick_elaps(u.turned_tick)); /* turned counts */
     /* not in the middle of an animation: it would freeze half-way while dark (user, 2026-10-21) */
-    if (u.screen_on && idle > timeout && !ui_kuboli_animating()) {
+    if (u.screen_on && untouched > timeout && !ui_kuboli_animating()) {
         ui_set_screen_on(false);
     }
 }
@@ -2362,6 +2373,7 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_label_set_text(u.star_label, "0");
     u.star_visible = true;
     u.kuboli = ui_kuboli_create(u.root);
+    ui_kuboli_set_landed_cb(landed_cb);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSED, NULL);
     /* the big Kuboli's touch area reaches 12 px into the need bar: a hold there still counts */
     lv_obj_add_event_cb(u.kuboli, hud_hold_cb, LV_EVENT_PRESSED, NULL);
@@ -2580,6 +2592,10 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
     if (now_o != cand) {
         cand = now_o;
         cand_count = 0;
+        /* turning Kuboli is using it: the screen stays on while it waits to fall over (user,
+         * 2026-10-30: it went dark while waiting for the fall onto its head); only the screen,
+         * the buttons still hide as before */
+        u.turned_tick = lv_tick_get();
     } else if (cand != orient && cand_count < UINT8_MAX) {
         cand_count++;
         if (cand_count >= (cand == 0 ? STAND_SAMPLES : FALL_SAMPLES)) {
@@ -2589,10 +2605,7 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
                 upside_count = 0;
                 ui_kuboli_set_upside(false);
             }
-            ui_kuboli_set_orient(orient);
-            if (orient != 0) {
-                sound(UI_SOUND_GIGGLE); /* plop */
-            }
+            ui_kuboli_set_orient(orient); /* the plop comes on landing (landed_cb) */
         }
     }
     if (orient != 0) { /* fallen: the face stands on the new floor, no sliding or staring */

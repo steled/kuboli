@@ -1379,6 +1379,12 @@ bool ui_kuboli_unwrapping(void)
 #define LAND_MS 780
 static const int8_t k_floor_dx[4] = {0, -1, 0, 1}, k_floor_dy[4] = {1, 0, -1, 0};
 static uint8_t s_fall_to;
+static void (*s_landed)(uint8_t quarter_turns);
+
+void ui_kuboli_set_landed_cb(void (*cb)(uint8_t quarter_turns))
+{
+    s_landed = cb;
+}
 
 /* Speed streaks and impact lines (user, 2026-10-29, after a mockup): while tipping, three
  * streaks trail on the side Kuboli falls away from, along the fall, bright towards the body; on
@@ -1516,6 +1522,9 @@ static void tip_done(lv_anim_t *a)
     lv_anim_delete(k.streak[0], set_streaks);
     anim(k.streak[0], set_streaks, 1000, 0, STREAK_FADE_MS, 0, false, lv_anim_path_ease_out);
     anim(k.impact[0], set_impact, 1000, 0, IMPACT_MS, 0, false, lv_anim_path_ease_in);
+    if (s_landed) {
+        s_landed(k.orient);
+    }
 }
 
 void ui_kuboli_set_orient(uint8_t quarter_turns)
