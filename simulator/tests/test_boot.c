@@ -129,8 +129,9 @@ SIM_TEST(rub_while_napping)
 }
 
 /* the screen is dark, the child turns it upside down and picks it up: Kuboli greets (the tilt
- * only counts while the screen is on), then, held on its head, it looks surprised; with the
- * screen on a pickup is no greeting (it is in use) */
+ * only counts while the screen is on), then, held on its head, it looks surprised after half a
+ * second and falls onto its head after 1.5 s (user, 2026-10-30); with the screen on a pickup is
+ * no greeting (it is in use) */
 SIM_TEST(pickup_upside_down)
 {
     pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
@@ -139,8 +140,13 @@ SIM_TEST(pickup_upside_down)
     run_for(UI_SCREEN_TIMEOUT_MS + 1000);
     tilt_for(0, -1000, 0, 1000);
     EXPECT(ui_input_pickup() == UI_PICKUP_GREETED, "no greeting when picked up upside down");
-    tilt_for(0, -1000, 0, 2500);
+    tilt_for(0, -1000, 0, 800);
     EXPECT(ui_kuboli_upside(), "held on its head, Kuboli is not surprised");
+    tilt_for(0, -1000, 0, 1600); /* falls at 1.5 s, lands 0.52 s later */
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.orient == 2 && !ui_kuboli_upside(),
+           "after 2.4 s on its head it has not fallen onto it");
 }
 
 /* without power saving LVGL runs on in the dark, and a touch wakes the screen while Kuboli is

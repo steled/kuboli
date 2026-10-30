@@ -61,11 +61,11 @@ SIM_TEST(turning_over)
     tilt_for(0, -1000, 0, 4000);
     run_for(300);
     shot("04m-umgefallen-kopf");
-    tilt_for(0, 1000, 0, 1100); /* turned back from the head: it falls onto its feet */
+    tilt_for(0, 1000, 0, 1700); /* turned back from the head: it falls onto its feet, lands */
     shot("04m1-zurueck-landet");
     run_for(100);
     tilt_for(0, -1000, 0, 4000); /* and onto its head again */
-    tilt_for(-1000, 0, 0, 3100); /* right edge down */
+    tilt_for(-1000, 0, 0, 1300); /* right edge down: falls after 1 s (user, 2026-10-30) */
     shot("04n0-kippt");          /* tips towards the right edge */
     run_for(300);
     shot("04n1-landet"); /* squashed on landing */
@@ -102,6 +102,7 @@ static void fall_with_streaks(int16_t x, int16_t y, uint8_t to, const char *tip_
         waited += 20;
     } while (shown_count(p.streak) < 3 && waited < 6000); /* they grow in one by one */
     EXPECT(shown_count(p.streak) == 3, "orient %u: no speed streaks while tipping", to);
+    EXPECT(waited <= 1400, "orient %u: it fell only after %d ms (user: about 1 s)", to, waited);
     trace_clear(); /* the plop belongs to the landing (user, 2026-10-30: it came too early) */
     tilt_for(x, y, 0, 120); /* well into the tip */
     ui_kuboli_debug_parts(&p);

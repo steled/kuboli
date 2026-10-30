@@ -64,15 +64,18 @@
 #define SLIDE_X_MAX_PX 60      /* sideways slide at 90 degrees, growing with the tilt */
 #define SLIDE_Y_MAX_PX 20      /* up/down slide, limited by the needs bar and the buttons */
 #define UPSIDE_MG -600         /* screen-vertical gravity below this: held upside down */
-#define UPSIDE_SAMPLES 10      /* ~1 s at 10 Hz */
+#define UPSIDE_SAMPLES 5       /* ~0.5 s at 10 Hz: surprised before it falls onto its head */
 #define UPSIDE_GIGGLE_MS 30000 /* relief giggle and sound at most every 30 s */
 #define FALL_MG 600            /* gravity along the screen above this: standing on that edge */
 #define FALL_FLAT_MG 800       /* through the screen above this: lying flat, counts as upright */
-#define FALL_SAMPLES 30        /* ~3 s at 10 Hz on one edge: Kuboli falls over onto it */
-#define STAND_SAMPLES 10       /* ~1 s upright again: it gets back up */
-#define STAR_FLY_MS 700        /* the claimed star flies into the top bar (user, 2026-10-19) */
-#define STAR_BIG_Y 92          /* the big star waits above Kuboli's head */
-#define STAR_ZOOM 256          /* LVGL image scale 1:1 */
+/* on one edge this long (10 Hz), Kuboli falls over onto it; onto its head (seen from Kuboli)
+ * later, so it looks surprised first (user, 2026-10-30: 3 s was too late) */
+#define FALL_SAMPLES 10      /* ~1 s */
+#define FALL_HEAD_SAMPLES 15 /* ~1.5 s */
+#define STAND_SAMPLES 10     /* ~1 s upright again: it gets back up */
+#define STAR_FLY_MS 700      /* the claimed star flies into the top bar (user, 2026-10-19) */
+#define STAR_BIG_Y 92        /* the big star waits above Kuboli's head */
+#define STAR_ZOOM 256        /* LVGL image scale 1:1 */
 
 typedef enum { BTN_FEED = 0, BTN_PLAY, BTN_CLEAN, BTN_SLEEP, BTN_COUNT } btn_t;
 
@@ -2598,7 +2601,10 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
         u.turned_tick = lv_tick_get();
     } else if (cand != orient && cand_count < UINT8_MAX) {
         cand_count++;
-        if (cand_count >= (cand == 0 ? STAND_SAMPLES : FALL_SAMPLES)) {
+        const uint8_t need = cand == 0                    ? STAND_SAMPLES
+                             : ((cand - orient) & 3) == 2 ? FALL_HEAD_SAMPLES
+                                                          : FALL_SAMPLES;
+        if (cand_count >= need) {
             orient = cand;
             if (upside) { /* settled on the new floor (also back upright): no more surprise */
                 upside = false;

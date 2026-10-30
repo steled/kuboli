@@ -37,7 +37,7 @@ SIM_TEST(party_hat_turning)
     ui_input_activity();
     run_for(1300);
     shot("07e-schluepftag-baby-hut");
-    tilt_for(-1000, 0, 0, 3200); /* right edge down */
+    tilt_for(-1000, 0, 0, 1300); /* right edge down: falls after 1 s, tipping */
     shot("07f-hut-kippt");
     run_for(800);
     run_for(800);
