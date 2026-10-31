@@ -133,6 +133,9 @@ static void fall_with_streaks(int16_t x, int16_t y, uint8_t to, const char *tip_
     /* back on its feet too (user, 2026-10-31: turned back it stayed silent) */
     EXPECT(traced("sound giggle"), "orient %u: no plop on landing:\n%s", to, trace_text());
     EXPECT(landed, "orient %u: no impact lines on landing", to);
+    /* the landing looks the same from every side: nothing else starts on top of it (user,
+     * 2026-10-31: back on its feet from its head it looked completely different) */
+    EXPECT(!p.reacting && !traced("sound happy"), "orient %u: a reaction during the landing", to);
     if (land_shot) {
         shot(land_shot);
     }
@@ -203,8 +206,10 @@ SIM_TEST(head_back_relief)
     for (int t = 0; t < 5000 && !kuboli_settled(); t += 100) {
         tilt_for(0, -1000, 0, 100);
     }
-    trace_clear();
-    tilt_for(0, 1000, 0, 3000); /* turned back: falls onto its feet */
+    fall_with_streaks(0, 1000, 0, NULL, NULL); /* lands like from any side, then: */
+    for (int t = 0; t < 2000 && !traced("sound happy"); t += 100) {
+        tilt_for(0, 1000, 0, 100);
+    }
     ui_kuboli_debug_parts(&p);
     EXPECT(p.orient == 0, "it did not get back onto its feet");
     const char *t = trace_text();

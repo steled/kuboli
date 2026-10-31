@@ -190,11 +190,15 @@ static bool relief_due(void)
     return true;
 }
 
-static void landed_cb(uint8_t quarter_turns)
+static void landed_cb(uint8_t quarter_turns, bool settled)
 {
-    sound(UI_SOUND_GIGGLE);
+    if (!settled) {
+        sound(UI_SOUND_GIGGLE);
+        return;
+    }
     /* back on its feet from its head: relieved, as when turned back before the fall (user,
-     * 2026-10-31: the "ooh" was missing since it falls onto its head after 1.5 s) */
+     * 2026-10-31: the "ooh" was missing since it falls onto its head after 1.5 s); only once
+     * the landing is over, which then looks as from any side (user: "completely different") */
     if (quarter_turns == 0 && u.fell_from == 2 && relief_due()) {
         ui_kuboli_react(UI_REACT_PET);
         sound(UI_SOUND_HAPPY);

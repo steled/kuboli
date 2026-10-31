@@ -1379,9 +1379,9 @@ bool ui_kuboli_unwrapping(void)
 #define LAND_MS 780
 static const int8_t k_floor_dx[4] = {0, -1, 0, 1}, k_floor_dy[4] = {1, 0, -1, 0};
 static uint8_t s_fall_to;
-static void (*s_landed)(uint8_t quarter_turns);
+static void (*s_landed)(uint8_t quarter_turns, bool settled);
 
-void ui_kuboli_set_landed_cb(void (*cb)(uint8_t quarter_turns))
+void ui_kuboli_set_landed_cb(void (*cb)(uint8_t quarter_turns, bool settled))
 {
     s_landed = cb;
 }
@@ -1498,6 +1498,9 @@ static void land_done(lv_anim_t *a)
 {
     (void)a;
     apply_size(); /* exact size and position again */
+    if (s_landed) {
+        s_landed(k.orient, true);
+    }
 }
 
 static void tip_done(lv_anim_t *a)
@@ -1523,7 +1526,7 @@ static void tip_done(lv_anim_t *a)
     anim(k.streak[0], set_streaks, 1000, 0, STREAK_FADE_MS, 0, false, lv_anim_path_ease_out);
     anim(k.impact[0], set_impact, 1000, 0, IMPACT_MS, 0, false, lv_anim_path_ease_in);
     if (s_landed) {
-        s_landed(k.orient);
+        s_landed(k.orient, false);
     }
 }
 
