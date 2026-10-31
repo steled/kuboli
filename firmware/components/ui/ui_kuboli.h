@@ -65,6 +65,10 @@ void ui_kuboli_set_teeth(bool due);
 /* Fallen onto a side (user, 2026-10-19): the face turns by quarter turns clockwise (0 upright,
  * 1 lying on its left side, 2 on its head, 3 on its right side) with a little plop. */
 void ui_kuboli_set_orient(uint8_t quarter_turns);
+/* Costumes for special days (user, 2026-10-31), shown unless it is the birthday: Halloween is a
+ * witch hat with two bats; cape: the cape behind Kuboli as well (Halloween 2026 only, user). */
+typedef enum { UI_COSTUME_NONE = 0, UI_COSTUME_HALLOWEEN } ui_costume_t;
+void ui_kuboli_set_costume(ui_costume_t costume, bool cape);
 /* Called when it lands after falling over (settled false: the impact, the plop belongs here, not
  * to the start of the tip) and when the landing has finished (settled true). */
 void ui_kuboli_set_landed_cb(void (*cb)(uint8_t quarter_turns, bool settled));
@@ -97,7 +101,8 @@ void ui_kuboli_set_blink(bool on);
 /* Simulator checks (ADR 0019): where Kubolis parts are on the screen; NULL = hidden. */
 typedef struct {
     lv_obj_t *body, *hat, *curl, *eye[2], *mouth, *ear[2], *box, *cake;
-    lv_obj_t *streak[3], *impact[3]; /* falling over: speed streaks, impact lines */
+    lv_obj_t *streak[3], *impact[3];    /* falling over: speed streaks, impact lines */
+    lv_obj_t *witch, *bat[2], *cape[2]; /* Halloween: hat, bats, the cape's side parts */
     pet_stage_t stage;
     pet_theme_t theme;
     uint8_t orient; /* face turned by quarter turns clockwise */

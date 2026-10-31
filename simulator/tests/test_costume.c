@@ -1,0 +1,117 @@
+/* Costumes for special days (user, 2026-10-31): Halloween first. */
+#include <stdio.h>
+
+#include "sim.h"
+#include "timeutil.h"
+#include "ui_kuboli.h"
+
+/* local time in Germany at the end of October (CET, UTC+1) */
+static int64_t local_cet(int year, int month, int day, int hour)
+{
+    const timeutil_civil_t c = {
+        .year = year, .month = (uint8_t)month, .day = (uint8_t)day, .hour = (uint8_t)hour};
+    return timeutil_to_utc(&c) - 3600;
+}
+
+/* a pet of this stage, hatched relative to the simulated clock (so it is not due to grow) */
+static pet_state_t pet_at_stage(int stage)
+{
+    static const int k_age[3] = {1, 10, 40};
+    pet_state_t s = pet_with(k_age[stage], 80, 80, 80, 80, false);
+    s.grown = (uint8_t)(stage + 1);
+    s.hatch_utc = sim_now() - (int64_t)k_age[stage] * 86400 - 3 * 3600;
+    s.age_s = sim_now() - s.hatch_utc;
+    s.last_utc = sim_now();
+    return s;
+}
+
+static bool overlap(const lv_area_t *a, const lv_area_t *b)
+{
+    return a->x1 <= b->x2 && b->x1 <= a->x2 && a->y1 <= b->y2 && b->y1 <= a->y2;
+}
+
+static int shown2(lv_obj_t *const *o)
+{
+    return (o[0] != NULL) + (o[1] != NULL);
+}
+
+SIM_TEST(halloween)
+{
+    static const char *const k_name[3] = {"baby", "kind", "gross"};
+    for (int stage = 0; stage < 3; stage++) {
+        at(local_cet(2026, 10, 31, 10));
+        pet_state_t s = pet_at_stage(stage);
+        set_pet(&s);
+        tilt_for(0, 1000, 0, 1500);
+        run_for(500);
+        char name[48];
+        snprintf(name, sizeof(name), "70-halloween-%s", k_name[stage]);
+        shot(name);
+        check_kuboli(name, 0);
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        EXPECT(p.witch && shown2(p.bat) == 2 && shown2(p.cape) == 2 && !p.hat,
+               "%s: not hat, two bats and the cape on Halloween 2026", k_name[stage]);
+        if (!p.witch || !p.body) {
+            continue;
+        }
+        lv_area_t b, h;
+        lv_obj_get_coords(p.body, &b);
+        lv_obj_get_coords(p.witch, &h);
+        const int32_t sz = lv_area_get_width(&b);
+        /* on the head and in the middle: not out over the right edge (user, on the mockup) */
+        EXPECT(h.y2 <= b.y1 + sz / 5 && h.y2 >= b.y1 - sz / 10, "%s: the hat is not on the head",
+               k_name[stage]);
+        EXPECT(h.x1 >= b.x1 && h.x2 <= b.x2 + sz / 10, "%s: the hat sticks out over the edge",
+               k_name[stage]);
+        for (int i = 0; i < 2; i++) {
+            lv_area_t a;
+            lv_obj_get_coords(p.bat[i], &a);
+            EXPECT(!overlap(&a, &b), "%s: bat %d covers Kuboli", k_name[stage], i);
+            EXPECT(a.x1 >= 0 && a.x2 < 480 && a.y1 >= 0 && a.y2 < 480, "%s: bat %d off the screen",
+                   k_name[stage], i);
+            lv_obj_get_coords(p.cape[i], &a);
+            EXPECT(i == 0 ? a.x1 < b.x1 : a.x2 > b.x2, "%s: cape part %d not beside Kuboli",
+                   k_name[stage], i);
+        }
+    }
+
+    /* fallen onto its right side: the hat turns with it, the cape is not shown */
+    tilt_for(-1000, 0, 0, 3000);
+    run_for(1500);
+    shot("70a-halloween-umgefallen");
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.orient == 3 && p.witch && shown2(p.cape) == 0, "fallen over: not hat without cape");
+    tilt_for(0, 1000, 0, 3000);
+
+    /* next year: hat and bats, no cape (user: the cape for this Halloween only) */
+    at(local_cet(2027, 10, 31, 10));
+    pet_state_t s = pet_at_stage(2);
+    set_pet(&s);
+    run_for(1500);
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.witch && shown2(p.bat) == 2 && shown2(p.cape) == 0, "2027: not hat and bats only");
+    shot("70b-halloween-2027");
+
+    /* the day after: no costume */
+    at(local_cet(2026, 11, 1, 10));
+    run_for(1500);
+    ui_kuboli_debug_parts(&p);
+    EXPECT(!p.witch && shown2(p.bat) == 0 && shown2(p.cape) == 0, "costume on 1 November");
+}
+
+/* a birthday on Halloween: the party hat wins */
+SIM_TEST(halloween_birthday)
+{
+    at(local_cet(2026, 10, 31, 10));
+    pet_state_t s = pet_at_stage(0);
+    s.hatch_utc = local_cet(2026, 10, 24, 9); /* one week old today */
+    s.age_s = sim_now() - s.hatch_utc;
+    set_pet(&s);
+    ui_debug_reset_birthday();
+    run_for(1500);
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.hat && !p.witch && shown2(p.bat) == 0, "on its birthday not the party hat");
+}

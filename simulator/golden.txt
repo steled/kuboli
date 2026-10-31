@@ -77,7 +77,7 @@
 12d-eltern-sterne c087a91caf705456
 12e-neues-kuboli-geschenk 5964b647a4ffa2d0
 12f-eltern-timer-laeuft f27e07f260c00c76
-13-admin b9ff592f8a790fc6
+13-admin b98ca06eefa770c8
 14a-pin-seite b0e71a6858c6fb68
 14b-pin-neu 6f5a00cf621435b1
 14c-pin-leicht 9951a02054a6748a
@@ -136,6 +136,11 @@
 60f-nachtlicht-mond-oben 22ba44abb510e1ac
 60g-nachtlicht-aus-hellem-bildschirm d1200a2ef67a34b7
 60h-nachtlicht-nach-apfel d1200a2ef67a34b7
+70-halloween-baby 4f88b99c2ffc6bbc
+70-halloween-gross df8cda8f5829c2a5
+70-halloween-kind befa9dd2a6411cf1
+70a-halloween-umgefallen da7dcd4c8f019c3b
+70b-halloween-2027 11de9c58544b3753
 i-akku-brush 2d529ddc693ff2c2
 i-akku-feed da0c5a1475c3dca0
 i-akku-hold 5b63a4b1a5c88fa3

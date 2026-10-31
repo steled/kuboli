@@ -22,6 +22,14 @@ SIZES = (40, 64)  # needs bar / thought bubble, action buttons
 # dragged items (feed and wash by dragging): drawn at this size instead of scaling at run time,
 # which cost ~10 ms per frame in the software renderer (measured 2026-10-18)
 # 24: the star diary in the parents' menu (2026-10-29)
+# only these sizes (no 40/64): a number is a square, (w, h) a tall part
+# Halloween (user, 2026-10-31): the witch hat about 0.6 of the body (150/185/215 px per stage),
+# the cape's side parts 0.36 x 1.30 of it
+ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
+              "witchhat_band": (96, 112, 128), "witchhat_buckle": (96, 112, 128), "bat": (40,),
+              "cape_l": ((54, 195), (67, 240), (77, 280)), "cape_r": ((54, 195), (67, 240), (77, 280)),
+              "cape_l_lining": ((54, 195), (67, 240), (77, 280)),
+              "cape_r_lining": ((54, 195), (67, 240), (77, 280))}
 EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
 
 
@@ -33,11 +41,12 @@ def build(lvgl: pathlib.Path, out: pathlib.Path) -> list[str]:
     names = []
     with tempfile.TemporaryDirectory() as tmp:
         for svg in sorted(SRC.glob("*.svg")):
-            for size in SIZES + EXTRA_SIZES.get(svg.stem, ()):
-                name = f"icon_{svg.stem}_{size}"
+            for size in ONLY_SIZES.get(svg.stem, SIZES + EXTRA_SIZES.get(svg.stem, ())):
+                w, h = size if isinstance(size, tuple) else (size, size)
+                name = f"icon_{svg.stem}_{size[1] if isinstance(size, tuple) else size}"
                 png = pathlib.Path(tmp) / f"{name}.png"
-                cairosvg.svg2png(url=str(svg), write_to=str(png), output_width=size,
-                                 output_height=size)
+                cairosvg.svg2png(url=str(svg), write_to=str(png), output_width=w,
+                                 output_height=h)
                 subprocess.run([sys.executable, str(script), "--ofmt", "C", "--cf", "A8",
                                 "--name", name, "-o", str(out), str(png)], check=True,
                                stdout=subprocess.DEVNULL)

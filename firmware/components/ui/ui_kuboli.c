@@ -47,6 +47,15 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define CHEWS 3
 #define UI_COLOR_CRUMB UI_COLOR_SATIETY /* bits of apple peel */
 #define UI_COLOR_STREAK 0xFFE3A3        /* speed streaks and impact lines, a light body colour */
+/* Halloween (user, 2026-10-31, after a mockup): dark purple hat with a light rim, orange band,
+ * yellow buckle, light purple bats; the cape lighter than the hat so it shows on black */
+#define UI_COLOR_WITCH 0x3B2A5A
+#define UI_COLOR_WITCH_RIM 0x7A5BB5
+#define UI_COLOR_WITCH_BAND 0xFF9A3C
+#define UI_COLOR_WITCH_BUCKLE 0xFFD84A
+#define UI_COLOR_BAT 0x8E6BD8
+#define UI_COLOR_CAPE 0x4A3570
+#define WITCH_LAYERS 4 /* rim, hat, band, buckle */
 #define STREAKS 3
 #define UI_COLOR_DIRT 0x5A3418 /* muddy brown */
 #define GAZE_EYE_MAX 70        /* eyes move up to 7 % of the body size */
@@ -111,6 +120,9 @@ static struct {
         *spark[2], *mouth, *mouth_o, *bubble, *bubble_icon, *cheek[2], *curl;
     lv_obj_t *zzz, *heart[HEARTS], *dirt_spot[DIRT_SPOTS], *crumb[CRUMBS];
     lv_obj_t *streak[STREAKS], *impact[STREAKS]; /* falling over (user, 2026-10-29) */
+    lv_obj_t *witch[WITCH_LAYERS], *bat[2], *cape[2], *cape_lining[2]; /* Halloween */
+    ui_costume_t costume;
+    bool cape_on;    /* the cape as well (Halloween 2026 only, user) */
     lv_obj_t *touch; /* stroking = touching Kuboli; leaves out the room for raised hands */
     lv_timer_t *blink, *react_end, *glide;
     int32_t size;
@@ -544,6 +556,83 @@ static void above_right(lv_obj_t *o, int32_t dx, int32_t dy)
                    BODY_Y - lv_obj_get_height(o) + dy);
 }
 
+/* Halloween (user, 2026-10-31): the witch hat sits in the middle of the head (on the mockup it
+ * stuck out over the right edge of the baby) and turns with the face like the party hat; two
+ * bats hover beside Kuboli; the cape's side parts with their collar points stand behind it,
+ * upright only (turning such big pictures costs too much drawing on the board). */
+static void costume_layout(void)
+{
+    const int32_t s = k.size;
+    const bool on = k.costume == UI_COSTUME_HALLOWEEN && !k.gift && !k.party;
+    static const lv_image_dsc_t *const k_hat[PET_STAGE_COUNT][WITCH_LAYERS] = {
+        {&icon_witchhat_rim_96, &icon_witchhat_96, &icon_witchhat_band_96,
+         &icon_witchhat_buckle_96},
+        {&icon_witchhat_rim_112, &icon_witchhat_112, &icon_witchhat_band_112,
+         &icon_witchhat_buckle_112},
+        {&icon_witchhat_rim_128, &icon_witchhat_128, &icon_witchhat_band_128,
+         &icon_witchhat_buckle_128},
+    };
+    for (int i = 0; i < WITCH_LAYERS; i++) {
+        const lv_image_dsc_t *img = k_hat[k.stage][i];
+        const int32_t hw = (int32_t)img->header.w, hh = (int32_t)img->header.h;
+        lv_image_set_src(k.witch[i], img);
+        /* the brim (at 84 % of the picture) on the top edge */
+        place_part_at(k.witch[i], s / 2 - hw / 2 + REL(s, 40), -hh * 84 / 100, hw, hh, BODY_X,
+                      BODY_Y);
+        lv_image_set_pivot(k.witch[i], hw / 2, hh / 2);
+        lv_image_set_rotation(k.witch[i], k.orient * 900);
+        lv_obj_set_hidden(k.witch[i], !on);
+    }
+    /* the bats beside it, upper left and right of the middle, clear of the body */
+    lv_obj_set_pos(k.bat[0], BODY_X - REL(s, 550), BODY_Y - REL(s, 50));
+    lv_obj_set_pos(k.bat[1], BODY_X + s + REL(s, 300), BODY_Y + REL(s, 400));
+    for (int i = 0; i < 2; i++) {
+        lv_obj_set_hidden(k.bat[i], !on);
+    }
+    static const lv_image_dsc_t *const k_cape[PET_STAGE_COUNT][4] = {
+        {&icon_cape_l_195, &icon_cape_r_195, &icon_cape_l_lining_195, &icon_cape_r_lining_195},
+        {&icon_cape_l_240, &icon_cape_r_240, &icon_cape_l_lining_240, &icon_cape_r_lining_240},
+        {&icon_cape_l_280, &icon_cape_r_280, &icon_cape_l_lining_280, &icon_cape_r_lining_280},
+    };
+    const bool cape = on && k.cape_on && k.orient == 0;
+    for (int i = 0; i < 2; i++) {
+        const lv_image_dsc_t *img = k_cape[k.stage][i];
+        /* 0.36 x 1.30 of the body, from 0.12 above its top; outwards by 0.30 */
+        const int32_t x = i == 0 ? BODY_X - REL(s, 300) : BODY_X + s - REL(s, 60);
+        lv_image_set_src(k.cape[i], img);
+        lv_image_set_src(k.cape_lining[i], k_cape[k.stage][2 + i]);
+        lv_obj_set_pos(k.cape[i], x, BODY_Y - REL(s, 120));
+        lv_obj_set_pos(k.cape_lining[i], x, BODY_Y - REL(s, 120));
+        lv_obj_set_hidden(k.cape[i], !cape);
+        lv_obj_set_hidden(k.cape_lining[i], !cape);
+    }
+}
+
+static void bats_fly(bool on)
+{
+    for (int i = 0; i < 2; i++) {
+        lv_anim_delete(k.bat[i], set_ty);
+        set_ty(k.bat[i], 0);
+        if (on) { /* hovering up and down, each at its own pace */
+            anim(k.bat[i], set_ty, -6, 6, i ? 1900 : 1500, LV_ANIM_REPEAT_INFINITE, true,
+                 lv_anim_path_ease_in_out);
+        }
+    }
+}
+
+static void apply_size(void);
+
+void ui_kuboli_set_costume(ui_costume_t costume, bool cape)
+{
+    if (!k.initialized || (costume == k.costume && cape == k.cape_on)) {
+        return;
+    }
+    k.costume = costume;
+    k.cape_on = cape;
+    apply_size();
+    bats_fly(costume != UI_COSTUME_NONE);
+}
+
 static void apply_size(void)
 {
     const int32_t s = k.size = k_body_size[k.stage];
@@ -597,8 +686,11 @@ static void apply_size(void)
     } else {
         lv_obj_set_hidden(k.hat, true);
     }
-    /* the baby keeps its curl under the party hat (user, 2026-10-21) */
-    if (k_face[k.stage].curl && !k.gift && k_theme[k.theme].ears == EARS_NONE) {
+    costume_layout();
+    /* the baby keeps its curl under the party hat (user, 2026-10-21); under the witch hat it
+     * may hide (user, 2026-10-31) */
+    if (k_face[k.stage].curl && !k.gift && k_theme[k.theme].ears == EARS_NONE &&
+        lv_obj_is_hidden(k.witch[1])) {
         lv_obj_set_hidden(k.curl, false);
     } else {
         lv_obj_set_hidden(k.curl, true);
@@ -659,6 +751,17 @@ static lv_obj_t *plain(lv_obj_t *parent, uint32_t color)
     return o;
 }
 
+/* one recoloured costume part in the root, hidden until a costume shows it */
+static lv_obj_t *costume_image(uint32_t color)
+{
+    lv_obj_t *o = lv_image_create(k.root);
+    lv_obj_set_style_image_recolor(o, lv_color_hex(color), 0);
+    lv_obj_set_style_image_recolor_opa(o, LV_OPA_COVER, 0);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_hidden(o, true);
+    return o;
+}
+
 lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
 {
     k.root = lv_obj_create(parent);
@@ -672,6 +775,10 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
 
     /* the "glow" of the logo: a faint larger shape behind the body. A real shadow (blur) costs
      * ~70 ms per frame in the software renderer on the ESP32-S3 (measured, docs/hardware.md). */
+    for (int i = 0; i < 2; i++) { /* the Halloween cape, behind everything */
+        k.cape[i] = costume_image(UI_COLOR_CAPE);
+        k.cape_lining[i] = costume_image(UI_COLOR_WITCH_BAND);
+    }
     k.halo = plain(k.root, UI_COLOR_BODY_BOTTOM);
     lv_obj_set_style_bg_opa(k.halo, HALO_OPA, 0);
     /* temporary arms for greeting (user idea), behind the body until they are needed; each
@@ -810,6 +917,15 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_obj_set_style_image_recolor_opa(k.hat, LV_OPA_COVER, 0);
     lv_obj_set_clickable(k.hat, false);
     lv_obj_set_hidden(k.hat, true);
+    static const uint32_t k_witch_color[WITCH_LAYERS] = {
+        UI_COLOR_WITCH_RIM, UI_COLOR_WITCH, UI_COLOR_WITCH_BAND, UI_COLOR_WITCH_BUCKLE};
+    for (int i = 0; i < WITCH_LAYERS; i++) { /* the Halloween witch hat, layer by layer */
+        k.witch[i] = costume_image(k_witch_color[i]);
+    }
+    for (int i = 0; i < 2; i++) {
+        k.bat[i] = costume_image(UI_COLOR_BAT);
+        lv_image_set_src(k.bat[i], &icon_bat_40);
+    }
 
     k.box = lv_obj_create(k.root); /* pre-stage gift box, hidden once unwrapped */
     lv_obj_remove_style_all(k.box);
@@ -1800,6 +1916,9 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .mouth = shown(k.mouth) ? k.mouth : shown(k.mouth_o),
         .box = gift ? shown(k.box) : NULL,
         .cake = shown(k.cake),
+        .witch = shown(k.witch[1]),
+        .bat = {shown(k.bat[0]), shown(k.bat[1])},
+        .cape = {shown(k.cape[0]), shown(k.cape[1])},
         .streak = {shown(k.streak[0]), shown(k.streak[1]), shown(k.streak[2])},
         .impact = {shown(k.impact[0]), shown(k.impact[1]), shown(k.impact[2])},
         .stage = k.stage,

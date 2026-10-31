@@ -149,10 +149,21 @@ void check_kuboli(const char *ctx, int want_hat)
         CHECK(lv_image_get_rotation(p.hat) == p.orient * 900,
               "the hat is not turned with the face");
     }
-    /* the baby's curl (also under the hat, user 2026-10-21), not with theme ears */
+    if (p.witch) { /* the Halloween witch hat (user, 2026-10-31): as the party hat */
+        lv_area_t h;
+        lv_obj_get_coords(p.witch, &h);
+        const fpt_t c = face_point(p.witch);
+        const int32_t hs = lv_area_get_height(&h);
+        CHECK(c.y < top && c.y > top - hs, "the witch hat is not on the head (%d)", (int)c.y);
+        CHECK(c.x > -s / 2 && c.x < s / 2, "the witch hat is beside the head (%d)", (int)c.x);
+        CHECK(lv_image_get_rotation(p.witch) == p.orient * 900,
+              "the witch hat is not turned with the face");
+    }
+    /* the baby's curl (also under the party hat, user 2026-10-21; under the witch hat it may
+     * hide, user 2026-10-31), not with theme ears */
     const bool ears =
         p.theme == PET_THEME_HAMSTER || p.theme == PET_THEME_KITTEN || p.theme == PET_THEME_PUPPY;
-    const bool want_curl = p.stage == PET_STAGE_BABY && !ears;
+    const bool want_curl = p.stage == PET_STAGE_BABY && !ears && !p.witch;
     CHECK(!want_curl == !p.curl, "the curl is %s", p.curl ? "shown" : "missing");
     if (p.curl) {
         const fpt_t c = face_point(p.curl);
