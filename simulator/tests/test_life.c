@@ -1,5 +1,6 @@
 /* Gift box, moods, turning over and the reactions (ADR 0019). */
 #include <stdio.h>
+#include <string.h>
 
 #include "sim.h"
 #include "ui_kuboli.h"
@@ -186,6 +187,29 @@ SIM_TEST(turning_keeps_screen_on)
     ui_kuboli_parts_t p;
     ui_kuboli_debug_parts(&p);
     EXPECT(p.orient == 2, "it did not fall onto its head");
+}
+
+/* Back on its feet after falling onto its head (user, 2026-10-31): the plop, then the relieved
+ * "ooh" as when turned back before the fall. */
+SIM_TEST(head_back_relief)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    set_pet(&s);
+    run_for(1500);
+    tilt_for(0, -1000, 0, 3000); /* onto its head, fallen */
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.orient == 2, "it did not fall onto its head");
+    for (int t = 0; t < 5000 && !kuboli_settled(); t += 100) {
+        tilt_for(0, -1000, 0, 100);
+    }
+    trace_clear();
+    tilt_for(0, 1000, 0, 3000); /* turned back: falls onto its feet */
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.orient == 0, "it did not get back onto its feet");
+    const char *t = trace_text();
+    const char *plop = strstr(t, "sound giggle"), *ooh = strstr(t, "sound happy");
+    EXPECT(plop && ooh && plop < ooh, "not the plop and then the relieved ooh:\n%s", t);
 }
 
 SIM_TEST(reactions)

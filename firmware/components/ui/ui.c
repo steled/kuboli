@@ -118,6 +118,9 @@ static struct {
     bool ready; /* ui_init() done; inputs before that are ignored */
     bool screen_on, night, brightness_set, controls_shown;
     uint32_t turned_tick; /* Kuboli was last turned onto another edge (keeps the screen on) */
+    uint32_t last_relief; /* the relieved "ooh" when off its head, at most every 30 s */
+    bool relieved;        /* last_relief is set (the first one may come right after boot) */
+    uint8_t fell_from;    /* the orientation it last fell over from */
     uint8_t nl_level;     /* night light: 0 off, 1..3 */
     bool nl_fading, nl_root_was_hidden, nl_changing, nl_shown;
     bool nl_forced;    /* power measurement: the night light by day (ui_debug_nightlight) */
@@ -177,10 +180,25 @@ static void sound(ui_sound_t s)
 /* fallen over: the plop on landing (user, 2026-10-30: at the start of the slower tip it came
  * half a second early); back on its feet as well (user, 2026-10-31: turned back it was silent,
  * since falling over after 1 s leaves no time for the relief giggle) */
+static bool relief_due(void)
+{
+    if (u.relieved && lv_tick_elaps(u.last_relief) < UPSIDE_GIGGLE_MS) {
+        return false;
+    }
+    u.relieved = true;
+    u.last_relief = lv_tick_get();
+    return true;
+}
+
 static void landed_cb(uint8_t quarter_turns)
 {
-    (void)quarter_turns;
     sound(UI_SOUND_GIGGLE);
+    /* back on its feet from its head: relieved, as when turned back before the fall (user,
+     * 2026-10-31: the "ooh" was missing since it falls onto its head after 1.5 s) */
+    if (quarter_turns == 0 && u.fell_from == 2 && relief_due()) {
+        ui_kuboli_react(UI_REACT_PET);
+        sound(UI_SOUND_HAPPY);
+    }
 }
 
 static void sound_later_cb(lv_timer_t *t)
@@ -2558,7 +2576,6 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
     static int32_t sx, sy, ssx, ssy, base_y, shown_x, shown_y, shown_sx, shown_sy;
     static bool have_base, upside;
     static uint8_t upside_count;
-    static uint32_t last_giggle;
     int32_t tx = 0, ty = 0, tsx = 0, tsy = 0;
     const int64_t mag2 = (int64_t)x_mg * x_mg + (int64_t)y_mg * y_mg + (int64_t)z_mg * z_mg;
     const bool active = u.screen_on && !u.s.asleep && mag2 > 250000; /* skip free fall */
@@ -2605,6 +2622,7 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
                              : ((cand - orient) & 3) == 2 ? FALL_HEAD_SAMPLES
                                                           : FALL_SAMPLES;
         if (cand_count >= need) {
+            u.fell_from = orient;
             orient = cand;
             if (upside) { /* settled on the new floor (also back upright): no more surprise */
                 upside = false;
@@ -2633,8 +2651,7 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
         if (upside) {
             upside = false;
             ui_kuboli_set_upside(false);
-            if (active && lv_tick_elaps(last_giggle) >= UPSIDE_GIGGLE_MS) {
-                last_giggle = lv_tick_get();
+            if (active && relief_due()) {
                 ui_kuboli_react(UI_REACT_PET);
                 sound(UI_SOUND_HAPPY);
             }
