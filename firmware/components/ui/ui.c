@@ -175,12 +175,12 @@ static void sound(ui_sound_t s)
 }
 
 /* fallen over: the plop on landing (user, 2026-10-30: at the start of the slower tip it came
- * half a second early); getting back up is quiet, as before */
+ * half a second early); back on its feet as well (user, 2026-10-31: turned back it was silent,
+ * since falling over after 1 s leaves no time for the relief giggle) */
 static void landed_cb(uint8_t quarter_turns)
 {
-    if (quarter_turns != 0) {
-        sound(UI_SOUND_GIGGLE);
-    }
+    (void)quarter_turns;
+    sound(UI_SOUND_GIGGLE);
 }
 
 static void sound_later_cb(lv_timer_t *t)

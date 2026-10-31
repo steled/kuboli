@@ -302,7 +302,9 @@ static void plat_volume(void *ctx, uint8_t volume)
 static void plat_sound(void *ctx, ui_sound_t s)
 {
     (void)ctx;
-    xQueueSend(s_sounds, &s, 0); /* never block the LVGL task */
+    if (xQueueSend(s_sounds, &s, 0) != pdTRUE) { /* never block the LVGL task */
+        ESP_LOGW(TAG, "sound %d dropped: queue full", (int)s);
+    }
 }
 
 /* Plays queued UI sounds; tones block, so they run here and not in the LVGL task. */
@@ -333,9 +335,15 @@ static void sound_task(void *arg)
             if (s == UI_SOUND_CALL) {
                 board_audio_set_volume(s_volume * 3 / 4); /* the call is deliberately soft */
             }
-            for (int i = 0; i < 3 && k_tunes[s].f[i]; i++) {
-                board_audio_tone(k_tunes[s].f[i], k_tunes[s].ms[i]);
+            /* which sounds play and how (2026-10-31: the plop onto the head went missing now
+             * and then on the board, never in the simulator) */
+            const int64_t t0 = esp_timer_get_time();
+            esp_err_t err = ESP_OK;
+            for (int i = 0; i < 3 && k_tunes[s].f[i] && err == ESP_OK; i++) {
+                err = board_audio_tone(k_tunes[s].f[i], k_tunes[s].ms[i]);
             }
+            ESP_LOGI(TAG, "sound %d: %s, %lld ms, volume %d", (int)s, esp_err_to_name(err),
+                     (long long)((esp_timer_get_time() - t0) / 1000), s_volume);
             if (s == UI_SOUND_CALL) {
                 board_audio_set_volume(s_volume);
             }

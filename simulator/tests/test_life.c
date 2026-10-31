@@ -129,8 +129,8 @@ static void fall_with_streaks(int16_t x, int16_t y, uint8_t to, const char *tip_
         landed = p.orient == to && shown_count(p.impact) == 3;
     }
     EXPECT(!early, "orient %u: the plop came before the landing", to);
-    EXPECT(to == 0 || traced("sound giggle"), "orient %u: no plop on landing:\n%s", to,
-           trace_text());
+    /* back on its feet too (user, 2026-10-31: turned back it stayed silent) */
+    EXPECT(traced("sound giggle"), "orient %u: no plop on landing:\n%s", to, trace_text());
     EXPECT(landed, "orient %u: no impact lines on landing", to);
     if (land_shot) {
         shot(land_shot);
