@@ -43,5 +43,10 @@ check "a normal build" 2 "$(run "$work/normal.log")"
 grep -qi "developer build" "$work/out" && n=yes || n=no
 check "it says a developer build is needed" yes "$n"
 
+# the scenarios against a pretend board
+python3 "$tools/tests/test_selftest_scenarios.py" >"$work/scen" 2>&1 && sc=0 || sc=$?
+cat "$work/scen"
+check "scenario tests" 0 "$sc"
+
 echo "$fails failed"
 [[ $fails -eq 0 ]]

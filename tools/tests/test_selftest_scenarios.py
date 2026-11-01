@@ -1,0 +1,86 @@
+"""tools/selftest.py's scenarios against a pretend board (ADR 0019 step 9)."""
+import importlib.util
+import os
+import sys
+
+spec = importlib.util.spec_from_file_location(
+    "selftest", os.path.join(os.path.dirname(__file__), "..", "selftest.py"))
+st = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(st)
+
+
+class FakeBoard:
+    """Answers each command with a canned text; drop: commands whose answer goes missing."""
+
+    def __init__(self, answers, drop=()):
+        self.answers, self.drop, self.out = answers, drop, []
+
+    def send(self, cmd):
+        if cmd not in self.drop:
+            self.out.append(self.answers.get(cmd, "W (1) usbcmd: ERR unknown command\n"))
+
+    def read(self):
+        return self.out.pop(0) if self.out else ""
+
+
+GOOD = {
+    "KEY 0 300": "I (1) usbcmd: OK KEY 0 300\n",
+    "SCREEN?": "I (2) usbcmd: OK SCREEN on, view home, buttons shown\n",
+    "DRAG 87 410 240 290 800": "I (3) ui: action feed full\nI (3) usbcmd: OK DRAG\n",
+    "TAP 240 250": "I (4) usbcmd: OK TAP 240 250\nI (4) kuboli: sound 3: ESP_OK, 248 ms\n",
+    "TILT -1000 0 0 10000": "I (5) ui: fell over 3\nI (6) kuboli: sound 3: ESP_OK\n",
+    "TILT 0 1000 0 2500": "I (7) ui: fell over 0\nI (8) kuboli: sound 3: ESP_OK\n",
+}
+
+fails = 0
+
+
+def check(name, want, got):
+    global fails
+    print(("ok    " if want == got else "FAIL  ") + name + ("" if want == got else f": {got}"))
+    fails += want != got
+
+
+n, report = st.run_scenarios(FakeBoard(GOOD), seconds=0.2, pause=0)
+check("all scenarios pass", 0, n)
+check("one line per scenario", len(st.SCENARIOS), len(report))
+
+broken = dict(GOOD, **{"TILT -1000 0 0 10000": "I (5) ui: fell over 0\n"})
+n, report = st.run_scenarios(FakeBoard(broken), seconds=0.2, pause=0)
+check("a wrong fall fails", 1, n)
+check("the failing scenario is named", True, any(r.startswith("FAIL  fall over") for r in report))
+
+n, report = st.run_scenarios(FakeBoard(GOOD, drop={"SCREEN?"}), seconds=0.2, pause=0)
+check("no screen answer fails every scenario", len(st.SCENARIOS), n)
+
+class LateBoard(FakeBoard):
+    """Switches the screen on only some time after the key, as the real board does."""
+
+    def __init__(self, answers, late):
+        super().__init__(answers)
+        self.late, self.asked = late, 0
+
+    def send(self, cmd):
+        if cmd == "SCREEN?":
+            self.asked += 1
+            on = self.asked > self.late
+            self.out.append(f"I (2) usbcmd: OK SCREEN {'on' if on else 'off'}, view home, "
+                            f"buttons {'shown' if on else 'hidden'}\n")
+        else:
+            super().send(cmd)
+
+
+n, report = st.run_scenarios(LateBoard(GOOD, late=1), seconds=1.2, pause=0)
+check("a late screen is asked again", 0, n)
+
+menu = dict(GOOD, **{"SCREEN?": "I (2) usbcmd: OK SCREEN on, view kids, buttons shown\n"})
+n, report = st.run_scenarios(FakeBoard(menu), seconds=0.2, pause=0)
+check("an open menu fails every scenario", len(st.SCENARIOS), n)
+check("it says what was open", True, "view kids" in report[1])
+
+n, report = st.run_scenarios(FakeBoard({}), seconds=0.2, pause=0)
+check("a normal build fails everything", len(st.SCENARIOS), n)
+check("it says why", True, "developer build" in report[0])
+
+print(f"{fails} failed")
+sys.exit(1 if fails else 0)

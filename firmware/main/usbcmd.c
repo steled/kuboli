@@ -7,6 +7,7 @@
 #include <string.h>
 
 #include "board_display.h"
+#include "board_keys.h"
 #include "board_pmu.h"
 #include "boardcheck.h"
 #include "crashinfo.h"
@@ -15,6 +16,7 @@
 #include "esp_pm.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "inject.h"
 #include "measure.h"
 #include "pet_core.h"
 #include "power.h"
@@ -101,10 +103,87 @@ static void report_diary_day(const pet_diary_day_t *e)
 /* Developer commands (phase 8 measurements and tests): only in a developer build
  * (tools/build.sh --dev). They act until the next reset, e.g. CHARGE 0 stops charging, so a
  * child's device does not have them (finding B4, docs/security-report.md). */
+/* Numbers of a command line, all within -lim..lim; false if anything else is in it. */
+static bool numbers(const char *args, int count, long *v, long lim)
+{
+    const char *p = args;
+    for (int i = 0; i < count; i++) {
+        char *end = NULL;
+        if (*p != ' ') {
+            return false;
+        }
+        v[i] = strtol(p + 1, &end, 10);
+        if (end == p + 1 || v[i] < -lim || v[i] > lim) {
+            return false;
+        }
+        p = end;
+    }
+    return *p == 0;
+}
+
+static bool on_screen(long x, long y)
+{
+    return x >= 0 && x < 480 && y >= 0 && y < 480;
+}
+
+/* Board self-test inputs (ADR 0019 step 9): touches, position and keys as if from outside. */
+static bool handle_inject(const char *line)
+{
+    long v[5];
+    if (strncmp(line, "TAP", 3) == 0 && numbers(line + 3, 2, v, 479) && on_screen(v[0], v[1])) {
+        inject_touch(true, (int16_t)v[0], (int16_t)v[1]);
+        vTaskDelay(pdMS_TO_TICKS(120)); /* a finger's tap; LVGL sees it even when busy */
+        inject_touch(false, 0, 0);      /* lifted where it was */
+        ESP_LOGI(TAG, "OK TAP %ld %ld", v[0], v[1]);
+        return true;
+    }
+    if (strncmp(line, "HOLD", 4) == 0 && numbers(line + 4, 3, v, 10000) && on_screen(v[0], v[1]) &&
+        v[2] > 0) {
+        inject_touch(true, (int16_t)v[0], (int16_t)v[1]);
+        vTaskDelay(pdMS_TO_TICKS(v[2]));
+        inject_touch(false, 0, 0); /* lifted where it was */
+        ESP_LOGI(TAG, "OK HOLD %ld %ld %ld", v[0], v[1], v[2]);
+        return true;
+    }
+    if (strncmp(line, "DRAG", 4) == 0 && numbers(line + 4, 5, v, 10000) && on_screen(v[0], v[1]) &&
+        on_screen(v[2], v[3]) && v[4] >= 20) {
+        const long steps = v[4] / 20; /* a point every 20 ms, like a finger */
+        for (long i = 0; i <= steps; i++) {
+            inject_touch(true, (int16_t)(v[0] + (v[2] - v[0]) * i / steps),
+                         (int16_t)(v[1] + (v[3] - v[1]) * i / steps));
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
+        inject_touch(false, 0, 0); /* lifted where it was */
+        ESP_LOGI(TAG, "OK DRAG %ld %ld %ld %ld %ld", v[0], v[1], v[2], v[3], v[4]);
+        return true;
+    }
+    if (strncmp(line, "TILT", 4) == 0 && numbers(line + 4, 4, v, 60000) && labs(v[0]) <= 4000 &&
+        labs(v[1]) <= 4000 && labs(v[2]) <= 4000 && v[3] > 0) {
+        inject_tilt((int16_t)v[0], (int16_t)v[1], (int16_t)v[2], (uint32_t)v[3]);
+        ESP_LOGI(TAG, "OK TILT %ld %ld %ld %ld", v[0], v[1], v[2], v[3]);
+        return true;
+    }
+    if (strncmp(line, "KEY", 3) == 0 && numbers(line + 3, 2, v, 10000) && v[0] >= 0 &&
+        v[0] < BOARD_KEY_COUNT && v[1] > 0) {
+        inject_key((int)v[0], (uint32_t)v[1]);
+        ESP_LOGI(TAG, "OK KEY %ld %ld", v[0], v[1]);
+        return true;
+    }
+    if (strcmp(line, "SCREEN?") == 0) {
+        ESP_LOGI(TAG, "OK SCREEN %s, view %s, buttons %s", ui_screen_is_on() ? "on" : "off",
+                 ui_view(), ui_controls_shown() ? "shown" : "hidden");
+        return true;
+    }
+    return false;
+}
+
 static bool handle_dev(const char *line)
 {
     if (strcmp(line, "SELFTEST") == 0) { /* board self-test (ADR 0019 step 9) */
         boardcheck_run();
+        return true;
+    }
+    if (handle_inject(line)) {
         return true;
     }
     if (strcmp(line, "SLEEPUSB 1") == 0 || strcmp(line, "SLEEPUSB 0") == 0) { /* measurement */

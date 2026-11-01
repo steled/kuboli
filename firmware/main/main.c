@@ -24,6 +24,7 @@
 #include "freertos/queue.h"
 #include "freertos/task.h"
 #include "gesture_shake.h"
+#include "inject.h"
 #include "persist.h"
 #include "pet_core.h"
 #include "power.h"
@@ -367,7 +368,7 @@ static void input_task(void *arg)
     bool armed = false;     /* lay still long enough: the next real movement is a pick-up */
     for (;;) {
         for (int k = 0; k < BOARD_KEY_COUNT; k++) {
-            bool p = board_key_pressed((board_key_t)k);
+            bool p = board_key_pressed((board_key_t)k) || inject_key_pressed(k);
             if (p && !was_pressed[k]) {
                 g_key_presses[k]++;
                 if (s_game && !ui_screen_is_on()) {
@@ -388,7 +389,8 @@ static void input_task(void *arg)
             was_pressed[k] = p;
         }
         board_imu_sample_t a;
-        if (board_imu_read(&a) == ESP_OK) {
+        if (board_imu_read(&a) == ESP_OK || inject_imu(&a)) {
+            inject_imu(&a); /* the self-test's position wins (ADR 0019 step 9) */
             g_imu = a;
             float mag =
                 sqrtf((float)a.x_mg * a.x_mg + (float)a.y_mg * a.y_mg + (float)a.z_mg * a.z_mg);

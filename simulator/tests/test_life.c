@@ -5,6 +5,9 @@
 #include "sim.h"
 #include "ui_kuboli.h"
 
+#define BTN_X(i) (240 + (2 * (i) - 3) * 102 / 2) /* the four buttons, apple first */
+#define BTN_Y 410
+
 /* pre-stage (user, 2026-10-19): a new Kuboli waits in a gift box that wiggles now and then; a tap
  * unwraps it: it shakes harder, the lid flies off and the baby hops out */
 SIM_TEST(gift_box)
@@ -181,6 +184,13 @@ SIM_TEST(turning_keeps_screen_on)
 {
     pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
     set_pet(&s);
+    trace_clear();
+    run_for(UI_SCREEN_TIMEOUT_MS + 1000); /* the screen state is in the trace (self-test) */
+    EXPECT(traced("screen off") && !sim_display_on(), "no 'screen off' in the trace");
+    run_for(1000);
+    ui_input_activity();
+    run_for(300);
+    EXPECT(traced("screen on"), "no 'screen on' in the trace");
     run_for(29000);
     EXPECT(sim_display_on(), "dark before the test");
     for (int t = 0; t < 8000; t += 100) {
@@ -306,6 +316,37 @@ SIM_TEST(layout_during_a_shake)
         check_screen(name);
     }
     shot("08c-zzz-nach-wackeln");
+}
+
+/* the open view, for the board self-test: its scenarios start on Kuboli's home screen and say
+ * what was open instead (ADR 0019 step 9) */
+SIM_TEST(view_names)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    s.stars = 1;
+    set_pet(&s);
+    ui_input_activity();
+    run_for(300);
+    EXPECT(strcmp(ui_view(), "home") == 0, "view %s, not home", ui_view());
+    EXPECT(ui_controls_shown(), "the buttons are hidden after a key");
+    run_for(9000); /* the buttons fade out after 8 s; the next tap only shows them */
+    EXPECT(!ui_controls_shown(), "the buttons are still shown after 9 s");
+    ui_input_activity();
+    EXPECT(ui_controls_shown(), "a key did not show the buttons");
+    ui_debug_open_parents();
+    run_for(300);
+    EXPECT(strcmp(ui_view(), "parents") == 0, "view %s, not parents", ui_view());
+    ui_debug_close_parents();
+    run_for(300);
+    tap(240, 17); /* the star counter */
+    run_for(400);
+    EXPECT(strcmp(ui_view(), "kids") == 0, "view %s, not kids", ui_view());
+    run_for(UI_SCREEN_TIMEOUT_MS + 2000); /* dark closes it */
+    ui_input_activity();
+    run_for(300);
+    tap(BTN_X(1), BTN_Y); /* the ball button */
+    run_for(400);
+    EXPECT(strcmp(ui_view(), "game") == 0, "view %s, not game", ui_view());
 }
 
 /* falling over goes by time, not by samples: the board delivers fewer while drawing keeps the

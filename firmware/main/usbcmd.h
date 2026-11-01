@@ -19,6 +19,9 @@
  *                             (measure.h), then everything as before
  *   ALDO1 0|1, RAILS 0, DEEP  phase 8 tests: PMU outputs, deep sleep at the next check
  *   SELFTEST                  board self-test, one line per part (boardcheck.h, tools/selftest.py)
+ *   TAP x y, HOLD x y ms, DRAG x0 y0 x1 y1 ms    a finger on the screen (pixels)
+ *   TILT x y z ms             the position in mg, for a while; KEY n ms: key n held
+ *   SCREEN?                   whether the screen is on, the open view (ui_view), the buttons
  * Replies are log lines "usbcmd: OK ..." or "usbcmd: ERR ...". No network involved. */
 void usbcmd_start(void (*set_utc)(int64_t utc), int64_t (*now_utc)(void));
 

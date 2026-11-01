@@ -119,6 +119,11 @@ void ui_background_tick(void);
 /* true while the parents' timer runs or rings: the background tick should be frequent */
 bool ui_timer_active(void);
 bool ui_screen_is_on(void);
+/* What is open (board self-test, ADR 0019 step 9): "home", "parents", "pin", "kids", "game"
+ * or "nightlight". */
+const char *ui_view(void);
+/* the buttons are shown; hidden, a tap only shows them again */
+bool ui_controls_shown(void);
 /* How long the screen must be dark before panel and touch go to deep sleep (waking then takes
  * about 1.4 s): 30 min by day, 2 min in the night rest (user, 2026-10-29). */
 #define UI_DEEP_AFTER_DAY_MS (30u * 60 * 1000)

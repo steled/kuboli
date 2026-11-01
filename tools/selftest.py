@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Board self-test (ADR 0019 step 9): asks Kuboli to check its parts and shows the result.
+"""Board self-test (ADR 0019 step 9): checks Kuboli's parts, then plays a few things through
+on the real board (touches, position, keys over USB) and follows its trace.
 
-    ~/.venvs/esptool/bin/python tools/selftest.py [PORT]     default /dev/ttyACM0
-    python3 tools/selftest.py --parse LOGFILE               read a saved answer (tests)
+    ~/.venvs/esptool/bin/python tools/selftest.py [PORT] [--hardware-only]
+    python3 tools/selftest.py --parse LOGFILE               read a saved hardware answer (tests)
 
-Needs a developer build on the board (tools/build.sh --dev): SELFTEST is a developer command.
-Exit status: 0 all passed, 1 a check failed, 2 no complete answer.
+Needs a developer build on the board (tools/build.sh --dev). Never on a child's device: the
+scenarios feed, tickle and turn Kuboli. Exit status: 0 all passed, 1 a check failed, 2 no
+complete answer.
 """
 import os
 import re
@@ -15,9 +17,34 @@ import time
 LINE = re.compile(r"SELFTEST (?P<name>.+?) (?P<res>PASS|FAIL|SKIP) (?P<detail>.*)$")
 DONE = re.compile(r"SELFTEST DONE (?P<failed>\d+) failed")
 
+# sounds as the board logs them ("sound N: ..."), ui.h ui_sound_t
+SOUND_HAPPY, SOUND_GIGGLE = 2, 3
+
+# The scenarios: (name, steps); a step sends a command and waits for a pattern in what the board
+# says after it (a step marked POLL sends its command again until the pattern comes). Screen
+# points: the buttons at the bottom (apple left), Kuboli in the middle.
+POLL = "poll"
+# as a child would: a key first, until the screen is on with Kuboli's home and its buttons (the
+# board handles the key after its answer; a tap on a dark screen does not wake it, the first tap
+# after the buttons faded only shows them again; board, 2026-11-01)
+READY = [("KEY 0 300", r"OK KEY"),
+         ("SCREEN?", r"OK SCREEN on, view home, buttons shown", POLL)]
+SCENARIOS = [
+    ("wake", READY),
+    ("feed", READY + [("DRAG 87 410 240 290 800", r"ui: action feed \w+")]),
+    ("tickle", READY + [("TAP 240 250", r"OK TAP"), ("TAP 240 250", r"OK TAP"),
+                        ("TAP 240 250", rf"sound {SOUND_GIGGLE}:")]),
+    # held longer than the scenario: once it ends, the real (flat) sensor counts as upright and
+    # Kuboli would get up before "back on its feet" turns it upright (board, 2026-11-01)
+    ("fall over", READY + [("TILT -1000 0 0 10000", r"ui: fell over 3"),
+                           ("", rf"sound {SOUND_GIGGLE}:")]),
+    ("back on its feet", READY + [("TILT 0 1000 0 2500", r"ui: fell over 0"),
+                                  ("", rf"sound {SOUND_GIGGLE}:")]),
+]
+
 
 def judge(text):
-    """Returns (status, report lines) for the board's answer."""
+    """Returns (status, report lines) for the board's hardware answer."""
     items, done = [], None
     for raw in text.splitlines():
         line = raw.strip()
@@ -28,7 +55,7 @@ def judge(text):
         m = LINE.search(line)
         if m:
             items.append((m.group("name"), m.group("res"), m.group("detail")))
-    report = [f"{res:4}  {name:14} {detail}" for name, res, detail in items]
+    report = [f"{res:4}  {name:16} {detail}" for name, res, detail in items]
     if done is None:
         if "ERR unknown command" in text:
             report.append("no self-test: the board runs a normal build; flash a developer build "
@@ -44,33 +71,93 @@ def judge(text):
     return (1 if failed else 0), report
 
 
-def ask(port, seconds=15):
-    """Sends SELFTEST without resetting the board and collects its answer."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location(
-        "set_clock", os.path.join(os.path.dirname(__file__), "set-clock.py"))
-    set_clock = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(set_clock)
-    fd = set_clock.open_port(port)
-    os.write(fd, b"SELFTEST\n")
-    text, end = "", time.time() + seconds
-    while time.time() < end and not DONE.search(text) and "ERR unknown command" not in text:
+class Serial:
+    """The board's USB console, without resetting it."""
+
+    def __init__(self, port):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "set_clock", os.path.join(os.path.dirname(__file__), "set-clock.py"))
+        set_clock = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(set_clock)
+        self.fd = set_clock.open_port(port)
+
+    def send(self, cmd):
+        os.write(self.fd, (cmd + "\n").encode())
+
+    def read(self):
         try:
-            text += os.read(fd, 4096).decode("utf-8", "replace")
+            return os.read(self.fd, 4096).decode("utf-8", "replace")
         except BlockingIOError:
             time.sleep(0.05)
-    os.close(fd)
+            return ""
+
+
+def wait_for(board, pattern, seconds, seen="", again=None, every=0.5):
+    """Reads until the pattern shows up; returns (ok, text, rest): rest is what came after the
+    match, for the next step (two answers may arrive in one read). again: a command to send
+    once more every few tenths of a second meanwhile."""
+    text, end, nxt = seen, time.time() + seconds, time.time() + every
+    while True:
+        m = re.search(pattern, text)
+        if m:
+            return True, text, text[m.end():]
+        if time.time() >= end:
+            return False, text, ""
+        if again and time.time() >= nxt:
+            board.send(again)
+            nxt = time.time() + every
+        text += board.read()
+
+
+def run_scenarios(board, seconds=6, pause=1.5):
+    """Plays the scenarios; returns (failed count, report lines)."""
+    report, failed = [], 0
+    for name, steps in SCENARIOS:
+        ok, why, rest = True, "", ""
+        for cmd, pattern, *mode in steps:
+            if cmd:
+                board.send(cmd)
+                rest = ""  # a new command: only what comes after it counts
+            again = cmd if mode == [POLL] else None
+            ok, text, rest = wait_for(board, pattern, seconds, rest, again)
+            if not ok:
+                why = f"after '{cmd or '(waiting)'}' no '{pattern}'"
+                if "ERR unknown command" in text:
+                    why += " (a normal build? the inputs need a developer build)"
+                screens = re.findall(r"OK SCREEN (.*)", text)
+                if screens:
+                    why += f" (last: {screens[-1].strip()})"
+                break
+        report.append(f"{'PASS' if ok else 'FAIL':4}  {name:16} {why}".rstrip())
+        failed += not ok
+        time.sleep(pause)  # let Kuboli settle between the scenarios
+    return failed, report
+
+
+def ask(board, seconds=15):
+    board.send("SELFTEST")
+    ok, text, rest = wait_for(board, r"SELFTEST DONE \d+ failed|ERR unknown command", seconds)
     return text
 
 
 def main():
-    if len(sys.argv) > 2 and sys.argv[1] == "--parse":
-        text = open(sys.argv[2], encoding="utf-8", errors="replace").read()
-    else:
-        text = ask(sys.argv[1] if len(sys.argv) > 1 else "/dev/ttyACM0")
-    status, report = judge(text)
-    print("\n".join(report))
-    sys.exit(status)
+    args = sys.argv[1:]
+    if len(args) == 2 and args[0] == "--parse":
+        text = open(args[1], encoding="utf-8", errors="replace").read()
+        status, report = judge(text)
+        print("\n".join(report))
+        sys.exit(status)
+    hardware_only = "--hardware-only" in args
+    ports = [a for a in args if not a.startswith("--")]
+    board = Serial(ports[0] if ports else "/dev/ttyACM0")
+    status, report = judge(ask(board))
+    print("hardware:\n" + "\n".join(report))
+    if status == 2 or hardware_only:
+        sys.exit(status)
+    failed, report = run_scenarios(board)
+    print("\nscenarios:\n" + "\n".join(report))
+    sys.exit(1 if status or failed else 0)
 
 
 if __name__ == "__main__":

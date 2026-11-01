@@ -2490,6 +2490,7 @@ void ui_set_screen_on(bool on)
         nl_off("nightlight off", false); /* a key, the alarm, a warning: the screen as before */
     }
     u.screen_on = on;
+    trace(on ? "screen on" : "screen off"); /* the board self-test follows it (ADR 0019) */
     if (on) {
         /* drawing resumes: everything is redrawn once (phase 8) */
         lv_display_enable_invalidation(lv_display_get_default(), true);
@@ -2532,6 +2533,21 @@ uint32_t ui_deep_sleep_after_ms(void)
 bool ui_screen_is_on(void)
 {
     return u.screen_on;
+}
+
+const char *ui_view(void)
+{
+    return ui_pin_is_open()       ? "pin"
+           : ui_parents_is_open() ? "parents"
+           : ui_kids_is_open()    ? "kids"
+           : ui_games_is_open()   ? "game"
+           : u.nl_level           ? "nightlight"
+                                  : "home";
+}
+
+bool ui_controls_shown(void)
+{
+    return u.controls_shown;
 }
 
 void ui_input_activity(void)
