@@ -36,8 +36,9 @@ static struct {
     uint32_t dark_tick_ms; /* wall time since the last background tick */
     struct {
         int16_t x, y, z;
-        bool on;      /* a test tilted the board: from then on it is read at 10 Hz as there */
-        uint32_t due; /* sim_ms of the next sample */
+        bool on;         /* a test tilted the board: from then on it is read at 10 Hz as there */
+        uint32_t due;    /* sim_ms of the next sample */
+        uint32_t period; /* ms between samples, 0: 100 */
     } accel;
     uint8_t brightness; /* last value the UI asked for */
     bool display_on;
@@ -277,6 +278,11 @@ void sim_board_timing(bool on)
     g.board_timing = on;
 }
 
+void sim_tilt_period(uint32_t ms)
+{
+    g.accel.period = ms;
+}
+
 void run_for(uint32_t ms)
 {
     const uint32_t end = g.sim_ms + ms;
@@ -284,7 +290,7 @@ void run_for(uint32_t ms)
         g.sim_ms += 5;
         /* the board's input task reads the accelerometer at 10 Hz, also while it is dark */
         if (g.accel.on && (int32_t)(g.sim_ms - g.accel.due) >= 0) {
-            g.accel.due = g.sim_ms + 100;
+            g.accel.due = g.sim_ms + (g.accel.period ? g.accel.period : 100);
             ui_input_tilt(g.accel.x, g.accel.y, g.accel.z);
         }
         if (g.paused) { /* LVGL stands still; the pet lives on in the background tick */

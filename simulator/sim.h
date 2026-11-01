@@ -67,6 +67,9 @@ void hold_bar(void); /* a real 3.3 s hold on the need bar */
 /* the board lies so from now on (accelerometer in mg, read at 10 Hz like the board), then
  * runs ms */
 void tilt_for(int16_t x, int16_t y, int16_t z, uint32_t ms);
+/* ms between accelerometer samples (100 by default); the board delivers fewer when the display
+ * lock is busy (2026-11-01: 4 to 6 per second) */
+void sim_tilt_period(uint32_t ms);
 /* Board timing: drawing costs simulated time as on the board, so busy screens read the finger
  * less often (confetti made washing harder on the board, user 2026-10-21). Off by default. */
 void sim_board_timing(bool on);

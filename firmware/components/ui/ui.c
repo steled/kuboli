@@ -64,18 +64,19 @@
 #define SLIDE_X_MAX_PX 60      /* sideways slide at 90 degrees, growing with the tilt */
 #define SLIDE_Y_MAX_PX 20      /* up/down slide, limited by the needs bar and the buttons */
 #define UPSIDE_MG -600         /* screen-vertical gravity below this: held upside down */
-#define UPSIDE_SAMPLES 5       /* ~0.5 s at 10 Hz: surprised before it falls onto its head */
+#define UPSIDE_MS 400          /* held so: surprised before it falls onto its head */
 #define UPSIDE_GIGGLE_MS 30000 /* relief giggle and sound at most every 30 s */
 #define FALL_MG 600            /* gravity along the screen above this: standing on that edge */
 #define FALL_FLAT_MG 800       /* through the screen above this: lying flat, counts as upright */
-/* on one edge this long (10 Hz), Kuboli falls over onto it; onto its head (seen from Kuboli)
- * later, so it looks surprised first (user, 2026-10-30: 3 s was too late) */
-#define FALL_SAMPLES 10      /* ~1 s */
-#define FALL_HEAD_SAMPLES 15 /* ~1.5 s */
-#define STAND_SAMPLES 10     /* ~1 s upright again: it gets back up */
-#define STAR_FLY_MS 700      /* the claimed star flies into the top bar (user, 2026-10-19) */
-#define STAR_BIG_Y 92        /* the big star waits above Kuboli's head */
-#define STAR_ZOOM 256        /* LVGL image scale 1:1 */
+/* on one edge this long, Kuboli falls over onto it; onto its head (seen from Kuboli) later, so
+ * it looks surprised first (user, 2026-10-30: 3 s was too late). Times, not samples: the board
+ * delivers fewer while drawing keeps the display lock (2026-11-01: the fall took up to 3.6 s). */
+#define FALL_MS 1000
+#define FALL_HEAD_MS 1500
+#define STAND_MS 1000   /* upright again: it gets back up */
+#define STAR_FLY_MS 700 /* the claimed star flies into the top bar (user, 2026-10-19) */
+#define STAR_BIG_Y 92   /* the big star waits above Kuboli's head */
+#define STAR_ZOOM 256   /* LVGL image scale 1:1 */
 
 typedef enum { BTN_FEED = 0, BTN_PLAY, BTN_CLEAN, BTN_SLEEP, BTN_COUNT } btn_t;
 
@@ -2585,8 +2586,8 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
         return;
     }
     static int32_t sx, sy, ssx, ssy, base_y, shown_x, shown_y, shown_sx, shown_sy;
-    static bool have_base, upside;
-    static uint8_t upside_count;
+    static bool have_base, upside, upside_held;
+    static uint32_t upside_since;
     int32_t tx = 0, ty = 0, tsx = 0, tsy = 0;
     const int64_t mag2 = (int64_t)x_mg * x_mg + (int64_t)y_mg * y_mg + (int64_t)z_mg * z_mg;
     const bool active = u.screen_on && !u.s.asleep && mag2 > 250000; /* skip free fall */
@@ -2605,10 +2606,11 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
         have_base = false;
     }
 
-    /* fallen over (user, 2026-10-19): standing on one edge for FALL_SAMPLES, Kuboli plops onto
+    /* fallen over (user, 2026-10-19): standing on one edge for FALL_MS, Kuboli plops onto
      * it and turns its face to stand on the new floor; upright again, it gets back up. Until
      * then the usual tilt behaviour applies (sliding, upside-down surprise). */
-    static uint8_t orient, cand, cand_count;
+    static uint8_t orient, cand;
+    static uint32_t cand_since;
     uint8_t now_o = 0;
     if (active && LV_ABS(z_mg) < FALL_FLAT_MG) {
         const int32_t lat = -TILT_SIGN_X * (int32_t)x_mg; /* > 0: right edge down */
@@ -2622,25 +2624,24 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
     }
     if (now_o != cand) {
         cand = now_o;
-        cand_count = 0;
+        cand_since = lv_tick_get();
         /* turning Kuboli is using it: the screen stays on while it waits to fall over (user,
          * 2026-10-30: it went dark while waiting for the fall onto its head); only the screen,
          * the buttons still hide as before */
-        u.turned_tick = lv_tick_get();
-    } else if (cand != orient && cand_count < UINT8_MAX) {
-        cand_count++;
-        const uint8_t need = cand == 0                    ? STAND_SAMPLES
-                             : ((cand - orient) & 3) == 2 ? FALL_HEAD_SAMPLES
-                                                          : FALL_SAMPLES;
-        if (cand_count >= need) {
+        u.turned_tick = cand_since;
+    } else if (cand != orient) {
+        const uint32_t need = cand == 0                    ? STAND_MS
+                              : ((cand - orient) & 3) == 2 ? FALL_HEAD_MS
+                                                           : FALL_MS;
+        if (lv_tick_elaps(cand_since) >= need) {
             u.fell_from = orient;
             orient = cand;
             if (upside) { /* settled on the new floor (also back upright): no more surprise */
-                upside = false;
-                upside_count = 0;
+                upside = upside_held = false;
                 ui_kuboli_set_upside(false);
             }
             ui_kuboli_set_orient(orient); /* the plop comes on landing (landed_cb) */
+            trace("fell over %u", orient);
         }
     }
     if (orient != 0) { /* fallen: the face stands on the new floor, no sliding or staring */
@@ -2653,12 +2654,16 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
     const bool on_head = orient == 0 ? y_mg < UPSIDE_MG : now_o != 0 && ((now_o - orient) & 3) == 2;
     const bool off_head = orient == 0 ? y_mg > 0 : ((now_o - orient) & 3) != 2;
     if (active && on_head) {
-        if (upside_count < UPSIDE_SAMPLES && ++upside_count == UPSIDE_SAMPLES) {
+        if (!upside_held) {
+            upside_held = true;
+            upside_since = lv_tick_get();
+        }
+        if (!upside && lv_tick_elaps(upside_since) >= UPSIDE_MS) {
             upside = true;
             ui_kuboli_set_upside(true);
         }
     } else if (off_head || !active) {
-        upside_count = 0;
+        upside_held = false;
         if (upside) {
             upside = false;
             ui_kuboli_set_upside(false);

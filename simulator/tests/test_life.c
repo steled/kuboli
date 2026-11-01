@@ -104,6 +104,9 @@ static void fall_with_streaks(int16_t x, int16_t y, uint8_t to, const char *tip_
     } while (shown_count(p.streak) < 3 && waited < 6000); /* they grow in one by one */
     EXPECT(shown_count(p.streak) == 3, "orient %u: no speed streaks while tipping", to);
     EXPECT(waited <= 1400, "orient %u: it fell only after %d ms (user: about 1 s)", to, waited);
+    char fell[24]; /* the board self-test follows falls in the trace (ADR 0019 step 9) */
+    snprintf(fell, sizeof(fell), "fell over %u", to);
+    EXPECT(traced(fell), "orient %u: no '%s' in the trace", to, fell);
     trace_clear(); /* the plop belongs to the landing (user, 2026-10-30: it came too early) */
     tilt_for(x, y, 0, 120); /* well into the tip */
     ui_kuboli_debug_parts(&p);
@@ -303,4 +306,29 @@ SIM_TEST(layout_during_a_shake)
         check_screen(name);
     }
     shot("08c-zzz-nach-wackeln");
+}
+
+/* falling over goes by time, not by samples: the board delivers fewer while drawing keeps the
+ * display lock busy (2026-11-01: 4 to 6 a second, the fall came after 1.7 to 3.6 s instead of
+ * 1 s); the surprise, the fall onto the head and getting up keep their times too */
+SIM_TEST(fall_timing_slow_samples)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    set_pet(&s);
+    sim_tilt_period(200);
+    run_for(1500);
+    trace_clear();
+    tilt_for(-1000, 0, 0, 1000);
+    EXPECT(!traced("fell over"), "fell over before 1 s");
+    tilt_for(-1000, 0, 0, 300);
+    EXPECT(traced("fell over 3"), "not fallen 1.3 s after tipping onto the edge");
+    trace_clear();
+    tilt_for(0, 1000, 0, 1300);
+    EXPECT(traced("fell over 0"), "not back up 1.3 s after standing upright");
+    run_for(2000);
+    trace_clear();
+    tilt_for(0, -1000, 0, 1400);
+    EXPECT(!traced("fell over"), "fell onto its head before 1.5 s");
+    tilt_for(0, -1000, 0, 400);
+    EXPECT(traced("fell over 2"), "not on its head 1.8 s after turning it over");
 }
