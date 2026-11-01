@@ -8,7 +8,7 @@ Stand: 2026-10-19. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 Als Nächstes:
 - **Stand 2026-11-01 abends** (Übergabe): Gerät 2 läuft mit Dev-Build `64b3a69` (Nachtlicht-Fix). Gerät 1 läuft mit `f054e66` (normaler Build): Ihm fehlen noch Update von der TF-Karte, Weihnachten, Kostüme für alle Looks, Nachtlicht-Fix; beim nächsten Anstecken per USB flashen (MAC `<MAC device 1>` prüfen, nur normaler Build). Offen:
   1. Am Tag `tools/selftest.py` an Gerät 2 (Abläufe Waschen und Spielen erstmals am Board).
-  2. Nachtlicht-Fix am Board prüfen (Nutzer, nachts).
+  2. ~~Nachtlicht-Fix am Board prüfen~~ erledigt: am Gerät 2 bestätigt (Nutzer, 2026-11-01).
   3. Weitere Kostüme (Fasching, Silvester, Ostern), je Mockup vorher.
   4. Klänge (Branch `sounds`): game-tap, Unterbrechen laufender Töne, CC0-Gefühlstöne.
   5. Stern-Regel nach ein paar Tagen Tagebuch auswerten.
