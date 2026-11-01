@@ -15,6 +15,10 @@ static sdmmc_card_t *s_card;
 
 esp_err_t board_sd_mount(board_sd_info_t *info)
 {
+    if (s_card && sdmmc_get_status(s_card) != ESP_OK) { /* pulled (and maybe put back) */
+        esp_vfs_fat_sdcard_unmount(BOARD_SD_MOUNT_POINT, s_card);
+        s_card = NULL;
+    }
     if (!s_card) {
         /* The card may hold user data: never format, even if mounting fails. */
         const esp_vfs_fat_sdmmc_mount_config_t mount_cfg = {

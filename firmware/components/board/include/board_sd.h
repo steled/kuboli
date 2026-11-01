@@ -13,7 +13,8 @@ typedef struct {
     char name[8];          /* card product name from CID */
 } board_sd_info_t;
 
-/* Mounts the FAT file system of the TF card (SDMMC 1-bit). Never formats the card. */
+/* Mounts the FAT file system of the TF card (SDMMC 1-bit). Never formats the card. A card that
+ * no longer answers (pulled, maybe put back) is mounted again. */
 esp_err_t board_sd_mount(board_sd_info_t *info);
 
 /* Write test: creates BOARD_SD_TEST_FILE, syncs, reads back, compares and deletes it.

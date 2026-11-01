@@ -32,6 +32,7 @@
 #include "powerlog.h"
 #include "timeutil.h"
 #include "ui.h"
+#include "update.h"
 #include "usbcmd.h"
 
 static const char *TAG = "kuboli";
@@ -449,6 +450,55 @@ static void input_task(void *arg)
     }
 }
 
+/* firmware update from the TF card (ADR 0021): the UI's calls, update.c does the work */
+static const char *plat_firmware_version(void *ctx)
+{
+    (void)ctx;
+    return update_version();
+}
+
+static const char *plat_update_result(void *ctx)
+{
+    (void)ctx;
+    return update_result();
+}
+
+static int plat_update_files(void *ctx, ui_update_file_t *out, int max)
+{
+    (void)ctx;
+    return update_files(out, max);
+}
+
+static void plat_update_prepare(void *ctx, const char *name)
+{
+    (void)ctx;
+    update_prepare(name);
+}
+
+static int plat_update_progress(void *ctx)
+{
+    (void)ctx;
+    return update_progress();
+}
+
+static void plat_update_keep(void *ctx, const char *version)
+{
+    (void)ctx;
+    update_keep(version);
+}
+
+static const char *plat_update_tonight(void *ctx)
+{
+    (void)ctx;
+    return update_tonight();
+}
+
+static void plat_update_switch(void *ctx)
+{
+    (void)ctx;
+    update_switch();
+}
+
 void app_main(void)
 {
     ESP_LOGI(TAG, "Kuboli firmware starting (pet_core api %d)", pet_core_api_version());
@@ -514,6 +564,7 @@ void app_main(void)
         diag_run(terr == ESP_OK);
     }
 
+    update_boot(); /* what the last firmware left: an update's result, a quiet start */
     const ui_platform_t platform = {
         .now_utc = plat_now,
         .set_brightness = plat_brightness,
@@ -528,6 +579,14 @@ void app_main(void)
         .toggle_power_save = plat_toggle_power_save,
         .trace = plat_trace,
         .set_still = plat_still,
+        .firmware_version = plat_firmware_version,
+        .update_result = plat_update_result,
+        .update_files = plat_update_files,
+        .update_prepare = plat_update_prepare,
+        .update_progress = plat_update_progress,
+        .update_keep = plat_update_keep,
+        .update_tonight = plat_update_tonight,
+        .update_switch = plat_update_switch,
     };
     const ui_settings_t settings =
         have_save ? from_save(&saved.settings) : (ui_settings_t)UI_SETTINGS_DEFAULT;
@@ -537,6 +596,9 @@ void app_main(void)
             persist_pet_changed(ui_pet_state()); /* a new pet: keep it from the start */
             const save_settings_t s = to_save(&settings);
             persist_settings_changed(&s);
+        }
+        if (update_quiet_start()) { /* after an update Kuboli sleeps on (ADR 0021) */
+            ui_set_screen_on(false);
         }
         s_ui_ready = true;
         board_display_unlock();
