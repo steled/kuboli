@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Vorlesetext nachgezogen: Umfallen mit Plopp und erleichtertem „Ooohh“, Verkleidung an Halloween, für Eltern das Stern-Tagebuch; der doppelte Absatz zum Kippen ist zusammengelegt.
 - **Schnelleres Zeichnen** (gemessen mit dem Board-Selbsttest): LVGL zeichnet jetzt mit zwei Threads, einer je CPU-Kern. Ein Pixel braucht 23–38 % weniger Zeit, Animationen laufen mit mehr Bildern pro Sekunde (Umfallen 14,6 statt 11,9), das längste Einzelbild sinkt von ~100 auf ≤ 86 ms. Das Bild selbst ändert sich nicht; Light Sleep bei dunklem Bildschirm wie bisher. Ein größerer Daten-Cache brachte zusätzlich nichts und bleibt weg.
 - **Board-Selbsttest, Teil 3** (ADR 0019 Schritt 9): Jeder Ablauf meldet jetzt Bildrate, Bildanteil, längstes Bild, wie lange LVGL die Display-Sperre hält, und die Zeit je Pixel für Zeichnen und Übertragen (`PERF START`, `PERF?` im Entwickler-Build). Ein Bild über 150 ms lässt den Ablauf scheitern. Gemessen am zweiten Gerät: 8–23 Bilder/s, längstes Bild ≤ 101 ms, Zeichnen 410–740 ns je Pixel, Übertragen ~150 ns. Der Simulator rechnet mit dem gemessenen Wert (650 statt geschätzt 250 ns je Pixel); alle Gesten wirken weiter unter allen Störungen.
 - CI: Renovate fasst alle kleinen Updates einer Woche in einem PR zusammen statt je einem PR mit vollem CI-Lauf (Nutzer: weniger volle Läufe auf den Runnern). ESP-IDF und LVGL bleiben eigene PRs.
