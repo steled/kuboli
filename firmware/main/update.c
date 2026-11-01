@@ -154,6 +154,8 @@ int update_files(ui_update_file_t *out, int max)
         snprintf(u->name, sizeof(u->name), "%s", e->d_name);
         u->result = (uint8_t)check_file(f, (uint32_t)st.st_size, u->version);
         fclose(f);
+        ESP_LOGI(TAG, "file %d: %s %s, %ld bytes: %s", n - 1, u->name, u->version, (long)st.st_size,
+                 fwu_result_text((fwu_result_t)u->result));
     }
     closedir(dir);
     return n;
