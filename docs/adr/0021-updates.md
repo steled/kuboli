@@ -1,6 +1,6 @@
 # ADR 0021: Firmware-Updates für Eltern
 
-Status: Weg B entschieden (Nutzer, 2026-10-23); Partitionstabelle und Bootloader umgestellt (2026-10-23); Einspielen von der Karte freigegeben und in Arbeit (Nutzer, 2026-11-01)
+Status: Weg B umgesetzt (2026-11-01): Einspielen von der TF-Karte im Eltern-Menü, am zweiten Gerät getestet
 
 ## Kontext
 - Der Nutzer fragte am 2026-10-20: „Wie werden Updates zukünftig eingespielt? Kuboli sollte dabei seinen Status behalten.“
@@ -171,7 +171,7 @@ B erfüllt die Wünsche des Nutzers am direktesten:
   - `make -C tests fixture VERSION=v0.9.0` friert die Datei ein.
   - `test_save_fixtures` prüft die Werte und dass die alten Bytes beim erneuten Speichern gleich bleiben.
   - Gegenprobe: zwei Felder in Schreib- und Lesecode vertauscht. Nur dieser Test schlägt an, die Rundlauf-Tests nicht.
-- **Offen für die Umsetzung von B:** der Rückfall-Test mit kaputter Firmware am zweiten Gerät.
+- ~~Offen für die Umsetzung von B: der Rückfall-Test mit kaputter Firmware am zweiten Gerät.~~ Erledigt 2026-11-01, siehe unten.
 
 ## Entscheidungen zur Umsetzung (Nutzer, 2026-11-01)
 - **Auswahl im Eltern-Menü:** Die Eltern sehen die laufende Version und die Firmware-Dateien auf der Karte (`*.BIN` im Hauptverzeichnis, je mit Version oder dem Grund, warum sie nicht passt) und wählen eine aus.
@@ -181,3 +181,12 @@ B erfüllt die Wünsche des Nutzers am direktesten:
 - Dateinamen: Die Firmware nutzt FAT ohne lange Dateinamen, also 8.3-Namen (z. B. `KUBOLI.BIN`, `V0_11_0.BIN`).
 - **Sofort kopieren** (Frage des Nutzers: „Muss die Karte die ganze Zeit drin bleiben?“): Nach der Wahl kopiert Kuboli die Datei gleich in das freie App-Fach („Wird vorbereitet … NN %“, etwa eine Minute), dann darf die Karte raus. Bei „Jetzt“ wird danach umgeschaltet und leise neu gestartet; bei „Heute Nacht“ merkt sich das Gerät die Version, auch über einen Neustart, und schaltet in der Nacht nur noch um (Sekunden). „Nicht einspielen“ vergisst den Merker.
 - **Ort im Menü** (Nutzer): Der Knopf „PIN“ auf Seite 1 wird zum Zahnrad „Gerät“: laufende Version, Stand des Updates, „Update …“ und die PIN.
+
+## Board-Test am zweiten Gerät (2026-11-01)
+- **Datei gleicher Version** (`GLEICH.BIN`): als „nicht neuer“ abgelehnt.
+- **Beschädigte Datei** (`KAPUTT.BIN`, ein Byte in der Mitte gekippt): Der Kopf passt, beim Kopieren schlägt die Prüfsumme fehl („Checksum failed“). Kuboli meldet „Kopieren fehlgeschlagen: Datei beschädigt“ und schaltet nicht um.
+- **„Jetzt“ mit v0.10.1:** in etwa 7 s nach `ota_1` kopiert, umgeschaltet, Neustart. Der Bildschirm bleibt dunkel, der Spielstand ist unverändert, die neue Firmware bestätigt sich, der Hardware-Selbsttest besteht. Das Menü meldet „Update auf v0.10.1 eingespielt“.
+- **„Heute Nacht“:** kopiert, dann Neustart per USB. Der Merker überlebt („Heute Nacht: v0.10.1. Die Karte darf raus.“). Karte gezogen. In der Nachtruhe schloss sich das Menü nach 2 min, der Bildschirm wurde dunkel, gut eine Sekunde später schaltete Kuboli um.
+- **Rückfall:** Eine Test-Firmware v0.10.2, die vor der Bestätigung abstürzt (`abort()`), wurde kopiert und eingeschaltet. Nach dem Absturz startete der Bootloader von selbst wieder v0.10.1; das Menü meldet „Update auf v0.10.2 fehlgeschlagen, v0.10.1 läuft weiter“. Spielstand unverändert.
+- Fix dabei: Die Erfolgsmeldung stand auf der Update-Seite in Rot wie ein Fehler (Fortschritt startete auf „fehlgeschlagen“).
+- Nicht getestet: Strom weg mitten im Kopieren. Dabei bleibt das Boot-Fach unverändert, denn umgeschaltet wird erst nach vollständigem Kopieren und Prüfen.

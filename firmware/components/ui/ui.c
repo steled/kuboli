@@ -2081,7 +2081,9 @@ static void update_tick(int64_t now)
     const ui_battery_t *b = ui_battery();
     if (update_tonight() && pet_is_night(&u.cfg, now) && !u.screen_on && !menu_open() && !u.alarm &&
         b && (b->usb || b->pct >= 50)) {
-        update_keep(NULL); /* once: whatever happens, it is not tried again */
+        if (u.p.update_keep) { /* once: whatever happens, it is not tried again */
+            u.p.update_keep(u.p.ctx, NULL);
+        }
         update_switch();
     }
 }
