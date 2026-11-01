@@ -18,6 +18,7 @@
  *   MEASURE                   power measurement with a USB meter: charging off, fixed states
  *                             (measure.h), then everything as before
  *   ALDO1 0|1, RAILS 0, DEEP  phase 8 tests: PMU outputs, deep sleep at the next check
+ *   SELFTEST                  board self-test, one line per part (boardcheck.h, tools/selftest.py)
  * Replies are log lines "usbcmd: OK ..." or "usbcmd: ERR ...". No network involved. */
 void usbcmd_start(void (*set_utc)(int64_t utc), int64_t (*now_utc)(void));
 

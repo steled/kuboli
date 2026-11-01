@@ -91,6 +91,8 @@ Tests sind die Quelle der Sicherheit, nicht das Ansehen von Bildern. Am Board bl
 9. **Board-Selbsttest per USB:**
    - Ein Testprogramm spielt Berührungen und Lage über USB ein und prüft die Ereignisspur.
    - Für das zweite Gerät des Nutzers (das erste geht an ein Kind).
+   - **Teil 1 umgesetzt (2026-11-01): Hardware-Prüfung.** Befehl `SELFTEST` im Entwickler-Build, `tools/selftest.py` auf dem PC. Geprüft werden die Startergebnisse von I²C, Display, Touch und Audio, Display-Übertragungen ohne Zeitüberschreitung, Lagesensor (Schwerkraft 850–1150 mg, Chiptemperatur), Uhr (läuft, hat ihre Zeit behalten, Jahr ab 2026), Akku (3300–4250 mV), Tasten (keine klemmt), PSRAM (8 MB), die sechs Partitionen und die TF-Karte (fehlt sie, „SKIP“). Die Bewertung liegt im hardware-unabhängigen Modul `selftest` mit Host-Tests an jeder Grenze; das Skript hat eigene Tests (`tools/tests/test-selftest.sh`). Am zweiten Gerät: alle bestanden. Der erste Lauf am Board fand einen Stapelüberlauf im USB-Task (die Prüfliste lag auf dem Stapel).
+   - Offen: Teil 2 (Berührungen, Lage und Tasten über USB einspielen, Abläufe wie im Simulator prüfen) und Teil 3 (Bildrate und Zeichenzeit je Ablauf).
 10. **Lokal zuerst** (umgesetzt 2026-10-22: `tools/test-all.sh`, `tools/push.sh`, `tools/ci-inputs.sh`):
     - `tools/test-all.sh` führt alle Prüfungen aus: Host-Tests, Fuzzing kurz, Simulator normal und mit Sanitizer, statische Analyse und Firmware-Build im gepinnten Container.
     - Bei Erfolg hängt das Skript an den Commit eine Git-Notiz mit einem Hash über die geprüften Eingaben je CI-Job.

@@ -11,6 +11,7 @@
 #include "board_pmu.h"
 #include "board_rtc.h"
 #include "board_touch.h"
+#include "boardcheck.h"
 #include "crashinfo.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
@@ -453,6 +454,7 @@ void app_main(void)
         err = board_i2c_check();
     }
     ESP_LOGI(TAG, "i2c check: %s", esp_err_to_name(err));
+    g_boardcheck_boot.i2c = err;
     ESP_ERROR_CHECK(board_pmu_init());
     /* battery care: about 600-1000 instead of 300-500 cycles for ~14 % less capacity
      * (docs/backlog.md, user decision 2026-10-18) */
@@ -479,8 +481,10 @@ void app_main(void)
     save_data_t saved;
     const bool have_save = persist_init(&saved, save_now);
     clock_init(have_save ? saved.saved_utc : 0);
-    ESP_LOGI(TAG, "imu init: %s", esp_err_to_name(board_imu_init()));
-    ESP_LOGI(TAG, "audio init: %s", esp_err_to_name(board_audio_init(16000)));
+    g_boardcheck_boot.imu = board_imu_init();
+    ESP_LOGI(TAG, "imu init: %s", esp_err_to_name(g_boardcheck_boot.imu));
+    g_boardcheck_boot.audio = board_audio_init(16000);
+    ESP_LOGI(TAG, "audio init: %s", esp_err_to_name(g_boardcheck_boot.audio));
 
     lv_display_t *disp = NULL;
     err = board_display_init(&disp);
@@ -488,6 +492,8 @@ void app_main(void)
     lv_log_register_print_cb(lvgl_log); /* the watchdog note shows the last LVGL warning */
     const esp_err_t terr = err == ESP_OK ? board_touch_init(disp, NULL) : err;
     ESP_LOGI(TAG, "touch init: %s", esp_err_to_name(terr));
+    g_boardcheck_boot.display = err;
+    g_boardcheck_boot.touch = terr;
 
     const bool diag = board_key_pressed(BOARD_KEY_3); /* hold KEY3 while booting */
     s_game = !diag && err == ESP_OK;

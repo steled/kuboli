@@ -144,6 +144,7 @@ int main(void)
     test_shake();
     test_pet();
     test_save();
+    test_selftest();
     test_props();
     test_games();
     test_timeutil();

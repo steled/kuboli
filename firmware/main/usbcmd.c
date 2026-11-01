@@ -8,6 +8,7 @@
 
 #include "board_display.h"
 #include "board_pmu.h"
+#include "boardcheck.h"
 #include "crashinfo.h"
 #include "driver/usb_serial_jtag.h"
 #include "esp_log.h"
@@ -102,6 +103,10 @@ static void report_diary_day(const pet_diary_day_t *e)
  * child's device does not have them (finding B4, docs/security-report.md). */
 static bool handle_dev(const char *line)
 {
+    if (strcmp(line, "SELFTEST") == 0) { /* board self-test (ADR 0019 step 9) */
+        boardcheck_run();
+        return true;
+    }
     if (strcmp(line, "SLEEPUSB 1") == 0 || strcmp(line, "SLEEPUSB 0") == 0) { /* measurement */
         power_test_sleep_on_usb(line[9] == '1');
         ESP_LOGI(TAG, "OK SLEEPUSB %c", line[9]);

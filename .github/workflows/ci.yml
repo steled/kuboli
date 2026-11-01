@@ -98,6 +98,8 @@ jobs:
       # the README checklist of what is in the device (phase 11): its tool, and the README
       # against the facts the firmware job checked
       - run: tools/tests/test-readme-facts.sh
+      # the board self-test's reading of the board's answer (ADR 0019 step 9)
+      - run: tools/tests/test-selftest.sh
       - run: tools/readme-facts.py --check tools/firmware-facts.txt README.md README.en.md
 
   fuzz:

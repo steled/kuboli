@@ -15,6 +15,7 @@ extern int failures;
 
 void test_pet(void);
 void test_save(void);
+void test_selftest(void);
 void test_props(void);
 void test_games(void);
 
