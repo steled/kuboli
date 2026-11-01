@@ -1632,6 +1632,8 @@ lv_point_t ui_nightlight_debug_moon_at(void)
     return ui_nightlight_moon_at();
 }
 
+static void update_tick(int64_t now);
+
 static void tick_cb(lv_timer_t *t)
 {
     (void)t;
@@ -1641,6 +1643,7 @@ static void tick_cb(lv_timer_t *t)
         saved();
     }
     nl_tick(now);
+    update_tick(now);
     /* gentle call: one soft sound when a need runs low, at most every 2 h, never at night or
      * while asleep; the screen stays as it is, Kuboli greets when it is next switched on */
     if (((ev & PET_EVENT_NEED_LOW) || u.call_test) && !u.s.asleep && !pet_is_night(&u.cfg, now) &&
@@ -2024,11 +2027,80 @@ static void parents_pin_changed(bool on, uint16_t pin)
     }
 }
 
+/* ---- firmware update from the TF card (ADR 0021, user 2026-11-01) ---------------------- */
+
+static int update_files(ui_update_file_t *out, int max)
+{
+    return u.p.update_files ? u.p.update_files(u.p.ctx, out, max) : -1;
+}
+
+static void update_prepare(const char *name)
+{
+    trace("update copy %s", name);
+    if (u.p.update_prepare) {
+        u.p.update_prepare(u.p.ctx, name);
+    }
+}
+
+static int update_progress(void)
+{
+    return u.p.update_progress ? u.p.update_progress(u.p.ctx) : -1;
+}
+
+static void update_keep(const char *version)
+{
+    trace(version ? "update tonight %s" : "update called off%s", version ? version : "");
+    if (u.p.update_keep) {
+        u.p.update_keep(u.p.ctx, version);
+    }
+}
+
+static const char *update_result(void)
+{
+    return u.p.update_result ? u.p.update_result(u.p.ctx) : NULL;
+}
+
+static const char *update_tonight(void)
+{
+    return u.p.update_tonight ? u.p.update_tonight(u.p.ctx) : NULL;
+}
+
+static void update_switch(void)
+{
+    trace("update switch");
+    ui_set_screen_on(false); /* dark while it restarts; the board ignores all inputs */
+    if (u.p.update_switch) {
+        u.p.update_switch(u.p.ctx);
+    }
+}
+
+/* tonight's update: in the night rest with the screen dark, nothing open, no alarm, and with
+ * the cable or at least half a battery */
+static void update_tick(int64_t now)
+{
+    const ui_battery_t *b = ui_battery();
+    if (update_tonight() && pet_is_night(&u.cfg, now) && !u.screen_on && !menu_open() && !u.alarm &&
+        b && (b->usb || b->pct >= 50)) {
+        update_keep(NULL); /* once: whatever happens, it is not tried again */
+        update_switch();
+    }
+}
+
 static void parents_open(void)
 {
     lv_obj_set_hidden(u.root, true); /* nothing animates under the menu */
+    const ui_parents_update_t update = {
+        .version = u.p.firmware_version ? u.p.firmware_version(u.p.ctx) : NULL,
+        .tonight = update_tonight(),
+        .result = update_result,
+        .files = update_files,
+        .prepare = update_prepare,
+        .progress = update_progress,
+        .keep = update_keep,
+        .switch_now = update_switch,
+    };
     ui_parents_open(now_utc(), &u.settings, &u.s, parents_done, parents_admin, parents_info,
-                    parents_volume, u.timer_end_utc, parents_timer, parents_pin_changed);
+                    parents_volume, u.timer_end_utc, parents_timer, parents_pin_changed, &update);
 }
 
 /* The PIN in front of the parents' menu (user, 2026-10-21): three wrong tries lock it for a

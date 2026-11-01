@@ -19,7 +19,7 @@ Das Eltern-Menü öffnet sich, wenn man drei Sekunden lang auf die Leiste mit de
 1. **Uhr und Datum** stellen, **Sommerzeit automatisch** anlassen (Deutschland).
 2. **Nachtruhe** an den Alltag des Kindes anpassen (Standard 19:30 bis 7:00 Uhr). In der Nachtruhe schläft Kuboli, es gibt keine Töne, und Spiele gehen nicht.
 3. **Lautstärke** einstellen.
-4. **PIN** (Seite 1, „PIN“), wenn das Kind das Eltern-Menü nicht öffnen soll.
+4. **PIN** (Seite 1, Zahnrad „Gerät“), wenn das Kind das Eltern-Menü nicht öffnen soll.
    - Eine PIN wählen, die das Kind nicht errät.
    - Vergessen: Kuboli per USB an einen PC mit dem Projekt hängen und `tools/pin-reset.py` ausführen.
 5. **Neues Kuboli** (Seite 2): Damit beginnt das Kind mit einem frischen Kuboli im Geschenkpaket und packt es selbst aus. Die Einstellungen bleiben dabei erhalten. Ohne diesen Schritt übernimmt das Kind das Kuboli aus der Testphase.

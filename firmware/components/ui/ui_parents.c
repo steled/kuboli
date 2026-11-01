@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "assets/ui_icons.h"
+#include "fwupdate.h"
 #include "timeutil.h"
 #include "ui_fonts.h"
 #include "ui_theme.h"
@@ -26,7 +27,12 @@ static struct {
     lv_timer_t *admin_timer; /* keeps the admin info current (e.g. battery log status) */
     ui_parents_timer_cb_t timer;
     void (*pin_changed)(bool on, uint16_t pin);
-    lv_obj_t *page6, *page7;
+    lv_obj_t *page6, *page7, *page8, *page9; /* 6 "Gerät", 8 update files, 9 when */
+    ui_parents_update_t update;
+    ui_update_file_t files[UI_UPDATE_FILES], chosen;
+    lv_obj_t *copy_label;
+    lv_timer_t *copy_timer;                /* while a file is copied into the free slot */
+    bool copy_now;                         /* switch to it when copied, else keep it for tonight */
     pet_diary_day_t diary[PET_DIARY_DAYS]; /* the star diary when the menu was opened */
     int pin_first; /* the new PIN while it is typed a second time, -1 = none */
     int64_t now_utc, timer_end_utc;
@@ -154,6 +160,10 @@ static void auto_dst_cb(lv_event_t *e)
 
 static void close_panel(void)
 {
+    if (p.copy_timer) {
+        lv_timer_delete(p.copy_timer);
+        p.copy_timer = NULL;
+    }
     if (p.admin_timer) {
         lv_timer_delete(p.admin_timer);
         p.admin_timer = NULL;
@@ -321,9 +331,9 @@ static void reset_ask_cb(lv_event_t *e)
     lv_obj_set_hidden(p.page4, false);
 }
 
-/* ---- PIN page (user, 2026-10-21) ------------------------------------------------------ */
+/* ---- the page "Gerät": PIN (user, 2026-10-21), firmware update (2026-11-01) ------------ */
 
-static void pin_page_show(void);
+static void device_page_show(void);
 
 static void pin_set_second(int pin)
 {
@@ -344,7 +354,7 @@ static void pin_set_second(int pin)
     if (p.pin_changed) {
         p.pin_changed(true, (uint16_t)pin);
     }
-    pin_page_show();
+    device_page_show();
 }
 
 static void pin_set_first(int pin)
@@ -381,7 +391,7 @@ static void pin_off_cb(lv_event_t *e)
     if (p.pin_changed) {
         p.pin_changed(false, 0);
     }
-    pin_page_show();
+    device_page_show();
 }
 
 static void pin_back_cb(lv_event_t *e)
@@ -391,36 +401,230 @@ static void pin_back_cb(lv_event_t *e)
     lv_obj_set_hidden(p.page1, false);
 }
 
-static void pin_page_show(void)
+static lv_obj_t *wrapped(lv_obj_t *parent, const char *text, uint32_t color)
 {
-    if (p.page6) {
-        lv_obj_delete(p.page6);
-    }
-    p.page6 = page(p.panel);
-    lv_obj_set_style_pad_top(p.page6, 48, 0);
-    lv_obj_t *t = label(p.page6, "PIN fürs Eltern-Menü");
+    lv_obj_t *l = label(parent, text);
+    lv_obj_set_width(l, LV_PCT(100));
+    lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
+    return l;
+}
+
+/* title on the left, a back button on the right (at the bottom it ends in the rounded corner) */
+static void head(lv_obj_t *pg, const char *title, const char *back, lv_event_cb_t cb)
+{
+    lv_obj_t *r = row(pg, NULL);
+    lv_obj_set_flex_align(r, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER,
+                          LV_FLEX_ALIGN_CENTER);
+    lv_obj_t *t = label(r, title);
     lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_BODY_TOP), 0);
-    lv_obj_t *info = label(p.page6, p.settings.pin_on
-                                        ? "Die PIN ist an: Nach dem Halten fragt Kuboli nach ihr."
-                                        : "Die PIN ist aus: Das Menü öffnet sich nach 3 s Halten.");
-    lv_obj_set_width(info, LV_PCT(100));
-    lv_label_set_long_mode(info, LV_LABEL_LONG_MODE_WRAP);
-    lv_obj_set_style_text_color(info, lv_color_hex(UI_COLOR_MUTED), 0);
+    lv_obj_set_size(button(r, back, UI_COLOR_MUTED, cb), 150, 48);
+}
+
+/* ---- firmware update from the TF card (ADR 0021, user 2026-11-01) --------------------- */
+
+static void update_page_show(void);
+
+static void update_back_cb(lv_event_t *e)
+{
+    (void)e;
+    device_page_show();
+}
+
+static void when_back_cb(lv_event_t *e)
+{
+    (void)e;
+    update_page_show();
+}
+
+/* copying into the free slot: a progress line until it is done, then switch or keep */
+static void copy_tick_cb(lv_timer_t *t)
+{
+    const int pc = p.update.progress ? p.update.progress() : -1;
+    if (pc >= 0 && pc < 100) {
+        lv_label_set_text_fmt(p.copy_label, "Wird vorbereitet … %d %%", pc);
+        return;
+    }
+    lv_timer_delete(t);
+    p.copy_timer = NULL;
+    if (pc < 0) { /* failed: the reason on the list of files */
+        update_page_show();
+        return;
+    }
+    if (p.copy_now) {
+        void (*switch_now)(void) = p.update.switch_now;
+        ui_parents_done_cb_t done = p.done;
+        close_panel();
+        if (done) {
+            done(false, false, 0, NULL); /* the settings stay as they were */
+        }
+        if (switch_now) {
+            switch_now();
+        }
+        return;
+    }
+    static char tonight[33];
+    snprintf(tonight, sizeof(tonight), "%s", p.chosen.version);
+    p.update.tonight = tonight;
+    if (p.update.keep) {
+        p.update.keep(tonight);
+    }
+    device_page_show();
+}
+
+static void copy_start(bool now)
+{
+    p.copy_now = now;
+    if (p.update.prepare) {
+        p.update.prepare(p.chosen.name);
+    }
+    lv_obj_clean(p.page9); /* no buttons while it copies */
+    lv_obj_t *q = label(p.page9, "");
+    lv_label_set_text_fmt(q, "%s", p.chosen.version);
+    lv_obj_set_style_text_color(q, lv_color_hex(UI_COLOR_BODY_TOP), 0);
+    p.copy_label = wrapped(p.page9, "Wird vorbereitet … 0 %", UI_COLOR_MUTED);
+    wrapped(p.page9, "Bitte die Karte jetzt nicht herausziehen.", UI_COLOR_MUTED);
+    p.copy_timer = lv_timer_create(copy_tick_cb, 250, NULL);
+}
+
+static void tonight_cb(lv_event_t *e)
+{
+    (void)e;
+    copy_start(false);
+}
+
+static void now_cb(lv_event_t *e)
+{
+    (void)e;
+    copy_start(true);
+}
+
+static void call_off_cb(lv_event_t *e)
+{
+    (void)e;
+    p.update.tonight = NULL;
+    if (p.update.keep) {
+        p.update.keep(NULL);
+    }
+    device_page_show();
+}
+
+static void file_cb(lv_event_t *e)
+{
+    p.chosen = p.files[(uintptr_t)lv_obj_get_user_data(lv_event_get_current_target_obj(e))];
+    if (p.page9) {
+        lv_obj_delete(p.page9);
+    }
+    p.page9 = page(p.panel);
+    lv_obj_set_style_pad_top(p.page9, 64, 0);
+    lv_obj_t *q = label(p.page9, "");
+    lv_label_set_text_fmt(q, "%s einspielen?", p.chosen.version);
+    lv_obj_set_style_text_color(q, lv_color_hex(UI_COLOR_BODY_TOP), 0);
+    wrapped(p.page9,
+            "Kuboli startet danach neu und behält seinen Spielstand. Bei „Jetzt“ ist der "
+            "Bildschirm etwa eine Minute dunkel.",
+            UI_COLOR_MUTED);
+    lv_obj_t *r = row(p.page9, NULL);
+    lv_obj_set_width(button(r, "Heute Nacht", UI_COLOR_ENERGY, tonight_cb), 190);
+    button(r, "Jetzt", UI_COLOR_FUN, now_cb);
+    r = row(p.page9, NULL);
+    button(r, "Abbrechen", UI_COLOR_MUTED, when_back_cb);
+    lv_obj_set_hidden(p.page8, true);
+    lv_obj_set_hidden(p.page9, false);
+}
+
+static void update_page_show(void)
+{
+    if (p.page8) {
+        lv_obj_delete(p.page8);
+    }
+    if (p.page9) {
+        lv_obj_delete(p.page9);
+        p.page9 = NULL;
+    }
+    p.page8 = page(p.panel);
+    lv_obj_set_style_pad_row(p.page8, 10, 0);
+    head(p.page8, "Update", LV_SYMBOL_LEFT " Gerät", update_back_cb);
+    const char *result = p.update.result ? p.update.result() : NULL;
+    if (result && p.update.progress && p.update.progress() < 0) { /* the copy just failed */
+        wrapped(p.page8, result, UI_COLOR_NO);
+    }
+    const int n = p.update.files ? p.update.files(p.files, UI_UPDATE_FILES) : -1;
+    if (n < 0) {
+        wrapped(p.page8, "Keine TF-Karte gefunden.", UI_COLOR_MUTED);
+    } else if (n == 0) {
+        wrapped(p.page8, "Keine Firmware-Datei (*.BIN) auf der Karte.", UI_COLOR_MUTED);
+    }
+    for (int i = 0; i < n; i++) {
+        const ui_update_file_t *f = &p.files[i];
+        char text[64];
+        if (f->result == FWU_OK) {
+            snprintf(text, sizeof(text), "%s  %s", f->name, f->version);
+            lv_obj_t *b = button(p.page8, text, UI_COLOR_FUN, file_cb);
+            lv_obj_set_size(b, LV_PCT(100), 52);
+            lv_obj_set_user_data(b, (void *)(uintptr_t)i);
+        } else {
+            snprintf(text, sizeof(text), f->version[0] ? "%s  %s: %s" : "%s: %s", f->name,
+                     f->version[0] ? f->version : fwu_result_text((fwu_result_t)f->result),
+                     fwu_result_text((fwu_result_t)f->result));
+            wrapped(p.page8, text, UI_COLOR_MUTED);
+        }
+    }
+    lv_obj_set_hidden(p.page6, true);
+    lv_obj_set_hidden(p.page8, false);
+}
+
+static void update_page_cb(lv_event_t *e)
+{
+    (void)e;
+    update_page_show();
+}
+
+/* the page "Gerät" (user, 2026-11-01): firmware and update, the PIN (user, 2026-10-21) */
+static void device_page_show(void)
+{
+    lv_obj_t *const old[] = {p.page6, p.page8, p.page9};
+    for (size_t i = 0; i < sizeof(old) / sizeof(old[0]); i++) {
+        if (old[i]) {
+            lv_obj_delete(old[i]);
+        }
+    }
+    p.page8 = p.page9 = NULL;
+    p.page6 = page(p.panel);
+    lv_obj_set_style_pad_row(p.page6, 10, 0);
+    head(p.page6, "Gerät", LV_SYMBOL_LEFT " Zurück", pin_back_cb);
+    lv_obj_t *v = label(p.page6, "");
+    lv_label_set_text_fmt(v, "Firmware %s", p.update.version ? p.update.version : "?");
+    lv_obj_set_style_text_font(v, &kuboli_font_14, 0);
+    lv_obj_set_style_text_color(v, lv_color_hex(UI_COLOR_MUTED), 0);
+    const char *result = p.update.result ? p.update.result() : NULL;
+    if (p.update.tonight) {
+        lv_obj_t *t = wrapped(p.page6, "", UI_COLOR_ENERGY);
+        lv_label_set_text_fmt(t, "Heute Nacht: %s. Die Karte darf raus.", p.update.tonight);
+    } else if (result) {
+        wrapped(p.page6, result, UI_COLOR_MUTED);
+    }
     lv_obj_t *r = row(p.page6, NULL);
+    lv_obj_set_size(button(r, "Update …", UI_COLOR_HYGIENE, update_page_cb), 160, 56);
+    if (p.update.tonight) {
+        lv_obj_set_size(button(r, "Nicht einspielen", UI_COLOR_NO, call_off_cb), 216, 56);
+    }
+    wrapped(p.page6,
+            p.settings.pin_on ? "PIN an: Nach dem Halten fragt Kuboli nach ihr."
+                              : "PIN aus: Das Menü öffnet sich nach 3 s Halten.",
+            UI_COLOR_MUTED);
+    r = row(p.page6, NULL);
     if (p.settings.pin_on) {
         lv_obj_set_width(button(r, "PIN ändern", UI_COLOR_HYGIENE, pin_new_cb), 170);
         button(r, "PIN aus", UI_COLOR_NO, pin_off_cb);
     } else {
         lv_obj_set_width(button(r, "PIN festlegen", UI_COLOR_FUN, pin_new_cb), 200);
     }
-    r = row(p.page6, NULL);
-    button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, pin_back_cb);
-    lv_obj_t *forgot = label(p.page6, "PIN vergessen? Kuboli per USB an den PC anschließen und "
-                                      "tools/pin-reset.py ausführen.");
-    lv_obj_set_width(forgot, LV_PCT(100));
-    lv_label_set_long_mode(forgot, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_t *forgot = wrapped(p.page6,
+                               "PIN vergessen? Kuboli per USB an den PC anschließen und "
+                               "tools/pin-reset.py ausführen.",
+                               UI_COLOR_MUTED);
     lv_obj_set_style_text_font(forgot, &kuboli_font_14, 0);
-    lv_obj_set_style_text_color(forgot, lv_color_hex(UI_COLOR_MUTED), 0);
     lv_obj_set_hidden(p.page1, true);
     lv_obj_set_hidden(p.page6, false);
 }
@@ -428,7 +632,7 @@ static void pin_page_show(void)
 static void pin_page_cb(lv_event_t *e)
 {
     (void)e;
-    pin_page_show();
+    device_page_show();
 }
 
 static void cancel_cb(lv_event_t *e)
@@ -674,7 +878,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
                      ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume),
                      int64_t timer_end_utc, ui_parents_timer_cb_t timer,
-                     void (*pin_changed)(bool on, uint16_t pin))
+                     void (*pin_changed)(bool on, uint16_t pin), const ui_parents_update_t *update)
 {
     if (p.panel) {
         return;
@@ -689,6 +893,9 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.page5 = NULL;
     p.page6 = NULL;
     p.page7 = NULL;
+    p.page8 = NULL;
+    p.page9 = NULL;
+    p.update = update ? *update : (ui_parents_update_t){0};
     memcpy(p.diary, pet->diary, sizeof(p.diary));
     p.pin_changed = pin_changed;
     p.timer = timer;
@@ -756,7 +963,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
 
     r = row(p.page1, NULL);
     button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb); /* 140 px cut the word (2026-10-22) */
-    lv_obj_set_width(button(r, "PIN", UI_COLOR_BODY_TOP, pin_page_cb), 64);
+    lv_obj_set_width(button(r, LV_SYMBOL_SETTINGS, UI_COLOR_BODY_TOP, pin_page_cb), 64); /* Gerät */
     button(r, "Weiter", UI_COLOR_HYGIENE, next_cb);
 
     lv_obj_set_style_pad_row(p.page2, 10, 0);

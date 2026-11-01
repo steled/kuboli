@@ -118,6 +118,18 @@ void set_roller(lv_obj_t *roller, uint32_t index);
 const pet_state_t *sim_stored_state(int *count);
 /* the settings the UI saved last (ui_platform_t.settings_changed), NULL if none */
 const ui_settings_t *sim_saved_settings(void);
+/* Firmware update (ADR 0021): the files on the TF card (n -1: no card; empty by default); the
+ * file the UI had copied (NULL if none) and the copy's progress the board reports (0..99, 100
+ * done, -1 failed); the version kept for tonight (NULL if none; sim_update_keep() as if kept
+ * before a restart); whether the UI switched to the copy; the last result the board reports */
+#define SIM_FIRMWARE_VERSION "v0.10.0-38-gf054e66"
+void sim_update_card(const ui_update_file_t *files, int n);
+const char *sim_update_prepared(void);
+void sim_update_progress(int percent);
+void sim_update_keep(const char *version);
+const char *sim_update_tonight(void);
+bool sim_update_switched(void);
+void sim_update_result(const char *text);
 
 /* the ball button, hide and seek, every round tapped (the first misses ones wrong) until the
  * game closes; false if the chooser or the game did not show up or it never ended */

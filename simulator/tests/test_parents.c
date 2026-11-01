@@ -417,7 +417,7 @@ SIM_TEST(parents_pin_page)
     pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
     set_pet(&s);
     open_by_holding();
-    tap_text("PIN");
+    tap_text(LV_SYMBOL_SETTINGS); /* the page "Gerät" holds the PIN */
     tap_text("PIN festlegen");
     const char *first = "1357", *second = "1358";
     for (int round = 0; round < 2; round++) {
@@ -490,7 +490,7 @@ SIM_TEST(parents_pin_cancel)
     pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
     set_pet(&s);
     open_by_holding();
-    tap_text("PIN");
+    tap_text(LV_SYMBOL_SETTINGS); /* the page "Gerät" holds the PIN */
     tap_text("PIN festlegen");
     tap_text("2");
     tap_text(LV_SYMBOL_CLOSE);

@@ -68,8 +68,7 @@ static void set_pin_1234(bool shots)
     if (shots) {
         shot("14a-pin-seite");
     }
-    lv_obj_t *page6 = lv_obj_get_child(panel, -1);
-    lv_obj_send_event(lv_obj_get_child(lv_obj_get_child(page6, 2), 0), LV_EVENT_CLICKED, NULL);
+    tap_text("PIN festlegen"); /* on the page "Gerät" (2026-11-01) */
     run_for(300);
     if (shots) {
         shot("14b-pin-neu");
@@ -158,7 +157,11 @@ SIM_TEST(pin_wrong_and_locked)
     ui_input_activity();
     hold_bar();
     EXPECT(ui_pin_is_open(), "the locked pad does not open again");
-    EXPECT_HINT("Dreimal falsch. Noch 25 s warten.");
+    /* the countdown changes once a second; where in that second this check falls depends on
+     * how long the steps before took */
+    EXPECT(strcmp(hint(), "Dreimal falsch. Noch 25 s warten.") == 0 ||
+               strcmp(hint(), "Dreimal falsch. Noch 24 s warten.") == 0,
+           "PIN hint '%s', expected 25 or 24 s", hint());
     pin_tap(1234);
     run_for(400);
     EXPECT(!ui_debug_parents_is_open(), "the PIN opens the menu while locked");

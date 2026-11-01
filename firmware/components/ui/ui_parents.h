@@ -32,11 +32,26 @@ typedef void (*ui_parents_info_cb_t)(char *buf, size_t len); /* text for the adm
 typedef void (*ui_parents_timer_cb_t)(int minutes);
 /* PIN page (user, 2026-10-21): pin_changed(on, pin) is applied and saved at once. */
 
+/* Firmware update (ADR 0021, user 2026-11-01) on the page "Gerät": texts may be NULL. files()
+ * lists the card (-1: no card); prepare() copies a file into the free slot and progress() tells
+ * how far (0..99, 100 done, -1 failed: then result() says why); keep() remembers the copy for
+ * tonight (NULL forgets it); switch_now() boots it (the menu is closed first). */
+typedef struct {
+    const char *version;         /* running */
+    const char *tonight;         /* the version kept for tonight */
+    const char *(*result)(void); /* the last update's result */
+    int (*files)(ui_update_file_t *out, int max);
+    void (*prepare)(const char *name);
+    int (*progress)(void);
+    void (*keep)(const char *version);
+    void (*switch_now)(void);
+} ui_parents_update_t;
+
 void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_state_t *pet,
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
                      ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume),
                      int64_t timer_end_utc, ui_parents_timer_cb_t timer,
-                     void (*pin_changed)(bool on, uint16_t pin));
+                     void (*pin_changed)(bool on, uint16_t pin), const ui_parents_update_t *update);
 bool ui_parents_is_open(void);
 /* closes the menu without saving (simulator scenes) */
 void ui_parents_close(void);

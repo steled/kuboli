@@ -179,3 +179,5 @@ B erfüllt die Wünsche des Nutzers am direktesten:
 - **Nur neuere Versionen:** Gleiche und ältere werden abgelehnt. Zurück geht es per USB (Weg C).
 - **Board-Test** mit einer TF-Karte im zweiten Gerät.
 - Dateinamen: Die Firmware nutzt FAT ohne lange Dateinamen, also 8.3-Namen (z. B. `KUBOLI.BIN`, `V0_11_0.BIN`).
+- **Sofort kopieren** (Frage des Nutzers: „Muss die Karte die ganze Zeit drin bleiben?“): Nach der Wahl kopiert Kuboli die Datei gleich in das freie App-Fach („Wird vorbereitet … NN %“, etwa eine Minute), dann darf die Karte raus. Bei „Jetzt“ wird danach umgeschaltet und leise neu gestartet; bei „Heute Nacht“ merkt sich das Gerät die Version, auch über einen Neustart, und schaltet in der Nacht nur noch um (Sekunden). „Nicht einspielen“ vergisst den Merker.
+- **Ort im Menü** (Nutzer): Der Knopf „PIN“ auf Seite 1 wird zum Zahnrad „Gerät“: laufende Version, Stand des Updates, „Update …“ und die PIN.

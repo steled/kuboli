@@ -23,6 +23,14 @@ typedef enum {
     UI_SOUND_COUNT
 } ui_sound_t;
 
+/* Firmware update from the TF card (ADR 0021): one file on the card as the platform checked it */
+typedef struct {
+    char name[13];    /* 8.3 file name */
+    char version[33]; /* its version, "" if it has none */
+    uint8_t result;   /* fwu_result_t: FWU_OK (0) fits */
+} ui_update_file_t;
+#define UI_UPDATE_FILES 5 /* listed at most */
+
 /* Parents' settings (ADR 0016), saved with the game (ADR 0018). */
 typedef struct {
     bool auto_dst;            /* Central European time with automatic summer time */
@@ -60,6 +68,20 @@ typedef struct {
     /* the screen shows a still picture (night light): drawing may pause and the chip may sleep
      * while the panel stays lit; ui_background_tick() then keeps the UI going (optional) */
     void (*set_still)(void *ctx, bool still);
+    /* firmware update (ADR 0021, optional): the running version; the last result for the
+     * parents (NULL: none); the files on the card (-1: no card). update_prepare() copies a file
+     * into the free app slot in the background, update_progress() tells how far (0..99, 100
+     * done, -1 failed: the reason in update_result). update_keep() remembers the copied version
+     * for tonight across restarts (NULL forgets it), update_tonight() reports it (NULL: none).
+     * update_switch() boots the copied firmware: inputs off, quiet restart. */
+    const char *(*firmware_version)(void *ctx);
+    const char *(*update_result)(void *ctx);
+    int (*update_files)(void *ctx, ui_update_file_t *out, int max);
+    void (*update_prepare)(void *ctx, const char *name);
+    int (*update_progress)(void *ctx);
+    void (*update_keep)(void *ctx, const char *version);
+    const char *(*update_tonight)(void *ctx);
+    void (*update_switch)(void *ctx);
 } ui_platform_t;
 
 #define UI_SCREEN_TIMEOUT_MS 30000

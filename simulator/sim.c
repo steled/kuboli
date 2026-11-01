@@ -216,11 +216,120 @@ static void plat_admin_toggle(void *ctx)
     plat_trace(ctx, "admin toggle");
 }
 
+/* firmware update (ADR 0021): what is on the card, what the UI copies, keeps and switches to */
+static struct {
+    ui_update_file_t files[UI_UPDATE_FILES];
+    int count; /* -1: no card */
+    char prepared[13], kept[33];
+    int progress;
+    bool switched;
+    const char *result;
+} s_update;
+
+void sim_update_card(const ui_update_file_t *files, int n)
+{
+    s_update.count = n;
+    for (int i = 0; i < n && i < UI_UPDATE_FILES; i++) {
+        s_update.files[i] = files[i];
+    }
+}
+
+const char *sim_update_prepared(void)
+{
+    return s_update.prepared[0] ? s_update.prepared : NULL;
+}
+
+void sim_update_progress(int percent)
+{
+    s_update.progress = percent;
+}
+
+void sim_update_keep(const char *version)
+{
+    snprintf(s_update.kept, sizeof(s_update.kept), "%s", version ? version : "");
+}
+
+const char *sim_update_tonight(void)
+{
+    return s_update.kept[0] ? s_update.kept : NULL;
+}
+
+bool sim_update_switched(void)
+{
+    return s_update.switched;
+}
+
+void sim_update_result(const char *text)
+{
+    s_update.result = text;
+}
+
+static const char *plat_firmware_version(void *ctx)
+{
+    (void)ctx;
+    return SIM_FIRMWARE_VERSION;
+}
+
+static const char *plat_update_result(void *ctx)
+{
+    (void)ctx;
+    return s_update.result;
+}
+
+static int plat_update_files(void *ctx, ui_update_file_t *out, int max)
+{
+    (void)ctx;
+    const int n = s_update.count < max ? s_update.count : max;
+    for (int i = 0; i < n; i++) {
+        out[i] = s_update.files[i];
+    }
+    return n;
+}
+
+static void plat_update_prepare(void *ctx, const char *name)
+{
+    (void)ctx;
+    snprintf(s_update.prepared, sizeof(s_update.prepared), "%s", name);
+    s_update.progress = 0;
+}
+
+static int plat_update_progress(void *ctx)
+{
+    (void)ctx;
+    return s_update.progress;
+}
+
+static void plat_update_keep(void *ctx, const char *version)
+{
+    (void)ctx;
+    sim_update_keep(version);
+}
+
+static const char *plat_update_tonight(void *ctx)
+{
+    (void)ctx;
+    return sim_update_tonight();
+}
+
+static void plat_update_switch(void *ctx)
+{
+    (void)ctx;
+    s_update.switched = true;
+}
+
 const ui_platform_t sim_platform = {
     .settings_changed = plat_settings_changed,
     .state_changed = plat_state_changed,
     .set_volume = plat_volume,
     .toggle_power_log = plat_admin_toggle,
+    .firmware_version = plat_firmware_version,
+    .update_result = plat_update_result,
+    .update_files = plat_update_files,
+    .update_prepare = plat_update_prepare,
+    .update_progress = plat_update_progress,
+    .update_keep = plat_update_keep,
+    .update_tonight = plat_update_tonight,
+    .update_switch = plat_update_switch,
     .toggle_power_save = plat_admin_toggle,
     .diag_info = plat_diag_info,
     .set_utc = plat_set_utc,
