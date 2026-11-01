@@ -1282,10 +1282,11 @@ static void birthday_tick(int64_t now)
     {
         const timeutil_civil_t d = timeutil_from_utc(now + (int64_t)u.cfg.utc_offset_min * 60);
         ui_costume_t c = UI_COSTUME_NONE;
-        if (months == 0 && d.month == 10 && d.day == 31) {
-            c = UI_COSTUME_HALLOWEEN;
-        } else if (months == 0 && d.month == 12 && d.day == 6) {
-            c = UI_COSTUME_NIKOLAUS;
+        for (int i = UI_COSTUME_NONE + 1; i < UI_COSTUME_COUNT && months == 0; i++) {
+            uint8_t month, day;
+            if (ui_costume_day((ui_costume_t)i, &month, &day) && d.month == month && d.day == day) {
+                c = (ui_costume_t)i;
+            }
         }
         ui_kuboli_set_costume(c);
     }

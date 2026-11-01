@@ -160,6 +160,7 @@ static struct {
     lv_timer_t *box_wiggle;
     pet_theme_t theme;
     lv_obj_t *ear_back[2], *ear_in[2], *ear_front[2]; /* theme ears, outside the body */
+    int32_t ear_index[2]; /* the back ears' place behind the body (a costume may move them) */
     lv_obj_t *nose, *whisker[4], *incisors, *teeth_gap, *tongue;
     void (*unwrapped)(void);
 } k;
@@ -614,12 +615,34 @@ static void costume_layout(void)
     /* the bats or snowflakes beside it, upper left and right of the middle, clear of the body */
     lv_obj_set_pos(k.bat[0], BODY_X - REL(s, 550), BODY_Y - REL(s, 50));
     lv_obj_set_pos(k.bat[1], BODY_X + s + REL(s, 300), BODY_Y + REL(s, 400));
+    /* the kitten's pointed ears stick through the wide Santa hat (user, 2026-11-01); else they
+     * stay behind the body */
+    const bool ears_front = on && santa && k_theme[k.theme].ears == EARS_POINTY;
+    for (int i = 0; i < 2; i++) {
+        lv_obj_move_to_index(k.ear_back[i],
+                             ears_front ? (int32_t)lv_obj_get_index(k.witch[WITCH_LAYERS - 1])
+                                        : k.ear_index[i]);
+    }
     for (int i = 0; i < 2; i++) {
         lv_image_set_src(k.bat[i], santa ? &icon_snowflake_40 : &icon_bat_40);
         lv_obj_set_style_image_recolor(k.bat[i], lv_color_hex(santa ? UI_COLOR_SNOW : UI_COLOR_BAT),
                                        0);
         lv_obj_set_hidden(k.bat[i], !on);
     }
+}
+
+bool ui_costume_day(ui_costume_t c, uint8_t *month, uint8_t *day)
+{
+    static const uint8_t k_day[UI_COSTUME_COUNT][2] = {
+        [UI_COSTUME_HALLOWEEN] = {10, 31}, /* user, 2026-10-31 */
+        [UI_COSTUME_NIKOLAUS] = {12, 6},   /* user, 2026-11-01 */
+    };
+    if (c <= UI_COSTUME_NONE || c >= UI_COSTUME_COUNT || !k_day[c][0]) {
+        return false;
+    }
+    *month = k_day[c][0];
+    *day = k_day[c][1];
+    return true;
 }
 
 static void bats_fly(bool on)
@@ -824,6 +847,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         k.ear_in[i] = plain(k.ear_back[i], UI_COLOR_EAR_IN);
         lv_obj_set_style_radius(k.ear_in[i], LV_RADIUS_CIRCLE, 0);
         lv_obj_set_hidden(k.ear_back[i], true);
+        k.ear_index[i] = (int32_t)lv_obj_get_index(k.ear_back[i]);
     }
     for (int i = 0; i < STREAKS; i++) { /* speed streaks trail behind the body */
         k.streak[i] = plain(k.root, UI_COLOR_STREAK);
