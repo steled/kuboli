@@ -33,7 +33,10 @@ ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
               "santahat": ((137, 63), (169, 77), (196, 90)),
               "santahat_rim": ((137, 63), (169, 77), (196, 90)),
               "santahat_band": ((127, 20), (157, 24), (182, 28)),
-              "santahat_pompom": ((22, 22), (28, 28), (32, 32)), "snowflake": (40,)}
+              "santahat_pompom": ((22, 22), (28, 28), (32, 32)), "snowflake": (40,),
+              # Christmas (user, 2026-11-01, mockup A): antlers like the Santa hat in the big
+              # body's pixels; a present and its ribbon as two layers
+              "antlers": ((133, 66), (163, 81), (190, 94)), "gift": (40,), "gift_ribbon": (40,)}
 EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
 
 

@@ -1277,14 +1277,15 @@ static void birthday_tick(int64_t now)
         u.birthday = months;
         ui_kuboli_set_party(months != 0);
     }
-    /* costumes for special days (user, 2026-10-31), local time: Halloween on 31 October,
-     * Nikolaus on 6 December (2026-11-01); a birthday wins */
+    /* costumes for special days (user, 2026-10-31), local time (ui_costume_days()): Halloween,
+     * Nikolaus, Christmas; a birthday wins */
     {
         const timeutil_civil_t d = timeutil_from_utc(now + (int64_t)u.cfg.utc_offset_min * 60);
         ui_costume_t c = UI_COSTUME_NONE;
         for (int i = UI_COSTUME_NONE + 1; i < UI_COSTUME_COUNT && months == 0; i++) {
-            uint8_t month, day;
-            if (ui_costume_day((ui_costume_t)i, &month, &day) && d.month == month && d.day == day) {
+            uint8_t month, first, last;
+            if (ui_costume_days((ui_costume_t)i, &month, &first, &last) && d.month == month &&
+                d.day >= first && d.day <= last) {
                 c = (ui_costume_t)i;
             }
         }

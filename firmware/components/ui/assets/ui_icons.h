@@ -6,6 +6,9 @@
 LV_IMAGE_DECLARE(icon_alarm_40);
 LV_IMAGE_DECLARE(icon_alarm_64);
 LV_IMAGE_DECLARE(icon_alarm_96);
+LV_IMAGE_DECLARE(icon_antlers_66);
+LV_IMAGE_DECLARE(icon_antlers_81);
+LV_IMAGE_DECLARE(icon_antlers_94);
 LV_IMAGE_DECLARE(icon_apple_40);
 LV_IMAGE_DECLARE(icon_apple_64);
 LV_IMAGE_DECLARE(icon_apple_24);
@@ -20,6 +23,8 @@ LV_IMAGE_DECLARE(icon_bolt_24);
 LV_IMAGE_DECLARE(icon_drop_40);
 LV_IMAGE_DECLARE(icon_drop_64);
 LV_IMAGE_DECLARE(icon_drop_24);
+LV_IMAGE_DECLARE(icon_gift_40);
+LV_IMAGE_DECLARE(icon_gift_ribbon_40);
 LV_IMAGE_DECLARE(icon_heart_40);
 LV_IMAGE_DECLARE(icon_heart_64);
 LV_IMAGE_DECLARE(icon_hourglass_40);

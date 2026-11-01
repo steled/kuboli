@@ -66,16 +66,18 @@ void ui_kuboli_set_teeth(bool due);
  * 1 lying on its left side, 2 on its head, 3 on its right side) with a little plop. */
 void ui_kuboli_set_orient(uint8_t quarter_turns);
 /* Costumes for special days (user, 2026-10-31), shown unless it is the birthday: Halloween is a
- * witch hat with two bats, Nikolaus (6 December) a red Santa hat with two snowflakes. */
+ * witch hat with two bats, Nikolaus (6 December) a red Santa hat with two snowflakes, Christmas
+ * (24-26 December) reindeer antlers, Rudolph's red nose and two presents. */
 typedef enum {
     UI_COSTUME_NONE = 0,
     UI_COSTUME_HALLOWEEN,
     UI_COSTUME_NIKOLAUS,
+    UI_COSTUME_CHRISTMAS,
     UI_COSTUME_COUNT
 } ui_costume_t;
-/* The day a costume is worn, local time, every year; false for none (the tests try every
- * costume on every look with these days, user 2026-11-01). */
-bool ui_costume_day(ui_costume_t c, uint8_t *month, uint8_t *day);
+/* The days a costume is worn (month, first and last day), local time, every year; false for none
+ * (the tests try every costume on every look on each of these days, user 2026-11-01). */
+bool ui_costume_days(ui_costume_t c, uint8_t *month, uint8_t *first, uint8_t *last);
 void ui_kuboli_set_costume(ui_costume_t costume);
 /* Called when it lands after falling over (settled false: the impact, the plop belongs here, not
  * to the start of the tip) and when the landing has finished (settled true). */
@@ -111,6 +113,7 @@ typedef struct {
     lv_obj_t *body, *hat, *curl, *eye[2], *mouth, *ear[2], *box, *cake;
     lv_obj_t *streak[3], *impact[3];  /* falling over: speed streaks, impact lines */
     lv_obj_t *costume_hat, *buddy[2]; /* costume: its hat, the two beside it (bats, snow) */
+    lv_obj_t *nose;                   /* a nose (themes, Rudolph's at Christmas) */
     ui_costume_t costume;             /* the one shown */
     pet_stage_t stage;
     pet_theme_t theme;
