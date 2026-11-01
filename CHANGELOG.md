@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Nachtlicht (Hinweis des Nutzers): Beim Durchschalten über „aus“ begann der Mond wieder als Vollmond. Jetzt macht er in derselben Nacht dort weiter, wo er war, und endet zu seiner Zeit; erst wenn die halbe Stunde um war, beginnt er neu.
 - **Weihnachtskostüm** (Idee des Nutzers, Mockup Variante A mit runder Nase): Vom 24. bis 26. Dezember (Ortszeit, jedes Jahr) trägt Kuboli ein Rentiergeweih und Rudolphs runde rote Nase mit dunklem Rand, leichtem Leuchten und Glanzpunkt, daneben stehen zwei Geschenke mit Schleife. Die Nase ersetzt bei Hamster, Kätzchen und Hündchen deren eigene. Beim Baby steht das Geweih statt der Locke. Kostüme können jetzt mehrere Tage gelten (`ui_costume_days()`); der Test für alle Looks prüft jeden Tag. Neue Symbole aus eigenen SVGs.
 - **Board-Selbsttest erweitert** (Nutzer): Abläufe Waschen (neuer Befehl `PATH` für Rubbeln) und Spielen (Spielauswahl öffnen und schließen). In der Nachtruhe überspringt der Selbsttest die Abläufe mit Grund, statt sie scheitern zu lassen. Fix: Nach einem Neustart in der Nacht meldete er „i2c FAIL“, weil der Touch-Chip beim Start noch im Tiefschlaf war; jetzt scannt er neu und nennt das Startergebnis nur.
 - Log: Vor dem nächtlichen Umschalten stand „update called off“, obwohl nichts zurückgenommen wurde.

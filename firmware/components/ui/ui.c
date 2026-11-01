@@ -1461,12 +1461,23 @@ static void nl_off(const char *why, bool dark)
 /* Draws the changed picture in the LVGL task, then lets it stand still. Never lv_refr_now() from
  * the caller: keys come from the input task, the background tick from the power task, and their
  * small stacks overflow while drawing (board test 2026-10-24). */
+/* the moon at a step: from the full moon to a thin crescent (user, 2026-10-24) */
+static int nl_moon(int32_t step)
+{
+    return 1000 - 750 * LV_MIN(step, NL_STEPS) / NL_STEPS;
+}
+
 static void nl_settle_cb(lv_timer_t *t)
 {
     (void)t;
     const bool first = u.nl_level && !u.nl_shown;
     if (first) { /* the scene is built here too: ~45 objects are too much for the input task */
         ui_nightlight_show(lv_layer_top(), u.nl_night);
+        /* switched on again the same night: the moon's steps so far (user, 2026-11-01) */
+        const int32_t steps = (int32_t)((u.nl_shift_utc - u.nl_start_utc) / NL_STEP_S);
+        for (int32_t i = 1; i <= steps; i++) {
+            ui_nightlight_step(nl_moon(i));
+        }
         u.nl_shown = true;
     }
     lv_refr_now(NULL);
@@ -1512,10 +1523,10 @@ static void nl_tick(int64_t now)
         return;
     }
     if (!u.nl_fading && now - u.nl_shift_utc >= NL_STEP_S) {
-        u.nl_shift_utc = now;
         const int32_t step = (int32_t)((now - u.nl_start_utc) / NL_STEP_S);
+        u.nl_shift_utc = u.nl_start_utc + (int64_t)step * NL_STEP_S; /* when it was due */
         /* the 30 min can be seen: from the full moon to a thin crescent (user, 2026-10-24) */
-        ui_nightlight_step(1000 - 750 * LV_MIN(step, NL_STEPS) / NL_STEPS);
+        ui_nightlight_step(nl_moon(step));
         nl_settle(); /* one frame, then the picture stands still again */
     }
     /* a minute after each moon step: three stars go, three new ones come (user, 2026-10-24);
@@ -1583,10 +1594,16 @@ static void nl_key(bool any_time)
         return;
     }
     if (!u.nl_level) {
-        u.nl_start_utc = u.nl_shift_utc = now;
-        u.nl_change_utc = now - NL_STEP_S / 2; /* the stars change between the moon's steps */
+        /* the same night and its time not run out: the moon goes on where it was (user,
+         * 2026-11-01: stepping through off made it a full moon again) */
+        const uint32_t night = (uint32_t)((now + u.cfg.utc_offset_min * 60) / 86400);
+        if (night != u.nl_night || !u.nl_start_utc ||
+            now - u.nl_start_utc >= (UI_NIGHTLIGHT_MIN - 2) * 60) {
+            u.nl_start_utc = u.nl_shift_utc = now;
+            u.nl_change_utc = now - NL_STEP_S / 2; /* the stars change between the moon's steps */
+        }
         u.nl_fading = u.nl_changing = u.nl_shown = false;
-        u.nl_night = (uint32_t)((now + u.cfg.utc_offset_min * 60) / 86400);
+        u.nl_night = night;
         u.nl_root_was_hidden = lv_obj_is_hidden(u.root);
         lv_obj_set_hidden(u.root, true); /* nothing of Kuboli is drawn below the sky */
         lv_display_enable_invalidation(lv_display_get_default(), true);

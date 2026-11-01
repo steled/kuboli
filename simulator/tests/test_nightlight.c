@@ -394,3 +394,42 @@ SIM_TEST(nightlight_after_a_button)
         run_for(3000);
     }
 }
+
+/* stepping through off keeps the moon's state that night (user, 2026-11-01: "it was a full moon
+ * again"): switched on again it goes on where it was, waned and wandered; once its 30 min ran
+ * out it starts afresh, else it would fade out at once */
+SIM_TEST(nightlight_keeps_the_moon)
+{
+    asleep_at_night();
+    ui_input_nightlight_key();
+    run_for(1000);
+    run_for(11 * 60 * 1000); /* 5 steps: waned and wandered */
+    const int moon = ui_nightlight_debug_moon();
+    const lv_point_t where = ui_nightlight_debug_moon_at();
+    EXPECT(moon < 1000, "the moon did not wane (%d)", moon);
+    for (int i = 0; i < 3; i++) { /* dim -> medium -> bright -> off */
+        ui_input_nightlight_key();
+        run_for(500);
+    }
+    EXPECT(ui_nightlight_level() == 0, "not off after stepping through");
+    run_for(20 * 1000);
+    ui_input_nightlight_key(); /* on again, the same night */
+    run_for(1000);
+    EXPECT(ui_nightlight_level() == 1, "not on again");
+    EXPECT(ui_nightlight_debug_moon() == moon, "the moon is %d again, was %d",
+           ui_nightlight_debug_moon(), moon);
+    const lv_point_t again = ui_nightlight_debug_moon_at();
+    EXPECT(again.x == where.x && again.y == where.y, "the moon jumped from %d,%d to %d,%d",
+           (int)where.x, (int)where.y, (int)again.x, (int)again.y);
+    shot("60k-nachtlicht-wieder-an");
+
+    /* it runs on from there and ends at its time */
+    run_for((UI_NIGHTLIGHT_MIN - 11) * 60 * 1000 + 5000);
+    EXPECT(ui_nightlight_level() == 0, "it did not end at its time");
+
+    /* after it ran out: a full moon again */
+    ui_input_nightlight_key();
+    run_for(1000);
+    EXPECT(ui_nightlight_debug_moon() == 1000, "not a full moon after it ran out (%d)",
+           ui_nightlight_debug_moon());
+}

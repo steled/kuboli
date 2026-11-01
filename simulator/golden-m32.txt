@@ -142,6 +142,7 @@
 60f-nachtlicht-mond-oben 22ba44abb510e1ac
 60g-nachtlicht-aus-hellem-bildschirm d1200a2ef67a34b7
 60h-nachtlicht-nach-apfel d1200a2ef67a34b7
+60k-nachtlicht-wieder-an 6ff8959f571912ee
 70-halloween-baby 67e6f0a8326d5b71
 70-halloween-gross 3ed19e25e7859895
 70-halloween-kind 4935855bb48ded6f
