@@ -184,6 +184,23 @@
         ],
         "executionMode": "branch"
       }
+    },
+    {
+      "description": "One PR for all small updates of the weekly run (user, 2026-11-01: fewer full CI runs on the runners); ESP-IDF and LVGL keep their own PRs, they need a board test",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pinDigest"
+      ],
+      "matchPackageNames": [
+        "!espressif/idf",
+        "!lvgl/lvgl"
+      ],
+      "groupName": "weekly dependencies",
+      "automerge": false,
+      "semanticCommitType": "chore",
+      "semanticCommitScope": "deps"
     }
   ],
   "customDatasources": {
