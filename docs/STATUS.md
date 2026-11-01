@@ -6,6 +6,12 @@ Stand: 2026-10-19. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 **Stand 2026-10-21:** Board läuft mit Stand `aa839cb`. Seit 2026-10-19 dazu: Sterne und Themes, LVGL 9.6, Fixes für Akku-Log (Display-DMA in kleinen Stücken statt Kopie ganzer Bilder), Eltern-Menü per Langdruck auf der ganzen Leiste, Partyhut (dreht mit, im Kopfstand und auf der Seite ganz sichtbar), Tiefschlaf nach 30 min, **Wachsen als Szene mit Geburtstagstorte** (Kind am 7. Tag, groß am 1. Monats-Geburtstag, nach Antippen; am Board getestet). Diagnose: Core Dump in Partition `coredump`, Watchdog-Notiz und Rücksprung-Adressen auf der Admin-Seite (`CRASH` über USB). CI läuft nur noch für betroffene Bereiche (Runner-Minuten, Free Tier).
 
 Als Nächstes:
+- **Stand 2026-11-01 abends** (Übergabe): Gerät 2 läuft mit Dev-Build `64b3a69` (Nachtlicht-Fix). Gerät 1 läuft mit `f054e66` (normaler Build): Ihm fehlen noch Update von der TF-Karte, Weihnachten, Kostüme für alle Looks, Nachtlicht-Fix; beim nächsten Anstecken per USB flashen (MAC `<MAC device 1>` prüfen, nur normaler Build). Offen:
+  1. Am Tag `tools/selftest.py` an Gerät 2 (Abläufe Waschen und Spielen erstmals am Board).
+  2. Nachtlicht-Fix am Board prüfen (Nutzer, nachts).
+  3. Weitere Kostüme (Fasching, Silvester, Ostern), je Mockup vorher.
+  4. Klänge (Branch `sounds`): game-tap, Unterbrechen laufender Töne, CC0-Gefühlstöne.
+  5. Stern-Regel nach ein paar Tagen Tagebuch auswerten.
 - **Selbsttest:** Abläufe Waschen und Spielen sind neu (2026-11-01, nachts nur als SKIP geprüft). Am Tag einmal `tools/selftest.py` an Gerät 2 laufen lassen.
 - **Update von der TF-Karte** (ADR 0021, Weg B) fertig und am zweiten Gerät getestet (2026-11-01): Auswahl im Eltern-Menü (Zahnrad „Gerät“), sofort kopieren, „Jetzt“ oder „Heute Nacht“, Rückfall bei kaputter Firmware. Gerät 2 läuft danach noch mit der Test-Firmware v0.10.1 und braucht wieder einen normalen Dev-Build. Gerät 1 hat die Funktion noch nicht (dafür einmal per USB flashen, MAC prüfen).
 - **Nikolaus-Kostüm** (2026-11-01, Mockup Variante A): rote Zipfelmütze und Schneeflocken am 6. Dezember, im Simulator getestet. Gerät 1 läuft seit 2026-11-01 mit diesem Stand (`f054e66`, normaler Build, Spielstand erhalten; schnelleres Zeichnen, Nikolaus, Halloween-Umhang entfernt). Weitere Anlässe (Fasching, Weihnachten, Silvester, Ostern) je mit Mockup vorher.
