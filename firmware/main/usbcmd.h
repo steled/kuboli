@@ -21,6 +21,7 @@
  *   SELFTEST                  board self-test, one line per part (boardcheck.h, tools/selftest.py)
  *   TAP x y, HOLD x y ms, DRAG x0 y0 x1 y1 ms    a finger on the screen (pixels)
  *   TILT x y z ms             the position in mg, for a while; KEY n ms: key n held
+ *   PATH ms x1 y1 x2 y2 ...   the finger along up to 16 points in ms, then lifted
  *   SCREEN?                   whether the screen is on, the open view (ui_view), the buttons
  *   PERF START / PERF?        drawing counts from now on / so far (frames, pixels, times)
  * Replies are log lines "usbcmd: OK ..." or "usbcmd: ERR ...". No network involved. */

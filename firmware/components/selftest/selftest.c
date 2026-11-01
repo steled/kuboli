@@ -18,6 +18,15 @@ st_item_t st_init(const char *name, int err, const char *err_name)
     return item(name, err == 0 ? ST_PASS : ST_FAIL, "start: %s", err_name ? err_name : "?");
 }
 
+st_item_t st_i2c(int boot_err, const char *boot_name, int now_err, const char *now_name)
+{
+    const st_result_t r = now_err == 0 ? ST_PASS : ST_FAIL;
+    if (boot_err == now_err) {
+        return item("i2c", r, "%s", now_name ? now_name : "?");
+    }
+    return item("i2c", r, "%s (start: %s)", now_name ? now_name : "?", boot_name ? boot_name : "?");
+}
+
 st_item_t st_imu(int err, int16_t x_mg, int16_t y_mg, int16_t z_mg, float temp_c)
 {
     if (err != 0) {

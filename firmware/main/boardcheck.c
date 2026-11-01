@@ -3,6 +3,7 @@
 #include <stdbool.h>
 
 #include "board_display.h"
+#include "board_i2c.h"
 #include "board_imu.h"
 #include "board_keys.h"
 #include "board_pmu.h"
@@ -38,7 +39,8 @@ void boardcheck_run(void)
     static st_item_t
         it[16]; /* static: 1.4 KB overflowed the USB task's stack (board, 2026-11-01) */
     size_t n = 0;
-    it[n++] = st_init("i2c", b->i2c, esp_err_to_name(b->i2c));
+    const esp_err_t i2c_now = board_i2c_check(); /* the touch chip woke since the boot scan */
+    it[n++] = st_i2c(b->i2c, esp_err_to_name(b->i2c), i2c_now, esp_err_to_name(i2c_now));
     it[n++] = st_init("display start", b->display, esp_err_to_name(b->display));
     it[n++] = st_display(board_display_flush_timeouts());
     it[n++] = st_init("touch", b->touch, esp_err_to_name(b->touch));

@@ -12,6 +12,14 @@ static st_result_t r(st_item_t i)
 
 static void test_selftest_limits(void)
 {
+    /* I2C: the scan now counts; after a reset in the night the touch chip may still be in deep
+     * sleep at the boot scan (device 2, 2026-11-01), which is only noted */
+    CHECK(r(st_i2c(0, "ESP_OK", 0, "ESP_OK")) == ST_PASS);
+    CHECK(r(st_i2c(0x105, "ESP_ERR_NOT_FOUND", 0, "ESP_OK")) == ST_PASS);
+    CHECK(strstr(st_i2c(0x105, "ESP_ERR_NOT_FOUND", 0, "ESP_OK").detail, "ESP_ERR_NOT_FOUND"));
+    CHECK(r(st_i2c(0, "ESP_OK", 0x105, "ESP_ERR_NOT_FOUND")) == ST_FAIL);
+    CHECK(r(st_i2c(0x105, "ESP_ERR_NOT_FOUND", 0x105, "ESP_ERR_NOT_FOUND")) == ST_FAIL);
+
     CHECK(r(st_init("touch", 0, "ESP_OK")) == ST_PASS);
     CHECK(r(st_init("touch", 0x107, "ESP_ERR_TIMEOUT")) == ST_FAIL);
     CHECK(strstr(st_init("touch", 0x107, "ESP_ERR_TIMEOUT").detail, "ESP_ERR_TIMEOUT"));

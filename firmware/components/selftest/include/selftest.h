@@ -21,6 +21,9 @@ typedef struct {
 
 /* A driver's start-up result (0 = ESP_OK); err_name for the detail. */
 st_item_t st_init(const char *name, int err, const char *err_name);
+/* I2C: the scan now decides; a device missing only at boot (the touch chip still in deep sleep
+ * after a reset) is noted in the detail */
+st_item_t st_i2c(int boot_err, const char *boot_name, int now_err, const char *now_name);
 /* Lying still: gravity 850..1150 mg, the chip's temperature -10..70 C. */
 st_item_t st_imu(int err, int16_t x_mg, int16_t y_mg, int16_t z_mg, float temp_c);
 /* The clock runs (two reads ~1.5 s apart differ by 1..2 s), its oscillator never stopped, and

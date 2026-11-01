@@ -40,7 +40,15 @@ SCENARIOS = [
                            ("", rf"sound {SOUND_GIGGLE}:")]),
     ("back on its feet", READY + [("TILT 0 1000 0 2500", r"ui: fell over 0"),
                                   ("", rf"sound {SOUND_GIGGLE}:")]),
+    # the soap from its button onto Kuboli, then rubbed back and forth (any result counts:
+    # already clean is an answer too)
+    ("wash", READY + [("PATH 2300 291 410 240 300" + " 195 300 285 300" * 6,
+                       r"ui: action wash \w+")]),
+    # the ball button opens the game chooser; its cross closes it again
+    ("play", READY + [("TAP 189 410", r"ui: game chooser"), ("TAP 240 418", r"OK TAP"),
+                      ("SCREEN?", r"OK SCREEN on, view home", POLL)]),
 ]
+ASLEEP = re.compile(r"OK STATE .*asleep (\d)")
 
 
 def judge(text):
@@ -145,6 +153,12 @@ def run_scenarios(board, seconds=6, pause=1.5):
     """Plays the scenarios; returns (failed count, report lines). Each one is measured from the
     moment Kuboli's home is ready (part 3: drawing counts, if the board has them)."""
     report, failed = [], 0
+    # Kuboli asleep (night rest): touches, falls and games get no answer by design (ADR 0016)
+    board.send("STATE")
+    m = ASLEEP.search(wait_for(board, ASLEEP.pattern + "|ERR", seconds)[1])
+    if m and m.group(1) == "1":
+        return 0, [f"SKIP  {name:16} Kuboli schläft (Nachtruhe): tagsüber testen"
+                   for name, _ in SCENARIOS]
     for name, steps in SCENARIOS:
         ok, why, rest = True, "", ""
         ready = len(READY) if steps[:len(READY)] == READY else 0

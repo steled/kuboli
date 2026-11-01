@@ -30,6 +30,10 @@ GOOD = {
     "TAP 240 250": "I (4) usbcmd: OK TAP 240 250\nI (4) kuboli: sound 3: ESP_OK, 248 ms\n",
     "TILT -1000 0 0 10000": "I (5) ui: fell over 3\nI (6) kuboli: sound 3: ESP_OK\n",
     "TILT 0 1000 0 2500": "I (7) ui: fell over 0\nI (8) kuboli: sound 3: ESP_OK\n",
+    "PATH 2300 291 410 240 300 195 300 285 300 195 300 285 300 195 300 285 300 195 300 285 300 "
+    "195 300 285 300 195 300 285 300": "I (9) ui: action wash ok\nI (9) usbcmd: OK PATH\n",
+    "TAP 189 410": "I (10) ui: game chooser\nI (10) usbcmd: OK TAP 189 410\n",
+    "TAP 240 418": "I (11) usbcmd: OK TAP 240 418\n",
 }
 
 fails = 0
@@ -106,6 +110,19 @@ check("measured scenarios pass", 0, n)
 check("each scenario shows its drawing", True, all("15.0 fps" in r for r in report))
 n, report = st.run_scenarios(FakeBoard(GOOD), seconds=0.2, pause=0)
 check("without counts the scenarios still pass", 0, n)
+
+# asleep (night rest): the scenarios need an awake Kuboli, they are skipped and say why
+asleep = dict(GOOD, STATE="I (1) usbcmd: OK STATE needs 76/90/88/89 %, asleep 1, today sad 0\n")
+n, report = st.run_scenarios(FakeBoard(asleep), seconds=0.2, pause=0)
+check("asleep: nothing fails", 0, n)
+check("asleep: every scenario skipped", len(st.SCENARIOS),
+      sum(r.startswith("SKIP") and "schläft" in r for r in report))
+awake = dict(GOOD, STATE="I (1) usbcmd: OK STATE needs 76/90/88/89 %, asleep 0, today sad 0\n")
+n, report = st.run_scenarios(FakeBoard(awake), seconds=0.2, pause=0)
+check("awake: all scenarios run", 0, n)
+check("awake: none skipped", 0, sum(r.startswith("SKIP") for r in report))
+check("wash and play are scenarios", True,
+      {"wash", "play"} <= {name for name, _ in st.SCENARIOS})
 
 print(f"{fails} failed")
 sys.exit(1 if fails else 0)

@@ -127,10 +127,47 @@ static bool on_screen(long x, long y)
     return x >= 0 && x < 480 && y >= 0 && y < 480;
 }
 
+#define PATH_POINTS 16
+
+/* the finger down at the first point, along the others in ms (a point every 20 ms, like a
+ * finger), lifted at the last */
+static void glide(const long *xy, int points, long ms)
+{
+    const long seg_ms = ms / (points - 1);
+    const long steps = seg_ms / 20 > 0 ? seg_ms / 20 : 1;
+    inject_touch(true, (int16_t)xy[0], (int16_t)xy[1]);
+    for (int s = 1; s < points; s++) {
+        const long *a = &xy[2 * (s - 1)], *b = &xy[2 * s];
+        for (long i = 1; i <= steps; i++) {
+            vTaskDelay(pdMS_TO_TICKS(20));
+            inject_touch(true, (int16_t)(a[0] + (b[0] - a[0]) * i / steps),
+                         (int16_t)(a[1] + (b[1] - a[1]) * i / steps));
+        }
+    }
+    vTaskDelay(pdMS_TO_TICKS(20));
+    inject_touch(false, 0, 0); /* lifted where it was */
+}
+
+/* PATH ms x1 y1 x2 y2 ...: 2 to PATH_POINTS points, all on the screen; 0 if it is not one */
+static int path_points(const char *args, long *v)
+{
+    for (int n = 2; n <= PATH_POINTS; n++) {
+        if (numbers(args, 1 + 2 * n, v, 10000)) {
+            for (int i = 0; i < n; i++) {
+                if (!on_screen(v[1 + 2 * i], v[2 + 2 * i])) {
+                    return 0;
+                }
+            }
+            return v[0] >= 20 * (n - 1) ? n : 0;
+        }
+    }
+    return 0;
+}
+
 /* Board self-test inputs (ADR 0019 step 9): touches, position and keys as if from outside. */
 static bool handle_inject(const char *line)
 {
-    long v[5];
+    long v[1 + 2 * PATH_POINTS];
     if (strncmp(line, "TAP", 3) == 0 && numbers(line + 3, 2, v, 479) && on_screen(v[0], v[1])) {
         inject_touch(true, (int16_t)v[0], (int16_t)v[1]);
         vTaskDelay(pdMS_TO_TICKS(120)); /* a finger's tap; LVGL sees it even when busy */
@@ -148,14 +185,14 @@ static bool handle_inject(const char *line)
     }
     if (strncmp(line, "DRAG", 4) == 0 && numbers(line + 4, 5, v, 10000) && on_screen(v[0], v[1]) &&
         on_screen(v[2], v[3]) && v[4] >= 20) {
-        const long steps = v[4] / 20; /* a point every 20 ms, like a finger */
-        for (long i = 0; i <= steps; i++) {
-            inject_touch(true, (int16_t)(v[0] + (v[2] - v[0]) * i / steps),
-                         (int16_t)(v[1] + (v[3] - v[1]) * i / steps));
-            vTaskDelay(pdMS_TO_TICKS(20));
-        }
-        inject_touch(false, 0, 0); /* lifted where it was */
+        glide(v, 2, v[4]);
         ESP_LOGI(TAG, "OK DRAG %ld %ld %ld %ld %ld", v[0], v[1], v[2], v[3], v[4]);
+        return true;
+    }
+    int n;
+    if (strncmp(line, "PATH", 4) == 0 && (n = path_points(line + 4, v)) > 0) {
+        glide(v + 1, n, v[0]); /* rubbing, washing: back and forth (ADR 0019 step 9) */
+        ESP_LOGI(TAG, "OK PATH %d points %ld ms", n, v[0]);
         return true;
     }
     if (strncmp(line, "TILT", 4) == 0 && numbers(line + 4, 4, v, 60000) && labs(v[0]) <= 4000 &&
