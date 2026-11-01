@@ -239,7 +239,8 @@ static uint16_t fb[W * H];
 /* Board timing (ADR 0019): drawing and sending one pixel takes about this long on the board.
  * Measured by the board self-test on device 2 (2026-11-01, tools/selftest.py): drawing 410-740
  * ns per pixel, handing it to the panel ~150 ns; the estimate from docs/hardware.md had been
- * 250 ns together. */
+ * 250 ns together. Since LVGL draws with two threads the board needs ~430-630 ns in all; the
+ * slower value stays, so the gesture tests keep their margin. */
 #define BOARD_NS_PER_PX 650
 
 static void flush_cb(lv_display_t *d, const lv_area_t *area, uint8_t *px)

@@ -54,3 +54,10 @@ CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y
 # Phase 11, finding B4: no USB commands for measurements and tests on a child's device; a
 # developer build switches them on (tools/build.sh --dev, sdkconfig.dev)
 # CONFIG_KUBOLI_DEV_COMMANDS is not set
+# Faster drawing (board self-test, 2026-11-01: LVGL held the display lock 56-86 % of the time):
+# LVGL draws in two threads, one per core, -23 to -38 % time per pixel. A thread needs ~1.8 KB
+# of stack (scenarios, parents' menu); 12 KB like the LVGL task, which once overflowed at 7 KB.
+# A 64 KB data cache helped alone (~8 %), not on top of this, so it stays at 32 KB.
+CONFIG_LV_OS_FREERTOS=y
+CONFIG_LV_DRAW_SW_DRAW_UNIT_CNT=2
+CONFIG_LV_DRAW_THREAD_STACK_SIZE=12288

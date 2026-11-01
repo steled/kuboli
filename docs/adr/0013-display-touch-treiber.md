@@ -37,3 +37,10 @@ Alle Versionen stehen exakt (`==`) im Manifest, `dependencies.lock` wird eingech
 - Die Netzwerk-Prüfung und die SBOM-Prüfung decken die neuen Komponenten automatisch mit ab.
 - Updates der IDF-Komponenten: Ob Renovate den IDF Component Manager unterstützt, ist nicht geprüft. Bis das geklärt ist, gibt es eine manuelle Prüfung pro Phase (offener Punkt in [STATUS.md](../STATUS.md)).
 - Ein späterer Wechsel auf die BSP bleibt möglich, weil `board_display`/`board_touch` eine eigene schmale Schnittstelle haben.
+
+## Nachtrag 2026-11-01: LVGL zeichnet mit zwei Threads
+Der Board-Selbsttest (ADR 0019 Schritt 9, Teil 3) zeigte: Zeichnen kostet 410–740 ns je Pixel, LVGL hält die Display-Sperre 56–86 % der Zeit. Gemessen am zweiten Gerät, je drei Läufe aller Abläufe:
+- **Gewählt: `LV_OS_FREERTOS` mit zwei Zeicheneinheiten** (`LV_DRAW_SW_DRAW_UNIT_CNT=2`): LVGL zeichnet in zwei Threads, einer je Kern. Zeit je Pixel −23 bis −38 %, längstes Bild 73–86 statt 87–101 ms, Bildrate beim Umfallen 14,6 statt 11,9/s. LVGL nutzt die gewonnene Zeit für mehr Bilder, der Anteil mit gehaltener Sperre bleibt etwa gleich. Die Threads (Priorität 3, unter LVGL-Task und Eingabe) brauchen ~1,8 KB Stapel; sie bekommen 12 KB wie der LVGL-Task. Light Sleep bei dunklem Bildschirm unverändert. Alle Sperren laufen weiter über `lvgl_port_lock()`; LVGLs eigene Sperre sitzt darin. Drei unbenutzte Hilfsfunktionen aus `freertos/atomic.h` warnen in `lv_freertos.c`; nur dort abgeschaltet (`firmware/CMakeLists.txt`).
+- Verworfen: 64 KB Daten-Cache mit 64-Byte-Zeilen: allein ~8 %, zusätzlich zu den Threads nichts messbar; er kostet 32 KB internes RAM.
+- Nicht möglich: die SIMD-Routinen von esp_lvgl_port (nur für LVGL 9.1); Schatten-Cache (Kuboli hat keinen echten Schatten mehr).
+- Nicht gewählt: Zeichenpuffer als Streifen im internen RAM; man sah dann, wie Kuboli Streifen für Streifen neu gezeichnet wird (Nutzer, Phase 6).
