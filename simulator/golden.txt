@@ -141,6 +141,10 @@
 70-halloween-kind 4935855bb48ded6f
 70a-halloween-umgefallen 4b5afe34e64adfbf
 70b-halloween-2027 98c9b92bbedaf31f
+71-nikolaus-baby 7ed8f8a4a0a3b76b
+71-nikolaus-gross 9488b6013b114bfe
+71-nikolaus-kind 2fb62281e950ca1c
+71a-nikolaus-umgefallen 2032b6ddf4d1b3d7
 i-akku-brush f8b2ce8208197cd3
 i-akku-feed 89ccc93b59bb7f9d
 i-akku-hold eeff9a9da9aac173

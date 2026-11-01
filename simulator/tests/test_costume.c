@@ -1,4 +1,4 @@
-/* Costumes for special days (user, 2026-10-31): Halloween first. */
+/* Costumes for special days (user, 2026-10-31): Halloween, Nikolaus. */
 #include <stdio.h>
 
 #include "sim.h"
@@ -50,14 +50,14 @@ SIM_TEST(halloween)
         check_kuboli(name, 0);
         ui_kuboli_parts_t p;
         ui_kuboli_debug_parts(&p);
-        EXPECT(p.witch && shown2(p.bat) == 2 && !p.hat, "%s: not the hat and two bats on Halloween",
-               k_name[stage]);
-        if (!p.witch || !p.body) {
+        EXPECT(p.costume == UI_COSTUME_HALLOWEEN && shown2(p.buddy) == 2 && !p.hat,
+               "%s: not the hat and two bats on Halloween", k_name[stage]);
+        if (!p.costume_hat || !p.body) {
             continue;
         }
         lv_area_t b, h;
         lv_obj_get_coords(p.body, &b);
-        lv_obj_get_coords(p.witch, &h);
+        lv_obj_get_coords(p.costume_hat, &h);
         const int32_t sz = lv_area_get_width(&b);
         /* on the head and in the middle: not out over the right edge (user, on the mockup) */
         EXPECT(h.y2 <= b.y1 + sz / 5 && h.y2 >= b.y1 - sz / 10, "%s: the hat is not on the head",
@@ -66,7 +66,7 @@ SIM_TEST(halloween)
                k_name[stage]);
         for (int i = 0; i < 2; i++) {
             lv_area_t a;
-            lv_obj_get_coords(p.bat[i], &a);
+            lv_obj_get_coords(p.buddy[i], &a);
             EXPECT(!overlap(&a, &b), "%s: bat %d covers Kuboli", k_name[stage], i);
             EXPECT(a.x1 >= 0 && a.x2 < 480 && a.y1 >= 0 && a.y2 < 480, "%s: bat %d off the screen",
                    k_name[stage], i);
@@ -79,7 +79,7 @@ SIM_TEST(halloween)
     shot("70a-halloween-umgefallen");
     ui_kuboli_parts_t p;
     ui_kuboli_debug_parts(&p);
-    EXPECT(p.orient == 3 && p.witch, "fallen over: no hat");
+    EXPECT(p.orient == 3 && p.costume_hat, "fallen over: no hat");
     tilt_for(0, 1000, 0, 3000);
 
     /* every year (the cape of 2026 is gone again, user 2026-11-01) */
@@ -88,14 +88,14 @@ SIM_TEST(halloween)
     set_pet(&s);
     run_for(1500);
     ui_kuboli_debug_parts(&p);
-    EXPECT(p.witch && shown2(p.bat) == 2, "2027: not the hat and the bats");
+    EXPECT(p.costume_hat && shown2(p.buddy) == 2, "2027: not the hat and the bats");
     shot("70b-halloween-2027");
 
     /* the day after: no costume */
     at(local_cet(2026, 11, 1, 10));
     run_for(1500);
     ui_kuboli_debug_parts(&p);
-    EXPECT(!p.witch && shown2(p.bat) == 0, "costume on 1 November");
+    EXPECT(!p.costume_hat && shown2(p.buddy) == 0, "costume on 1 November");
 }
 
 /* a birthday on Halloween: the party hat wins */
@@ -110,5 +110,83 @@ SIM_TEST(halloween_birthday)
     run_for(1500);
     ui_kuboli_parts_t p;
     ui_kuboli_debug_parts(&p);
-    EXPECT(p.hat && !p.witch && shown2(p.bat) == 0, "on its birthday not the party hat");
+    EXPECT(p.hat && !p.costume_hat && shown2(p.buddy) == 0, "on its birthday not the party hat");
+}
+
+/* Nikolaus (user, 2026-11-01, mockup A): on 6 December a red Santa hat with a white fur rim and
+ * pompom, two snowflakes beside Kuboli; on the baby the hat sits over the curl as at Halloween */
+SIM_TEST(nikolaus)
+{
+    static const char *const k_name[3] = {"baby", "kind", "gross"};
+    for (int stage = 0; stage < 3; stage++) {
+        at(local_cet(2026, 12, 6, 10));
+        pet_state_t s = pet_at_stage(stage);
+        set_pet(&s);
+        tilt_for(0, 1000, 0, 1500);
+        run_for(500);
+        char name[48];
+        snprintf(name, sizeof(name), "71-nikolaus-%s", k_name[stage]);
+        shot(name);
+        check_kuboli(name, 0); /* also: no curl under the hat */
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        EXPECT(p.costume == UI_COSTUME_NIKOLAUS && shown2(p.buddy) == 2 && !p.hat,
+               "%s: not the Santa hat and two snowflakes on Nikolaus", k_name[stage]);
+        if (!p.costume_hat || !p.body) {
+            continue;
+        }
+        lv_area_t b, h;
+        lv_obj_get_coords(p.body, &b);
+        lv_obj_get_coords(p.costume_hat, &h);
+        const int32_t sz = lv_area_get_width(&b);
+        EXPECT(h.y2 <= b.y1 + sz / 5 && h.y2 >= b.y1 - sz / 10, "%s: the hat is not on the head",
+               k_name[stage]);
+        EXPECT(h.x1 >= b.x1 && h.x2 <= b.x2 + sz / 10, "%s: the hat sticks out over the edge",
+               k_name[stage]);
+        for (int i = 0; i < 2; i++) {
+            lv_area_t a;
+            lv_obj_get_coords(p.buddy[i], &a);
+            EXPECT(!overlap(&a, &b), "%s: snowflake %d covers Kuboli", k_name[stage], i);
+            EXPECT(a.x1 >= 0 && a.x2 < 480 && a.y1 >= 0 && a.y2 < 480,
+                   "%s: snowflake %d off the screen", k_name[stage], i);
+        }
+    }
+
+    /* fallen onto its left side: the hat turns with it */
+    tilt_for(1000, 0, 0, 3000);
+    run_for(1500);
+    shot("71a-nikolaus-umgefallen");
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.orient == 1 && p.costume == UI_COSTUME_NIKOLAUS, "fallen over: no Santa hat");
+    tilt_for(0, 1000, 0, 3000);
+
+    /* every year, only on the 6th */
+    static const int k_day[3][3] = {{2027, 12, 6}, {2026, 12, 5}, {2026, 12, 7}};
+    for (int i = 0; i < 3; i++) {
+        at(local_cet(k_day[i][0], k_day[i][1], k_day[i][2], 10));
+        pet_state_t s = pet_at_stage(2);
+        set_pet(&s);
+        run_for(1500);
+        ui_kuboli_debug_parts(&p);
+        const bool want = k_day[i][2] == 6;
+        EXPECT((p.costume == UI_COSTUME_NIKOLAUS) == want && (shown2(p.buddy) == 2) == want,
+               "%d-%02d-%02d: Santa hat %s", k_day[i][0], k_day[i][1], k_day[i][2],
+               want ? "missing" : "shown");
+    }
+}
+
+/* a birthday on Nikolaus: the party hat wins */
+SIM_TEST(nikolaus_birthday)
+{
+    at(local_cet(2026, 12, 6, 10));
+    pet_state_t s = pet_at_stage(0);
+    s.hatch_utc = local_cet(2026, 11, 29, 9); /* one week old today */
+    s.age_s = sim_now() - s.hatch_utc;
+    set_pet(&s);
+    ui_debug_reset_birthday();
+    run_for(1500);
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.hat && !p.costume_hat && shown2(p.buddy) == 0, "on its birthday not the party hat");
 }

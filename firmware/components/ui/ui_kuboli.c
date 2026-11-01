@@ -54,6 +54,10 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define UI_COLOR_WITCH_BAND 0xFF9A3C
 #define UI_COLOR_WITCH_BUCKLE 0xFFD84A
 #define UI_COLOR_BAT 0x8E6BD8
+#define UI_COLOR_SANTA 0xD9383A
+#define UI_COLOR_SANTA_RIM 0xF06A6C
+#define UI_COLOR_SANTA_FUR 0xF5F2EA
+#define UI_COLOR_SNOW 0xCFE6FF
 #define WITCH_LAYERS 4 /* rim, hat, band, buckle */
 #define STREAKS 3
 #define UI_COLOR_DIRT 0x5A3418 /* muddy brown */
@@ -558,11 +562,15 @@ static void above_right(lv_obj_t *o, int32_t dx, int32_t dy)
  * stuck out over the right edge of the baby) and turns with the face like the party hat; two
  * bats hover beside Kuboli. The hat comes in layers: rim and hat fill its square, band and
  * buckle are cut to their own area of it (tenths of the 64-unit drawing), so no full squares of
- * nothing are stored (user, 2026-11-01: no unneeded ballast). */
+ * nothing are stored (user, 2026-11-01: no unneeded ballast).
+ * Nikolaus (user, 2026-11-01, mockup A): a red Santa hat leaning to the right with a white fur
+ * rim and pompom, two snowflakes beside it. Its layers (rim, hat, fur rim, pompom) are drawn in
+ * the big body's pixels and each cut to its own area, placed at that area scaled to the body. */
 static void costume_layout(void)
 {
     const int32_t s = k.size;
-    const bool on = k.costume == UI_COSTUME_HALLOWEEN && !k.gift && !k.party;
+    const bool on = k.costume != UI_COSTUME_NONE && !k.gift && !k.party;
+    const bool santa = k.costume == UI_COSTUME_NIKOLAUS;
     static const lv_image_dsc_t *const k_hat[PET_STAGE_COUNT][WITCH_LAYERS] = {
         {&icon_witchhat_rim_96, &icon_witchhat_96, &icon_witchhat_band_11,
          &icon_witchhat_buckle_14},
@@ -571,23 +579,45 @@ static void costume_layout(void)
         {&icon_witchhat_rim_128, &icon_witchhat_128, &icon_witchhat_band_14,
          &icon_witchhat_buckle_18},
     };
+    static const lv_image_dsc_t *const k_santa[PET_STAGE_COUNT][WITCH_LAYERS] = {
+        {&icon_santahat_rim_63, &icon_santahat_63, &icon_santahat_band_20,
+         &icon_santahat_pompom_22},
+        {&icon_santahat_rim_77, &icon_santahat_77, &icon_santahat_band_24,
+         &icon_santahat_pompom_28},
+        {&icon_santahat_rim_90, &icon_santahat_90, &icon_santahat_band_28,
+         &icon_santahat_pompom_32},
+    };
+    static const uint32_t k_color[2][WITCH_LAYERS] = {
+        {UI_COLOR_WITCH_RIM, UI_COLOR_WITCH, UI_COLOR_WITCH_BAND, UI_COLOR_WITCH_BUCKLE},
+        {UI_COLOR_SANTA_RIM, UI_COLOR_SANTA, UI_COLOR_SANTA_FUR, UI_COLOR_SANTA_FUR}};
     static const int16_t k_at[WITCH_LAYERS][2] = {{0, 0}, {0, 0}, {150, 435}, {260, 425}};
+    /* the Santa layers' areas in the big body's pixels (assets/icons/santahat*.svg viewBox) */
+    static const int16_t k_santa_at[WITCH_LAYERS][2] = {{24, -78}, {24, -78}, {16, -7}, {199, -46}};
     const int32_t hs = (int32_t)k_hat[k.stage][0]->header.w;             /* the hat's square */
     const int32_t hx = s / 2 - hs / 2 + REL(s, 40), hy = -hs * 84 / 100; /* brim on the top */
     for (int i = 0; i < WITCH_LAYERS; i++) {
-        const lv_image_dsc_t *img = k_hat[k.stage][i];
+        const lv_image_dsc_t *img = santa ? k_santa[k.stage][i] : k_hat[k.stage][i];
         const int32_t w = (int32_t)img->header.w, h = (int32_t)img->header.h;
         lv_image_set_src(k.witch[i], img);
-        place_part_at(k.witch[i], hx + hs * k_at[i][0] / 640, hy + hs * k_at[i][1] / 640, w, h,
-                      BODY_X, BODY_Y);
+        lv_obj_set_style_image_recolor(k.witch[i], lv_color_hex(k_color[santa][i]), 0);
+        if (santa) {
+            place_part_at(k.witch[i], k_santa_at[i][0] * s / 215, k_santa_at[i][1] * s / 215, w, h,
+                          BODY_X, BODY_Y);
+        } else {
+            place_part_at(k.witch[i], hx + hs * k_at[i][0] / 640, hy + hs * k_at[i][1] / 640, w, h,
+                          BODY_X, BODY_Y);
+        }
         lv_image_set_pivot(k.witch[i], w / 2, h / 2);
         lv_image_set_rotation(k.witch[i], k.orient * 900);
         lv_obj_set_hidden(k.witch[i], !on);
     }
-    /* the bats beside it, upper left and right of the middle, clear of the body */
+    /* the bats or snowflakes beside it, upper left and right of the middle, clear of the body */
     lv_obj_set_pos(k.bat[0], BODY_X - REL(s, 550), BODY_Y - REL(s, 50));
     lv_obj_set_pos(k.bat[1], BODY_X + s + REL(s, 300), BODY_Y + REL(s, 400));
     for (int i = 0; i < 2; i++) {
+        lv_image_set_src(k.bat[i], santa ? &icon_snowflake_40 : &icon_bat_40);
+        lv_obj_set_style_image_recolor(k.bat[i], lv_color_hex(santa ? UI_COLOR_SNOW : UI_COLOR_BAT),
+                                       0);
         lv_obj_set_hidden(k.bat[i], !on);
     }
 }
@@ -670,8 +700,8 @@ static void apply_size(void)
         lv_obj_set_hidden(k.hat, true);
     }
     costume_layout();
-    /* the baby keeps its curl under the party hat (user, 2026-10-21); under the witch hat it
-     * may hide (user, 2026-10-31) */
+    /* the baby keeps its curl under the party hat (user, 2026-10-21); under a costume hat it
+     * may hide (user, 2026-10-31 and 2026-11-01) */
     if (k_face[k.stage].curl && !k.gift && k_theme[k.theme].ears == EARS_NONE &&
         lv_obj_is_hidden(k.witch[1])) {
         lv_obj_set_hidden(k.curl, false);
@@ -1895,8 +1925,9 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .mouth = shown(k.mouth) ? k.mouth : shown(k.mouth_o),
         .box = gift ? shown(k.box) : NULL,
         .cake = shown(k.cake),
-        .witch = shown(k.witch[1]),
-        .bat = {shown(k.bat[0]), shown(k.bat[1])},
+        .costume_hat = shown(k.witch[1]),
+        .buddy = {shown(k.bat[0]), shown(k.bat[1])},
+        .costume = shown(k.witch[1]) ? k.costume : UI_COSTUME_NONE,
         .streak = {shown(k.streak[0]), shown(k.streak[1]), shown(k.streak[2])},
         .impact = {shown(k.impact[0]), shown(k.impact[1]), shown(k.impact[2])},
         .stage = k.stage,

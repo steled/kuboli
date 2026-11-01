@@ -27,7 +27,13 @@ SIZES = (40, 64)  # needs bar / thought bubble, action buttons
 # band and buckle cut to their own area of the 96/112/128 hat (no full squares of nothing)
 ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
               "witchhat_band": ((48, 11), (56, 12), (64, 14)),
-              "witchhat_buckle": ((14, 14), (16, 16), (18, 18)), "bat": (40,)}
+              "witchhat_buckle": ((14, 14), (16, 16), (18, 18)), "bat": (40,),
+              # Nikolaus (user, 2026-11-01, mockup A): drawn in the big body's pixels (215), each
+              # layer cut to its own area and scaled to the body per stage (150/185/215)
+              "santahat": ((137, 63), (169, 77), (196, 90)),
+              "santahat_rim": ((137, 63), (169, 77), (196, 90)),
+              "santahat_band": ((127, 20), (157, 24), (182, 28)),
+              "santahat_pompom": ((22, 22), (28, 28), (32, 32)), "snowflake": (40,)}
 EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
 
 

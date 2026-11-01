@@ -1277,12 +1277,17 @@ static void birthday_tick(int64_t now)
         u.birthday = months;
         ui_kuboli_set_party(months != 0);
     }
-    /* costumes for special days (user, 2026-10-31): Halloween on 31 October, local time; a
-     * birthday wins */
+    /* costumes for special days (user, 2026-10-31), local time: Halloween on 31 October,
+     * Nikolaus on 6 December (2026-11-01); a birthday wins */
     {
         const timeutil_civil_t d = timeutil_from_utc(now + (int64_t)u.cfg.utc_offset_min * 60);
-        const bool halloween = d.month == 10 && d.day == 31 && months == 0;
-        ui_kuboli_set_costume(halloween ? UI_COSTUME_HALLOWEEN : UI_COSTUME_NONE);
+        ui_costume_t c = UI_COSTUME_NONE;
+        if (months == 0 && d.month == 10 && d.day == 31) {
+            c = UI_COSTUME_HALLOWEEN;
+        } else if (months == 0 && d.month == 12 && d.day == 6) {
+            c = UI_COSTUME_NIKOLAUS;
+        }
+        ui_kuboli_set_costume(c);
     }
     if (months == 0 || months == HATCH_DAY || !u.screen_on || u.s.asleep || menu_open()) {
         return; /* on the hatching day the hat is enough: it said hello when it hatched */
