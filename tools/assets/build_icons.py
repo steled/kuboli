@@ -23,13 +23,11 @@ SIZES = (40, 64)  # needs bar / thought bubble, action buttons
 # which cost ~10 ms per frame in the software renderer (measured 2026-10-18)
 # 24: the star diary in the parents' menu (2026-10-29)
 # only these sizes (no 40/64): a number is a square, (w, h) a tall part
-# Halloween (user, 2026-10-31): the witch hat about 0.6 of the body (150/185/215 px per stage),
-# the cape's side parts 0.36 x 1.30 of it
+# Halloween (user, 2026-10-31): the witch hat about 0.6 of the body (150/185/215 px per stage);
+# band and buckle cut to their own area of the 96/112/128 hat (no full squares of nothing)
 ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
-              "witchhat_band": (96, 112, 128), "witchhat_buckle": (96, 112, 128), "bat": (40,),
-              "cape_l": ((54, 195), (67, 240), (77, 280)), "cape_r": ((54, 195), (67, 240), (77, 280)),
-              "cape_l_lining": ((54, 195), (67, 240), (77, 280)),
-              "cape_r_lining": ((54, 195), (67, 240), (77, 280))}
+              "witchhat_band": ((48, 11), (56, 12), (64, 14)),
+              "witchhat_buckle": ((14, 14), (16, 16), (18, 18)), "bat": (40,)}
 EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
 
 

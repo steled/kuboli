@@ -50,8 +50,8 @@ SIM_TEST(halloween)
         check_kuboli(name, 0);
         ui_kuboli_parts_t p;
         ui_kuboli_debug_parts(&p);
-        EXPECT(p.witch && shown2(p.bat) == 2 && shown2(p.cape) == 2 && !p.hat,
-               "%s: not hat, two bats and the cape on Halloween 2026", k_name[stage]);
+        EXPECT(p.witch && shown2(p.bat) == 2 && !p.hat, "%s: not the hat and two bats on Halloween",
+               k_name[stage]);
         if (!p.witch || !p.body) {
             continue;
         }
@@ -70,35 +70,32 @@ SIM_TEST(halloween)
             EXPECT(!overlap(&a, &b), "%s: bat %d covers Kuboli", k_name[stage], i);
             EXPECT(a.x1 >= 0 && a.x2 < 480 && a.y1 >= 0 && a.y2 < 480, "%s: bat %d off the screen",
                    k_name[stage], i);
-            lv_obj_get_coords(p.cape[i], &a);
-            EXPECT(i == 0 ? a.x1 < b.x1 : a.x2 > b.x2, "%s: cape part %d not beside Kuboli",
-                   k_name[stage], i);
         }
     }
 
-    /* fallen onto its right side: the hat turns with it, the cape is not shown */
+    /* fallen onto its right side: the hat turns with it */
     tilt_for(-1000, 0, 0, 3000);
     run_for(1500);
     shot("70a-halloween-umgefallen");
     ui_kuboli_parts_t p;
     ui_kuboli_debug_parts(&p);
-    EXPECT(p.orient == 3 && p.witch && shown2(p.cape) == 0, "fallen over: not hat without cape");
+    EXPECT(p.orient == 3 && p.witch, "fallen over: no hat");
     tilt_for(0, 1000, 0, 3000);
 
-    /* next year: hat and bats, no cape (user: the cape for this Halloween only) */
+    /* every year (the cape of 2026 is gone again, user 2026-11-01) */
     at(local_cet(2027, 10, 31, 10));
     pet_state_t s = pet_at_stage(2);
     set_pet(&s);
     run_for(1500);
     ui_kuboli_debug_parts(&p);
-    EXPECT(p.witch && shown2(p.bat) == 2 && shown2(p.cape) == 0, "2027: not hat and bats only");
+    EXPECT(p.witch && shown2(p.bat) == 2, "2027: not the hat and the bats");
     shot("70b-halloween-2027");
 
     /* the day after: no costume */
     at(local_cet(2026, 11, 1, 10));
     run_for(1500);
     ui_kuboli_debug_parts(&p);
-    EXPECT(!p.witch && shown2(p.bat) == 0 && shown2(p.cape) == 0, "costume on 1 November");
+    EXPECT(!p.witch && shown2(p.bat) == 0, "costume on 1 November");
 }
 
 /* a birthday on Halloween: the party hat wins */
