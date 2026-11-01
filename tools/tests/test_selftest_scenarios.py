@@ -82,5 +82,30 @@ n, report = st.run_scenarios(FakeBoard({}), seconds=0.2, pause=0)
 check("a normal build fails everything", len(st.SCENARIOS), n)
 check("it says why", True, "developer build" in report[0])
 
+# drawing counts (part 3): one frame a refresh that sent something to the panel
+PERF = ("I (9) usbcmd: OK PERF frames 30 px 3456000 refr_us 900000 flush_us 300000 max_us 61000 "
+        "us 2000000\n")
+check("drawing summary", (True, "15.0 fps, 50% of the screen, longest 61 ms, LVGL busy 45%, "
+                                "174 + 87 ns/px drawing + transfer"),
+      st.perf_summary(PERF))
+check("no frames", (True, "no frames drawn"),
+      st.perf_summary("I (9) usbcmd: OK PERF frames 0 px 0 refr_us 0 flush_us 0 max_us 0 "
+                      "us 2000000\n"))
+check("no counts", None, st.perf_summary("I (9) usbcmd: ERR PERF display busy\n"))
+
+slow = PERF.replace("max_us 61000", "max_us 151000")
+check("a frame over 150 ms fails", (False, "longest frame 151 ms (at most 150)"),
+      (st.perf_summary(slow)[0], st.perf_summary(slow)[1].split(": ")[0]))
+n, report = st.run_scenarios(FakeBoard(dict(GOOD, **{"PERF START": "I (9) usbcmd: OK PERF START\n",
+                                                     "PERF?": slow})), seconds=0.2, pause=0)
+check("a slow frame fails the scenario", len(st.SCENARIOS), n)
+
+measured = dict(GOOD, **{"PERF START": "I (9) usbcmd: OK PERF START\n", "PERF?": PERF})
+n, report = st.run_scenarios(FakeBoard(measured), seconds=0.2, pause=0)
+check("measured scenarios pass", 0, n)
+check("each scenario shows its drawing", True, all("15.0 fps" in r for r in report))
+n, report = st.run_scenarios(FakeBoard(GOOD), seconds=0.2, pause=0)
+check("without counts the scenarios still pass", 0, n)
+
 print(f"{fails} failed")
 sys.exit(1 if fails else 0)

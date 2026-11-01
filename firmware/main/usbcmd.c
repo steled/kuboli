@@ -18,6 +18,7 @@
 #include "freertos/task.h"
 #include "inject.h"
 #include "measure.h"
+#include "perf.h"
 #include "pet_core.h"
 #include "power.h"
 #include "powerlog.h"
@@ -167,6 +168,21 @@ static bool handle_inject(const char *line)
         v[0] < BOARD_KEY_COUNT && v[1] > 0) {
         inject_key((int)v[0], (uint32_t)v[1]);
         ESP_LOGI(TAG, "OK KEY %ld %ld", v[0], v[1]);
+        return true;
+    }
+    if (strcmp(line, "PERF START") == 0 || strcmp(line, "PERF?") == 0) {
+        perf_t p;
+        if (!perf_read(&p, line[4] == ' ')) {
+            ESP_LOGW(TAG, "ERR PERF display busy");
+        } else if (line[4] == ' ') {
+            ESP_LOGI(TAG, "OK PERF START");
+        } else {
+            ESP_LOGI(TAG,
+                     "OK PERF frames %lu px %llu refr_us %llu flush_us %llu max_us %lu us %lld",
+                     (unsigned long)p.frames, (unsigned long long)p.px,
+                     (unsigned long long)p.refr_us, (unsigned long long)p.flush_us,
+                     (unsigned long)p.max_refr_us, (long long)p.elapsed_us);
+        }
         return true;
     }
     if (strcmp(line, "SCREEN?") == 0) {

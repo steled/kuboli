@@ -110,11 +110,45 @@ def wait_for(board, pattern, seconds, seen="", again=None, every=0.5):
         text += board.read()
 
 
+PERF = re.compile(r"OK PERF frames (?P<frames>\d+) px (?P<px>\d+) refr_us (?P<refr>\d+) "
+                  r"flush_us (?P<flush>\d+) max_us (?P<max>\d+) us (?P<us>\d+)")
+SCREEN_PX = 480 * 480
+# longest frame: inputs wait while LVGL draws; measured up to 101 ms on device 2 (2026-11-01)
+MAX_FRAME_MS = 150
+
+
+def perf_summary(text):
+    """The board's drawing counts (PERF?): (ok, a few words), None without them. Not ok: a frame
+    took longer than MAX_FRAME_MS. LVGL busy: share of
+    the time LVGL holds the display lock for drawing (inputs wait meanwhile). ns/px: drawing a
+    pixel, and handing it to the panel (the simulator's board timing estimates both together,
+    ADR 0019 step 5)."""
+    m = PERF.search(text)
+    if not m:
+        return None
+    v = {k: int(x) for k, x in m.groupdict().items()}
+    if not v["frames"] or not v["px"]:
+        return True, "no frames drawn"
+    fps = v["frames"] * 1e6 / v["us"]
+    share = v["px"] / v["frames"] / SCREEN_PX
+    draw = (v["refr"] - v["flush"]) * 1000 / v["px"]
+    transfer = v["flush"] * 1000 / v["px"]
+    words = (f"{fps:.1f} fps, {share:.0%} of the screen, longest {v['max'] / 1000:.0f} ms, "
+             f"LVGL busy {v['refr'] / v['us']:.0%}, {draw:.0f} + {transfer:.0f} ns/px "
+             "drawing + transfer")
+    if v["max"] > MAX_FRAME_MS * 1000:
+        return False, f"longest frame {v['max'] / 1000:.0f} ms (at most {MAX_FRAME_MS}): {words}"
+    return True, words
+
+
 def run_scenarios(board, seconds=6, pause=1.5):
-    """Plays the scenarios; returns (failed count, report lines)."""
+    """Plays the scenarios; returns (failed count, report lines). Each one is measured from the
+    moment Kuboli's home is ready (part 3: drawing counts, if the board has them)."""
     report, failed = [], 0
     for name, steps in SCENARIOS:
         ok, why, rest = True, "", ""
+        ready = len(READY) if steps[:len(READY)] == READY else 0
+        steps = steps[:ready] + [("PERF START", r"OK PERF START|ERR")] + steps[ready:]
         for cmd, pattern, *mode in steps:
             if cmd:
                 board.send(cmd)
@@ -129,7 +163,14 @@ def run_scenarios(board, seconds=6, pause=1.5):
                 if screens:
                     why += f" (last: {screens[-1].strip()})"
                 break
-        report.append(f"{'PASS' if ok else 'FAIL':4}  {name:16} {why}".rstrip())
+        drawing = None
+        if ok:
+            board.send("PERF?")
+            answer = wait_for(board, r"OK PERF frames.* us \d+\r?\n|ERR", seconds)[1]
+            measured = perf_summary(answer)
+            if measured:
+                ok, drawing = measured
+        report.append(f"{'PASS' if ok else 'FAIL':4}  {name:16} {why or drawing or ''}".rstrip())
         failed += not ok
         time.sleep(pause)  # let Kuboli settle between the scenarios
     return failed, report

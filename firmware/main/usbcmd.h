@@ -22,6 +22,7 @@
  *   TAP x y, HOLD x y ms, DRAG x0 y0 x1 y1 ms    a finger on the screen (pixels)
  *   TILT x y z ms             the position in mg, for a while; KEY n ms: key n held
  *   SCREEN?                   whether the screen is on, the open view (ui_view), the buttons
+ *   PERF START / PERF?        drawing counts from now on / so far (frames, pixels, times)
  * Replies are log lines "usbcmd: OK ..." or "usbcmd: ERR ...". No network involved. */
 void usbcmd_start(void (*set_utc)(int64_t utc), int64_t (*now_utc)(void));
 

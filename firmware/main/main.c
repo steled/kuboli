@@ -25,6 +25,7 @@
 #include "freertos/task.h"
 #include "gesture_shake.h"
 #include "inject.h"
+#include "perf.h"
 #include "persist.h"
 #include "pet_core.h"
 #include "power.h"
@@ -496,6 +497,12 @@ void app_main(void)
     ESP_LOGI(TAG, "touch init: %s", esp_err_to_name(terr));
     g_boardcheck_boot.display = err;
     g_boardcheck_boot.touch = terr;
+#if CONFIG_KUBOLI_DEV_COMMANDS
+    if (err == ESP_OK && board_display_lock(1000)) { /* drawing counts for the self-test */
+        perf_attach(disp);
+        board_display_unlock();
+    }
+#endif
 
     const bool diag = board_key_pressed(BOARD_KEY_3); /* hold KEY3 while booting */
     s_game = !diag && err == ESP_OK;
