@@ -133,6 +133,9 @@ static bool on_screen(long x, long y)
  * finger), lifted at the last */
 static void glide(const long *xy, int points, long ms)
 {
+    if (points < 2) {
+        return;
+    }
     const long seg_ms = ms / (points - 1);
     const long steps = seg_ms / 20 > 0 ? seg_ms / 20 : 1;
     inject_touch(true, (int16_t)xy[0], (int16_t)xy[1]);
