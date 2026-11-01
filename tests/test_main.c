@@ -145,6 +145,7 @@ int main(void)
     test_pet();
     test_save();
     test_selftest();
+    test_fwupdate();
     test_props();
     test_games();
     test_timeutil();

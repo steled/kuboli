@@ -1,6 +1,6 @@
 # ADR 0021: Firmware-Updates für Eltern
 
-Status: Weg B entschieden (Nutzer, 2026-10-23); Partitionstabelle und Bootloader umgestellt (2026-10-23), das Einspielen von der Karte folgt mit eigener Freigabe
+Status: Weg B entschieden (Nutzer, 2026-10-23); Partitionstabelle und Bootloader umgestellt (2026-10-23); Einspielen von der Karte freigegeben und in Arbeit (Nutzer, 2026-11-01)
 
 ## Kontext
 - Der Nutzer fragte am 2026-10-20: „Wie werden Updates zukünftig eingespielt? Kuboli sollte dabei seinen Status behalten.“
@@ -172,3 +172,10 @@ B erfüllt die Wünsche des Nutzers am direktesten:
   - `test_save_fixtures` prüft die Werte und dass die alten Bytes beim erneuten Speichern gleich bleiben.
   - Gegenprobe: zwei Felder in Schreib- und Lesecode vertauscht. Nur dieser Test schlägt an, die Rundlauf-Tests nicht.
 - **Offen für die Umsetzung von B:** der Rückfall-Test mit kaputter Firmware am zweiten Gerät.
+
+## Entscheidungen zur Umsetzung (Nutzer, 2026-11-01)
+- **Auswahl im Eltern-Menü:** Die Eltern sehen die laufende Version und die Firmware-Dateien auf der Karte (`*.BIN` im Hauptverzeichnis, je mit Version oder dem Grund, warum sie nicht passt) und wählen eine aus.
+- **Zeitpunkt wählen die Eltern:** nach der Auswahl „Heute Nacht“ (eingespielt in der nächsten Nachtruhe bei dunklem Bildschirm, wie oben) oder „Jetzt“ (Bildschirm dunkel, etwa eine Minute, dann leiser Neustart; Kuboli zeigt danach den dunklen Bildschirm, eine Taste weckt ihn wie sonst).
+- **Nur neuere Versionen:** Gleiche und ältere werden abgelehnt. Zurück geht es per USB (Weg C).
+- **Board-Test** mit einer TF-Karte im zweiten Gerät.
+- Dateinamen: Die Firmware nutzt FAT ohne lange Dateinamen, also 8.3-Namen (z. B. `KUBOLI.BIN`, `V0_11_0.BIN`).
