@@ -235,4 +235,8 @@ SIM_TEST(update_result_shown)
     sim_update_result("Update auf v0.11.0 eingespielt");
     open_device_page();
     EXPECT(find_text("Update auf v0.11.0 eingespielt") != NULL, "the result is not shown");
+    /* not as a failure on the list of files (board, 2026-11-01: it stood there in red) */
+    tap_text("Update …");
+    EXPECT(find_text("Update auf v0.11.0 eingespielt") == NULL,
+           "a successful update shows as a failed copy");
 }

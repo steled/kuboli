@@ -26,7 +26,7 @@ static const char *TAG = "update";
 #define CHUNK 4096
 
 static char s_result[128], s_tonight[33], s_name[13];
-static volatile int s_progress = -1;
+static volatile int s_progress = 100; /* -1 only right after a failed copy */
 static bool s_quiet, s_nvs;
 
 static const char *running(void)

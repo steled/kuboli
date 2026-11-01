@@ -221,13 +221,16 @@ static struct {
     ui_update_file_t files[UI_UPDATE_FILES];
     int count; /* -1: no card */
     char prepared[13], kept[33];
-    int progress;
+    int progress; /* as on the board: 100 until something is copied */
     bool switched;
     const char *result;
 } s_update;
 
 void sim_update_card(const ui_update_file_t *files, int n)
 {
+    if (!s_update.prepared[0]) {
+        s_update.progress = 100; /* nothing copied yet */
+    }
     s_update.count = n;
     for (int i = 0; i < n && i < UI_UPDATE_FILES; i++) {
         s_update.files[i] = files[i];

@@ -71,9 +71,10 @@ typedef struct {
     /* firmware update (ADR 0021, optional): the running version; the last result for the
      * parents (NULL: none); the files on the card (-1: no card). update_prepare() copies a file
      * into the free app slot in the background, update_progress() tells how far (0..99, 100
-     * done, -1 failed: the reason in update_result). update_keep() remembers the copied version
-     * for tonight across restarts (NULL forgets it), update_tonight() reports it (NULL: none).
-     * update_switch() boots the copied firmware: inputs off, quiet restart. */
+     * done or nothing copied yet, -1 the last copy failed: the reason in update_result).
+     * update_keep() remembers the copied version for tonight across restarts (NULL forgets it),
+     * update_tonight() reports it (NULL: none). update_switch() boots the copied firmware: inputs
+     * off, quiet restart. */
     const char *(*firmware_version)(void *ctx);
     const char *(*update_result)(void *ctx);
     int (*update_files)(void *ctx, ui_update_file_t *out, int max);
