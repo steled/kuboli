@@ -851,7 +851,91 @@ static void good_evening(pet_state_t *s, const pet_config_t *c, int day)
     s->day_sad = 0;
     s->day_sad_min = 0;
     s->day_sad_needs = 0;
+    s->sad_run_min = 0;
+    s->day_sad_long = 0;
     CHECK(pet_action(s, c, PET_ACTION_PET, AT(24 * day + 19, 0)) == PET_RESULT_OK);
+}
+
+/* Comfort counts (user, 2026-11-02, after two afternoons in the diary): a sadness ended within
+ * 2 h keeps the star, the diary says it was comforted; one that lasts 2 h costs it. */
+static void test_star_comfort(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    const int32_t d0 = (int32_t)(T0 / DAY);
+    new_pet(&s, &c, AT(13, 0));
+    CHECK(pet_action(&s, &c, PET_ACTION_PET, AT(13, 0)) == PET_RESULT_OK);
+
+    /* day 0: hungry from 14:00, a nap, fed at 15:50 (90 min awake): comforted, the star stays */
+    pet_advance(&s, &c, AT(14, 0));
+    s.need[PET_NEED_SATIETY] = PCT(5);
+    pet_advance(&s, &c, AT(15, 0));
+    const uint8_t before_nap = s.sad_run_min;
+    s.asleep = s.put_to_bed = 1; /* a nap pauses the count, it does not end the sadness */
+    pet_advance(&s, &c, AT(15, 20));
+    CHECK(s.sad_run_min == before_nap && before_nap >= 55);
+    s.asleep = s.put_to_bed = 0;
+    pet_advance(&s, &c, AT(15, 50));
+    CHECK(s.day_sad && !s.day_sad_long && s.sad_run_min >= 85 && s.sad_run_min <= 90);
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s.need[n] = PET_NEED_MAX;
+    }
+    pet_advance(&s, &c, AT(15, 51));
+    CHECK(s.sad_run_min == 0 && s.day_sad && !s.day_sad_long);
+    good_evening(&s, &c, 0);
+    s.day_sad = 1; /* good_evening clears the day's marks: the afternoon's stay */
+    s.day_sad_min = 14 * 60;
+    pet_advance(&s, &c, AT(19, 31));
+    CHECK(s.diary[0].day == d0 && s.diary[0].flags == (PET_DIARY_STAR | PET_DIARY_SAD) &&
+          s.diary[0].sad_min == 14 * 60 && s.star_pending == 1);
+
+    /* day 1: two sadnesses of an hour each, both comforted: a star */
+    for (int k = 0; k < 2; k++) {
+        pet_advance(&s, &c, AT(24 + 10 + 3 * k, 0));
+        for (int n = 0; n < PET_NEED_COUNT; n++) {
+            s.need[n] = PET_NEED_MAX;
+        }
+        s.need[PET_NEED_FUN] = PCT(5);
+        pet_advance(&s, &c, AT(24 + 11 + 3 * k, 0));
+        CHECK(s.day_sad && !s.day_sad_long);
+        s.need[PET_NEED_FUN] = PET_NEED_MAX;
+        pet_advance(&s, &c, AT(24 + 11 + 3 * k, 1));
+    }
+    pet_advance(&s, &c, AT(24 + 19, 0));
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s.need[n] = PET_NEED_MAX;
+    }
+    CHECK(pet_action(&s, &c, PET_ACTION_PET, AT(24 + 19, 0)) == PET_RESULT_OK);
+    pet_advance(&s, &c, AT(24 + 19, 31));
+    CHECK(s.diary[0].day == d0 + 1 && s.diary[0].flags == (PET_DIARY_STAR | PET_DIARY_SAD));
+
+    /* day 2: hungry from 14:00 until 16:05 (2 h 5 min): no star, the diary says from when */
+    pet_advance(&s, &c, AT(48 + 14, 0));
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s.need[n] = PET_NEED_MAX;
+    }
+    s.need[PET_NEED_SATIETY] = PCT(5);
+    pet_advance(&s, &c, AT(48 + 15, 59));
+    CHECK(!s.day_sad_long);
+    pet_advance(&s, &c, AT(48 + 16, 5));
+    CHECK(s.day_sad_long && s.day_sad_min >= 14 * 60 && s.day_sad_min <= 14 * 60 + 1);
+    pet_advance(&s, &c, AT(48 + 19, 0));
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        s.need[n] = PET_NEED_MAX;
+    }
+    CHECK(pet_action(&s, &c, PET_ACTION_PET, AT(48 + 19, 0)) == PET_RESULT_OK);
+    pet_advance(&s, &c, AT(48 + 19, 31));
+    CHECK(s.diary[0].day == d0 + 2 && s.diary[0].flags == PET_DIARY_SAD &&
+          s.diary[0].sad_min == s.diary[0].sad_min && s.diary[0].sad_min >= 14 * 60 &&
+          s.diary[0].sad_min <= 14 * 60 + 1);
+    CHECK(!s.day_sad_long && s.sad_run_min == 0); /* the next day starts afresh */
+
+    /* the night ends a sadness: sad into the night rest, it does not carry into the morning */
+    s.need[PET_NEED_SATIETY] = PCT(5);
+    pet_advance(&s, &c, AT(72 + 18, 30));
+    CHECK(s.sad_run_min > 0);
+    pet_advance(&s, &c, AT(72 + 19, 31));
+    CHECK(s.sad_run_min == 0 && !s.day_sad_long);
 }
 
 /* Star diary (2026-10-29, "no star in the last days"): each evening's verdict and why. */
@@ -896,9 +980,13 @@ static void test_star_diary(void)
         s.need[n] = PET_NEED_MAX;
     }
     pet_advance(&s, &c, AT(48 + 12, 0));
-    s.need[PET_NEED_ENERGY] = PCT(5); /* sad again later: the first moment stays */
+    s.need[PET_NEED_HYGIENE] = PCT(5); /* sad again later: the first moment stays ... */
     pet_advance(&s, &c, AT(48 + 12, 5));
-    CHECK(s.day_sad_min == first && s.day_sad_needs == sad_needs);
+    CHECK(s.day_sad_min == first && s.day_sad_needs == sad_needs && !s.day_sad_long);
+    /* ... until a sadness lasts 2 h: then the diary tells when that one began (2026-11-02) */
+    pet_advance(&s, &c, AT(48 + 14, 10));
+    CHECK(s.day_sad_long && s.day_sad_min >= 12 * 60 && s.day_sad_min <= 12 * 60 + 5);
+    const uint16_t long_from = s.day_sad_min;
     pet_advance(&s, &c, AT(48 + 19, 0));
     for (int n = 0; n < PET_NEED_COUNT; n++) {
         s.need[n] = PET_NEED_MAX;
@@ -906,8 +994,7 @@ static void test_star_diary(void)
     CHECK(pet_action(&s, &c, PET_ACTION_PET, AT(48 + 19, 0)) == PET_RESULT_OK);
     pet_advance(&s, &c, AT(48 + 19, 31));
     CHECK(s.diary[0].day == d0 + 2 && s.diary[0].flags == PET_DIARY_SAD &&
-          s.diary[0].sad_min == first && s.diary[0].sad_needs == sad_needs &&
-          s.diary[0].low_needs == 0);
+          s.diary[0].sad_min == long_from && s.diary[0].low_needs == 0);
 
     /* day 3: cared for and never sad, but tired at bedtime */
     good_evening(&s, &c, 3);
@@ -1027,6 +1114,7 @@ void test_pet(void)
     test_gift();
     test_stars_themes();
     test_star_diary();
+    test_star_comfort();
     test_moods();
     test_balance_table();
 }

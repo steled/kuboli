@@ -814,7 +814,10 @@ static void diary_row(lv_obj_t *parent, const pet_diary_day_t *e)
     char text[32];
     uint8_t needs = 0;
     uint32_t color = TEXT_COLOR;
-    if (star) {
+    if (star && (e->flags & PET_DIARY_SAD)) { /* sad, comforted in time (user, 2026-11-02) */
+        snprintf(text, sizeof(text), "getröstet (%02u:%02u)", e->sad_min / 60u, e->sad_min % 60u);
+        needs = e->sad_needs & 0x0Fu;
+    } else if (star) {
         snprintf(text, sizeof(text), "gut versorgt");
     } else if (e->flags & PET_DIARY_FULL) {
         snprintf(text, sizeof(text), "%d Sterne warteten schon", PET_STAR_PENDING_MAX);

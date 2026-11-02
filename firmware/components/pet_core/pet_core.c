@@ -220,7 +220,7 @@ static void end_of_day(pet_state_t *s, const pet_config_t *cfg, int64_t t)
     for (int n = 0; n < PET_NEED_COUNT; n++) {
         e.low_needs |= (uint8_t)(pet_need_low(s, (pet_need_t)n) << n);
     }
-    if (s->day_sad) {
+    if (s->day_sad_long) { /* sad too long without comfort (user, 2026-11-02) */
         e.flags |= PET_DIARY_SAD;
         e.sad_min = s->day_sad_min;
         e.sad_needs = s->day_sad_needs;
@@ -238,6 +238,11 @@ static void end_of_day(pet_state_t *s, const pet_config_t *cfg, int64_t t)
         } else {
             e.flags = PET_DIARY_FULL;
         }
+        if (s->day_sad) { /* sad, but comforted in time: the diary says so beside the star */
+            e.flags |= PET_DIARY_SAD;
+            e.sad_min = s->day_sad_min;
+            e.sad_needs = s->day_sad_needs;
+        }
     }
     memmove(&s->diary[1], &s->diary[0], sizeof(s->diary[0]) * (PET_DIARY_DAYS - 1));
     s->diary[0] = e;
@@ -245,6 +250,18 @@ static void end_of_day(pet_state_t *s, const pet_config_t *cfg, int64_t t)
     s->day_cared = 0;
     s->day_sad_min = 0;
     s->day_sad_needs = 0;
+    s->day_sad_long = 0;
+    s->sad_run_min = 0;
+}
+
+static uint8_t sad_needs_now(const pet_state_t *s)
+{
+    uint8_t needs = 0;
+    for (int n = 0; n < PET_NEED_COUNT; n++) {
+        needs |= (uint8_t)(pet_need_low(s, (pet_need_t)n) << n);
+        needs |= (uint8_t)((s->need[n] < k_pet_balance.very_low_threshold) << (4 + n));
+    }
+    return needs;
 }
 
 static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, bool *was_night)
@@ -267,15 +284,26 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
     if (night && !*was_night) { /* the day ends: was it a well cared-for one? (user) */
         end_of_day(s, cfg, t);
     }
-    if (!night && !s->asleep && !s->day_sad && sad_awake(s, t)) {
+    const bool sad = !night && !s->asleep && sad_awake(s, t);
+    if (sad && !s->day_sad) {
         s->day_sad = 1;
         s->day_sad_min = (uint16_t)local_minute(cfg, t);
-        s->day_sad_needs = 0;
-        for (int n = 0; n < PET_NEED_COUNT; n++) {
-            s->day_sad_needs |= (uint8_t)(pet_need_low(s, (pet_need_t)n) << n);
-            s->day_sad_needs |=
-                (uint8_t)((s->need[n] < k_pet_balance.very_low_threshold) << (4 + n));
+        s->day_sad_needs = sad_needs_now(s);
+    }
+    /* how long it has been sad in a row (a nap pauses it, the night ends it); one that lasts
+     * sad_comfort_min costs the star, and the diary names when that one began (2026-11-02) */
+    if (sad) {
+        if (s->sad_run_min < b->sad_comfort_min) {
+            s->sad_run_min++;
         }
+        if (s->sad_run_min >= b->sad_comfort_min && !s->day_sad_long) {
+            s->day_sad_long = 1;
+            s->day_sad_min =
+                (uint16_t)((local_minute(cfg, t) + 1440 - (b->sad_comfort_min - 1)) % 1440);
+            s->day_sad_needs = sad_needs_now(s);
+        }
+    } else if (night || !s->asleep) {
+        s->sad_run_min = 0;
     }
     *was_night = night;
 

@@ -59,6 +59,9 @@ const pet_balance_t k_pet_balance = {
     .meal_apples = 3,
     .meal_window_s = 30 * 60,
     .star_pending_max = PET_STAR_PENDING_MAX,
+    /* comfort counts (user, 2026-11-02): two afternoons hungry while the child was away cost
+     * the star although it cared afterwards */
+    .sad_comfort_min = 120,
     .theme_price = {[PET_THEME_CLASSIC] = 0,
                     [PET_THEME_HAMSTER] = 4,
                     [PET_THEME_KITTEN] = 6,

@@ -96,7 +96,8 @@ static void diary_why(const pet_diary_day_t *e, day_stats_t *d)
         strcat(w, "schon 7 Sterne offen ");
     }
     if (e->flags & PET_DIARY_SAD) {
-        sprintf(w + strlen(w), "traurig ab %02u:%02u (", e->sad_min / 60u, e->sad_min % 60u);
+        sprintf(w + strlen(w), "%s %02u:%02u (", d->star ? "getroestet, traurig ab" : "traurig ab",
+                e->sad_min / 60u, e->sad_min % 60u);
         for (int n = 0; n < PET_NEED_COUNT; n++) {
             if ((e->sad_needs >> n) & 1u) {
                 strcat(w, k_need_de[n]);

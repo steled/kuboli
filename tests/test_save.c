@@ -126,6 +126,8 @@ static save_data_t sample(int k)
     d.pet.teeth_eve = (uint8_t)(1 + k % 254);
     d.pet.day_sad_min = (uint16_t)(k * 97 % 1440);
     d.pet.day_sad_needs = (uint8_t)(k * 29);
+    d.pet.sad_run_min = (uint8_t)(k % 121);
+    d.pet.day_sad_long = (uint8_t)((k >> 6) & 1);
     for (int i = 0; i < k % PET_DIARY_DAYS; i++) { /* the older entries stay empty */
         d.pet.diary[i].day = 20740 + k - i;
         d.pet.diary[i].sad_min = (uint16_t)((k * 13 + i) % 1440);
@@ -153,7 +155,8 @@ static bool same_diary(const pet_state_t *a, const pet_state_t *b)
             return false;
         }
     }
-    return a->day_sad_min == b->day_sad_min && a->day_sad_needs == b->day_sad_needs;
+    return a->day_sad_min == b->day_sad_min && a->day_sad_needs == b->day_sad_needs &&
+           a->sad_run_min == b->sad_run_min && a->day_sad_long == b->day_sad_long;
 }
 
 static bool same(const save_data_t *a, const save_data_t *b)

@@ -20,7 +20,8 @@
  *   116 grown u8, 3 reserved (payload 120; shorter payloads read 0: stage from the age)
  *   117 teeth_eve u8 (2026-10-24, was reserved: older saves read 0 = no evening yet)
  *   120 pin_on u8, reserved u8, pin u16 (payload 124; shorter payloads: no PIN)
- *   124 day_sad_min u16, day_sad_needs u8, reserved u8 | 128 star diary, PET_DIARY_DAYS x 10:
+ *   124 day_sad_min u16, day_sad_needs u8 | 127 sad_run_min (bits 0-6), day_sad_long (bit 7)
+ *   (2026-11-02, was reserved: older saves read 0) | 128 star diary, PET_DIARY_DAYS x 10:
  *   day i32, sad_min u16, flags, sad_needs, low_needs, reserved u8 (payload 198, 2026-10-29;
  *   shorter payloads: an empty diary)
  * A newer firmware may append fields; longer payloads are accepted and the tail is ignored. */
@@ -115,6 +116,7 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     put16(p + 122, d->settings.pin);
     put16(p + 124, d->pet.day_sad_min);
     p[126] = d->pet.day_sad_needs;
+    p[127] = (uint8_t)((d->pet.sad_run_min & 0x7F) | (d->pet.day_sad_long ? 0x80 : 0));
     for (int i = 0; i < PET_DIARY_DAYS; i++) {
         const pet_diary_day_t *e = &d->pet.diary[i];
         uint8_t *q = p + DIARY_OFF + DIARY_LEN * i;
@@ -136,7 +138,7 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
 /* An entry is empty (all zero) or has a verdict; times inside a day, needs that exist. */
 static bool valid_diary(const pet_state_t *p)
 {
-    if (p->day_sad_min >= 1440) {
+    if (p->day_sad_min >= 1440 || p->sad_run_min > 120 || p->day_sad_long > 1) {
         return false;
     }
     for (int i = 0; i < PET_DIARY_DAYS; i++) {
@@ -234,6 +236,8 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
     if (plen >= DIARY_OFF + DIARY_LEN * PET_DIARY_DAYS) {
         d.pet.day_sad_min = get16(p + 124);
         d.pet.day_sad_needs = p[126];
+        d.pet.sad_run_min = p[127] & 0x7F;
+        d.pet.day_sad_long = p[127] >> 7;
         for (int i = 0; i < PET_DIARY_DAYS; i++) {
             pet_diary_day_t *e = &d.pet.diary[i];
             const uint8_t *q = p + DIARY_OFF + DIARY_LEN * i;

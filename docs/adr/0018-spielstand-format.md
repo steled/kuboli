@@ -31,3 +31,5 @@ Phase 7 verlangt, dass Kuboli und die Einstellungen Neustarts, leere Akkus und F
 - Fuzzing mit libFuzzer (`tests/fuzz/fuzz_save.c`, ASan/UBSan): beliebige Slot-Inhalte, dazu derselbe Inhalt mit passender CRC, damit auch die Wertprüfung erreicht wird. Der Startkorpus besteht aus gültigen Datensätzen. In der CI läuft der Fuzzer 120 s, lokal 10 min mit `tools/fuzz.sh`.
 - Der UI-Zustand, der nicht im Spielkern liegt (z. B. letzter Ruf), wird nicht gespeichert; nach einem Neustart darf Kuboli einmal früher rufen.
 - Flash-Schreibvorgänge halten den Cache kurz an. Gespeichert wird deshalb bevorzugt bei ausgeschaltetem Bildschirm.
+
+**Erweiterung 2026-11-02:** Byte 127 der Nutzdaten (bisher reserviert) hält `sad_run_min` (Bit 0–6, höchstens 120) und `day_sad_long` (Bit 7) für die Regel „Trösten zählt“ (ADR 0015). Ältere Spielstände lesen dort 0; die Länge bleibt 198 Byte.

@@ -103,3 +103,7 @@ Wochenende wie oben, aber Frühstück, Zähne und Spielen erst um 09:00 statt 07
 - **Waschen ab 90 % abgelehnt** (wie Füttern): greift bei der normalen Pflege nie (0 abgelehnt).
 - **Spielpause** (4 × Spielen in 30 min, dann 45 min kein Spielen): greift bei der normalen Pflege nie (0 abgelehnt), sie bremst nur Dauerspielen.
 - **Gerät übers Wochenende aus:** Durch die 8-h-Obergrenze wacht Kuboli am Montag normal auf, ohne Traurigkeit. Das Alter wächst pro Ausschalten um höchstens 24 h, Kuboli wird also 1,5 Tage „später“ groß.
+
+## Stern und Trösten (2026-11-02)
+- Eine traurige Phase kostet den Stern erst nach 2 h am Stück (`sad_comfort_min = 120`, wache Minuten). Anlass: Tagebuch von Gerät 1, zwei Nachmittage hungrig, während das Kind nicht da war.
+- Getröstete Tage: „getröstet (HH:MM)“ im Eltern-Tagebuch, mit den Bedürfnissen von damals.

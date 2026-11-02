@@ -42,6 +42,7 @@ typedef struct {
     int32_t meal_apples;      /* this many apples ... */
     int64_t meal_window_s;    /* ... within this time make a meal: then the teeth are due */
     uint8_t star_pending_max; /* unclaimed stars kept at most */
+    uint8_t sad_comfort_min;  /* a sadness this long costs the day's star (comforted before: not) */
     uint8_t theme_price[PET_THEME_COUNT]; /* stars per theme (user, 2026-10-19) */
 } pet_balance_t;
 

@@ -131,6 +131,8 @@ typedef struct {
     int64_t meal_window_utc;      /* start of the current meal (0 = none) */
     uint16_t day_sad_min;         /* this day: local minute it first got sad (day_sad) */
     uint8_t day_sad_needs;        /* this day: the needs then, as pet_diary_day_t.sad_needs */
+    uint8_t sad_run_min;  /* minutes sad in a row while awake, up to pet_balance sad_comfort_min */
+    uint8_t day_sad_long; /* this day: a sadness lasted that long, no star (2026-11-02) */
     pet_diary_day_t diary[PET_DIARY_DAYS]; /* the last days, newest first */
 } pet_state_t;
 

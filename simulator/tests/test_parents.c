@@ -189,6 +189,32 @@ SIM_TEST(parents_star_diary)
            "'Zurück' does not lead back to page 2");
 }
 
+/* comfort counts (user, 2026-11-02): sad for a while, comforted in time, the star stays; the
+ * diary says when it got sad and why */
+SIM_TEST(parents_star_diary_comforted)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    s.diary[0] = (pet_diary_day_t){.day = 20757,
+                                   .flags = PET_DIARY_STAR | PET_DIARY_SAD,
+                                   .sad_min = 14 * 60 + 52,
+                                   .sad_needs = (1u << PET_NEED_SATIETY) | (1u << PET_NEED_FUN)};
+    s.diary[1] =
+        (pet_diary_day_t){.day = 20756,
+                          .flags = PET_DIARY_FULL | PET_DIARY_SAD,
+                          .sad_min = 16 * 60 + 2,
+                          .sad_needs = 1u << PET_NEED_SATIETY | 1u << (4 + PET_NEED_SATIETY)};
+    set_pet(&s);
+    open_diary();
+    shot("12e-eltern-sterne-getroestet");
+    const void *src[4] = {0};
+    EXPECT(row_star("getröstet (14:52)"), "a comforted day shows no yellow star");
+    EXPECT(row_needs("getröstet (14:52)", src, 4) == 2 && src[0] == &icon_apple_24 &&
+               src[1] == &icon_ball_24,
+           "comforted: not apple and ball");
+    EXPECT(find_text("7 Sterne warteten schon") != NULL, "earned while full: not that text");
+    check_screen("comforted star diary");
+}
+
 SIM_TEST(parents_star_diary_empty)
 {
     pet_state_t s = pet_with(1, 80, 60, 65, 80, false);
