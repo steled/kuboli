@@ -72,7 +72,9 @@ static void report_diary_day(const pet_diary_day_t *e)
         append(buf, sizeof(buf), &len, "no star:");
     }
     if (e->flags & PET_DIARY_SAD) {
-        append(buf, sizeof(buf), &len, " sad from %02u:%02u (", e->sad_min / 60u, e->sad_min % 60u);
+        append(buf, sizeof(buf), &len, "%s sad from %02u:%02u (",
+               e->flags & (PET_DIARY_STAR | PET_DIARY_FULL) ? ", comforted:" : "", e->sad_min / 60u,
+               e->sad_min % 60u);
         const char *sep = "";
         for (int n = 0; n < PET_NEED_COUNT; n++) {
             if ((e->sad_needs >> n) & 1u) {
