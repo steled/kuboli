@@ -65,6 +65,10 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define UI_COLOR_GIFT_RED 0xE04848
 #define UI_COLOR_GIFT_GREEN 0x5BB46A
 #define UI_COLOR_GIFT_GOLD 0xF2C14E
+#define UI_COLOR_NEW_YEAR 0x24242C /* New Year's hat, its rim; gold stripes and tinsel */
+#define UI_COLOR_NEW_YEAR_RIM 0x6A6A7C
+#define UI_COLOR_FIREWORK_PINK 0xFF6FB5
+#define UI_COLOR_FIREWORK_BLUE 0x5FD3F3
 #define WITCH_LAYERS 4 /* rim, hat, band, buckle */
 #define STREAKS 3
 #define UI_COLOR_DIRT 0x5A3418 /* muddy brown */
@@ -584,11 +588,54 @@ static void above_right(lv_obj_t *o, int32_t dx, int32_t dy)
  * Nikolaus (user, 2026-11-01, mockup A): a red Santa hat leaning to the right with a white fur
  * rim and pompom, two snowflakes beside it. Its layers (rim, hat, fur rim, pompom) are drawn in
  * the big body's pixels and each cut to its own area, placed at that area scaled to the body. */
+/* A costume drawn in the big body's pixels (215): each layer at its area there (the viewBox of
+ * its SVG), scaled to the body; NULL: the layer is not used */
+typedef struct {
+    const lv_image_dsc_t *img[PET_STAGE_COUNT][WITCH_LAYERS];
+    int16_t at[WITCH_LAYERS][2];
+    uint32_t color[WITCH_LAYERS];
+} body_costume_t;
+
+static const body_costume_t *body_costume(ui_costume_t c)
+{
+    static const body_costume_t k_santa = {
+        /* Nikolaus (user, 2026-11-01, mockup A) */
+        .img = {{&icon_santahat_rim_63, &icon_santahat_63, &icon_santahat_band_20,
+                 &icon_santahat_pompom_22},
+                {&icon_santahat_rim_77, &icon_santahat_77, &icon_santahat_band_24,
+                 &icon_santahat_pompom_28},
+                {&icon_santahat_rim_90, &icon_santahat_90, &icon_santahat_band_28,
+                 &icon_santahat_pompom_32}},
+        .at = {{24, -78}, {24, -78}, {16, -7}, {199, -46}},
+        .color = {UI_COLOR_SANTA_RIM, UI_COLOR_SANTA, UI_COLOR_SANTA_FUR, UI_COLOR_SANTA_FUR}};
+    static const body_costume_t k_xmas = {
+        /* Christmas (user, 2026-11-01, mockup A) */
+        .img = {{&icon_antlers_66}, {&icon_antlers_81}, {&icon_antlers_94}},
+        .at = {{12, -78}},
+        .color = {UI_COLOR_ANTLER}};
+    static const body_costume_t k_new_year = {
+        /* New Year's Eve (user, 2026-11-02, mockup D) */
+        .img = {{&icon_newyearhat_rim_69, &icon_newyearhat_69, &icon_newyearhat_stripes_69,
+                 &icon_newyearhat_tinsel_17},
+                {&icon_newyearhat_rim_85, &icon_newyearhat_85, &icon_newyearhat_stripes_85,
+                 &icon_newyearhat_tinsel_21},
+                {&icon_newyearhat_rim_99, &icon_newyearhat_99, &icon_newyearhat_stripes_99,
+                 &icon_newyearhat_tinsel_24}},
+        .at = {{60, -91}, {60, -91}, {60, -91}, {96, -107}},
+        .color = {UI_COLOR_NEW_YEAR_RIM, UI_COLOR_NEW_YEAR, UI_COLOR_GIFT_GOLD,
+                  UI_COLOR_GIFT_GOLD}};
+    return c == UI_COSTUME_NIKOLAUS    ? &k_santa
+           : c == UI_COSTUME_CHRISTMAS ? &k_xmas
+           : c == UI_COSTUME_NEW_YEAR  ? &k_new_year
+                                       : NULL;
+}
+
 static void costume_layout(void)
 {
     const int32_t s = k.size;
     const bool on = k.costume != UI_COSTUME_NONE && !k.gift && !k.party;
     const bool santa = k.costume == UI_COSTUME_NIKOLAUS, xmas = k.costume == UI_COSTUME_CHRISTMAS;
+    const bool new_year = k.costume == UI_COSTUME_NEW_YEAR;
     static const lv_image_dsc_t *const k_hat[PET_STAGE_COUNT][WITCH_LAYERS] = {
         {&icon_witchhat_rim_96, &icon_witchhat_96, &icon_witchhat_band_11,
          &icon_witchhat_buckle_14},
@@ -597,32 +644,14 @@ static void costume_layout(void)
         {&icon_witchhat_rim_128, &icon_witchhat_128, &icon_witchhat_band_14,
          &icon_witchhat_buckle_18},
     };
-    /* costumes drawn in the big body's pixels (215): each layer at its area there, scaled */
-    static const lv_image_dsc_t *const k_santa[PET_STAGE_COUNT][WITCH_LAYERS] = {
-        {&icon_santahat_rim_63, &icon_santahat_63, &icon_santahat_band_20,
-         &icon_santahat_pompom_22},
-        {&icon_santahat_rim_77, &icon_santahat_77, &icon_santahat_band_24,
-         &icon_santahat_pompom_28},
-        {&icon_santahat_rim_90, &icon_santahat_90, &icon_santahat_band_28,
-         &icon_santahat_pompom_32},
-    };
-    static const lv_image_dsc_t *const k_antlers[PET_STAGE_COUNT] = {
-        &icon_antlers_66, &icon_antlers_81, &icon_antlers_94};
-    static const uint32_t k_color[3][WITCH_LAYERS] = {
-        {UI_COLOR_WITCH_RIM, UI_COLOR_WITCH, UI_COLOR_WITCH_BAND, UI_COLOR_WITCH_BUCKLE},
-        {UI_COLOR_SANTA_RIM, UI_COLOR_SANTA, UI_COLOR_SANTA_FUR, UI_COLOR_SANTA_FUR},
-        {UI_COLOR_ANTLER, 0, 0, 0}};
+    static const uint32_t k_witch_color[WITCH_LAYERS] = {
+        UI_COLOR_WITCH_RIM, UI_COLOR_WITCH, UI_COLOR_WITCH_BAND, UI_COLOR_WITCH_BUCKLE};
     static const int16_t k_at[WITCH_LAYERS][2] = {{0, 0}, {0, 0}, {150, 435}, {260, 425}};
-    /* the layers' areas in the big body's pixels (the viewBox of assets/icons/santahat*.svg,
-     * antlers.svg) */
-    static const int16_t k_santa_at[WITCH_LAYERS][2] = {{24, -78}, {24, -78}, {16, -7}, {199, -46}};
-    static const int16_t k_antlers_at[2] = {12, -78};
+    const body_costume_t *bc = body_costume(k.costume);
     const int32_t hs = (int32_t)k_hat[k.stage][0]->header.w;             /* the hat's square */
     const int32_t hx = s / 2 - hs / 2 + REL(s, 40), hy = -hs * 84 / 100; /* brim on the top */
     for (int i = 0; i < WITCH_LAYERS; i++) {
-        const lv_image_dsc_t *img = xmas    ? (i == 0 ? k_antlers[k.stage] : NULL)
-                                    : santa ? k_santa[k.stage][i]
-                                            : k_hat[k.stage][i];
+        const lv_image_dsc_t *img = bc ? bc->img[k.stage][i] : k_hat[k.stage][i];
         if (!img) { /* this costume has fewer layers */
             lv_obj_set_hidden(k.witch[i], true);
             continue;
@@ -630,16 +659,10 @@ static void costume_layout(void)
         const int32_t w = (int32_t)img->header.w, h = (int32_t)img->header.h;
         lv_image_set_src(k.witch[i], img);
         lv_obj_set_style_image_recolor(k.witch[i],
-                                       lv_color_hex(k_color[xmas    ? 2
-                                                            : santa ? 1
-                                                                    : 0][i]),
-                                       0);
-        if (xmas) {
-            place_part_at(k.witch[i], k_antlers_at[0] * s / 215, k_antlers_at[1] * s / 215, w, h,
-                          BODY_X, BODY_Y);
-        } else if (santa) {
-            place_part_at(k.witch[i], k_santa_at[i][0] * s / 215, k_santa_at[i][1] * s / 215, w, h,
-                          BODY_X, BODY_Y);
+                                       lv_color_hex(bc ? bc->color[i] : k_witch_color[i]), 0);
+        if (bc) {
+            place_part_at(k.witch[i], bc->at[i][0] * s / 215, bc->at[i][1] * s / 215, w, h, BODY_X,
+                          BODY_Y);
         } else {
             place_part_at(k.witch[i], hx + hs * k_at[i][0] / 640, hy + hs * k_at[i][1] / 640, w, h,
                           BODY_X, BODY_Y);
@@ -648,8 +671,8 @@ static void costume_layout(void)
         lv_image_set_rotation(k.witch[i], k.orient * 900);
         lv_obj_set_hidden(k.witch[i], !on);
     }
-    /* the two beside it (bats, snowflakes, presents), upper left and right of the middle,
-     * clear of the body */
+    /* the two beside it (bats, snowflakes, presents, fireworks), upper left and right of the
+     * middle, clear of the body */
     lv_obj_set_pos(k.bat[0], BODY_X - REL(s, 550), BODY_Y - REL(s, 50));
     lv_obj_set_pos(k.bat[1], BODY_X + s + REL(s, 300), BODY_Y + REL(s, 400));
     /* the kitten's pointed ears stick through the wide Santa hat (user, 2026-11-01); else they
@@ -662,14 +685,17 @@ static void costume_layout(void)
     }
     static const uint32_t k_gift[2][2] = {{UI_COLOR_GIFT_RED, UI_COLOR_GIFT_GOLD},
                                           {UI_COLOR_GIFT_GREEN, UI_COLOR_GIFT_RED}};
+    static const uint32_t k_firework[2] = {UI_COLOR_FIREWORK_PINK, UI_COLOR_FIREWORK_BLUE};
     for (int i = 0; i < 2; i++) {
-        lv_image_set_src(k.bat[i], xmas    ? &icon_gift_40
-                                   : santa ? &icon_snowflake_40
-                                           : &icon_bat_40);
+        lv_image_set_src(k.bat[i], xmas       ? &icon_gift_40
+                                   : santa    ? &icon_snowflake_40
+                                   : new_year ? &icon_firework_40
+                                              : &icon_bat_40);
         lv_obj_set_style_image_recolor(k.bat[i],
-                                       lv_color_hex(xmas    ? k_gift[i][0]
-                                                    : santa ? UI_COLOR_SNOW
-                                                            : UI_COLOR_BAT),
+                                       lv_color_hex(xmas       ? k_gift[i][0]
+                                                    : santa    ? UI_COLOR_SNOW
+                                                    : new_year ? k_firework[i]
+                                                               : UI_COLOR_BAT),
                                        0);
         lv_obj_set_style_image_recolor(k.ribbon[i], lv_color_hex(k_gift[i][1]), 0);
         lv_obj_set_hidden(k.ribbon[i], !xmas);
@@ -683,6 +709,7 @@ bool ui_costume_days(ui_costume_t c, uint8_t *month, uint8_t *first, uint8_t *la
         [UI_COSTUME_HALLOWEEN] = {10, 31, 31}, /* user, 2026-10-31 */
         [UI_COSTUME_NIKOLAUS] = {12, 6, 6},    /* user, 2026-11-01 */
         [UI_COSTUME_CHRISTMAS] = {12, 24, 26}, /* user, 2026-11-01 */
+        [UI_COSTUME_NEW_YEAR] = {12, 31, 31},  /* user, 2026-11-02 */
     };
     if (c <= UI_COSTUME_NONE || c >= UI_COSTUME_COUNT || !k_days[c][0]) {
         return false;

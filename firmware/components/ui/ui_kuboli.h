@@ -67,12 +67,14 @@ void ui_kuboli_set_teeth(bool due);
 void ui_kuboli_set_orient(uint8_t quarter_turns);
 /* Costumes for special days (user, 2026-10-31), shown unless it is the birthday: Halloween is a
  * witch hat with two bats, Nikolaus (6 December) a red Santa hat with two snowflakes, Christmas
- * (24-26 December) reindeer antlers, Rudolph's red nose and two presents. */
+ * (24-26 December) reindeer antlers, Rudolph's red nose and two presents, New Year's Eve (31
+ * December) a black party hat with gold and two fireworks. */
 typedef enum {
     UI_COSTUME_NONE = 0,
     UI_COSTUME_HALLOWEEN,
     UI_COSTUME_NIKOLAUS,
     UI_COSTUME_CHRISTMAS,
+    UI_COSTUME_NEW_YEAR,
     UI_COSTUME_COUNT
 } ui_costume_t;
 /* The days a costume is worn (month, first and last day), local time, every year; false for none

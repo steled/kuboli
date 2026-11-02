@@ -333,3 +333,48 @@ SIM_TEST(christmas)
                "2027-12-%02d: Christmas %s", k_day[i], want ? "missing" : "shown");
     }
 }
+
+/* New Year's Eve (user, 2026-11-02, mockup D in black): on 31 December a black party hat with
+ * golden stripes, stars and tinsel, two fireworks beside Kuboli; different from the birthday's
+ * pink party hat; on the baby it stands where the curl was */
+SIM_TEST(new_year)
+{
+    static const char *const k_name[3] = {"baby", "kind", "gross"};
+    for (int stage = 0; stage < 3; stage++) {
+        at(local_cet(2026, 12, 31, 10));
+        pet_state_t s = pet_at_stage(stage);
+        set_pet(&s);
+        tilt_for(0, 1000, 0, 1500);
+        run_for(500);
+        char name[48];
+        snprintf(name, sizeof(name), "74-silvester-%s", k_name[stage]);
+        shot(name);
+        check_kuboli(name, 0); /* also: no curl under the hat */
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        EXPECT(p.costume == UI_COSTUME_NEW_YEAR && shown2(p.buddy) == 2 && !p.hat,
+               "%s: not the New Year's hat and two fireworks", k_name[stage]);
+        if (!p.costume_hat || !p.body) {
+            continue;
+        }
+        lv_area_t b, h;
+        lv_obj_get_coords(p.body, &b);
+        lv_obj_get_coords(p.costume_hat, &h);
+        const int32_t sz = lv_area_get_width(&b);
+        EXPECT(h.y2 <= b.y1 + sz / 5 && h.y2 >= b.y1 - sz / 10 && h.x1 >= b.x1 && h.x2 <= b.x2,
+               "%s: the hat is not on the head", k_name[stage]);
+    }
+    /* only on the 31st: not the day before, not on New Year's Day */
+    static const int k_day[3][3] = {{2026, 12, 30}, {2027, 1, 1}, {2027, 12, 31}};
+    for (int i = 0; i < 3; i++) {
+        at(local_cet(k_day[i][0], k_day[i][1], k_day[i][2], 10));
+        pet_state_t s = pet_at_stage(2);
+        set_pet(&s);
+        run_for(1500);
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        const bool want = k_day[i][2] == 31;
+        EXPECT((p.costume == UI_COSTUME_NEW_YEAR) == want, "%d-%02d-%02d: New Year's hat %s",
+               k_day[i][0], k_day[i][1], k_day[i][2], want ? "missing" : "shown");
+    }
+}
