@@ -17,7 +17,7 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
 | <img src="docs/images/kuboli-umfallen.png" width="240" alt="Kuboli tips over with speed lines"><br>Tilt the device: Kuboli falls over | <img src="docs/images/kuboli-stern.png" width="240" alt="A star flies into the top bar"><br>Well cared for? A star! | <img src="docs/images/kuboli-looks.png" width="240" alt="Children's menu with seven looks"><br>Unlock new looks with stars |
 | <img src="docs/images/kuboli-nacht.png" width="240" alt="Kuboli sleeps at night"><br>Night rest | <img src="docs/images/kuboli-timer.png" width="240" alt="Kuboli says: time is up"><br>Timer, e.g. for tablet time | <img src="docs/images/kuboli-eltern-menue.png" width="240" alt="Star diary in the parents' menu"><br>Parents' menu: star diary |
 
-<p align="center"><img src="docs/images/kuboli-kostueme.png" width="840" alt="Kuboli as a baby with a birthday hat, witch hat, Santa hat, reindeer antlers, New Year's hat and bunny ears"><br>
+<p align="center"><img src="docs/images/kuboli-kostueme.png" width="840" alt="Kuboli as a baby with a birthday hat, witch hat, bishop's mitre, Santa hat, New Year's hat and bunny ears"><br>
 <em>Dressed up on special days: birthday, Halloween, St Nicholas, Christmas, New Year's Eve and Easter</em></p>
 
 *Images from the PC simulator; the user interface is German for now. On the device the display corners are rounded.*
@@ -45,7 +45,7 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
 
 ### Special days
 - **Birthday:** a party hat and confetti.
-- **Costumes, every year by themselves:** a witch hat and bats at Halloween, a Santa hat and snowflakes on St Nicholas' Day, reindeer antlers with a red nose from 24 to 26 December, a black and gold party hat with fireworks on New Year's Eve, bunny ears and Easter eggs on Easter Sunday and Monday (the date is computed).
+- **Costumes, every year by themselves:** a witch hat and bats at Halloween, a bishop's mitre and two filled boots on St Nicholas' Day, a Santa hat and presents from 24 to 26 December, a black and gold party hat with fireworks on New Year's Eve, bunny ears and Easter eggs on Easter Sunday and Monday (the date is computed).
 
 ### Night
 - **Night rest** (default 19:30–7:00): Kuboli sleeps and the screen goes dark.

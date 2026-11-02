@@ -17,7 +17,7 @@ Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16
 | <img src="docs/images/kuboli-umfallen.png" width="240" alt="Kuboli kippt um, mit Geschwindigkeitsstreifen"><br>Gerät kippen: Kuboli fällt um | <img src="docs/images/kuboli-stern.png" width="240" alt="Ein Stern fliegt in die obere Leiste"><br>Gut versorgt? Ein Stern! | <img src="docs/images/kuboli-looks.png" width="240" alt="Kinder-Menü mit sieben Looks"><br>Mit Sternen neue Looks freischalten |
 | <img src="docs/images/kuboli-nacht.png" width="240" alt="Kuboli schläft nachts"><br>Nachtruhe | <img src="docs/images/kuboli-timer.png" width="240" alt="Kuboli meldet: Die Zeit ist um"><br>Timer, z. B. für die Tablet-Zeit | <img src="docs/images/kuboli-eltern-menue.png" width="240" alt="Stern-Tagebuch im Eltern-Menü"><br>Eltern-Menü: Stern-Tagebuch |
 
-<p align="center"><img src="docs/images/kuboli-kostueme.png" width="840" alt="Kuboli als Baby mit Geburtstagshut, Hexenhut, Nikolausmütze, Rentiergeweih, Silvesterhut und Hasenohren"><br>
+<p align="center"><img src="docs/images/kuboli-kostueme.png" width="840" alt="Kuboli als Baby mit Geburtstagshut, Hexenhut, Bischofsmütze, Zipfelmütze, Silvesterhut und Hasenohren"><br>
 <em>Verkleidet an besonderen Tagen: Geburtstag, Halloween, Nikolaus, Weihnachten, Silvester und Ostern</em></p>
 
 *Bilder aus dem PC-Simulator; auf dem Gerät sind die Ecken des Displays abgerundet.*
@@ -45,7 +45,7 @@ Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16
 
 ### Besondere Tage
 - **Geburtstag:** Partyhut und Konfetti.
-- **Kostüme, jedes Jahr von selbst:** Hexenhut und Fledermäuse an Halloween, Zipfelmütze und Schneeflocken am Nikolaustag, Rentiergeweih mit roter Nase vom 24. bis 26. Dezember, schwarz-goldener Partyhut und Feuerwerk an Silvester, Hasenohren und Ostereier an Ostersonntag und -montag (das Datum wird berechnet).
+- **Kostüme, jedes Jahr von selbst:** Hexenhut und Fledermäuse an Halloween, Bischofsmütze und zwei gefüllte Stiefel am Nikolaustag, Zipfelmütze und Geschenke vom 24. bis 26. Dezember, schwarz-goldener Partyhut und Feuerwerk an Silvester, Hasenohren und Ostereier an Ostersonntag und -montag (das Datum wird berechnet).
 
 ### Nacht
 - **Nachtruhe** (Standard 19:30–7:00): Kuboli schläft, der Bildschirm wird dunkel.
