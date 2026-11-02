@@ -615,13 +615,13 @@ static const body_costume_t *body_costume(ui_costume_t c)
         .color = {UI_COLOR_ANTLER}};
     static const body_costume_t k_new_year = {
         /* New Year's Eve (user, 2026-11-02, mockup D) */
-        .img = {{&icon_newyearhat_rim_69, &icon_newyearhat_69, &icon_newyearhat_stripes_69,
+        .img = {{&icon_newyearhat_rim_69, &icon_newyearhat_69, &icon_newyearhat_stripes_37,
                  &icon_newyearhat_tinsel_17},
-                {&icon_newyearhat_rim_85, &icon_newyearhat_85, &icon_newyearhat_stripes_85,
+                {&icon_newyearhat_rim_85, &icon_newyearhat_85, &icon_newyearhat_stripes_46,
                  &icon_newyearhat_tinsel_21},
-                {&icon_newyearhat_rim_99, &icon_newyearhat_99, &icon_newyearhat_stripes_99,
+                {&icon_newyearhat_rim_99, &icon_newyearhat_99, &icon_newyearhat_stripes_53,
                  &icon_newyearhat_tinsel_24}},
-        .at = {{60, -91}, {60, -91}, {60, -91}, {96, -107}},
+        .at = {{60, -91}, {60, -91}, {71, -49}, {96, -107}},
         .color = {UI_COLOR_NEW_YEAR_RIM, UI_COLOR_NEW_YEAR, UI_COLOR_GIFT_GOLD,
                   UI_COLOR_GIFT_GOLD}};
     return c == UI_COSTUME_NIKOLAUS    ? &k_santa
