@@ -41,9 +41,10 @@ SCENARIOS = [
     ("back on its feet", READY + [("TILT 0 1000 0 2500", r"ui: fell over 0"),
                                   ("", rf"sound {SOUND_GIGGLE}:")]),
     # the soap from its button onto Kuboli, then rubbed back and forth (any result counts:
-    # already clean is an answer too)
-    ("wash", READY + [("PATH 2300 291 410 240 300" + " 195 300 285 300" * 6,
-                       r"ui: action wash \w+")]),
+    # already clean is an answer too). The dragged item floats 85 px above the finger, so it
+    # rubs at the mouth's height: when the teeth are due the button holds the toothbrush, which
+    # wants 3000 px at the mouth (board, 2026-11-02)
+    ("wash", READY + [("RUB 291 410 240 385 60 30 6000", r"ui: action (wash|brush|rub) \w+")]),
     # the ball button opens the game chooser; its cross closes it again
     ("play", READY + [("TAP 189 410", r"ui: game chooser"), ("TAP 240 418", r"OK TAP"),
                       ("SCREEN?", r"OK SCREEN on, view home", POLL)]),
@@ -149,8 +150,9 @@ def perf_summary(text):
     return True, words
 
 
-def run_scenarios(board, seconds=6, pause=1.5):
-    """Plays the scenarios; returns (failed count, report lines). Each one is measured from the
+def run_scenarios(board, seconds=10, pause=1.5):
+    """Plays the scenarios; returns (failed count, report lines). A step waits up to seconds for
+    its answer (rubbing takes 6 s, board 2026-11-02). Each one is measured from the
     moment Kuboli's home is ready (part 3: drawing counts, if the board has them)."""
     report, failed = [], 0
     # Kuboli asleep (night rest): touches, falls and games get no answer by design (ADR 0016)

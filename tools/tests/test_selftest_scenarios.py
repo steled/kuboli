@@ -30,8 +30,7 @@ GOOD = {
     "TAP 240 250": "I (4) usbcmd: OK TAP 240 250\nI (4) kuboli: sound 3: ESP_OK, 248 ms\n",
     "TILT -1000 0 0 10000": "I (5) ui: fell over 3\nI (6) kuboli: sound 3: ESP_OK\n",
     "TILT 0 1000 0 2500": "I (7) ui: fell over 0\nI (8) kuboli: sound 3: ESP_OK\n",
-    "PATH 2300 291 410 240 300 195 300 285 300 195 300 285 300 195 300 285 300 195 300 285 300 "
-    "195 300 285 300 195 300 285 300": "I (9) ui: action wash ok\nI (9) usbcmd: OK PATH\n",
+    "RUB 291 410 240 385 60 30 6000": "I (9) ui: action brush ok\nI (9) usbcmd: OK RUB\n",
     "TAP 189 410": "I (10) ui: game chooser\nI (10) usbcmd: OK TAP 189 410\n",
     "TAP 240 418": "I (11) usbcmd: OK TAP 240 418\n",
 }
@@ -123,6 +122,14 @@ check("awake: all scenarios run", 0, n)
 check("awake: none skipped", 0, sum(r.startswith("SKIP") for r in report))
 check("wash and play are scenarios", True,
       {"wash", "play"} <= {name for name, _ in st.SCENARIOS})
+
+# every command fits the board's line (usbcmd.c CMD_LINE_MAX, the terminating zero included):
+# a longer one is refused with "ERR line too long" (board, 2026-11-02: the wash path was 150)
+import re as _re
+src = open(os.path.join(os.path.dirname(__file__), "..", "..", "firmware", "main", "usbcmd.c")).read()
+limit = int(_re.search(r"#define CMD_LINE_MAX (\d+)", src).group(1))
+too_long = [cmd for _, steps in st.SCENARIOS for cmd, *_ in steps if len(cmd) >= limit]
+check("every command fits the board's line", [], too_long)
 
 print(f"{fails} failed")
 sys.exit(1 if fails else 0)
