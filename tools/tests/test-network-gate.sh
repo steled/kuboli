@@ -108,6 +108,15 @@ check "TF card: the battery log" "tf-files=KUBOPWR.CSV" "$(sed -n 's/^FACT \(tf-
 elf tf2 'const char *a = "/sdcard/KUBOPWR.CSV", *b = "/sdcard/PHOTO.JPG"; int use(void) { return a[0] + b[0]; }'
 "$tools/network-gate.sh" "$work/tf2.elf" "$work/off.sdkconfig" >"$work/out" 2>&1 || true
 check "TF card: every file listed" "tf-files=KUBOPWR.CSV,PHOTO.JPG" "$(sed -n 's/^FACT \(tf-files\)/\1/p' "$work/out")"
+# a path made from a name found on the card (the update from the TF card lists *.BIN): the
+# extensions it looks for are listed, without any it could be every file (found 2026-11-02: the
+# README still said "only the battery log")
+elf tf3 'const char *a = "/sdcard/KUBOPWR.CSV", *b = "/sdcard/%s", *c = ".BIN"; int use(void) { return a[0] + b[0] + c[0]; }'
+"$tools/network-gate.sh" "$work/tf3.elf" "$work/off.sdkconfig" >"$work/out" 2>&1 || true
+check "TF card: names from the card, by extension" "tf-files=*.BIN,KUBOPWR.CSV" "$(sed -n 's/^FACT \(tf-files\)/\1/p' "$work/out")"
+elf tf4 'const char *b = "/sdcard/%s"; int use(void) { return b[0]; }'
+"$tools/network-gate.sh" "$work/tf4.elf" "$work/off.sdkconfig" >"$work/out" 2>&1 || true
+check "TF card: names from the card, any file" "tf-files=*" "$(sed -n 's/^FACT \(tf-files\)/\1/p' "$work/out")"
 
 echo "$fails failed"
 [[ $fails -eq 0 ]]

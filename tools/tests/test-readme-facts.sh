@@ -52,6 +52,16 @@ check "another file on the card does not match" 1 "$(run --check "$work/tf.txt" 
 run --update "$work/tf.txt" "$work/README.md" >/dev/null
 grep -q 'PHOTO.JPG' "$work/README.md" && photo=yes || photo=no
 check "the other file is named" yes "$photo"
+# firmware updates from the card (*.BIN, ADR 0021) are named beside the battery log
+facts "$work/upd.txt" off "*.BIN,KUBOPWR.CSV"
+check "updates from the card do not match the log-only row" 1 "$(run --check "$work/upd.txt" "$work/README.md")"
+run --update "$work/upd.txt" "$work/README.md" >/dev/null
+grep -q 'TF-Karte.*Akku-Log.*Firmware-Updates.*\*\.BIN' "$work/README.md" && upd=yes || upd=no
+check "the update files are named" yes "$upd"
+facts "$work/any.txt" off "*"
+run --update "$work/any.txt" "$work/README.md" >/dev/null
+grep -q 'TF-Karte.*⚠️' "$work/README.md" && any=yes || any=no
+check "any file from the card warns" yes "$any"
 # rows proven by tests or by the code say so
 grep -q 'Spielstand.*Test:' "$work/README.md" && grep -q 'Lautsprecher.*Code:' "$work/README.md" && kinds=yes || kinds=no
 check "rows name how they are proven" yes "$kinds"

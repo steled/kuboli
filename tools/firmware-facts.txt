@@ -5,4 +5,4 @@ FACT addresses=none
 FACT microphone=locked
 FACT dev-commands=off
 FACT stack-protector=strong
-FACT tf-files=KUBOPWR.CSV
+FACT tf-files=*.BIN,KUBOPWR.CSV

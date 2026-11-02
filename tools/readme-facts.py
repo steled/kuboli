@@ -41,6 +41,7 @@ TEXT = {
             "none": row("Schutz vor Speicherüberlauf (Stack-Schutz)", "⚠️ aus", "Binary: Einstellung aus", GATE["de"] + ", [sdkconfig.defaults](firmware/sdkconfig.defaults)"),
         },
         "tf-files": {
+            "*.BIN,KUBOPWR.CSV": row("TF-Karte", "✅ nur das Akku-Log (`KUBOPWR.CSV`, nur wenn es im Admin-Menü eingeschaltet ist) und Firmware-Updates (`*.BIN` im Hauptordner, nur gelesen; eingespielt nur, wenn Eltern es im Eltern-Menü wählen)", "Binary: keine anderen Dateinamen oder Endungen auf der Karte in der Firmware", GATE["de"] + ", [Akku-Log](firmware/main/powerlog.c), [Update](firmware/main/update.c), [ADR 0021](docs/adr/0021-updates.md)"),
             "KUBOPWR.CSV": row("TF-Karte", "✅ nur das Akku-Log (`KUBOPWR.CSV`), nur wenn es im Admin-Menü eingeschaltet ist", "Binary: kein anderer Dateiname auf der Karte in der Firmware", GATE["de"] + ", [Akku-Log](firmware/main/powerlog.c)"),
             "none": row("TF-Karte", "❌ nicht benutzt", "Binary: kein Dateiname auf der Karte in der Firmware", GATE["de"]),
             "*": row("TF-Karte", "⚠️ Dateien: {v}", "Binary: Dateinamen auf der Karte in der Firmware", GATE["de"]),
@@ -66,6 +67,7 @@ TEXT = {
             "none": row("Protection against stack overflows", "⚠️ off", "binary: switched off", GATE["en"] + ", [sdkconfig.defaults](firmware/sdkconfig.defaults)"),
         },
         "tf-files": {
+            "*.BIN,KUBOPWR.CSV": row("TF card", "✅ only the battery log (`KUBOPWR.CSV`, only when switched on in the admin menu) and firmware updates (`*.BIN` in the root folder, read only; installed only when parents choose it in the parents' menu)", "binary: no other file name or extension on the card in the firmware", GATE["en"] + ", [battery log](firmware/main/powerlog.c), [update](firmware/main/update.c), [ADR 0021](docs/adr/0021-updates.md)"),
             "KUBOPWR.CSV": row("TF card", "✅ only the battery log (`KUBOPWR.CSV`), only when switched on in the admin menu", "binary: no other file name on the card in the firmware", GATE["en"] + ", [battery log](firmware/main/powerlog.c)"),
             "none": row("TF card", "❌ not used", "binary: no file name on the card in the firmware", GATE["en"]),
             "*": row("TF card", "⚠️ files: {v}", "binary: file names on the card in the firmware", GATE["en"]),
@@ -87,7 +89,7 @@ def fail(msg):
 
 def read_facts(path):
     text = open(path, encoding="utf-8").read()
-    facts = dict(re.findall(r"^FACT ([a-z-]+)=([A-Za-z0-9_.,-]+)$", text, re.M))
+    facts = dict(re.findall(r"^FACT ([a-z-]+)=([A-Za-z0-9_.,*-]+)$", text, re.M))
     missing = [k for k in KEYS if k not in facts]
     if missing:
         fail(f"{path}: no facts for {', '.join(missing)} (did the gate fail?)")

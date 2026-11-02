@@ -50,7 +50,7 @@ Die Tests bauen kleine Host-ELFs mit jeder Verletzung einzeln. Gegenprobe an der
 - **Eingaben, die nicht vertrauenswürdig sind:**
   - Zeilen über USB: zeilenweise, Länge begrenzt, Zahlen streng geprüft (`usbcmd.c`).
   - Spielstand: CRC, Wertebereiche, zwei Fächer; Fuzzing des Parsers mit libFuzzer (`tests/fuzz/fuzz_save.c`), Stromausfall an jedem Byte getestet.
-  - TF-Karte: heute nur die eigene Log-Datei.
+  - TF-Karte: die eigene Log-Datei und Firmware-Dateien (`*.BIN`, nur gelesen): Kopf geprüft (Magic, Chip, Projekt, Version neuer als die laufende), SHA-256 beim Einspielen, Rücksprung, wenn die neue Firmware nicht startet (ADR 0021); Host-Tests in `tests/test_fwupdate.c`. Das Gate nennt die Endung in der Liste „Was im Gerät steckt“.
 - **Prüfungen bei jedem Lauf:**
   - Host-Tests mit ASan und UBSan;
   - Simulator-Tests auch mit ASan und als 32-Bit-Build;

@@ -21,7 +21,7 @@ Kuboli ist ein Spielgerät für ein Kind. Es hat kein Netz, kein Konto und keine
 |---|---|---|
 | **Das Kind selbst** | tippt, schüttelt, drückt Tasten; will an die Eltern-Einstellungen | hoch, harmlos gemeint |
 | **Jemand mit dem Gerät und einem PC** (Geschwister, Gäste, wer es ausleiht oder findet) | USB-Kabel: Befehle, Flash lesen und schreiben, eigene Firmware aufspielen | gering |
-| **Eine manipulierte TF-Karte** | später, wenn Updates von der Karte kommen ([ADR 0021](adr/0021-updates.md)) | gering |
+| **Eine manipulierte TF-Karte** | eine Firmware-Datei (`*.BIN`) anbieten; eingespielt wird sie nur, wenn die Eltern sie im Eltern-Menü wählen ([ADR 0021](adr/0021-updates.md)) | gering |
 | **Lieferkette** | manipulierte Abhängigkeit, Toolchain-Image, CI-Action | gering, aber folgenreich |
 | **Jemand in Funkreichweite** | nichts, solange kein Funk einkompiliert ist | – |
 
@@ -33,7 +33,7 @@ Kuboli ist ein Spielgerät für ein Kind. Es hat kein Netz, kein Konto und keine
 | **USB-C** (USB-Serial-JTAG: Konsole, Flashen, JTAG) | Befehle; Flash lesen (Spielstand, PIN) und schreiben (eigene Firmware) | Befehle zeilenweise und streng geprüft (`usbcmd.c`). Flash und JTAG sind mit Kabel offen, bewusst: Updates und Hilfe bei vergessener PIN laufen darüber. Kein Secure Boot (siehe Bericht). |
 | **USB-Befehle zur Entwicklung** (`CHARGE 0`, `ALDO1 0`, `RAILS 0`, `SLEEPUSB`, `MEASURE`, `DEEP`) | Laden bis zum Neustart aus, Ton aus, Strommessung | Nur mit Kabel und PC; beim Neustart wieder normal. Offener Befund: im Release abschalten? |
 | **Spielstand im Flash** | kaputte oder manipulierte Daten | Zwei Fächer mit CRC und Wertebereichs-Prüfung, Fuzzing des Parsers ([ADR 0018](adr/0018-spielstand-format.md)). |
-| **TF-Karte** | heute: Akku-Log (nur eigene Datei, schreiben und lesen); später: Firmware-Updates | Updates nur nach Prüfung: Projektname und Chip im Abbild, Größe, SHA-256 des Abbilds (`esp_ota_end()`); die neue Firmware muss sich beim ersten Start bestätigen, sonst springt der Bootloader zurück ([ADR 0021](adr/0021-updates.md)). |
+| **TF-Karte** | Akku-Log (nur eigene Datei, schreiben und lesen); Firmware-Updates (`*.BIN` im Hauptordner, nur lesen, seit 2026-11-01) | Updates nur nach Prüfung: Projektname und Chip im Abbild, Größe, SHA-256 des Abbilds (`esp_ota_end()`); die neue Firmware muss sich beim ersten Start bestätigen, sonst springt der Bootloader zurück ([ADR 0021](adr/0021-updates.md)). |
 | **Touch, Tasten, Lage** | Bedienung durch das Kind | PIN fürs Eltern-Menü; Zufallstest im Simulator mit Störungen ([ADR 0019](adr/0019-teststrategie.md)). |
 | **Lautsprecher** | zu laut am Ohr | Pegel aller Klänge höchstens −12 dBFS, Lautstärke nach oben begrenzt ([ADR 0014](adr/0014-audio-codec-treiber.md)). |
 | **Akku** | Überladung, Hitze | Laden nur bis 4,1 V; Hinweise zur Akkusicherheit in README und Übergabe-Checkliste. |
