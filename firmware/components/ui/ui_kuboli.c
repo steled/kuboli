@@ -58,11 +58,8 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define UI_COLOR_SANTA 0xD9383A
 #define UI_COLOR_SANTA_RIM 0xF06A6C
 #define UI_COLOR_SANTA_FUR 0xF5F2EA
-#define UI_COLOR_SNOW 0xCFE6FF
-#define UI_COLOR_ANTLER 0x9A6634
-#define UI_COLOR_RUDOLPH 0xE0373A /* Rudolph's nose, its rim and shine */
-#define UI_COLOR_RUDOLPH_RIM 0xA81F22
-#define UI_COLOR_RUDOLPH_SHINE 0xFFB3B3
+#define UI_COLOR_MANDARIN 0xF39A2B /* Nikolaus: what is in the boots */
+#define UI_COLOR_CHOCOLATE 0x7A4A2A
 #define UI_COLOR_GIFT_RED 0xE04848
 #define UI_COLOR_GIFT_GREEN 0x5BB46A
 #define UI_COLOR_GIFT_GOLD 0xF2C14E
@@ -141,7 +138,8 @@ static struct {
     lv_obj_t *zzz, *heart[HEARTS], *dirt_spot[DIRT_SPOTS], *crumb[CRUMBS];
     lv_obj_t *streak[STREAKS], *impact[STREAKS]; /* falling over (user, 2026-10-29) */
     lv_obj_t *witch[WITCH_LAYERS], *bat[2];      /* costume layers, the two beside it */
-    lv_obj_t *ribbon[2], *nose_shine;            /* presents' ribbons, Rudolph's nose shine */
+    lv_obj_t *ribbon[2], *treat[2][2];           /* presents' ribbons, the boots' mandarin and
+                                                  * chocolate */
     ui_costume_t costume;
     lv_obj_t *touch; /* stroking = touching Kuboli; leaves out the room for raised hands */
     lv_timer_t *blink, *react_end, *glide;
@@ -178,7 +176,6 @@ static struct {
     lv_timer_t *box_wiggle;
     pet_theme_t theme;
     lv_obj_t *ear_back[2], *ear_in[2], *ear_front[2]; /* theme ears, outside the body */
-    int32_t ear_index[2]; /* the back ears' place behind the body (a costume may move them) */
     lv_obj_t *nose, *whisker[4], *incisors, *teeth_gap, *tongue;
     void (*unwrapped)(void);
 } k;
@@ -550,23 +547,14 @@ static void layout_theme(void)
         show(k.ear_front[i], ears == EARS_FLOPPY && !k.gift);
     }
     /* nose between the eyes and the mouth, whiskers beside it */
-    /* at Christmas every look has Rudolph's round red nose with a dark rim, a glow and a shine
-     * (user, 2026-11-01: round, not oval) */
-    const bool rudolph = k.costume == UI_COSTUME_CHRISTMAS && !k.gift && !k.party;
-    const uint32_t nose = rudolph ? UI_COLOR_RUDOLPH : k_theme[k.theme].nose;
+    const uint32_t nose = k_theme[k.theme].nose;
     const int32_t ny = (EYE_Y + EYE_H / 2 + MOUTH_Y - 60) / 2; /* permille, centre */
     const bool big = k.theme == PET_THEME_PUPPY;
-    const int32_t nw = rudolph ? REL(s, 112) : REL(s, big ? 150 : 90),
-                  nh = rudolph ? nw : REL(s, big ? 95 : 60);
+    const int32_t nw = REL(s, big ? 150 : 90), nh = REL(s, big ? 95 : 60);
     if (nose) {
         lv_obj_set_style_bg_color(k.nose, lv_color_hex(nose), 0);
         place_part(k.nose, s / 2 - nw / 2, REL(s, ny) - nh / 2, nw, nh);
     }
-    lv_obj_set_style_border_width(k.nose, rudolph ? 2 : 0, 0);
-    lv_obj_set_style_outline_width(k.nose, rudolph ? REL(s, 30) : 0, 0);
-    lv_obj_set_size(k.nose_shine, REL(s, 38), REL(s, 28));
-    lv_obj_set_pos(k.nose_shine, REL(s, 22), REL(s, 18));
-    show(k.nose_shine, rudolph);
     show(k.nose, nose != 0);
     const int32_t wt = LV_MAX(2, REL(s, 18));
     for (int i = 0; i < 4; i++) {
@@ -591,9 +579,11 @@ static void above_right(lv_obj_t *o, int32_t dx, int32_t dy)
  * bats hover beside Kuboli. The hat comes in layers: rim and hat fill its square, band and
  * buckle are cut to their own area of it (tenths of the 64-unit drawing), so no full squares of
  * nothing are stored (user, 2026-11-01: no unneeded ballast).
- * Nikolaus (user, 2026-11-01, mockup A): a red Santa hat leaning to the right with a white fur
- * rim and pompom, two snowflakes beside it. Its layers (rim, hat, fur rim, pompom) are drawn in
- * the big body's pixels and each cut to its own area, placed at that area scaled to the body. */
+ * Christmas (user, 2026-11-02, W1; Nikolaus wore it first): a red Santa hat leaning to the right
+ * with a white fur rim and pompom, two presents beside it. Its layers (rim, hat, fur rim, pompom)
+ * are drawn in the big body's pixels and each cut to its own area, placed at that area scaled to
+ * the body. Nikolaus (user, 2026-11-02, mockup A): a bishop's mitre with golden bands, two boots
+ * with a mandarin and chocolate in them. The hats go behind the need bar (user, 2026-11-02). */
 /* A costume drawn in the big body's pixels (215): each layer at its area there (the viewBox of
  * its SVG), scaled to the body; NULL: the layer is not used */
 typedef struct {
@@ -604,8 +594,15 @@ typedef struct {
 
 static const body_costume_t *body_costume(ui_costume_t c)
 {
+    static const body_costume_t k_mitre = {
+        /* Nikolaus (user, 2026-11-02, mockup A) */
+        .img = {{&icon_mitre_rim_75, &icon_mitre_75, &icon_mitre_band_11, &icon_mitre_stripe_60},
+                {&icon_mitre_rim_93, &icon_mitre_93, &icon_mitre_band_14, &icon_mitre_stripe_74},
+                {&icon_mitre_rim_108, &icon_mitre_108, &icon_mitre_band_16, &icon_mitre_stripe_86}},
+        .at = {{57, -107}, {57, -107}, {57, -17}, {100, -99}},
+        .color = {UI_COLOR_SANTA_RIM, UI_COLOR_SANTA, UI_COLOR_GIFT_GOLD, UI_COLOR_GIFT_GOLD}};
     static const body_costume_t k_santa = {
-        /* Nikolaus (user, 2026-11-01, mockup A) */
+        /* Christmas (user, 2026-11-02, W1: the Santa hat Nikolaus had first) */
         .img = {{&icon_santahat_rim_63, &icon_santahat_63, &icon_santahat_band_20,
                  &icon_santahat_pompom_22},
                 {&icon_santahat_rim_77, &icon_santahat_77, &icon_santahat_band_24,
@@ -614,11 +611,6 @@ static const body_costume_t *body_costume(ui_costume_t c)
                  &icon_santahat_pompom_32}},
         .at = {{24, -78}, {24, -78}, {16, -7}, {199, -46}},
         .color = {UI_COLOR_SANTA_RIM, UI_COLOR_SANTA, UI_COLOR_SANTA_FUR, UI_COLOR_SANTA_FUR}};
-    static const body_costume_t k_xmas = {
-        /* Christmas (user, 2026-11-01, mockup A) */
-        .img = {{&icon_antlers_66}, {&icon_antlers_81}, {&icon_antlers_94}},
-        .at = {{12, -78}},
-        .color = {UI_COLOR_ANTLER}};
     static const body_costume_t k_new_year = {
         /* New Year's Eve (user, 2026-11-02, mockup D) */
         .img = {{&icon_newyearhat_rim_69, &icon_newyearhat_69, &icon_newyearhat_stripes_37,
@@ -640,8 +632,8 @@ static const body_costume_t *body_costume(ui_costume_t c)
                  &icon_bunnyears_band_19}},
         .at = {{45, -92}, {45, -92}, {56, -73}, {39, -9}},
         .color = {UI_COLOR_BUNNY_RIM, UI_COLOR_BUNNY, UI_COLOR_BUNNY_PINK, UI_COLOR_BUNNY_PINK}};
-    return c == UI_COSTUME_NIKOLAUS    ? &k_santa
-           : c == UI_COSTUME_CHRISTMAS ? &k_xmas
+    return c == UI_COSTUME_NIKOLAUS    ? &k_mitre
+           : c == UI_COSTUME_CHRISTMAS ? &k_santa
            : c == UI_COSTUME_NEW_YEAR  ? &k_new_year
            : c == UI_COSTUME_EASTER    ? &k_easter
                                        : NULL;
@@ -651,7 +643,8 @@ static void costume_layout(void)
 {
     const int32_t s = k.size;
     const bool on = k.costume != UI_COSTUME_NONE && !k.gift && !k.party;
-    const bool santa = k.costume == UI_COSTUME_NIKOLAUS, xmas = k.costume == UI_COSTUME_CHRISTMAS;
+    const bool nikolaus = k.costume == UI_COSTUME_NIKOLAUS;
+    const bool xmas = k.costume == UI_COSTUME_CHRISTMAS;
     const bool new_year = k.costume == UI_COSTUME_NEW_YEAR, easter = k.costume == UI_COSTUME_EASTER;
     static const lv_image_dsc_t *const k_hat[PET_STAGE_COUNT][WITCH_LAYERS] = {
         {&icon_witchhat_rim_96, &icon_witchhat_96, &icon_witchhat_band_11,
@@ -688,18 +681,10 @@ static void costume_layout(void)
         lv_image_set_rotation(k.witch[i], k.orient * 900);
         lv_obj_set_hidden(k.witch[i], !on);
     }
-    /* the two beside it (bats, snowflakes, presents, fireworks, eggs), upper left and right of the
+    /* the two beside it (bats, boots, presents, fireworks, eggs), upper left and right of the
      * middle, clear of the body */
     lv_obj_set_pos(k.bat[0], BODY_X - REL(s, 550), BODY_Y - REL(s, 50));
     lv_obj_set_pos(k.bat[1], BODY_X + s + REL(s, 300), BODY_Y + REL(s, 400));
-    /* the kitten's pointed ears stick through the wide Santa hat (user, 2026-11-01); else they
-     * stay behind the body */
-    const bool ears_front = on && santa && k_theme[k.theme].ears == EARS_POINTY;
-    for (int i = 0; i < 2; i++) {
-        lv_obj_move_to_index(k.ear_back[i],
-                             ears_front ? (int32_t)lv_obj_get_index(k.witch[WITCH_LAYERS - 1])
-                                        : k.ear_index[i]);
-    }
     static const uint32_t k_gift[2][2] = {{UI_COLOR_GIFT_RED, UI_COLOR_GIFT_GOLD},
                                           {UI_COLOR_GIFT_GREEN, UI_COLOR_GIFT_RED}};
     static const uint32_t k_firework[2] = {UI_COLOR_FIREWORK_PINK, UI_COLOR_FIREWORK_BLUE};
@@ -708,22 +693,31 @@ static void costume_layout(void)
     static const lv_image_dsc_t *const k_egg_paint[2] = {&icon_egg_zigzag_40, &icon_egg_dots_40};
     for (int i = 0; i < 2; i++) {
         lv_image_set_src(k.bat[i], xmas       ? &icon_gift_40
-                                   : santa    ? &icon_snowflake_40
+                                   : nikolaus ? &icon_boot_58
                                    : new_year ? &icon_firework_40
                                    : easter   ? &icon_egg_40
                                               : &icon_bat_40);
         lv_obj_set_style_image_recolor(k.bat[i],
                                        lv_color_hex(xmas       ? k_gift[i][0]
-                                                    : santa    ? UI_COLOR_SNOW
+                                                    : nikolaus ? UI_COLOR_SANTA
                                                     : new_year ? k_firework[i]
                                                     : easter   ? k_egg[i][0]
                                                                : UI_COLOR_BAT),
                                        0);
-        /* the present's ribbon or the egg's paint on it */
-        lv_image_set_src(k.ribbon[i], easter ? k_egg_paint[i] : &icon_gift_ribbon_40);
+        /* the present's ribbon, the egg's paint or the boot's fur cuff on it */
+        lv_image_set_src(k.ribbon[i], easter     ? k_egg_paint[i]
+                                      : nikolaus ? &icon_boot_cuff_9
+                                                 : &icon_gift_ribbon_40);
         lv_obj_set_style_image_recolor(k.ribbon[i],
-                                       lv_color_hex(easter ? k_egg[i][1] : k_gift[i][1]), 0);
-        lv_obj_set_hidden(k.ribbon[i], !xmas && !easter);
+                                       lv_color_hex(easter     ? k_egg[i][1]
+                                                    : nikolaus ? UI_COLOR_SANTA_FUR
+                                                               : k_gift[i][1]),
+                                       0);
+        lv_obj_set_pos(k.ribbon[i], 0, nikolaus ? 13 : 0); /* the cuff's area in boot.svg */
+        lv_obj_set_hidden(k.ribbon[i], !xmas && !easter && !nikolaus);
+        for (int t = 0; t < 2; t++) {
+            lv_obj_set_hidden(k.treat[i][t], !nikolaus);
+        }
         lv_obj_set_hidden(k.bat[i], !on);
     }
 }
@@ -952,7 +946,6 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         k.ear_in[i] = plain(k.ear_back[i], UI_COLOR_EAR_IN);
         lv_obj_set_style_radius(k.ear_in[i], LV_RADIUS_CIRCLE, 0);
         lv_obj_set_hidden(k.ear_back[i], true);
-        k.ear_index[i] = (int32_t)lv_obj_get_index(k.ear_back[i]);
     }
     for (int i = 0; i < STREAKS; i++) { /* speed streaks trail behind the body */
         k.streak[i] = plain(k.root, UI_COLOR_STREAK);
@@ -990,12 +983,6 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     }
     k.nose = plain(k.body, UI_COLOR_FACE); /* theme parts; the mouth line covers their tops */
     lv_obj_set_style_radius(k.nose, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_style_border_color(k.nose, lv_color_hex(UI_COLOR_RUDOLPH_RIM), 0);
-    lv_obj_set_style_outline_color(k.nose, lv_color_hex(UI_COLOR_RUDOLPH), 0);
-    lv_obj_set_style_outline_opa(k.nose, LV_OPA_20, 0); /* Rudolph's glow */
-    k.nose_shine = plain(k.nose, UI_COLOR_RUDOLPH_SHINE);
-    lv_obj_set_style_radius(k.nose_shine, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_hidden(k.nose_shine, true);
     for (int i = 0; i < 4; i++) {
         k.whisker[i] = plain(k.body, UI_COLOR_FACE);
         lv_obj_set_style_bg_opa(k.whisker[i], 200, 0);
@@ -1069,7 +1056,22 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     for (int i = 0; i < 2; i++) {
         k.bat[i] = costume_image(UI_COLOR_BAT);
         lv_image_set_src(k.bat[i], &icon_bat_40);
-        k.ribbon[i] = lv_image_create(k.bat[i]); /* Christmas: the present's ribbon on it */
+        /* Nikolaus: a mandarin and a chocolate bar in the boot, behind its fur cuff */
+        static const lv_image_dsc_t *const k_treat[2] = {&icon_mandarin_16, &icon_chocolate_16};
+        static const uint32_t k_treat_color[2] = {UI_COLOR_MANDARIN, UI_COLOR_CHOCOLATE};
+        static const int16_t k_treat_at[2][2] = {{3, 2}, {18, 0}}; /* their areas in boot.svg */
+        for (int t = 0; t < 2; t++) {
+            k.treat[i][t] = lv_image_create(k.bat[i]);
+            lv_image_set_src(k.treat[i][t], k_treat[t]);
+            lv_obj_set_style_image_recolor(k.treat[i][t], lv_color_hex(k_treat_color[t]), 0);
+            lv_obj_set_style_image_recolor_opa(k.treat[i][t], LV_OPA_COVER, 0);
+            lv_obj_set_pos(k.treat[i][t], k_treat_at[t][0], k_treat_at[t][1]);
+            lv_obj_set_clickable(k.treat[i][t], false);
+            lv_obj_set_hidden(k.treat[i][t], true);
+        }
+        /* Christmas: the present's ribbon on it, Easter the egg's paint, Nikolaus the boot's
+         * fur cuff */
+        k.ribbon[i] = lv_image_create(k.bat[i]);
         lv_image_set_src(k.ribbon[i], &icon_gift_ribbon_40);
         lv_obj_set_style_image_recolor_opa(k.ribbon[i], LV_OPA_COVER, 0);
         lv_obj_set_clickable(k.ribbon[i], false);
@@ -2078,6 +2080,17 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
     };
     for (int i = 0; i < 2; i++) { /* round and pointy ears sit behind, floppy ones in front */
         p->ear[i] = shown(k.ear_back[i]) ? k.ear_back[i] : shown(k.ear_front[i]);
+    }
+    p->costume_area = (lv_area_t){INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN};
+    for (int i = 0; i < WITCH_LAYERS; i++) {
+        lv_area_t a;
+        if (shown(k.witch[i])) {
+            lv_obj_get_coords(k.witch[i], &a);
+            p->costume_area.x1 = LV_MIN(p->costume_area.x1, a.x1);
+            p->costume_area.y1 = LV_MIN(p->costume_area.y1, a.y1);
+            p->costume_area.x2 = LV_MAX(p->costume_area.x2, a.x2);
+            p->costume_area.y2 = LV_MAX(p->costume_area.y2, a.y2);
+        }
     }
 }
 

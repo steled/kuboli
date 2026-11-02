@@ -33,10 +33,9 @@ ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
               "santahat": ((137, 63), (169, 77), (196, 90)),
               "santahat_rim": ((137, 63), (169, 77), (196, 90)),
               "santahat_band": ((127, 20), (157, 24), (182, 28)),
-              "santahat_pompom": ((22, 22), (28, 28), (32, 32)), "snowflake": (40,),
-              # Christmas (user, 2026-11-01, mockup A): antlers like the Santa hat in the big
-              # body's pixels; a present and its ribbon as two layers
-              "antlers": ((133, 66), (163, 81), (190, 94)), "gift": (40,), "gift_ribbon": (40,),
+              "santahat_pompom": ((22, 22), (28, 28), (32, 32)),
+              # Christmas (user, 2026-11-01, mockup A): a present and its ribbon as two layers
+              "gift": (40,), "gift_ribbon": (40,),
               # New Year's Eve (user, 2026-11-02, mockup D in black): a party hat in layers like
               # the Santa hat, stripes and tinsel cut to their own areas
               "newyearhat": ((66, 69), (82, 85), (95, 99)),
@@ -49,7 +48,15 @@ ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
               "bunnyears_rim": ((87, 66), (107, 81), (124, 94)),
               "bunnyears_inner": ((71, 45), (88, 55), (102, 64)),
               "bunnyears_band": ((95, 13), (117, 16), (136, 19)), "egg": (40,),
-              "egg_zigzag": (40,), "egg_dots": (40,)}
+              "egg_zigzag": (40,), "egg_dots": (40,),
+              # Nikolaus (user, 2026-11-02, mockup A): a bishop's mitre in layers like the Santa
+              # hat; a boot as big as the mockup with its fur cuff, a mandarin and a chocolate bar
+              # each cut to their own area
+              "mitre": ((70, 75), (86, 93), (100, 108)),
+              "mitre_rim": ((70, 75), (86, 93), (100, 108)),
+              "mitre_band": ((70, 11), (86, 14), (100, 16)),
+              "mitre_stripe": ((10, 60), (12, 74), (14, 86)), "boot": ((41, 58),),
+              "boot_cuff": ((26, 9),), "mandarin": (16,), "chocolate": ((8, 16),)}
 EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
 
 

@@ -31,6 +31,28 @@ static bool overlap(const lv_area_t *a, const lv_area_t *b)
     return a->x1 <= b->x2 && b->x1 <= a->x2 && a->y1 <= b->y2 && b->y1 <= a->y2;
 }
 
+/* a is drawn over b: compared below their common parent */
+static bool drawn_above(lv_obj_t *a, lv_obj_t *b)
+{
+    for (lv_obj_t *pa = a; pa; pa = lv_obj_get_parent(pa)) {
+        for (lv_obj_t *pb = b; pb; pb = lv_obj_get_parent(pb)) {
+            if (lv_obj_get_parent(pa) && lv_obj_get_parent(pa) == lv_obj_get_parent(pb)) {
+                return lv_obj_get_index(pa) > lv_obj_get_index(pb);
+            }
+        }
+    }
+    return false;
+}
+
+/* where the hat reaches into the need bar, the bar is drawn over it (user, 2026-11-02: the mitre
+ * covered it; pulled down onto the head the hats looked worse) */
+static bool need_bar_readable(const ui_kuboli_parts_t *p)
+{
+    lv_area_t need;
+    lv_obj_get_coords(ui_debug_need_bar(), &need);
+    return !overlap(&p->costume_area, &need) || drawn_above(ui_debug_need_bar(), p->costume_hat);
+}
+
 static int shown2(lv_obj_t *const *o)
 {
     return (o[0] != NULL) + (o[1] != NULL);
@@ -114,8 +136,9 @@ SIM_TEST(halloween_birthday)
     EXPECT(p.hat && !p.costume_hat && shown2(p.buddy) == 0, "on its birthday not the party hat");
 }
 
-/* Nikolaus (user, 2026-11-01, mockup A): on 6 December a red Santa hat with a white fur rim and
- * pompom, two snowflakes beside Kuboli; on the baby the hat sits over the curl as at Halloween */
+/* Nikolaus (user, 2026-11-02, mockup A): on 6 December a red bishop's mitre with golden bands,
+ * two boots with a mandarin and chocolate beside Kuboli; the mitre goes behind the need bar (user:
+ * it covered it on the mockup); on the baby it sits over the curl as at Halloween */
 SIM_TEST(nikolaus)
 {
     static const char *const k_name[3] = {"baby", "kind", "gross"};
@@ -132,24 +155,25 @@ SIM_TEST(nikolaus)
         ui_kuboli_parts_t p;
         ui_kuboli_debug_parts(&p);
         EXPECT(p.costume == UI_COSTUME_NIKOLAUS && shown2(p.buddy) == 2 && !p.hat,
-               "%s: not the Santa hat and two snowflakes on Nikolaus", k_name[stage]);
+               "%s: not the mitre and two boots on Nikolaus", k_name[stage]);
         if (!p.costume_hat || !p.body) {
             continue;
         }
-        lv_area_t b, h;
+        lv_area_t b;
         lv_obj_get_coords(p.body, &b);
-        lv_obj_get_coords(p.costume_hat, &h);
+        const lv_area_t *h = &p.costume_area;
         const int32_t sz = lv_area_get_width(&b);
-        EXPECT(h.y2 <= b.y1 + sz / 5 && h.y2 >= b.y1 - sz / 10, "%s: the hat is not on the head",
-               k_name[stage]);
-        EXPECT(h.x1 >= b.x1 && h.x2 <= b.x2 + sz / 10, "%s: the hat sticks out over the edge",
-               k_name[stage]);
+        /* on the head and in the middle */
+        EXPECT(h->y2 <= b.y1 + sz / 10 && h->y2 >= b.y1 - sz / 10 && h->x1 > b.x1 + sz / 5 &&
+                   h->x2 < b.x2 - sz / 5,
+               "%s: the mitre is not on the head", k_name[stage]);
+        EXPECT(need_bar_readable(&p), "%s: the mitre covers the need bar", k_name[stage]);
         for (int i = 0; i < 2; i++) {
             lv_area_t a;
             lv_obj_get_coords(p.buddy[i], &a);
-            EXPECT(!overlap(&a, &b), "%s: snowflake %d covers Kuboli", k_name[stage], i);
-            EXPECT(a.x1 >= 0 && a.x2 < 480 && a.y1 >= 0 && a.y2 < 480,
-                   "%s: snowflake %d off the screen", k_name[stage], i);
+            EXPECT(!overlap(&a, &b), "%s: boot %d covers Kuboli", k_name[stage], i);
+            EXPECT(a.x1 >= 0 && a.x2 < 480 && a.y1 >= 0 && a.y2 < 480, "%s: boot %d off the screen",
+                   k_name[stage], i);
         }
     }
 
@@ -159,7 +183,7 @@ SIM_TEST(nikolaus)
     shot("71a-nikolaus-umgefallen");
     ui_kuboli_parts_t p;
     ui_kuboli_debug_parts(&p);
-    EXPECT(p.orient == 1 && p.costume == UI_COSTUME_NIKOLAUS, "fallen over: no Santa hat");
+    EXPECT(p.orient == 1 && p.costume == UI_COSTUME_NIKOLAUS, "fallen over: no mitre");
     tilt_for(0, 1000, 0, 3000);
 
     /* every year, only on the 6th */
@@ -172,7 +196,7 @@ SIM_TEST(nikolaus)
         ui_kuboli_debug_parts(&p);
         const bool want = k_day[i][2] == 6;
         EXPECT((p.costume == UI_COSTUME_NIKOLAUS) == want && (shown2(p.buddy) == 2) == want,
-               "%d-%02d-%02d: Santa hat %s", k_day[i][0], k_day[i][1], k_day[i][2],
+               "%d-%02d-%02d: mitre %s", k_day[i][0], k_day[i][1], k_day[i][2],
                want ? "missing" : "shown");
     }
 }
@@ -230,52 +254,31 @@ SIM_TEST(costume_all_themes)
                     if (!p.costume_hat || !p.body) {
                         continue;
                     }
-                    lv_area_t b;
+                    lv_area_t b, need;
                     lv_obj_get_coords(p.body, &b);
+                    lv_obj_get_coords(ui_debug_need_bar(), &need);
+                    EXPECT(need_bar_readable(&p), "%s: the hat covers the need bar", name);
                     for (int i = 0; i < 2; i++) {
                         lv_area_t a;
                         lv_obj_get_coords(p.buddy[i], &a);
                         EXPECT(!overlap(&a, &b), "%s: %d covers Kuboli", name, i);
+                        EXPECT(!overlap(&a, &need), "%s: %d covers the need bar", name, i);
                     }
-                    /* the kitten's ears stick through the Santa hat (user, 2026-11-01: under the
-                     * wide hat one ear was hidden, the other's tip peeked out) */
-                    if (th == PET_THEME_KITTEN && p.ear[0] && p.ear[1]) {
-                        const bool front = c == UI_COSTUME_NIKOLAUS;
-                        for (int i = 0; i < 2; i++) {
-                            EXPECT((lv_obj_get_index(p.ear[i]) > lv_obj_get_index(p.costume_hat)) ==
-                                       front,
-                                   "%s: ear %d %s the hat", name, i,
-                                   front ? "behind" : "in front of");
-                        }
-                    }
-                    /* at Christmas every look has Rudolph's red nose, between eyes and mouth */
-                    if (c == UI_COSTUME_CHRISTMAS) {
-                        EXPECT(p.nose && lv_color_to_u32(lv_obj_get_style_bg_color(p.nose, 0)) ==
-                                             lv_color_to_u32(lv_color_hex(0xE0373A)),
-                               "%s: no red nose", name);
+                    /* the hats go in front of the ears, the kitten's too (user, 2026-11-02:
+                     * through the Santa hat they looked odd beside the hamster's) */
+                    for (int i = 0; i < 2; i++) {
+                        EXPECT(!p.ear[i] || drawn_above(p.costume_hat, p.ear[i]),
+                               "%s: ear %d in front of the hat", name, i);
                     }
                 }
             }
         }
     }
-    /* the day after Nikolaus: the kitten's ears behind the body again */
-    at(local_cet(2026, 12, 6, 10));
-    pet_state_t s = pet_at_stage(2);
-    s.themes = 0x7E;
-    s.theme = PET_THEME_KITTEN;
-    set_pet(&s);
-    run_for(1500);
-    at(local_cet(2026, 12, 7, 10));
-    run_for(1500);
-    ui_kuboli_parts_t p;
-    ui_kuboli_debug_parts(&p);
-    EXPECT(p.ear[0] && p.body && lv_obj_get_index(p.ear[0]) < lv_obj_get_index(p.body),
-           "the kitten's ears stay in front after Nikolaus");
 }
 
-/* Christmas (user, 2026-11-01, mockup A with a round nose): from 24 to 26 December reindeer
- * antlers, Rudolph's round red nose and two presents beside Kuboli; on the baby the antlers
- * stand where the curl was */
+/* Christmas (user, 2026-11-02, W1): from 24 to 26 December the red Santa hat Nikolaus had first,
+ * leaning to the right with a white fur rim and pompom, and two presents beside Kuboli; behind the
+ * need bar; no reindeer nose any more */
 SIM_TEST(christmas)
 {
     static const char *const k_name[3] = {"baby", "kind", "gross"};
@@ -288,40 +291,35 @@ SIM_TEST(christmas)
         char name[48];
         snprintf(name, sizeof(name), "73-weihnachten-%s", k_name[stage]);
         shot(name);
-        check_kuboli(name, 0); /* also: no curl under the antlers */
+        check_kuboli(name, 0); /* also: no curl under the hat */
         ui_kuboli_parts_t p;
         ui_kuboli_debug_parts(&p);
-        EXPECT(p.costume == UI_COSTUME_CHRISTMAS && shown2(p.buddy) == 2 && p.nose && !p.hat,
-               "%s: not antlers, nose and presents at Christmas", k_name[stage]);
-        if (!p.costume_hat || !p.body || !p.nose || !p.mouth) {
+        EXPECT(p.costume == UI_COSTUME_CHRISTMAS && shown2(p.buddy) == 2 && !p.nose && !p.hat,
+               "%s: not the Santa hat and presents at Christmas", k_name[stage]);
+        if (!p.costume_hat || !p.body) {
             continue;
         }
-        lv_area_t b, h, n, e, m;
+        lv_area_t b;
         lv_obj_get_coords(p.body, &b);
-        lv_obj_get_coords(p.costume_hat, &h);
-        lv_obj_get_coords(p.nose, &n);
-        lv_obj_get_coords(p.eye[0], &e);
-        lv_obj_get_coords(p.mouth, &m);
+        const lv_area_t *h = &p.costume_area;
         const int32_t sz = lv_area_get_width(&b);
-        EXPECT(h.y2 <= b.y1 + sz / 5 && h.y2 >= b.y1 - sz / 10,
-               "%s: the antlers are not on the head", k_name[stage]);
-        EXPECT(lv_area_get_width(&n) == lv_area_get_height(&n), "%s: the nose is not round",
-               k_name[stage]);
-        EXPECT(n.y1 >= e.y1 && n.y2 <= m.y2 && n.x1 > b.x1 + sz / 3 && n.x2 < b.x2 - sz / 3,
-               "%s: the nose is not between the eyes and the mouth", k_name[stage]);
+        EXPECT(h->y2 <= b.y1 + sz / 5 && h->y2 >= b.y1 - sz / 10 && h->x1 >= b.x1 &&
+                   h->x2 <= b.x2 + sz / 10,
+               "%s: the hat is not on the head", k_name[stage]);
+        EXPECT(need_bar_readable(&p), "%s: the hat covers the need bar", k_name[stage]);
         for (int i = 0; i < 2; i++) {
             lv_area_t a;
             lv_obj_get_coords(p.buddy[i], &a);
             EXPECT(!overlap(&a, &b), "%s: present %d covers Kuboli", k_name[stage], i);
         }
     }
-    /* fallen onto its head: antlers and nose turn with the face */
+    /* fallen onto its head: the hat turns with the face */
     tilt_for(0, -1000, 0, 3000);
     run_for(1500);
     shot("73a-weihnachten-kopf");
     ui_kuboli_parts_t p;
     ui_kuboli_debug_parts(&p);
-    EXPECT(p.orient == 2 && p.costume == UI_COSTUME_CHRISTMAS, "on its head: no antlers");
+    EXPECT(p.orient == 2 && p.costume == UI_COSTUME_CHRISTMAS, "on its head: no Santa hat");
     tilt_for(0, 1000, 0, 3000);
 
     /* all three days, every year, and not around them */
@@ -333,8 +331,8 @@ SIM_TEST(christmas)
         run_for(1500);
         ui_kuboli_debug_parts(&p);
         const bool want = k_day[i] >= 24 && k_day[i] <= 26;
-        EXPECT((p.costume == UI_COSTUME_CHRISTMAS) == want && (p.nose != NULL) == want,
-               "2027-12-%02d: Christmas %s", k_day[i], want ? "missing" : "shown");
+        EXPECT((p.costume == UI_COSTUME_CHRISTMAS) == want, "2027-12-%02d: Christmas %s", k_day[i],
+               want ? "missing" : "shown");
     }
 }
 

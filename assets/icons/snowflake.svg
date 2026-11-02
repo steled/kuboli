@@ -1,1 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><g id="arm"><path d="M32 6 L32 58"/><path d="M24 13 L32 21 L40 13 M24 51 L32 43 L40 51"/></g><use href="#arm" transform="rotate(60 32 32)"/><use href="#arm" transform="rotate(120 32 32)"/></g></svg>

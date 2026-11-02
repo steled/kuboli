@@ -2450,8 +2450,7 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_scrollable(u.root, false);
     lv_obj_set_size(u.root, LV_PCT(100), LV_PCT(100));
 
-    build_hud(u.root);
-    for (int i = 0; i < CONFETTI; i++) { /* birthday confetti, above everything on the screen */
+    for (int i = 0; i < CONFETTI; i++) { /* birthday confetti, behind Kuboli */
         lv_obj_t *c = u.confetti[i] = lv_obj_create(u.root);
         lv_obj_remove_style_all(c);
         ui_mark_free(c, true); /* falls in from above the screen */
@@ -2461,6 +2460,10 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
         lv_obj_set_style_radius(c, 2, 0);
         lv_obj_set_hidden(c, true);
     }
+    /* Kuboli below the need bar: a costume's hat goes behind the symbols (user, 2026-11-02:
+     * pulled down onto the head it looked worse) */
+    u.kuboli = ui_kuboli_create(u.root);
+    build_hud(u.root);
     u.timer_hud = lv_obj_create(u.root); /* running timer: hourglass and minutes at the top */
     lv_obj_remove_style_all(u.timer_hud);
     lv_obj_set_scrollable(u.timer_hud, false);
@@ -2507,7 +2510,6 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_style_text_color(u.star_label, lv_color_hex(UI_COLOR_ENERGY), 0);
     lv_label_set_text(u.star_label, "0");
     u.star_visible = true;
-    u.kuboli = ui_kuboli_create(u.root);
     ui_kuboli_set_landed_cb(landed_cb);
     lv_obj_add_event_cb(u.kuboli, kuboli_cb, LV_EVENT_PRESSED, NULL);
     /* the big Kuboli's touch area reaches 12 px into the need bar: a hold there still counts */
@@ -2925,6 +2927,11 @@ void ui_debug_react(int which)
 bool ui_debug_growing(void)
 {
     return ui_kuboli_growing();
+}
+
+lv_obj_t *ui_debug_need_bar(void)
+{
+    return u.hud;
 }
 
 uint8_t ui_debug_halo_opa(void)

@@ -66,10 +66,10 @@ void ui_kuboli_set_teeth(bool due);
  * 1 lying on its left side, 2 on its head, 3 on its right side) with a little plop. */
 void ui_kuboli_set_orient(uint8_t quarter_turns);
 /* Costumes for special days (user, 2026-10-31), shown unless it is the birthday: Halloween is a
- * witch hat with two bats, Nikolaus (6 December) a red Santa hat with two snowflakes, Christmas
- * (24-26 December) reindeer antlers, Rudolph's red nose and two presents, New Year's Eve (31
- * December) a black party hat with gold and two fireworks, Easter (Sunday and Monday) bunny ears
- * on a pink headband and two painted eggs. */
+ * witch hat with two bats, Nikolaus (6 December) a bishop's mitre with two filled boots,
+ * Christmas (24-26 December) a red Santa hat and two presents, New Year's Eve (31 December) a
+ * black party hat with gold and two fireworks, Easter (Sunday and Monday) bunny ears on a pink
+ * headband and two painted eggs. */
 typedef enum {
     UI_COSTUME_NONE = 0,
     UI_COSTUME_HALLOWEEN,
@@ -117,8 +117,9 @@ void ui_kuboli_set_blink(bool on);
 typedef struct {
     lv_obj_t *body, *hat, *curl, *eye[2], *mouth, *ear[2], *box, *cake;
     lv_obj_t *streak[3], *impact[3];  /* falling over: speed streaks, impact lines */
-    lv_obj_t *costume_hat, *buddy[2]; /* costume: its hat, the two beside it (bats, snow) */
-    lv_obj_t *nose;                   /* a nose (themes, Rudolph's at Christmas) */
+    lv_obj_t *costume_hat, *buddy[2]; /* costume: its hat, the two beside it (bats, boots) */
+    lv_obj_t *nose;                   /* a nose (themes) */
+    lv_area_t costume_area;           /* all layers of the costume's hat together */
     ui_costume_t costume;             /* the one shown */
     pet_stage_t stage;
     pet_theme_t theme;
