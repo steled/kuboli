@@ -1,6 +1,7 @@
 #include "ui_kuboli.h"
 
 #include "assets/ui_icons.h"
+#include "timeutil.h"
 #include "ui_fonts.h"
 #include "ui_theme.h"
 
@@ -69,6 +70,11 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define UI_COLOR_NEW_YEAR_RIM 0x6A6A7C
 #define UI_COLOR_FIREWORK_PINK 0xFF6FB5
 #define UI_COLOR_FIREWORK_BLUE 0x5FD3F3
+#define UI_COLOR_BUNNY 0xF4F4F8 /* Easter: bunny ears, their rim, inside and headband */
+#define UI_COLOR_BUNNY_RIM 0xD2D2DC
+#define UI_COLOR_BUNNY_PINK 0xF6A9C4
+#define UI_COLOR_EGG_BLUE 0x6FB7F2 /* with a gold zigzag; the pink one with white dots */
+#define UI_COLOR_EGG_PINK 0xFF8FC2
 #define WITCH_LAYERS 4 /* rim, hat, band, buckle */
 #define STREAKS 3
 #define UI_COLOR_DIRT 0x5A3418 /* muddy brown */
@@ -624,9 +630,20 @@ static const body_costume_t *body_costume(ui_costume_t c)
         .at = {{60, -91}, {60, -91}, {71, -49}, {96, -107}},
         .color = {UI_COLOR_NEW_YEAR_RIM, UI_COLOR_NEW_YEAR, UI_COLOR_GIFT_GOLD,
                   UI_COLOR_GIFT_GOLD}};
+    static const body_costume_t k_easter = {
+        /* Easter (user, 2026-11-02, mockup A) */
+        .img = {{&icon_bunnyears_rim_66, &icon_bunnyears_66, &icon_bunnyears_inner_45,
+                 &icon_bunnyears_band_13},
+                {&icon_bunnyears_rim_81, &icon_bunnyears_81, &icon_bunnyears_inner_55,
+                 &icon_bunnyears_band_16},
+                {&icon_bunnyears_rim_94, &icon_bunnyears_94, &icon_bunnyears_inner_64,
+                 &icon_bunnyears_band_19}},
+        .at = {{45, -92}, {45, -92}, {56, -73}, {39, -9}},
+        .color = {UI_COLOR_BUNNY_RIM, UI_COLOR_BUNNY, UI_COLOR_BUNNY_PINK, UI_COLOR_BUNNY_PINK}};
     return c == UI_COSTUME_NIKOLAUS    ? &k_santa
            : c == UI_COSTUME_CHRISTMAS ? &k_xmas
            : c == UI_COSTUME_NEW_YEAR  ? &k_new_year
+           : c == UI_COSTUME_EASTER    ? &k_easter
                                        : NULL;
 }
 
@@ -635,7 +652,7 @@ static void costume_layout(void)
     const int32_t s = k.size;
     const bool on = k.costume != UI_COSTUME_NONE && !k.gift && !k.party;
     const bool santa = k.costume == UI_COSTUME_NIKOLAUS, xmas = k.costume == UI_COSTUME_CHRISTMAS;
-    const bool new_year = k.costume == UI_COSTUME_NEW_YEAR;
+    const bool new_year = k.costume == UI_COSTUME_NEW_YEAR, easter = k.costume == UI_COSTUME_EASTER;
     static const lv_image_dsc_t *const k_hat[PET_STAGE_COUNT][WITCH_LAYERS] = {
         {&icon_witchhat_rim_96, &icon_witchhat_96, &icon_witchhat_band_11,
          &icon_witchhat_buckle_14},
@@ -671,7 +688,7 @@ static void costume_layout(void)
         lv_image_set_rotation(k.witch[i], k.orient * 900);
         lv_obj_set_hidden(k.witch[i], !on);
     }
-    /* the two beside it (bats, snowflakes, presents, fireworks), upper left and right of the
+    /* the two beside it (bats, snowflakes, presents, fireworks, eggs), upper left and right of the
      * middle, clear of the body */
     lv_obj_set_pos(k.bat[0], BODY_X - REL(s, 550), BODY_Y - REL(s, 50));
     lv_obj_set_pos(k.bat[1], BODY_X + s + REL(s, 300), BODY_Y + REL(s, 400));
@@ -686,37 +703,50 @@ static void costume_layout(void)
     static const uint32_t k_gift[2][2] = {{UI_COLOR_GIFT_RED, UI_COLOR_GIFT_GOLD},
                                           {UI_COLOR_GIFT_GREEN, UI_COLOR_GIFT_RED}};
     static const uint32_t k_firework[2] = {UI_COLOR_FIREWORK_PINK, UI_COLOR_FIREWORK_BLUE};
+    static const uint32_t k_egg[2][2] = {{UI_COLOR_EGG_BLUE, UI_COLOR_GIFT_GOLD},
+                                         {UI_COLOR_EGG_PINK, 0xFFFFFF}};
+    static const lv_image_dsc_t *const k_egg_paint[2] = {&icon_egg_zigzag_40, &icon_egg_dots_40};
     for (int i = 0; i < 2; i++) {
         lv_image_set_src(k.bat[i], xmas       ? &icon_gift_40
                                    : santa    ? &icon_snowflake_40
                                    : new_year ? &icon_firework_40
+                                   : easter   ? &icon_egg_40
                                               : &icon_bat_40);
         lv_obj_set_style_image_recolor(k.bat[i],
                                        lv_color_hex(xmas       ? k_gift[i][0]
                                                     : santa    ? UI_COLOR_SNOW
                                                     : new_year ? k_firework[i]
+                                                    : easter   ? k_egg[i][0]
                                                                : UI_COLOR_BAT),
                                        0);
-        lv_obj_set_style_image_recolor(k.ribbon[i], lv_color_hex(k_gift[i][1]), 0);
-        lv_obj_set_hidden(k.ribbon[i], !xmas);
+        /* the present's ribbon or the egg's paint on it */
+        lv_image_set_src(k.ribbon[i], easter ? k_egg_paint[i] : &icon_gift_ribbon_40);
+        lv_obj_set_style_image_recolor(k.ribbon[i],
+                                       lv_color_hex(easter ? k_egg[i][1] : k_gift[i][1]), 0);
+        lv_obj_set_hidden(k.ribbon[i], !xmas && !easter);
         lv_obj_set_hidden(k.bat[i], !on);
     }
 }
 
-bool ui_costume_days(ui_costume_t c, uint8_t *month, uint8_t *first, uint8_t *last)
+bool ui_costume_days(ui_costume_t c, int32_t year, uint8_t *month, uint8_t *day, uint8_t *days)
 {
+    if (c == UI_COSTUME_EASTER) { /* Easter Sunday and Monday (user, 2026-11-02) */
+        timeutil_easter(year, month, day);
+        *days = 2;
+        return true;
+    }
     static const uint8_t k_days[UI_COSTUME_COUNT][3] = {
-        [UI_COSTUME_HALLOWEEN] = {10, 31, 31}, /* user, 2026-10-31 */
-        [UI_COSTUME_NIKOLAUS] = {12, 6, 6},    /* user, 2026-11-01 */
-        [UI_COSTUME_CHRISTMAS] = {12, 24, 26}, /* user, 2026-11-01 */
-        [UI_COSTUME_NEW_YEAR] = {12, 31, 31},  /* user, 2026-11-02 */
+        [UI_COSTUME_HALLOWEEN] = {10, 31, 1}, /* user, 2026-10-31 */
+        [UI_COSTUME_NIKOLAUS] = {12, 6, 1},   /* user, 2026-11-01 */
+        [UI_COSTUME_CHRISTMAS] = {12, 24, 3}, /* user, 2026-11-01 */
+        [UI_COSTUME_NEW_YEAR] = {12, 31, 1},  /* user, 2026-11-02 */
     };
     if (c <= UI_COSTUME_NONE || c >= UI_COSTUME_COUNT || !k_days[c][0]) {
         return false;
     }
     *month = k_days[c][0];
-    *first = k_days[c][1];
-    *last = k_days[c][2];
+    *day = k_days[c][1];
+    *days = k_days[c][2];
     return true;
 }
 

@@ -9,7 +9,7 @@ Als Nächstes:
 - **Stand 2026-11-01 abends** (Übergabe): Gerät 2 läuft mit Dev-Build `64b3a69` (Nachtlicht-Fix). Gerät 1 läuft seit 2026-11-02 mit `a48d77f` (normaler Build, Spielstand erhalten): Update von der TF-Karte, Weihnachten, Kostüme für alle Looks, Nachtlicht-Fix. Stern-Tagebuch vorher ausgelesen: 29.10. Stern, 30.10. traurig ab 14:52 (Sättigung, Spaß), 31.10. traurig ab 16:02 (Sättigung unter 10 %), 01.11. Stern. Offen:
   1. ~~Am Tag `tools/selftest.py` an Gerät 2~~ erledigt 2026-11-02: alle sieben Abläufe bestanden (dreimal).
   2. ~~Nachtlicht-Fix am Board prüfen~~ erledigt: am Gerät 2 bestätigt (Nutzer, 2026-11-01).
-  3. Weitere Kostüme (Fasching, Silvester, Ostern), je Mockup vorher.
+  3. Weitere Kostüme: Silvester ✔ und Ostern ✔ (2026-11-02, im Simulator für alle Looks getestet); offen Fasching (wandert wie Ostern), je Mockup vorher. Danach README aufpeppen.
   4. Klänge (Branch `sounds`): game-tap, Unterbrechen laufender Töne, CC0-Gefühlstöne.
   5. ~~Stern-Regel auswerten~~ erledigt 2026-11-02: „Trösten zählt“ (ADR 0015); auf Gerät 1 kommt sie mit dem nächsten Flashen.
 - **Update von der TF-Karte** (ADR 0021, Weg B) fertig und am zweiten Gerät getestet (2026-11-01): Auswahl im Eltern-Menü (Zahnrad „Gerät“), sofort kopieren, „Jetzt“ oder „Heute Nacht“, Rückfall bei kaputter Firmware. Gerät 2 läuft danach noch mit der Test-Firmware v0.10.1 und braucht wieder einen normalen Dev-Build. Gerät 1 hat die Funktion noch nicht (dafür einmal per USB flashen, MAC prüfen).

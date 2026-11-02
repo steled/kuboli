@@ -1,4 +1,5 @@
-/* Costumes for special days (user, 2026-10-31): Halloween, Nikolaus. */
+/* Costumes for special days (user, 2026-10-31): Halloween, Nikolaus, Christmas, New Year's Eve,
+ * Easter. */
 #include <stdio.h>
 
 #include "sim.h"
@@ -199,12 +200,15 @@ SIM_TEST(costume_all_themes)
     static const char *const k_theme[PET_THEME_COUNT] = {
         "klassisch", "hamster", "kaetzchen", "huendchen", "blau", "gruen", "lila"};
     for (int c = UI_COSTUME_NONE + 1; c < UI_COSTUME_COUNT; c++) {
-        uint8_t month = 0, first = 0, last = 0;
-        EXPECT(ui_costume_days((ui_costume_t)c, &month, &first, &last), "costume %d has no day", c);
-        for (uint8_t day = first; day <= last && day; day++) {
+        uint8_t month = 0, first = 0, days = 0;
+        EXPECT(ui_costume_days((ui_costume_t)c, 2026, &month, &first, &days),
+               "costume %d has no day", c);
+        const timeutil_civil_t from = {.year = 2026, .month = month, .day = first};
+        for (int n = 0; n < days; n++) {
+            const timeutil_civil_t t = timeutil_from_utc(timeutil_to_utc(&from) + n * 86400);
             for (int th = 0; th < PET_THEME_COUNT; th++) {
                 for (int stage = 0; stage < 3; stage++) {
-                    at(local_cet(2026, month, day, 10));
+                    at(local_cet(t.year, t.month, t.day, 10));
                     pet_state_t s = pet_at_stage(stage);
                     s.themes = 0x7E;
                     s.theme = (uint8_t)th;
@@ -213,7 +217,7 @@ SIM_TEST(costume_all_themes)
                     tilt_for(0, 1000, 0, 1500);
                     run_for(500);
                     char name[64];
-                    snprintf(name, sizeof(name), "72-%02d%02d-%s-%d", month, day, k_theme[th],
+                    snprintf(name, sizeof(name), "72-%02d%02d-%s-%d", t.month, t.day, k_theme[th],
                              stage);
                     if (stage == 2 || th == PET_THEME_HAMSTER) { /* a few to look at */
                         shot(name);
@@ -376,5 +380,65 @@ SIM_TEST(new_year)
         const bool want = k_day[i][2] == 31;
         EXPECT((p.costume == UI_COSTUME_NEW_YEAR) == want, "%d-%02d-%02d: New Year's hat %s",
                k_day[i][0], k_day[i][1], k_day[i][2], want ? "missing" : "shown");
+    }
+}
+
+/* Easter (user, 2026-11-02, mockup A): on Easter Sunday and Monday white bunny ears on a narrow
+ * pink headband, two painted eggs beside Kuboli; the animal looks keep their own ears, on the
+ * baby the bunny ears stand where the curl was */
+SIM_TEST(easter)
+{
+    static const char *const k_name[3] = {"baby", "kind", "gross"};
+    for (int stage = 0; stage < 3; stage++) {
+        at(local_cet(2026, 4, 5, 10));
+        pet_state_t s = pet_at_stage(stage);
+        set_pet(&s);
+        tilt_for(0, 1000, 0, 1500);
+        run_for(500);
+        char name[48];
+        snprintf(name, sizeof(name), "75-ostern-%s", k_name[stage]);
+        shot(name);
+        check_kuboli(name, 0); /* also: no curl under the ears */
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        EXPECT(p.costume == UI_COSTUME_EASTER && shown2(p.buddy) == 2 && !p.hat,
+               "%s: not the bunny ears and two eggs at Easter", k_name[stage]);
+        if (!p.costume_hat || !p.body) {
+            continue;
+        }
+        lv_area_t b, h;
+        lv_obj_get_coords(p.body, &b);
+        lv_obj_get_coords(p.costume_hat, &h);
+        const int32_t sz = lv_area_get_width(&b);
+        EXPECT(h.y2 <= b.y1 + sz / 5 && h.y2 >= b.y1 - sz / 10 && h.x1 >= b.x1 && h.x2 <= b.x2,
+               "%s: the ears are not on the head", k_name[stage]);
+    }
+    /* kitten, puppy and hamster keep their own ears beside the bunny ears (user: "zusätzlich") */
+    static const int k_eared[3] = {PET_THEME_KITTEN, PET_THEME_PUPPY, PET_THEME_HAMSTER};
+    for (int i = 0; i < 3; i++) {
+        pet_state_t s = pet_at_stage(2);
+        s.themes = 0x7E;
+        s.theme = (uint8_t)k_eared[i];
+        set_pet(&s);
+        run_for(500);
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        EXPECT(p.costume == UI_COSTUME_EASTER && p.ear[0] && p.ear[1], "theme %d: its ears gone",
+               k_eared[i]);
+    }
+    /* Sunday and Monday, moving with Easter: in 2024 into April, in 2027 in March */
+    static const int k_day[][4] = {{2026, 4, 4, 0},  {2026, 4, 6, 1},  {2026, 4, 7, 0},
+                                   {2024, 3, 31, 1}, {2024, 4, 1, 1},  {2024, 4, 2, 0},
+                                   {2027, 3, 28, 1}, {2027, 3, 29, 1}, {2027, 4, 5, 0}};
+    for (size_t i = 0; i < sizeof(k_day) / sizeof(k_day[0]); i++) {
+        at(local_cet(k_day[i][0], k_day[i][1], k_day[i][2], 10));
+        pet_state_t s = pet_at_stage(2);
+        set_pet(&s);
+        run_for(1500);
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        const bool want = k_day[i][3];
+        EXPECT((p.costume == UI_COSTUME_EASTER) == want, "%d-%02d-%02d: bunny ears %s", k_day[i][0],
+               k_day[i][1], k_day[i][2], want ? "missing" : "shown");
     }
 }

@@ -1278,15 +1278,19 @@ static void birthday_tick(int64_t now)
         ui_kuboli_set_party(months != 0);
     }
     /* costumes for special days (user, 2026-10-31), local time (ui_costume_days()): Halloween,
-     * Nikolaus, Christmas; a birthday wins */
+     * Nikolaus, Christmas, New Year's Eve, Easter; a birthday wins */
     {
         const timeutil_civil_t d = timeutil_from_utc(now + (int64_t)u.cfg.utc_offset_min * 60);
+        const timeutil_civil_t today = {.year = d.year, .month = d.month, .day = d.day};
         ui_costume_t c = UI_COSTUME_NONE;
         for (int i = UI_COSTUME_NONE + 1; i < UI_COSTUME_COUNT && months == 0; i++) {
-            uint8_t month, first, last;
-            if (ui_costume_days((ui_costume_t)i, &month, &first, &last) && d.month == month &&
-                d.day >= first && d.day <= last) {
-                c = (ui_costume_t)i;
+            timeutil_civil_t from = {.year = d.year};
+            uint8_t days;
+            if (ui_costume_days((ui_costume_t)i, d.year, &from.month, &from.day, &days)) {
+                const int64_t n = (timeutil_to_utc(&today) - timeutil_to_utc(&from)) / 86400;
+                if (n >= 0 && n < days) {
+                    c = (ui_costume_t)i;
+                }
             }
         }
         ui_kuboli_set_costume(c);

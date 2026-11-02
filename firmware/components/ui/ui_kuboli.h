@@ -68,18 +68,21 @@ void ui_kuboli_set_orient(uint8_t quarter_turns);
 /* Costumes for special days (user, 2026-10-31), shown unless it is the birthday: Halloween is a
  * witch hat with two bats, Nikolaus (6 December) a red Santa hat with two snowflakes, Christmas
  * (24-26 December) reindeer antlers, Rudolph's red nose and two presents, New Year's Eve (31
- * December) a black party hat with gold and two fireworks. */
+ * December) a black party hat with gold and two fireworks, Easter (Sunday and Monday) bunny ears
+ * on a pink headband and two painted eggs. */
 typedef enum {
     UI_COSTUME_NONE = 0,
     UI_COSTUME_HALLOWEEN,
     UI_COSTUME_NIKOLAUS,
     UI_COSTUME_CHRISTMAS,
     UI_COSTUME_NEW_YEAR,
+    UI_COSTUME_EASTER,
     UI_COSTUME_COUNT
 } ui_costume_t;
-/* The days a costume is worn (month, first and last day), local time, every year; false for none
- * (the tests try every costume on every look on each of these days, user 2026-11-01). */
-bool ui_costume_days(ui_costume_t c, uint8_t *month, uint8_t *first, uint8_t *last);
+/* The days a costume is worn in the given year, local time: from month/day on for `days` days
+ * (Easter moves and may run into April); false for none (the tests try every costume on every
+ * look on each of these days, user 2026-11-01). */
+bool ui_costume_days(ui_costume_t c, int32_t year, uint8_t *month, uint8_t *day, uint8_t *days);
 void ui_kuboli_set_costume(ui_costume_t costume);
 /* Called when it lands after falling over (settled false: the impact, the plop belongs here, not
  * to the start of the tip) and when the landing has finished (settled true). */

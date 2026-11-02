@@ -42,7 +42,14 @@ ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
               "newyearhat": ((66, 69), (82, 85), (95, 99)),
               "newyearhat_rim": ((66, 69), (82, 85), (95, 99)),
               "newyearhat_stripes": ((52, 37), (65, 46), (75, 53)),
-              "newyearhat_tinsel": ((24, 17), (29, 21), (34, 24)), "firework": (40,)}
+              "newyearhat_tinsel": ((24, 17), (29, 21), (34, 24)), "firework": (40,),
+              # Easter (user, 2026-11-02, mockup A): bunny ears on a headband in layers like the
+              # Santa hat; an egg and its paint (zigzag, dots) as two layers like the present
+              "bunnyears": ((87, 66), (107, 81), (124, 94)),
+              "bunnyears_rim": ((87, 66), (107, 81), (124, 94)),
+              "bunnyears_inner": ((71, 45), (88, 55), (102, 64)),
+              "bunnyears_band": ((95, 13), (117, 16), (136, 19)), "egg": (40,),
+              "egg_zigzag": (40,), "egg_dots": (40,)}
 EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
 
 
