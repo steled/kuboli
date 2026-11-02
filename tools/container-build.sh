@@ -19,7 +19,20 @@ trap 'chown -R "$OWNER" /work/firmware/build /work/firmware/build-dev /work/firm
     /work/firmware/dependencies.lock /work/firmware/managed_components 2>/dev/null || true' EXIT
 
 cd /work/firmware
+# ESP-IDF reads the version (git describe) only when it configures; after a new commit a build
+# kept the old one (2026-11-02), and the TF card update compares versions (ADR 0021)
+want="$(git describe --always --tags --dirty 2>/dev/null || true)"
+built() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["project_version"])' \
+    "$B/project_description.json" 2>/dev/null || true; }
+if [[ -n "$want" && -f "$B/project_description.json" && "$(built)" != "$want" ]]; then
+    echo "version $(built) -> $want: reconfigure"
+    "${idf[@]}" reconfigure >/dev/null
+fi
 "${idf[@]}" build
+if [[ -n "$want" && ! -f version.txt && "$(built)" != "$want" ]]; then
+    echo "VERSION FAIL: built $(built), the tree is $want"
+    exit 1
+fi
 "${idf[@]}" size | tee "$B/size-report.txt"
 
 export NM=xtensa-esp32s3-elf-nm STRINGS=xtensa-esp32s3-elf-strings OBJCOPY=xtensa-esp32s3-elf-objcopy
