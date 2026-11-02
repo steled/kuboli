@@ -6,22 +6,62 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
 
 **Pronunciation:** [ˈkjuːboli], "KYOO-boh-lee" (like *cube*). Name: *cube* + suffix. [Deutsche Version](README.md)
 
+<p align="center">
+  🔌 fully offline &nbsp;·&nbsp; 🚫 no ads, no purchases, no data &nbsp;·&nbsp; 🔒 microphone locked &nbsp;·&nbsp; 🌙 fixed night rest
+</p>
+
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/images/kuboli-baby.png" width="240" alt="Kuboli as a happy baby"><br>A happy baby | <img src="docs/images/kuboli-fuettern.png" width="240" alt="An apple dragged to Kuboli"><br>Feeding: drag an apple to Kuboli | <img src="docs/images/kuboli-waschen.png" width="240" alt="Kuboli washed with soap"><br>Washing: rub the spots away |
-| <img src="docs/images/kuboli-spielt.png" width="240" alt="Kuboli plays"><br>Playing | <img src="docs/images/kuboli-winkt.png" width="240" alt="Kuboli waves"><br>Greeting when picked up | <img src="docs/images/kuboli-nacht.png" width="240" alt="Kuboli sleeps at night"><br>Night rest |
-| <img src="docs/images/kuboli-ausruhen.png" width="240" alt="Kuboli needs a rest"><br>A break after lots of play | <img src="docs/images/kuboli-akku.png" width="240" alt="Kuboli needs power"><br>Battery note | <img src="docs/images/kuboli-eltern-menue.png" width="240" alt="Parents' menu"><br>Parents' menu |
+| <img src="docs/images/kuboli-geschenk.png" width="240" alt="A gift box wiggles"><br>A new Kuboli waits in a gift box | <img src="docs/images/kuboli-baby.png" width="240" alt="Kuboli as a baby with a party hat"><br>Hatched! | <img src="docs/images/kuboli-fuettern.png" width="240" alt="An apple dragged to Kuboli"><br>Feeding: drag an apple to its mouth |
+| <img src="docs/images/kuboli-waschen.png" width="240" alt="Kuboli washed with soap"><br>Washing: rub the spots away | <img src="docs/images/kuboli-zaehne.png" width="240" alt="Kuboli gets its teeth brushed"><br>Brushing teeth morning and evening | <img src="docs/images/kuboli-spiele.png" width="240" alt="A choice of three games"><br>Three games to choose from |
+| <img src="docs/images/kuboli-umfallen.png" width="240" alt="Kuboli tips over with speed lines"><br>Tilt the device: Kuboli falls over | <img src="docs/images/kuboli-stern.png" width="240" alt="A star flies into the top bar"><br>Well cared for? A star! | <img src="docs/images/kuboli-looks.png" width="240" alt="Children's menu with seven looks"><br>Unlock new looks with stars |
+| <img src="docs/images/kuboli-nacht.png" width="240" alt="Kuboli sleeps at night"><br>Night rest | <img src="docs/images/kuboli-timer.png" width="240" alt="Kuboli says: time is up"><br>Timer, e.g. for tablet time | <img src="docs/images/kuboli-eltern-menue.png" width="240" alt="Star diary in the parents' menu"><br>Parents' menu: star diary |
+
+<p align="center"><img src="docs/images/kuboli-kostueme.png" width="840" alt="Kuboli as a baby with a birthday hat, witch hat, Santa hat, reindeer antlers, New Year's hat and bunny ears"><br>
+<em>Dressed up on special days: birthday, Halloween, St Nicholas, Christmas, New Year's Eve and Easter</em></p>
 
 *Images from the PC simulator; the user interface is German for now. On the device the display corners are rounded.*
 
 ## What Kuboli does
-- **Needs:** hunger, energy, fun and cleanliness. A thought bubble shows what is missing, and Kuboli softly calls for attention at most every two hours, never at night.
-- **Care by finger:** drag apples to Kuboli, rub with the soap, play, stroke (swipe) and tickle (quick taps). Moon button to put it to bed.
-- **Motion:** Kuboli looks where you tilt the device, greets you in different ways when you pick it up, and gets dizzy for a moment after hard shaking.
-- **Growing up:** a new Kuboli waits in a wiggling gift box and hatches when tapped, then baby, child, adult. Kuboli cannot die; being forgotten only makes it sad, and some attention cheers it up quickly.
-- **Child-friendly limits:** night rest (default 19:30–7:00), a break after lots of play, large touch targets, basic functions understandable without reading.
-- **Parents' menu** (press the top bar for three seconds): clock, automatic summer time, night rest, volume, "new Kuboli".
-- **Memory and battery:** the game and settings survive switching off and an empty battery. Kuboli saves power while the screen is dark and says when it wants to be charged.
+
+### Care
+- **Four needs:** hunger, energy, fun and cleanliness. A thought bubble shows what is missing; Kuboli softly calls at most every two hours, never at night.
+- **All by finger:** drag apples to its mouth, rub with the soap, stroke (swipe), tickle (quick taps). In the morning and half an hour before night rest it is time to brush its teeth.
+- **Sleep:** the moon button for a nap; during night rest Kuboli sleeps by itself.
+
+### Play
+- **Three games:** hide and seek (behind which bush?), throwing the ball and catching hearts (by tilting or with a finger).
+- **Child-friendly limits:** after lots of play Kuboli needs a rest; at the weekend a little more is allowed.
+
+### Motion
+- Kuboli looks where you tilt the device and greets you when you pick it up, a little differently each time.
+- Put the device on its side or upside down and Kuboli falls over with a swoosh and turns its face along. Shaking too wildly makes it dizzy for a moment.
+
+### Growing up and rewards
+- **From gift box to grown-up:** a new Kuboli wiggles in a gift box and hatches when tapped. On its first weekly birthday the baby becomes a child, on its first monthly birthday a grown-up Kuboli, each time with a cake and sparkles.
+- **Stars:** if Kuboli was well cared for, a star waits the next morning. A sad spell only costs it after two hours; comforting counts.
+- **Seven looks:** classic, hamster, kitten, puppy, blue, green, purple, unlocked with stars in the children's menu.
+- Kuboli cannot die. Being forgotten only makes it sad, and some attention cheers it up quickly.
+
+### Special days
+- **Birthday:** a party hat and confetti.
+- **Costumes, every year by themselves:** a witch hat and bats at Halloween, a Santa hat and snowflakes on St Nicholas' Day, reindeer antlers with a red nose from 24 to 26 December, a black and gold party hat with fireworks on New Year's Eve, bunny ears and Easter eggs on Easter Sunday and Monday (the date is computed).
+
+### Night
+- **Night rest** (default 19:30–7:00): Kuboli sleeps and the screen goes dark.
+- **Night light:** the right button switches on the moon and stars, in three brightness levels. The moon wanders, wanes and fades out after 30 minutes.
+
+## For parents
+- **Parents' menu:** press the top bar for three seconds, optionally with a PIN. In it:
+  - clock and automatic summer time,
+  - night rest and volume,
+  - timer (1–120 minutes): Kuboli shows an alarm clock when the time is up,
+  - star diary: the last seven days with the reason ("well cared for", "comforted", "tired at bedtime" …),
+  - "device": version, update from the TF card and PIN,
+  - "new Kuboli".
+- **Update from the TF card:** put the firmware file on the card, choose it in the parents' menu, then pick "now" or "tonight". Kuboli keeps everything it has lived through. If the new firmware does not start, the device goes back to the old one by itself ([ADR 0021](docs/adr/0021-updates.md), German).
+- **Battery:** the game and settings survive switching off and an empty battery. Kuboli says when it wants to be charged and when it is full.
+- **To pass on:** a [read-aloud text](docs/vorlesetext.md) (German) for parents to introduce Kuboli to their children, and a [hand-over checklist](docs/uebergabe.md) (German).
 
 ## Hardware
 [Waveshare ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16): ESP32-S3 with 8 MB PSRAM and 16 MB flash, 480 × 480 AMOLED with touch, motion sensor, clock, speaker, LiPo battery with charger. Details and sources: [docs/hardware.md](docs/hardware.md) (German).

@@ -6,25 +6,62 @@ Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16
 
 **Aussprache:** [ˈkjuːboli], „KJU-bo-li“ (wie engl. *cube*), englisch „KYOO-boh-lee“. Die naheliegende deutsche Lesart „Ku-bo-li“ ist ebenfalls in Ordnung. Herleitung: *cube* + Endung. [English version](README.en.md)
 
+<p align="center">
+  🔌 komplett offline &nbsp;·&nbsp; 🚫 keine Werbung, keine Käufe, keine Daten &nbsp;·&nbsp; 🔒 Mikrofon gesperrt &nbsp;·&nbsp; 🌙 feste Nachtruhe
+</p>
+
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/images/kuboli-baby.png" width="240" alt="Kuboli als Baby, fröhlich"><br>Ein fröhliches Baby | <img src="docs/images/kuboli-fuettern.png" width="240" alt="Ein Apfel wird zu Kuboli gezogen"><br>Füttern: Apfel zu Kuboli ziehen | <img src="docs/images/kuboli-waschen.png" width="240" alt="Kuboli wird mit Seife gewaschen"><br>Waschen: Flecken wegrubbeln |
-| <img src="docs/images/kuboli-spielt.png" width="240" alt="Kuboli spielt"><br>Spielen | <img src="docs/images/kuboli-winkt.png" width="240" alt="Kuboli winkt"><br>Begrüßung beim Hochheben | <img src="docs/images/kuboli-nacht.png" width="240" alt="Kuboli schläft nachts"><br>Nachtruhe |
-| <img src="docs/images/kuboli-ausruhen.png" width="240" alt="Kuboli muss sich ausruhen"><br>Pause nach viel Spielen | <img src="docs/images/kuboli-akku.png" width="240" alt="Kuboli braucht Strom"><br>Akku-Hinweis | <img src="docs/images/kuboli-eltern-menue.png" width="240" alt="Eltern-Menü"><br>Eltern-Menü |
+| <img src="docs/images/kuboli-geschenk.png" width="240" alt="Ein Geschenkpaket wackelt"><br>Ein neues Kuboli wartet im Geschenk | <img src="docs/images/kuboli-baby.png" width="240" alt="Kuboli als Baby mit Partyhut"><br>Geschlüpft! | <img src="docs/images/kuboli-fuettern.png" width="240" alt="Ein Apfel wird zu Kuboli gezogen"><br>Füttern: Apfel zum Mund ziehen |
+| <img src="docs/images/kuboli-waschen.png" width="240" alt="Kuboli wird mit Seife gewaschen"><br>Waschen: Flecken wegrubbeln | <img src="docs/images/kuboli-zaehne.png" width="240" alt="Kuboli bekommt die Zähne geputzt"><br>Zähneputzen morgens und abends | <img src="docs/images/kuboli-spiele.png" width="240" alt="Auswahl mit drei Spielen"><br>Drei Spiele zur Wahl |
+| <img src="docs/images/kuboli-umfallen.png" width="240" alt="Kuboli kippt um, mit Geschwindigkeitsstreifen"><br>Gerät kippen: Kuboli fällt um | <img src="docs/images/kuboli-stern.png" width="240" alt="Ein Stern fliegt in die obere Leiste"><br>Gut versorgt? Ein Stern! | <img src="docs/images/kuboli-looks.png" width="240" alt="Kinder-Menü mit sieben Looks"><br>Mit Sternen neue Looks freischalten |
+| <img src="docs/images/kuboli-nacht.png" width="240" alt="Kuboli schläft nachts"><br>Nachtruhe | <img src="docs/images/kuboli-timer.png" width="240" alt="Kuboli meldet: Die Zeit ist um"><br>Timer, z. B. für die Tablet-Zeit | <img src="docs/images/kuboli-eltern-menue.png" width="240" alt="Stern-Tagebuch im Eltern-Menü"><br>Eltern-Menü: Stern-Tagebuch |
+
+<p align="center"><img src="docs/images/kuboli-kostueme.png" width="840" alt="Kuboli als Baby mit Geburtstagshut, Hexenhut, Nikolausmütze, Rentiergeweih, Silvesterhut und Hasenohren"><br>
+<em>Verkleidet an besonderen Tagen: Geburtstag, Halloween, Nikolaus, Weihnachten, Silvester und Ostern</em></p>
 
 *Bilder aus dem PC-Simulator; auf dem Gerät sind die Ecken des Displays abgerundet.*
 
 ## Was Kuboli kann
-- **Bedürfnisse:** Hunger, Energie, Spaß und Sauberkeit. Kuboli zeigt mit einer Denkblase, was ihm fehlt, und ruft höchstens alle zwei Stunden leise nach Aufmerksamkeit, nie nachts.
-- **Pflege per Finger:** Äpfel zu Kuboli ziehen, mit der Seife rubbeln, spielen, streicheln (wischen) und kitzeln (schnell tippen). Mond-Knopf zum Schlafenlegen.
-- **Bewegung:** Kuboli schaut in die Richtung, in die man das Gerät neigt, freut sich mit wechselnden Begrüßungen, wenn man es hochhebt, und ist nach zu starkem Schütteln kurz verwirrt.
-- **Wachsen:** Ein neues Kuboli wartet in einem wackelnden Geschenkpaket und schlüpft beim Antippen, dann Baby, Kind, groß. Kuboli kann nicht sterben; vergessen macht es höchstens traurig, und Zuwendung tröstet es schnell.
-- **Nachtlicht:** In der Nachtruhe schaltet die rechte Taste Mond und Sterne ein (drei Helligkeiten). Der Mond wandert und nimmt ab, bis er nach 30 Minuten ausdimmt.
-- **Kinderfreundliche Grenzen:** Nachtruhe (Standard 19:30–7:00), Spielpause nach viel Spielen, große Bedienflächen, Grundfunktionen ohne Lesen verständlich.
-- **Eltern-Menü** (drei Sekunden auf die obere Leiste drücken): Uhrzeit, automatische Sommerzeit, Nachtruhe, Lautstärke, „Neues Kuboli“.
-- **Gedächtnis und Akku:** Spielstand und Einstellungen bleiben über Ausschalten und leeren Akku erhalten. Kuboli spart Strom bei dunklem Bildschirm und sagt, wann es geladen werden möchte.
 
-Einen Text, mit dem Eltern Kuboli ihren Kindern vorstellen können, gibt es in [docs/vorlesetext.md](docs/vorlesetext.md). Was vor der Übergabe an ein Kind zu tun ist: [docs/uebergabe.md](docs/uebergabe.md).
+### Pflegen
+- **Vier Bedürfnisse:** Hunger, Energie, Spaß und Sauberkeit. Eine Denkblase zeigt, was fehlt; höchstens alle zwei Stunden ruft Kuboli leise, nie nachts.
+- **Alles mit dem Finger:** Äpfel zum Mund ziehen, mit der Seife rubbeln, streicheln (wischen), kitzeln (schnell tippen). Morgens und eine halbe Stunde vor der Nachtruhe sind die Zähne dran.
+- **Schlafen:** Mond-Knopf für ein Nickerchen; in der Nachtruhe schläft Kuboli von selbst.
+
+### Spielen
+- **Drei Spiele:** Verstecken (hinter welchem Busch?), Ball werfen und Herzen fangen (mit Kippen oder dem Finger).
+- **Kinderfreundliche Grenzen:** Nach viel Spielen muss Kuboli sich ausruhen; am Wochenende darf es etwas mehr sein.
+
+### Bewegung
+- Kuboli schaut dorthin, wohin man das Gerät neigt, und begrüßt einen beim Hochheben, jedes Mal ein bisschen anders.
+- Legt man das Gerät auf die Seite oder auf den Kopf, fällt Kuboli mit Schwung um und dreht sein Gesicht mit. Zu wildes Schütteln macht es kurz schwindelig.
+
+### Wachsen und Belohnung
+- **Aus dem Geschenk zum großen Kuboli:** Ein neues Kuboli wackelt im Geschenkpaket und schlüpft beim Antippen. Am ersten Wochen-Geburtstag wird das Baby zum Kind, am ersten Monats-Geburtstag zum großen Kuboli, jeweils mit Torte und Funken.
+- **Sterne:** War Kuboli gut versorgt, wartet am nächsten Morgen ein Stern. Eine traurige Phase kostet ihn erst, wenn sie zwei Stunden dauert; Trösten zählt.
+- **Sieben Looks:** klassisch, Hamster, Kätzchen, Hündchen, Blau, Grün, Lila. Freigeschaltet werden sie im Kinder-Menü mit Sternen.
+- Kuboli kann nicht sterben. Vergessen macht es höchstens traurig, und Zuwendung tröstet es schnell.
+
+### Besondere Tage
+- **Geburtstag:** Partyhut und Konfetti.
+- **Kostüme, jedes Jahr von selbst:** Hexenhut und Fledermäuse an Halloween, Zipfelmütze und Schneeflocken am Nikolaustag, Rentiergeweih mit roter Nase vom 24. bis 26. Dezember, schwarz-goldener Partyhut und Feuerwerk an Silvester, Hasenohren und Ostereier an Ostersonntag und -montag (das Datum wird berechnet).
+
+### Nacht
+- **Nachtruhe** (Standard 19:30–7:00): Kuboli schläft, der Bildschirm wird dunkel.
+- **Nachtlicht:** Die rechte Taste schaltet Mond und Sterne ein, in drei Helligkeiten. Der Mond wandert, nimmt ab und dimmt nach 30 Minuten aus.
+
+## Für Eltern
+- **Eltern-Menü:** drei Sekunden auf die obere Leiste drücken, auf Wunsch mit PIN. Darin:
+  - Uhrzeit und automatische Sommerzeit,
+  - Nachtruhe und Lautstärke,
+  - Timer (1–120 Minuten): Kuboli meldet sich mit Wecker, wenn die Zeit um ist,
+  - Stern-Tagebuch: die letzten sieben Tage mit Grund („gut versorgt“, „getröstet“, „müde beim Schlafen“ …),
+  - „Gerät“: Version, Update von der TF-Karte und PIN,
+  - „Neues Kuboli“.
+- **Update von der TF-Karte:** Firmware-Datei auf die Karte legen, im Eltern-Menü auswählen, dann „Jetzt“ oder „Heute Nacht“ wählen. Kuboli behält dabei alles, was es erlebt hat. Startet die neue Firmware nicht, kehrt das Gerät von selbst zur alten zurück ([ADR 0021](docs/adr/0021-updates.md)).
+- **Akku:** Spielstand und Einstellungen überstehen Ausschalten und leeren Akku. Kuboli sagt, wann es geladen werden möchte und wann es voll ist.
+- **Zum Weitergeben:** ein [Vorlesetext](docs/vorlesetext.md), mit dem Eltern Kuboli ihren Kindern vorstellen, und eine [Checkliste für die Übergabe](docs/uebergabe.md).
 
 ## Hardware
 [Waveshare ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16): ESP32-S3 mit 8 MB PSRAM und 16 MB Flash, 480 × 480 AMOLED mit Touch, Lagesensor, Uhr, Lautsprecher, LiPo-Akku mit Ladechip. Details und Quellen: [docs/hardware.md](docs/hardware.md).

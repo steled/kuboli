@@ -10,17 +10,29 @@ from PIL import Image
 
 # scene file -> published name (README order)
 SHOTS = {
+    "00b-geschenk-wackelt": "kuboli-geschenk",
     "01-baby-froehlich": "kuboli-baby",
     "05b-apfel-ziehen": "kuboli-fuettern",
     "05e-einseifen": "kuboli-waschen",
-    "06-gross-spielt": "kuboli-spielt",
-    "04f-winkt": "kuboli-winkt",
+    "05l-zaehne-putzen": "kuboli-zaehne",
+    "50a-spiele-auswahl": "kuboli-spiele",
+    "04q-faellt-streifen": "kuboli-umfallen",
+    "41b-stern-fliegt": "kuboli-stern",
+    "41d-kinder-menue": "kuboli-looks",
     "08-nacht-schlaeft": "kuboli-nacht",
-    "06b-muss-ausruhen": "kuboli-ausruhen",
-    "10b-akku-leer": "kuboli-akku",
-    "11-eltern-uhr": "kuboli-eltern-menue",
+    "10h-timer-abgelaufen": "kuboli-timer",
+    "12d-eltern-sterne": "kuboli-eltern-menue",
 }
 SIZE = 360
+# strips: scenes side by side, cut between the top bar and the buttons (the baby, whose hats and
+# ears stay below the bar): birthday and the costumes for special days
+STRIPS = {
+    "kuboli-kostueme": ["m-baby-klassisch-froh-hut-aufrecht", "70-halloween-baby",
+                        "71-nikolaus-baby", "73-weihnachten-baby", "74-silvester-baby",
+                        "75-ostern-baby"],
+}
+STRIP_CROP = (20, 105, 460, 355)
+STRIP_TILE = 200
 
 
 def main() -> int:
@@ -34,6 +46,16 @@ def main() -> int:
         with Image.open(src / f"{scene}.png") as im:
             im = im.convert("RGB").resize((SIZE, SIZE), Image.LANCZOS)
             im.save(out / f"{name}.png", optimize=True)
+        print(f"{name}.png")
+    x0, y0, x1, y1 = STRIP_CROP
+    tile = (STRIP_TILE, round(STRIP_TILE * (y1 - y0) / (x1 - x0)))
+    for name, scenes in STRIPS.items():
+        strip = Image.new("RGB", (tile[0] * len(scenes), tile[1]), "black")
+        for i, scene in enumerate(scenes):
+            with Image.open(src / f"{scene}.png") as im:
+                im = im.convert("RGB").crop(STRIP_CROP).resize(tile, Image.LANCZOS)
+                strip.paste(im, (i * tile[0], 0))
+        strip.save(out / f"{name}.png", optimize=True)
         print(f"{name}.png")
     return 0
 
