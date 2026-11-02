@@ -61,3 +61,15 @@ int16_t timeutil_cet_offset_min(int64_t utc)
         utc >= last_sunday_0100_utc(year, 3) && utc < last_sunday_0100_utc(year, 10);
     return summer ? 120 : 60;
 }
+
+void timeutil_easter(int32_t year, uint8_t *month, uint8_t *day)
+{
+    const int32_t a = year % 19, b = year / 100, c = year % 100;
+    const int32_t g = (b - (b + 8) / 25 + 1) / 3;
+    const int32_t h = (19 * a + b - b / 4 - g + 15) % 30;               /* epact-like offset */
+    const int32_t l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7; /* to the Sunday */
+    const int32_t m = (a + 11 * h + 22 * l) / 451;
+    const int32_t n = h + l - 7 * m + 114;
+    *month = (uint8_t)(n / 31);
+    *day = (uint8_t)(n % 31 + 1);
+}

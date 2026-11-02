@@ -130,6 +130,26 @@ static void test_timeutil(void)
     CHECK(timeutil_cet_offset_min(1798761600LL) == 60);  /* 2027-01-01: winter time */
     CHECK(timeutil_cet_offset_min(0) == 60);
 
+    /* Easter Sunday (Gregorian computus, the Christmas-to-Easter costumes, 2026-11-02): known
+     * dates incl. the earliest (22 March) and latest (25 April) possible, and 2024 whose Monday
+     * falls in April */
+    static const struct {
+        int32_t y;
+        uint8_t mo, d;
+    } k_easter[] = {{2000, 4, 23}, {2008, 3, 23}, {2019, 4, 21}, {2024, 3, 31}, {2025, 4, 20},
+                    {2026, 4, 5},  {2027, 3, 28}, {2028, 4, 16}, {2038, 4, 25}, {2285, 3, 22}};
+    for (size_t i = 0; i < sizeof(k_easter) / sizeof(k_easter[0]); i++) {
+        uint8_t mo = 0, d = 0;
+        timeutil_easter(k_easter[i].y, &mo, &d);
+        CHECK(mo == k_easter[i].mo && d == k_easter[i].d);
+    }
+    for (int32_t y = 1900; y <= 2099; y++) { /* always a Sunday, 22 March .. 25 April */
+        timeutil_civil_t c = {.year = y};
+        timeutil_easter(y, &c.month, &c.day);
+        CHECK((c.month == 3 && c.day >= 22) || (c.month == 4 && c.day <= 25));
+        CHECK(timeutil_from_utc(timeutil_to_utc(&c)).weekday == 0);
+    }
+
     /* round trip over ~150 years in odd steps */
     for (int64_t t = -86400LL * 365; t < 4102444800LL; t += 7777777) {
         timeutil_civil_t c = timeutil_from_utc(t);

@@ -22,4 +22,7 @@ timeutil_civil_t timeutil_from_utc(int64_t utc);
  * 03:00 CEST, i.e. both switches at 01:00 UTC (SoZV § 2, Directive 2000/84/EC). */
 int16_t timeutil_cet_offset_min(int64_t utc);
 
+/* Easter Sunday of a Gregorian year (Western churches; the "anonymous Gregorian algorithm"). */
+void timeutil_easter(int32_t year, uint8_t *month, uint8_t *day);
+
 #endif
