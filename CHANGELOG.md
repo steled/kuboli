@@ -3,6 +3,8 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.12.0] - 2026-11-03
 - Fix (gefunden beim Stellen der Uhr an Gerät 1): Bei dunklem Bildschirm kamen kurze USB-Antworten (z. B. `TIME?`) erst heraus, wenn weitere Ausgabe folgte; Werkzeuge meldeten „no reply“. Die Konsole läuft jetzt über den USB-Treiber, der zuverlässig sendet. Am zweiten Gerät nachgestellt und geprüft.
 - USB-Befehl `MEM` (auch im normalen Build, nur lesend): freier Speicher jetzt und Tiefstwert seit dem Start, größter freier Block, intern, DMA-fähig, PSRAM und LVGL-Heap. Gemessen an Gerät 2: Tiefstwert 70 KB intern, größter Block nach den Abläufen 31 KB, LVGL-Spitze 62 von 88 KB; Werte in [hardware.md](docs/hardware.md).
 - **Bitgleiche Builds** ([ADR 0022](docs/adr/0022-versionen-releases.md)): Ohne Bauzeit und Pfade in der App (`CONFIG_APP_REPRODUCIBLE_BUILD`) und mit der Commit-Zeit für `__DATE__`/`__TIME__` (`SOURCE_DATE_EPOCH`) ergibt derselbe Stand immer dieselbe Firmware; zwei Builds zu verschiedenen Zeiten waren gleich. `tools/verify-release.sh vX.Y.Z` vergleicht den lokalen Release-Build mit dem GitHub-Release (mit Tests). Dabei behoben: Eine neue Einstellung in `sdkconfig.defaults` kam in einer vorhandenen lokalen `sdkconfig` nie an; `tools/container-build.sh` erzeugt sie jetzt neu, wenn die Voreinstellungen neuer sind.

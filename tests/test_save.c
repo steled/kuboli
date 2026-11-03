@@ -493,12 +493,16 @@ static void test_bad_flash(void)
 /* Every frozen sample save of a shipped version (ADR 0021) still loads: decoded, it holds the
  * sample's values, and written again by today's encoder its old bytes come out unchanged (new
  * fields appended). Add a line for every release: make -C tests fixture VERSION=... */
+/* one release per line, tools/release.sh adds them */
+/* clang-format off */
 static const char *const k_fixtures[] = {
     "fixtures/saves/v0.9.0.bin",
     "fixtures/saves/v0.10.0.bin",
     "fixtures/saves/v0.11.0.bin",
     "fixtures/saves/v0.11.1.bin",
+    "fixtures/saves/v0.12.0.bin",
 };
+/* clang-format on */
 
 static void test_save_fixtures(void)
 {
