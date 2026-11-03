@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Bitgleiche Builds nachgewiesen: v0.12.0 ist lokal und in der CI byte für byte gleich (`tools/verify-release.sh`).
 
 ## [0.12.0] - 2026-11-03
 - Fix (gefunden beim Stellen der Uhr an Gerät 1): Bei dunklem Bildschirm kamen kurze USB-Antworten (z. B. `TIME?`) erst heraus, wenn weitere Ausgabe folgte; Werkzeuge meldeten „no reply“. Die Konsole läuft jetzt über den USB-Treiber, der zuverlässig sendet. Am zweiten Gerät nachgestellt und geprüft.
