@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **Phase 11 abgeschlossen:** Der Sicherheitsbericht nennt die geprüfte Firmware v0.11.1 mit SHA-256, für den Build auf Gerät 1 und den der CI. Die beiden sind nicht bitgleich; der Unterschied ist nur die Bauzeit (im Bericht erklärt).
 
 ## [0.11.1] - 2026-11-03
 - Fix: Die Ladeanzeige lag knapp in der abgerundeten Display-Ecke (Radius ~78 px gemessen), die Spitze des Blitzes und die obere Ecke der Batterie waren abgeschnitten. Sie sitzt jetzt 48 px vom linken Rand. Neue automatische Prüfung im Simulator: Bei jedem Bild schlägt sie an, wenn etwas in einer der runden Ecken gezeichnet ist (außer Dingen, die den Bildschirm absichtlich verlassen dürfen); sie fand nur die Ladeanzeige, auch mit Pixel-Shift aus dem Zufallstest.
