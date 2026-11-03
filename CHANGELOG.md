@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Hardware: Radius der abgerundeten Display-Ecken gemessen, etwa 78 px (Lineale in der Ecke, Foto am Gerät 2); in [hardware.md](docs/hardware.md).
 
 ## [0.11.0] - 2026-11-03
 - **Ladeanzeige** (Idee des Nutzers, Mockup (not public), Variante B2): Solange das Kabel steckt, zeigt oben am linken Rand (Nutzer; mit Abstand zur runden Display-Ecke) eine grüne Batterie mit Blitz, wie voll der Akku ist, die Prozent weiß darin (auf der dunkelgrünen Füllung und dem leeren Teil gleich gut lesbar). Bei der Ladegrenze steht 100 % und der Blitz verschwindet. Nicht in der Nachtruhe und nicht im Nachtlicht, nicht unter einer Sprechblase. „Ich brauche Strom!“ und „Ich brauche ganz dringend Strom!“ sagen jetzt, wie viel noch übrig ist („Noch 15 %“). Simulator-Tests (Füllstand, Prozent, Blitz, Lage, voll, abgezogen, Nachtruhe, Nachtlicht, Sprechblasen); drei Gegenproben schlagen an. App +0,9 KB, jetzt 1.625.376 B, DIRAM 210.475 B.
