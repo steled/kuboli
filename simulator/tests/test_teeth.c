@@ -199,3 +199,42 @@ SIM_TEST(teeth_progress_kept)
     release();
     run_for(300);
 }
+
+/* fallen over, the mouth is where it is drawn: turned with the face (2026-11-03: the apple and
+ * the toothbrush counted at the mouth of the standing Kuboli) */
+SIM_TEST(mouth_turns_with_face)
+{
+    pet_state_t s = teeth_due_at_stage(2, PET_THEME_CLASSIC);
+    set_pet(&s);
+    ui_input_activity();
+    run_for(1500);
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    lv_area_t b = area_of(p.body);
+    lv_point_t m = ui_kuboli_mouth();
+    const int32_t dx0 = m.x - (b.x1 + b.x2) / 2, dy0 = m.y - (b.y1 + b.y2) / 2;
+    EXPECT(dx0 == 0 && dy0 > 0, "standing, the mouth is not below the middle (%d,%d)", (int)dx0,
+           (int)dy0);
+    static const int16_t k_tilt[3][2] = {{-1000, 0}, {1000, 0}, {0, -1000}}; /* right, left, head */
+    for (int i = 0; i < 3; i++) {
+        set_pet(&s);
+        tilt_for(k_tilt[i][0], k_tilt[i][1], 0, 4000);
+        run_for(1500);
+        ui_kuboli_debug_parts(&p);
+        EXPECT(p.orient != 0, "tilt %d: did not fall over", i);
+        b = area_of(p.body);
+        m = ui_kuboli_mouth();
+        int32_t ex = dx0, ey = dy0;
+        for (int q = 0; q < p.orient; q++) { /* a quarter turn clockwise, as the face */
+            const int32_t t = ex;
+            ex = -ey;
+            ey = t;
+        }
+        const int32_t dx = m.x - (b.x1 + b.x2) / 2, dy = m.y - (b.y1 + b.y2) / 2;
+        EXPECT(abs((int)(dx - ex)) <= 2 && abs((int)(dy - ey)) <= 2,
+               "tilt %d (face turned %d): mouth at %d,%d from the middle, drawn at %d,%d", i,
+               p.orient, (int)dx, (int)dy, (int)ex, (int)ey);
+        tilt_for(0, 0, 1000, 3000); /* flat again: stands up */
+        run_for(1500);
+    }
+}

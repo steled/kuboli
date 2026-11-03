@@ -2457,7 +2457,15 @@ lv_point_t ui_kuboli_mouth(void)
 {
     lv_area_t a;
     lv_obj_get_coords(k.body, &a);
-    return (lv_point_t){(a.x1 + a.x2) / 2, a.y1 + REL(k.size, MOUTH_Y)};
+    /* turned with the face when fallen over (2026-11-03: the apple and the toothbrush counted
+     * at the mouth of the standing Kuboli) */
+    int32_t dx = 0, dy = REL(k.size, MOUTH_Y) - k.size / 2;
+    for (uint8_t i = 0; i < k.orient; i++) { /* one quarter turn clockwise (y points down) */
+        const int32_t t = dx;
+        dx = -dy;
+        dy = t;
+    }
+    return (lv_point_t){(a.x1 + a.x2) / 2 + dx, a.y1 + k.size / 2 + dy};
 }
 
 void ui_kuboli_debug_next_greeting(int g)
