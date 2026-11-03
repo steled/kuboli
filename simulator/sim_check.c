@@ -401,6 +401,69 @@ static void check_layer(lv_obj_t *layer)
     check_overlaps(c.button, c.buttons, "button");
 }
 
+/* The display corners are round, radius about 78 px (docs/hardware.md, measured 2026-11-03):
+ * what is drawn there cannot be seen (the charging bolt was cut). A pixel there that is not
+ * black fails the shot, unless only objects that may leave the screen on purpose cover it. */
+#define CORNER_R 78
+
+static bool in_corner(int32_t x, int32_t y)
+{
+    const int32_t dx = x < CORNER_R           ? CORNER_R - x
+                       : x > W - 1 - CORNER_R ? x - (W - 1 - CORNER_R)
+                                              : 0;
+    const int32_t dy = y < CORNER_R           ? CORNER_R - y
+                       : y > H - 1 - CORNER_R ? y - (H - 1 - CORNER_R)
+                                              : 0;
+    return dx && dy && dx * dx + dy * dy > CORNER_R * CORNER_R;
+}
+
+/* the last-drawn visible object that draws at this point and must stay on the screen */
+static lv_obj_t *drawn_at(lv_obj_t *o, int32_t x, int32_t y)
+{
+    if (!visible(o)) {
+        return NULL;
+    }
+    lv_obj_t *hit = NULL;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) {
+        lv_obj_t *h = drawn_at(lv_obj_get_child(o, (int32_t)i), x, y);
+        hit = h ? h : hit;
+    }
+    if (hit) {
+        return hit;
+    }
+    lv_area_t a;
+    lv_obj_get_coords(o, &a);
+    lv_obj_get_transformed_area(o, &a, LV_OBJ_POINT_TRANSFORM_FLAG_RECURSIVE);
+    const bool at = x >= a.x1 && x <= a.x2 && y >= a.y1 && y <= a.y2;
+    return at && lv_obj_get_parent(o) && draws(o) && !free_to_leave(o) ? o : NULL;
+}
+
+static void check_corners(void)
+{
+    for (int corner = 0; corner < 4; corner++) {
+        const int32_t x0 = corner & 1 ? W - CORNER_R : 0, y0 = corner & 2 ? H - CORNER_R : 0;
+        for (int32_t y = y0; y < y0 + CORNER_R; y++) {
+            for (int32_t x = x0; x < x0 + CORNER_R; x++) {
+                const lv_color_t px = sim_pixel(x, y);
+                if (!in_corner(x, y) || px.red + px.green + px.blue < 60) {
+                    continue;
+                }
+                lv_obj_t *o = drawn_at(lv_layer_top(), x, y);
+                if (!o) {
+                    o = drawn_at(lv_screen_active(), x, y);
+                }
+                if (o) {
+                    char what[160];
+                    describe(o, what, sizeof(what));
+                    sim_fail(c.shot, 0, "drawn in the round display corner at %d,%d: %s", (int)x,
+                             (int)y, what);
+                    return;
+                }
+            }
+        }
+    }
+}
+
 void sim_check_screen(const char *shot)
 {
     c.shot = shot;
@@ -416,6 +479,7 @@ void sim_check_screen(const char *shot)
         check_layer(lv_screen_active());
     }
     check_layer(top);
+    check_corners();
 }
 
 void sim_check_end(void)

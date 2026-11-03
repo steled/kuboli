@@ -86,8 +86,8 @@
 10g2-timer-und-blase 4c0949e74db1921d
 10h-timer-abgelaufen 7be7f2ab940ec2fb
 10i-timer-aus 85b4746791e52057
-10j-akku-laedt-anzeige 976cd2b1a2e2c8ba
-10k-akku-voll-anzeige cc4a56dc20f992aa
+10j-akku-laedt-anzeige 2dfab8ca0910c6ba
+10k-akku-voll-anzeige 8dc5cca1368b6cea
 11-eltern-uhr 8a89bcca300151f5
 11b-eltern-ton-aus 87b4ea6474ae6b8f
 12-eltern-nachtruhe 4a410360bf4b3071

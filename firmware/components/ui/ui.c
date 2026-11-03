@@ -471,7 +471,7 @@ static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, ui
 #define CHARGE_W 70 /* the charging indicator's battery (user, 2026-11-03, mockup B2) */
 #define CHARGE_H 26
 #define CHARGE_BOLT_W 24
-#define CHARGE_LEFT 32 /* the display corners are round, radius > 20 px (hardware.md) */
+#define CHARGE_LEFT 48 /* clear of the round display corner, radius ~78 px (hardware.md) */
 #define UI_COLOR_CHARGE_FILL                                                                       \
     0x2F7D32 /* darker than the star green: the white percent stays                                \
               * readable on the fill and on the empty part */

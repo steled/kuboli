@@ -47,8 +47,8 @@ static void expect_charge(const char *ctx, int pct, bool bolt)
     lv_obj_get_coords(hud, &a);
     lv_obj_get_coords(ui_debug_star_button(), &star);
     EXPECT(a.x2 < star.x1 && a.y2 < 40, "%s: not left of the star counter at the top", ctx);
-    /* at the left edge (user, 2026-11-03), clear of the round display corner (> 20 px) */
-    EXPECT(a.x1 >= 28 && a.x1 <= 40, "%s: not at the left edge (x %d)", ctx, (int)a.x1);
+    /* at the left edge (user, 2026-11-03); clear of the round corner: sim_check.c */
+    EXPECT(a.x1 <= 56, "%s: not at the left edge (x %d)", ctx, (int)a.x1);
 }
 
 static void expect_no_charge(const char *ctx)

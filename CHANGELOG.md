@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Fix: Die Ladeanzeige lag knapp in der abgerundeten Display-Ecke (Radius ~78 px gemessen), die Spitze des Blitzes und die obere Ecke der Batterie waren abgeschnitten. Sie sitzt jetzt 48 px vom linken Rand. Neue automatische Prüfung im Simulator: Bei jedem Bild schlägt sie an, wenn etwas in einer der runden Ecken gezeichnet ist (außer Dingen, die den Bildschirm absichtlich verlassen dürfen); sie fand nur die Ladeanzeige, auch mit Pixel-Shift aus dem Zufallstest.
 - Hardware: Radius der abgerundeten Display-Ecken gemessen, etwa 78 px (Lineale in der Ecke, Foto am Gerät 2); in [hardware.md](docs/hardware.md).
 
 ## [0.11.0] - 2026-11-03
