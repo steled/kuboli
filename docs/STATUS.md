@@ -11,6 +11,7 @@ Als Nächstes:
   2. ~~Nachtlicht-Fix am Board prüfen~~ erledigt: am Gerät 2 bestätigt (Nutzer, 2026-11-01).
   3. Weitere Kostüme: Silvester ✔ und Ostern ✔ (2026-11-02, im Simulator für alle Looks getestet); Nikolaus neu (Bischofsmütze, Stiefel) und Weihnachten neu (Zipfelmütze, Geschenke) ✔ 2026-11-02, Hüte hinter der Statusanzeige; Fasching zurückgestellt (Nutzer, 2026-11-02). README aufgepeppt ✔ (2026-11-02).
   4. Klänge (Branch `sounds`): game-tap, Unterbrechen laufender Töne, CC0-Gefühlstöne. Zurückgestellt (Nutzer, 2026-11-03).
+  6. Zähne beim Zähneputzen ✔ 2026-11-03 (Mockup B, Baby A), im Simulator für alle Stufen und Looks getestet; am Board noch nicht angesehen.
   5. ~~Stern-Regel auswerten~~ erledigt 2026-11-02: „Trösten zählt“ (ADR 0015); auf Gerät 1 kommt sie mit dem nächsten Flashen.
 - **Update von der TF-Karte** (ADR 0021, Weg B) fertig und am zweiten Gerät getestet (2026-11-01): Auswahl im Eltern-Menü (Zahnrad „Gerät“), sofort kopieren, „Jetzt“ oder „Heute Nacht“, Rückfall bei kaputter Firmware. Beide Geräte haben die Funktion seit 2026-11-02 (Gerät 2 wieder mit normalem Dev-Build).
 - **Nikolaus-Kostüm** (2026-11-01, Mockup Variante A): rote Zipfelmütze und Schneeflocken am 6. Dezember, im Simulator getestet. Gerät 1 läuft seit 2026-11-01 mit diesem Stand (`f054e66`, normaler Build, Spielstand erhalten; schnelleres Zeichnen, Nikolaus, Halloween-Umhang entfernt). Weitere Anlässe (Fasching, Weihnachten, Silvester, Ostern) je mit Mockup vorher.

@@ -56,7 +56,9 @@ ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
               "mitre_rim": ((70, 75), (86, 93), (100, 108)),
               "mitre_band": ((70, 11), (86, 14), (100, 16)),
               "mitre_stripe": ((10, 60), (12, 74), (14, 86)), "boot": ((41, 58),),
-              "boot_cuff": ((26, 9),), "mandarin": (16,), "chocolate": ((8, 16),)}
+              "boot_cuff": ((26, 9),), "mandarin": (16,), "chocolate": ((8, 16),),
+              # clean teeth sparkle (user, 2026-11-03, mockup B)
+              "sparkle": (12, 18)}
 EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
 
 

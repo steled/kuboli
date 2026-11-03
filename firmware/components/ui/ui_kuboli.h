@@ -22,7 +22,7 @@ typedef enum {
     UI_REACT_GREET,       /* picked up / screen on after calling: hops and beams */
     UI_REACT_GREET_NEEDY, /* greeting while a need is low: slow wave, "oh", bubble bounces */
     UI_REACT_GREET_SAD,   /* greeting while sad: one tired, low wave */
-    UI_REACT_BRUSHED,     /* teeth brushed: a beaming smile with sparkles */
+    UI_REACT_BRUSHED,     /* teeth brushed: a beaming grin, the clean teeth sparkle */
     UI_REACT_ALARM,       /* the timer ran out: holds up an alarm-clock sign and hops */
 } ui_react_t;
 
@@ -55,11 +55,13 @@ typedef enum {
     UI_ANTICIPATE_NONE = 0,
     UI_ANTICIPATE_FOOD,
     UI_ANTICIPATE_SOAP,
-    UI_ANTICIPATE_BRUSH, /* toothbrush at the mouth: a wide grin */
+    UI_ANTICIPATE_BRUSH, /* toothbrush at the mouth: a wide grin with the teeth */
 } ui_anticipate_t;
 void ui_kuboli_set_anticipate(ui_anticipate_t a);
 /* Dirt spots on the body, 0 (clean) .. 255 (very dirty). */
 void ui_kuboli_set_dirt(uint8_t level);
+/* Dirt on the teeth shown while brushing, 0 (clean) .. 255 (not brushed yet). */
+void ui_kuboli_set_teeth_dirt(uint8_t level);
 /* Teeth want brushing: the thought bubble shows the toothbrush unless a need is low. */
 void ui_kuboli_set_teeth(bool due);
 /* Fallen onto a side (user, 2026-10-19): the face turns by quarter turns clockwise (0 upright,
@@ -119,6 +121,9 @@ typedef struct {
     lv_obj_t *streak[3], *impact[3];  /* falling over: speed streaks, impact lines */
     lv_obj_t *costume_hat, *buddy[2]; /* costume: its hat, the two beside it (bats, boots) */
     lv_obj_t *nose;                   /* a nose (themes) */
+    lv_obj_t *teeth, *grin_tongue;    /* the teeth while brushing; the baby's tongue there */
+    lv_obj_t *sparkle[3];             /* clean teeth sparkle */
+    uint8_t teeth_dirt;               /* 255 dirty .. 0 clean */
     lv_area_t costume_area;           /* all layers of the costume's hat together */
     ui_costume_t costume;             /* the one shown */
     pet_stage_t stage;

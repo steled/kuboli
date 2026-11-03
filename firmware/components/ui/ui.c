@@ -834,15 +834,20 @@ static void rub(const lv_point_t *p)
 static void brush(lv_obj_t *btn, const lv_point_t *p)
 {
     const bool at = near_mouth(p, BRUSH_REACH_PX);
+    if (at) {
+        const int32_t step = LV_ABS(p->x - u.drag_last.x) + LV_ABS(p->y - u.drag_last.y);
+        u.brush_path += step;
+        if (u.brush_path / BUBBLE_EVERY_PX != (u.brush_path - step) / BUBBLE_EVERY_PX) {
+            const lv_point_t m = ui_kuboli_mouth();
+            bubble_at(&m); /* toothpaste foam */
+        }
+        /* the teeth get cleaner with the brushing (user, 2026-11-03) */
+        const int32_t left = BRUSH_PATH_PX - LV_MIN(u.brush_path, BRUSH_PATH_PX);
+        ui_kuboli_set_teeth_dirt((uint8_t)(255 * left / BRUSH_PATH_PX));
+    }
     ui_kuboli_set_anticipate(at ? UI_ANTICIPATE_BRUSH : UI_ANTICIPATE_NONE);
     if (!at) {
         return;
-    }
-    const int32_t step = LV_ABS(p->x - u.drag_last.x) + LV_ABS(p->y - u.drag_last.y);
-    u.brush_path += step;
-    if (u.brush_path / BUBBLE_EVERY_PX != (u.brush_path - step) / BUBBLE_EVERY_PX) {
-        const lv_point_t m = ui_kuboli_mouth();
-        bubble_at(&m); /* toothpaste foam */
     }
     if (u.brush_path >= BRUSH_PATH_PX) {
         drag_end(btn, true);

@@ -75,12 +75,19 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define WITCH_LAYERS 4 /* rim, hat, band, buckle */
 #define STREAKS 3
 #define UI_COLOR_DIRT 0x5A3418 /* muddy brown */
-#define GAZE_EYE_MAX 70        /* eyes move up to 7 % of the body size */
-#define GAZE_EYE_MAX_Y 50      /* and up to 5 % up or down */
-#define UPSIDE_SLIDE_PX 20     /* upside down: slides towards the (now lower) top edge */
+/* the teeth while brushing (user, 2026-11-03): a yellowish film and brown bits on them */
+#define UI_COLOR_TOOTH_LINE 0xC8C0B8
+#define UI_COLOR_TOOTH_FILM 0xE8D27A
+#define UI_COLOR_TOOTH_SPOT 0x8A602A
+#define UI_COLOR_SPARKLE 0xFFF3A0
+#define GRIN_SPOTS 5
+#define GRIN_LINES 4       /* between four teeth, and between the rows */
+#define GAZE_EYE_MAX 70    /* eyes move up to 7 % of the body size */
+#define GAZE_EYE_MAX_Y 50  /* and up to 5 % up or down */
+#define UPSIDE_SLIDE_PX 20 /* upside down: slides towards the (now lower) top edge */
 
 typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING } eyes_t;
-typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O } mouth_t;
+typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O, MOUTH_TEETH } mouth_t;
 
 static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
 
@@ -91,10 +98,11 @@ static const struct {
     int16_t radius, eye_w, eye_h, eye_y, mouth_y, mouth_w;
     int16_t open; /* open mouth (eating, "oh", yawning) in percent of the adult's */
     bool cheeks, curl;
+    int16_t grin_w, grin_h; /* the teeth while brushing (user, 2026-11-03, as on the mockup) */
 } k_face[PET_STAGE_COUNT] = {
-    [PET_STAGE_BABY] = {400, 205, 255, 530, 760, 140, 150, true, true},
-    [PET_STAGE_CHILD] = {320, 165, 215, 495, 720, 175, 120, true, false},
-    [PET_STAGE_ADULT] = {260, 140, 190, 460, 690, 200, 100, false, false},
+    [PET_STAGE_BABY] = {400, 205, 255, 530, 760, 140, 150, true, true, 474, 260},
+    [PET_STAGE_CHILD] = {320, 165, 215, 495, 720, 175, 120, true, false, 467, 196},
+    [PET_STAGE_ADULT] = {260, 140, 190, 460, 690, 200, 100, false, false, 391, 164},
 };
 #define UI_COLOR_CHEEK 0xFF7A8C
 #define UI_COLOR_EAR_IN 0xFFB3A8
@@ -177,6 +185,11 @@ static struct {
     pet_theme_t theme;
     lv_obj_t *ear_back[2], *ear_in[2], *ear_front[2]; /* theme ears, outside the body */
     lv_obj_t *nose, *whisker[4], *incisors, *teeth_gap, *tongue;
+    /* the teeth while brushing (user, 2026-11-03): a frame (the baby's open mouth inside it),
+     * the teeth with their film, the lines between them, brown bits, the baby's tongue */
+    lv_obj_t *grin, *grin_back, *grin_teeth[2], *grin_film[2], *grin_line[GRIN_LINES],
+        *grin_spot[GRIN_SPOTS], *grin_tongue, *sparkle[3];
+    uint8_t teeth_dirt; /* 255 dirty .. 0 clean */
     void (*unwrapped)(void);
 } k;
 
@@ -330,6 +343,15 @@ static void layout_eyes(eyes_t e)
     }
 }
 
+/* A theme's nose between the eyes and the mouth: centre (permille of the body) and size (px). */
+static void nose_box(int32_t *y, int32_t *w, int32_t *h)
+{
+    const bool big = k.theme == PET_THEME_PUPPY;
+    *y = (EYE_Y + EYE_H / 2 + MOUTH_Y - 60) / 2;
+    *w = REL(k.size, big ? 150 : 90);
+    *h = REL(k.size, big ? 95 : 60);
+}
+
 /* Hamster teeth and puppy tongue hang from the lower edge of the mouth line (y = that edge);
  * the line is drawn over their top. y < 0 hides them (open or frowning mouth). */
 static void layout_under_mouth(int32_t y)
@@ -357,6 +379,125 @@ static void layout_under_mouth(int32_t y)
     }
 }
 
+static void show(lv_obj_t *o, bool on);
+
+static void sparkle_opa(void *obj, int32_t v)
+{
+    lv_obj_set_style_image_opa(obj, (lv_opa_t)v, 0);
+}
+
+/* The film and the brown bits on the teeth fade with the brushing (user, 2026-11-03: like the
+ * face with the soap). */
+static void grin_dirt(void)
+{
+    if (lv_obj_is_hidden(k.grin)) {
+        return;
+    }
+    const bool open = k.stage == PET_STAGE_BABY;
+    const uint8_t d = k.teeth_dirt;
+    for (int i = 0; i < 2; i++) {
+        lv_obj_set_style_bg_opa(k.grin_film[i], (lv_opa_t)(d * (open ? 170 : 160) / 255), 0);
+        show(k.grin_film[i], d && (open || i == 0));
+    }
+    for (int i = 0; i < GRIN_SPOTS; i++) {
+        lv_obj_set_style_bg_opa(k.grin_spot[i], d, 0);
+        show(k.grin_spot[i], d && (!open || i < 2));
+    }
+}
+
+/* The teeth while brushing (user, 2026-11-03, mockup B): both rows four teeth wide in a rounded
+ * frame; the baby grins open with two little teeth and its tongue (mockup A, user: children
+ * should not be put off). Centred on the mouth, below a theme's nose, turned with the face; the
+ * baby's open mouth is the lower half of an oval, cut by the frame. */
+static void layout_grin(bool on)
+{
+    for (int i = 0; i < 3; i++) {
+        lv_anim_delete(k.sparkle[i], NULL);
+        show(k.sparkle[i], false);
+    }
+    show(k.grin, on);
+    show(k.grin_tongue, false);
+    for (int i = 0; i < 2; i++) {
+        show(k.grin_teeth[i], false);
+        show(k.grin_film[i], false);
+    }
+    for (int i = 0; i < GRIN_LINES; i++) {
+        show(k.grin_line[i], false);
+    }
+    for (int i = 0; i < GRIN_SPOTS; i++) {
+        show(k.grin_spot[i], false);
+    }
+    if (!on) {
+        return;
+    }
+    const int32_t s = k.size;
+    const bool open = k.stage == PET_STAGE_BABY;
+    int32_t w = REL(s, k_face[k.stage].grin_w), h = REL(s, k_face[k.stage].grin_h);
+    const int32_t b = open ? 0 : LV_MAX(2, REL(s, 9)); /* the frame around the rows */
+    int32_t y = REL(s, MOUTH_Y) - h / 2 - b;
+    if (k_theme[k.theme].nose) {
+        int32_t ny, nw, nh;
+        nose_box(&ny, &nw, &nh);
+        y = LV_MAX(y, REL(s, ny) + nh / 2 + REL(s, 20));
+    }
+    const int32_t room = REL(s, 930) - y - 2 * b; /* not into the round lower corners */
+    if (h > room) {
+        w = w * room / h;
+        h = room;
+    }
+    const int32_t x = s / 2 - w / 2, ty = y + b; /* the teeth inside the frame */
+    place_part(k.grin, x - b, y, w + 2 * b, h + 2 * b);
+    place_part(k.grin_back, x - b, open ? y - h : y, w + 2 * b, open ? 2 * h : h + 2 * b);
+    lv_obj_set_pos(k.grin_back, lv_obj_get_style_x(k.grin_back, 0) - lv_obj_get_style_x(k.grin, 0),
+                   lv_obj_get_style_y(k.grin_back, 0) - lv_obj_get_style_y(k.grin, 0));
+    if (open) {
+        const int32_t tw = w * 15 / 100, th = h * 42 / 100, gap = LV_MAX(1, w / 100);
+        const int32_t d = LV_MIN(tw, th) * 44 / 100;
+        for (int i = 0; i < 2; i++) {
+            const int32_t tx = i ? s / 2 + gap : s / 2 - gap - tw;
+            place_part(k.grin_teeth[i], tx, ty, tw, th);
+            place_part(k.grin_film[i], tx, ty, tw, th);
+            lv_obj_set_style_radius(k.grin_teeth[i], tw * 3 / 10, 0);
+            lv_obj_set_style_radius(k.grin_film[i], tw * 3 / 10, 0);
+            place_part(k.grin_spot[i], tx + tw / 2 - d / 2, ty + th * 6 / 10 - d / 2, d, d);
+            show(k.grin_teeth[i], true);
+        }
+        place_part(k.grin_tongue, s / 2 - w * 22 / 100, ty + h / 2, w * 44 / 100, h * 40 / 100);
+        show(k.grin_tongue, true);
+    } else {
+        /* brown bits, permille of the rows: lower, upper, lower, ... */
+        static const int16_t k_spot[GRIN_SPOTS][2] = {
+            {150, 720}, {330, 300}, {500, 720}, {670, 300}, {850, 720}};
+        place_part(k.grin_teeth[0], x, ty, w, h);
+        place_part(k.grin_film[0], x, ty, w, h);
+        lv_obj_set_style_radius(k.grin_teeth[0], LV_RADIUS_CIRCLE, 0);
+        lv_obj_set_style_radius(k.grin_film[0], LV_RADIUS_CIRCLE, 0);
+        show(k.grin_teeth[0], true);
+        const int32_t lw = LV_MAX(1, REL(s, 5)), d = LV_MAX(3, w / 14);
+        for (int i = 0; i < GRIN_LINES - 1; i++) {
+            place_part(k.grin_line[i], x + w * (i + 1) / 4 - lw / 2, ty + 2, lw, h - 4);
+        }
+        place_part(k.grin_line[GRIN_LINES - 1], x + h / 4, ty + h / 2 - lw / 2, w - h / 2, lw);
+        for (int i = 0; i < GRIN_LINES; i++) {
+            show(k.grin_line[i], true);
+        }
+        for (int i = 0; i < GRIN_SPOTS; i++) {
+            place_part(k.grin_spot[i], x + w * k_spot[i][0] / 1000 - d / 2,
+                       ty + h * k_spot[i][1] / 1000 - d / 2, d, d);
+        }
+    }
+    /* sparkles of clean teeth (the reaction shows them): beside them right and left, on them;
+     * clear of the eyes, where they looked like the eyes' glints */
+    static const int16_t k_sparkle[3][2] = {{1100, -100}, {-100, 900}, {600, 500}};
+    for (int i = 0; i < 3; i++) {
+        const int32_t sz = i ? 12 : 18;
+        const int32_t sy = i == 2 && open ? 250 : k_sparkle[i][1];
+        place_part(k.sparkle[i], x + w * k_sparkle[i][0] / 1000 - sz / 2,
+                   ty + h * sy / 1000 - sz / 2, sz, sz);
+    }
+    grin_dirt();
+}
+
 static void layout_mouth(mouth_t m)
 {
     const int32_t s = k.size;
@@ -365,7 +506,12 @@ static void layout_mouth(mouth_t m)
     lv_obj_set_hidden(k.mouth_o, true);
     lv_obj_set_hidden(k.mouth, false);
     lv_obj_set_style_arc_width(k.mouth, LV_MAX(4, REL(s, 45)), LV_PART_INDICATOR);
+    layout_grin(m == MOUTH_TEETH);
     switch (m) {
+    case MOUTH_TEETH:
+        lv_obj_set_hidden(k.mouth, true);
+        layout_under_mouth(-1);
+        return;
     case MOUTH_O: {
         const int32_t d = REL(s, OPEN(110));
         lv_obj_set_hidden(k.mouth, true);
@@ -419,9 +565,9 @@ static void apply_face(void)
         bob(false);
         return;
     }
-    if (k.anticipate == UI_ANTICIPATE_BRUSH && m != PET_MOOD_SLEEPING) { /* "iiih" grin */
+    if (k.anticipate == UI_ANTICIPATE_BRUSH && m != PET_MOOD_SLEEPING) { /* "iiih", the teeth */
         layout_eyes(EYES_CLOSED);
-        layout_mouth(MOUTH_BIG);
+        layout_mouth(MOUTH_TEETH);
         bob(false);
         return;
     }
@@ -574,9 +720,8 @@ static void layout_theme(void)
     }
     /* nose between the eyes and the mouth, whiskers beside it */
     const uint32_t nose = k_theme[k.theme].nose;
-    const int32_t ny = (EYE_Y + EYE_H / 2 + MOUTH_Y - 60) / 2; /* permille, centre */
-    const bool big = k.theme == PET_THEME_PUPPY;
-    const int32_t nw = REL(s, big ? 150 : 90), nh = REL(s, big ? 95 : 60);
+    int32_t ny, nw, nh;
+    nose_box(&ny, &nw, &nh);
     if (nose) {
         lv_obj_set_style_bg_color(k.nose, lv_color_hex(nose), 0);
         place_part(k.nose, s / 2 - nw / 2, REL(s, ny) - nh / 2, nw, nh);
@@ -1028,6 +1173,36 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     lv_arc_set_bg_angles(k.mouth, 0, 0);
     k.mouth_o = plain(k.body, UI_COLOR_FACE);
     lv_obj_set_style_radius(k.mouth_o, LV_RADIUS_CIRCLE, 0);
+    /* the teeth while brushing, in the mouth's place (user, 2026-11-03) */
+    k.grin = plain(k.body, UI_COLOR_FACE);
+    lv_obj_set_style_bg_opa(k.grin, LV_OPA_TRANSP, 0);
+    k.grin_back = plain(k.grin, UI_COLOR_FACE);
+    lv_obj_set_style_radius(k.grin_back, LV_RADIUS_CIRCLE, 0);
+    ui_mark_free(k.grin_back, true); /* the baby's: the frame cuts off its upper half */
+    k.grin_tongue = plain(k.body, UI_COLOR_TONGUE);
+    lv_obj_set_style_radius(k.grin_tongue, LV_RADIUS_CIRCLE, 0);
+    for (int i = 0; i < 2; i++) {
+        k.grin_teeth[i] = plain(k.body, 0xFFFFFF);
+    }
+    for (int i = 0; i < GRIN_LINES; i++) {
+        k.grin_line[i] = plain(k.body, UI_COLOR_TOOTH_LINE);
+    }
+    for (int i = 0; i < 2; i++) {
+        k.grin_film[i] = plain(k.body, UI_COLOR_TOOTH_FILM);
+    }
+    for (int i = 0; i < GRIN_SPOTS; i++) {
+        k.grin_spot[i] = plain(k.body, UI_COLOR_TOOTH_SPOT);
+        lv_obj_set_style_radius(k.grin_spot[i], LV_RADIUS_CIRCLE, 0);
+    }
+    for (int i = 0; i < 3; i++) {
+        k.sparkle[i] = lv_image_create(k.body);
+        lv_image_set_src(k.sparkle[i], i ? &icon_sparkle_12 : &icon_sparkle_18);
+        lv_obj_set_style_image_recolor(k.sparkle[i], lv_color_hex(UI_COLOR_SPARKLE), 0);
+        lv_obj_set_style_image_recolor_opa(k.sparkle[i], LV_OPA_COVER, 0);
+        lv_obj_set_clickable(k.sparkle[i], false);
+    }
+    k.teeth_dirt = 255;
+    layout_grin(false);
 
     k.bubble = plain(k.root, UI_COLOR_PANEL);
     lv_obj_set_size(k.bubble, 64, 64);
@@ -1294,9 +1469,15 @@ void ui_kuboli_react(ui_react_t r)
         }
         duration = WAVE_MS + 100;
         break;
-    case UI_REACT_BRUSHED: /* shiny teeth: a beaming smile, sparkles rise */
+    case UI_REACT_BRUSHED: /* shiny teeth: a beaming grin, the teeth sparkle, hearts rise */
         layout_eyes(EYES_OPEN);
-        layout_mouth(MOUTH_BIG);
+        k.teeth_dirt = 0;
+        layout_mouth(MOUTH_TEETH);
+        for (int i = 0; i < 3; i++) {
+            show(k.sparkle[i], true);
+            anim(k.sparkle[i], sparkle_opa, LV_OPA_COVER, LV_OPA_20, 200 + 60 * i, 3, true,
+                 lv_anim_path_ease_in_out);
+        }
         anim(k.body, set_ty, 0, -14, 200, 2, true, lv_anim_path_ease_out);
         hearts();
         duration = 1500;
@@ -1857,6 +2038,15 @@ void ui_kuboli_set_teeth(bool due)
     }
 }
 
+void ui_kuboli_set_teeth_dirt(uint8_t level)
+{
+    if (!k.initialized || level == k.teeth_dirt) {
+        return;
+    }
+    k.teeth_dirt = level;
+    grin_dirt();
+}
+
 void ui_kuboli_set_dirt(uint8_t level)
 {
     if (!k.initialized || level == k.dirt) {
@@ -2090,11 +2280,17 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .hat = shown(k.hat),
         .curl = shown(k.curl),
         .eye = {shown(k.eye[0]), shown(k.eye[1])},
-        .mouth = shown(k.mouth) ? k.mouth : shown(k.mouth_o),
+        .mouth = shown(k.mouth)     ? k.mouth
+                 : shown(k.mouth_o) ? k.mouth_o
+                                    : shown(k.grin),
         .box = gift ? shown(k.box) : NULL,
         .cake = shown(k.cake),
         .costume_hat = shown(k.witch[1]) ? k.witch[1] : shown(k.witch[0]),
         .nose = shown(k.nose),
+        .teeth = shown(k.grin),
+        .grin_tongue = shown(k.grin_tongue),
+        .sparkle = {shown(k.sparkle[0]), shown(k.sparkle[1]), shown(k.sparkle[2])},
+        .teeth_dirt = k.teeth_dirt,
         .buddy = {shown(k.bat[0]), shown(k.bat[1])},
         .costume = shown(k.witch[0]) ? k.costume : UI_COSTUME_NONE,
         .streak = {shown(k.streak[0]), shown(k.streak[1]), shown(k.streak[2])},
