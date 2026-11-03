@@ -12,6 +12,7 @@
 #include "boardcheck.h"
 #include "crashinfo.h"
 #include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_pm.h"
@@ -417,5 +418,8 @@ void usbcmd_start(void (*set_utc)(int64_t utc), int64_t (*now_utc)(void))
         ESP_LOGE(TAG, "driver: %s", esp_err_to_name(err));
         return;
     }
+    /* the console through the driver too: written past it, a short reply stayed in the USB
+     * buffer while the screen was dark until more output followed (2026-11-03) */
+    usb_serial_jtag_vfs_use_driver();
     xTaskCreate(usbcmd_task, "usbcmd", 4096, NULL, 2, NULL); /* 4 KB: STATE copies the pet */
 }
