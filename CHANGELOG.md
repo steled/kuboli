@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **Bitgleiche Builds** ([ADR 0022](docs/adr/0022-versionen-releases.md)): Ohne Bauzeit und Pfade in der App (`CONFIG_APP_REPRODUCIBLE_BUILD`) und mit der Commit-Zeit für `__DATE__`/`__TIME__` (`SOURCE_DATE_EPOCH`) ergibt derselbe Stand immer dieselbe Firmware; zwei Builds zu verschiedenen Zeiten waren gleich. `tools/verify-release.sh vX.Y.Z` vergleicht den lokalen Release-Build mit dem GitHub-Release (mit Tests). Dabei behoben: Eine neue Einstellung in `sdkconfig.defaults` kam in einer vorhandenen lokalen `sdkconfig` nie an; `tools/container-build.sh` erzeugt sie jetzt neu, wenn die Voreinstellungen neuer sind.
 - **Phase 11 abgeschlossen:** Der Sicherheitsbericht nennt die geprüfte Firmware v0.11.1 mit SHA-256, für den Build auf Gerät 1 und den der CI. Die beiden sind nicht bitgleich; der Unterschied ist nur die Bauzeit (im Bericht erklärt).
 
 ## [0.11.1] - 2026-11-03

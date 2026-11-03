@@ -36,12 +36,15 @@ Status: akzeptiert (2026-10-24)
   5. `tools/test-all.sh`, dann der Tag.
   6. Frisch bauen und prüfen, dass die Firmware die Version trägt. ESP-IDF liest die Version nur beim Konfigurieren.
   7. Gepusht wird erst nach Rückfrage: `tools/push.sh`, dann der Tag.
+  8. Nach dem Release-Lauf der CI: `tools/verify-release.sh vX.Y.Z` vergleicht den lokalen Build mit `SHA256SUMS` des GitHub-Release.
+- **Bitgleiche Builds** (2026-11-03, beim Abschluss von Phase 11): `CONFIG_APP_REPRODUCIBLE_BUILD` nimmt Datum, Uhrzeit und Pfade aus der App; `SOURCE_DATE_EPOCH` (Commit-Zeit) legt `__DATE__`/`__TIME__` fest, die `main.c` als Rückfallwert für die Uhr nutzt. So sind der lokale Build und der der CI gleich, und die Firmware auf einem Gerät lässt sich gegen das GitHub-Release prüfen. Vorher (bis v0.11.1) unterschieden sie sich in 71 Byte Bauzeit. Neue Einstellungen in `sdkconfig.defaults` erreichen eine vorhandene lokale `sdkconfig` sonst nicht; `tools/container-build.sh` erzeugt sie deshalb neu, wenn die Voreinstellungen neuer sind.
 - **Release-Notes** (`tools/release-notes.sh`): gruppiert in Breaking Changes, Features, Bug Fixes und Wartung, wie im shopping-list. Die CI schreibt sie ins GitHub-Release.
 - **Artefakt:** Neben den `.bin`-Dateien liegen jetzt auch `ota_data_initial.bin` und `flash_args` darin. Seit den zwei App-Fächern braucht man sie für ein vollständiges Flashen.
 - **Tests** (`tools/tests/test-release-tools.sh`, im Host-Test-Job): Ein Wegwerf-Repo mit festen Commits prüft:
   - die Versionsregel, also Patch, Minor, Major, vor und nach 1.0, nur Doku, nur Tests;
   - gute und schlechte Commit-Nachrichten;
-  - die Gruppen der Release-Notes.
+  - die Gruppen der Release-Notes;
+  - `verify-release.sh`: gleicher Build, abweichende App, abweichender Bootloader, fehlende Datei.
 
 ## Konsequenzen
 - Jede Version auf einem Gerät hat einen Tag, einen CHANGELOG-Abschnitt und einen eingefrorenen Spielstand.

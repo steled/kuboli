@@ -50,4 +50,5 @@ tools/build.sh >/dev/null
 built="$(python3 -c "import json; print(json.load(open('firmware/build/project_description.json'))['project_version'])")"
 [[ "$built" == "$version" ]] || { echo "release: the firmware says $built, not $version"; exit 1; }
 echo "release: $version tagged and built (firmware/build). Next: tools/push.sh, then"
-echo "  git push origin $version   (full CI run: builds the GitHub release)"
+echo "  git push origin $version   (full CI run: builds the GitHub release), then"
+echo "  tools/verify-release.sh $version   (bit-identical to the CI build?)"

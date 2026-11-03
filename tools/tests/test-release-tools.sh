@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for the versioning tools (ADR 0022): next-version.sh, check-commit-msg.sh and
-# release-notes.sh, run against a throw-away repository with fixed commits.
+# Tests for the versioning tools (ADR 0022): next-version.sh, check-commit-msg.sh,
+# release-notes.sh and verify-release.sh, run against a throw-away repository with fixed commits.
 set -euo pipefail
 tools="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
@@ -82,6 +82,27 @@ check "notes: features" "1" "$(grep -c '^## ✨ Features' <<<"$notes")"
 check "notes: fixes" "1" "$(grep -c '^## 🐛 Bug Fixes' <<<"$notes")"
 grep -q 'only docs' <<<"$notes" && d=yes || d=no
 check "notes: docs under maintenance" "yes" "$d"
+
+# ---- verify-release.sh: the local build against the release's SHA256SUMS ----
+build="$work/build"
+mkdir -p "$build/bootloader" "$build/partition_table"
+for f in kuboli.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin; do
+    echo "$f" >"$build/$f"
+done
+sums="$work/SHA256SUMS"
+(cd "$build" && sha256sum kuboli.bin ota_data_initial.bin && cd bootloader && sha256sum bootloader.bin \
+    && cd ../partition_table && sha256sum partition-table.bin) >"$sums"
+echo "0000  kuboli.spdx" >>"$sums" # not part of the firmware: not compared
+verify() { "$tools/verify-release.sh" v9.9.9 "$sums" "$build" >/dev/null 2>&1 && echo same || echo differs; }
+check "verify: the same build" "same" "$(verify)"
+echo changed >>"$build/kuboli.bin"
+check "verify: the app differs" "differs" "$(verify)"
+echo kuboli.bin >"$build/kuboli.bin"
+echo changed >>"$build/bootloader/bootloader.bin"
+check "verify: the bootloader differs" "differs" "$(verify)"
+echo bootloader/bootloader.bin >"$build/bootloader/bootloader.bin"
+grep -v partition-table "$sums" >"$sums.short" && mv "$sums.short" "$sums"
+check "verify: a file missing in the sums" "differs" "$(verify)"
 
 echo "$fails failed"
 [[ $fails -eq 0 ]]

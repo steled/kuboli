@@ -61,3 +61,8 @@ CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y
 CONFIG_LV_OS_FREERTOS=y
 CONFIG_LV_DRAW_SW_DRAW_UNIT_CNT=2
 CONFIG_LV_DRAW_THREAD_STACK_SIZE=12288
+
+# Bit-identical builds (2026-11-03, after phase 11): no build date, time or paths in the app, so
+# a local release build and the CI's are the same and a device can be checked against the GitHub
+# release (docs/security-report.md)
+CONFIG_APP_REPRODUCIBLE_BUILD=y

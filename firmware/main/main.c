@@ -58,8 +58,9 @@ static int64_t s_utc_at_boot;
 static QueueHandle_t s_sounds;
 static volatile uint8_t s_volume = 60; /* set by the UI (parents' menu) */
 
-/* Build time (__DATE__/__TIME__, the build container runs in UTC) as a fallback for an RTC that
- * lost power, until the parents' menu can set the clock. */
+/* Build time (__DATE__/__TIME__: the commit's time via SOURCE_DATE_EPOCH, so builds are
+ * bit-identical; UTC) as a fallback for an RTC that lost power, until the parents' menu can set
+ * the clock. */
 static board_rtc_time_t build_time(void)
 {
     static const char months[] = "JanFebMarAprMayJunJulAugSepOctNovDec";

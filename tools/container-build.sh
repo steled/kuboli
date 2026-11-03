@@ -19,6 +19,19 @@ trap 'chown -R "$OWNER" /work/firmware/build /work/firmware/build-dev /work/firm
     /work/firmware/dependencies.lock /work/firmware/managed_components 2>/dev/null || true' EXIT
 
 cd /work/firmware
+# a new setting in the defaults reaches an existing sdkconfig only if it is generated anew
+# (ESP-IDF keeps every option already in it; 2026-11-03)
+defaults=(sdkconfig.defaults)
+[[ "$B" == build-dev ]] && defaults+=(sdkconfig.dev)
+for d in "${defaults[@]}"; do
+    if [[ -f "$SDK" && "$d" -nt "$SDK" ]]; then
+        echo "$d is newer than $SDK: generating it anew"
+        rm -f "$SDK"
+        "${idf[@]}" reconfigure >/dev/null
+    fi
+done
+# bit-identical builds (2026-11-03): __DATE__ and __TIME__ are the commit's time, not the build's
+export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct 2>/dev/null || date +%s)"
 # ESP-IDF reads the version (git describe) only when it configures; after a new commit a build
 # kept the old one (2026-11-02), and the TF card update compares versions (ADR 0021)
 want="$(git describe --always --tags --dirty 2>/dev/null || true)"

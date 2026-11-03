@@ -8,7 +8,8 @@ Stand: 2026-11-03. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 - **Läuft gerade: Laufzeitmessung auf Gerät 1** (Nutzer): TF-Karte rein, voll laden, Kabel ab, Admin-Seite „Akku-Log“ an (nach jedem Neustart aus), normal benutzen bis leer. Danach anschließen und mit `tools/usbcmd.py LOG` auslesen (geht auch im normalen Build), auswerten nach [power.md](power.md) (1 % ≈ 10 mAh), Ergebnis in power.md, Vorlesetext („zwei bis drei Tage“) und README. Davon hängt ab, ob der Schlafstrom (~22 mA, Ziel ~5 mA, Phase 8) weiter gesenkt werden muss.
 - **Zuletzt erledigt (2026-11-02/03):** Kostüme Silvester, Ostern, Nikolaus (Mitra, Stiefel) und Weihnachten (Zipfelmütze, Geschenke), Hüte hinter der Statusanzeige; Zähne beim Zähneputzen; Ladeanzeige mit Prozent am linken Rand; Fixes (Wackeln endet mittig, Mund dreht beim Umfallen mit); Eckenradius gemessen (~78 px) und Prüfung im Simulator; Phase 11 abgeschlossen; Releases v0.11.0 und v0.11.1.
 - **Zurückgestellt (Nutzer):** Klänge (Branch `sounds`, Phase 9), Fasching-Kostüm.
-- **Offen ohne Eile:** bitgleiche Builds (Backlog), Hardware-Punkte aus Phase 4 (unten), Demo im Browser, englische Variante.
+- **Bitgleiche Builds** ✔ 2026-11-03 (ADR 0022): nach dem nächsten Release `tools/verify-release.sh vX.Y.Z` laufen lassen, der erste echte Vergleich mit der CI.
+- **Offen ohne Eile:** Hardware-Punkte aus Phase 4 (unten), Demo im Browser, englische Variante.
 
 ### Frühere Stände
 - **Update von der TF-Karte** (ADR 0021, Weg B) fertig und am zweiten Gerät getestet (2026-11-01): Auswahl im Eltern-Menü (Zahnrad „Gerät“), sofort kopieren, „Jetzt“ oder „Heute Nacht“, Rückfall bei kaputter Firmware. Beide Geräte haben die Funktion seit 2026-11-02 (Gerät 2 wieder mit normalem Dev-Build).
