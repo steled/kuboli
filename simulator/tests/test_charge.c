@@ -1,5 +1,5 @@
-/* The charging indicator (user, 2026-11-03, mockup B2): while the cable is in, a battery left of
- * the star counter fills up, the percent in white inside it, a bolt beside it; at the charge
+/* The charging indicator (user, 2026-11-03, mockup B2): while the cable is in, a battery at the
+ * left edge fills up, the percent in white inside it, a bolt beside it; at the charge
  * limit it says 100 % and the bolt goes. Not in the night rest, not with the night light. The
  * "I need power" bubbles say how much is left. */
 #include <stdio.h>
@@ -47,6 +47,8 @@ static void expect_charge(const char *ctx, int pct, bool bolt)
     lv_obj_get_coords(hud, &a);
     lv_obj_get_coords(ui_debug_star_button(), &star);
     EXPECT(a.x2 < star.x1 && a.y2 < 40, "%s: not left of the star counter at the top", ctx);
+    /* at the left edge (user, 2026-11-03), clear of the round display corner (> 20 px) */
+    EXPECT(a.x1 >= 28 && a.x1 <= 40, "%s: not at the left edge (x %d)", ctx, (int)a.x1);
 }
 
 static void expect_no_charge(const char *ctx)

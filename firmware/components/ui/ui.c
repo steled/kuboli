@@ -471,6 +471,7 @@ static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, ui
 #define CHARGE_W 70 /* the charging indicator's battery (user, 2026-11-03, mockup B2) */
 #define CHARGE_H 26
 #define CHARGE_BOLT_W 24
+#define CHARGE_LEFT 32 /* the display corners are round, radius > 20 px (hardware.md) */
 #define UI_COLOR_CHARGE_FILL                                                                       \
     0x2F7D32 /* darker than the star green: the white percent stays                                \
               * readable on the fill and on the empty part */
@@ -2531,15 +2532,15 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_style_text_color(u.batt_hud, lv_color_hex(UI_COLOR_NO), 0);
     lv_obj_align(u.batt_hud, LV_ALIGN_TOP_MID, -90, 2); /* left of the star counter */
     lv_obj_set_hidden(u.batt_hud, true);
-    /* while charging (user, 2026-11-03, mockup B2): a battery left of the star counter that
-     * fills up, the percent in white inside it, a bolt beside it */
+    /* while charging (user, 2026-11-03, mockup B2): a battery at the left edge (user), clear of
+     * the round display corner, that fills up, the percent in white inside it, a bolt beside it */
     const int32_t charge_w = CHARGE_BOLT_W + CHARGE_W + 5;
     u.charge_hud = lv_obj_create(u.root);
     lv_obj_remove_style_all(u.charge_hud);
     lv_obj_set_scrollable(u.charge_hud, false);
     lv_obj_set_clickable(u.charge_hud, false);
     lv_obj_set_size(u.charge_hud, charge_w, CHARGE_H + 4);
-    lv_obj_align(u.charge_hud, LV_ALIGN_TOP_MID, -(42 + 12 + charge_w / 2), 0); /* star: 84 */
+    lv_obj_align(u.charge_hud, LV_ALIGN_TOP_LEFT, CHARGE_LEFT, 0);
     u.charge_bolt = lv_image_create(u.charge_hud);
     lv_image_set_src(u.charge_bolt, &icon_bolt_24);
     lv_obj_set_style_image_recolor(u.charge_bolt, lv_color_hex(UI_COLOR_ENERGY), 0);
