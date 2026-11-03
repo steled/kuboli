@@ -91,7 +91,10 @@ static struct {
     ui_battery_t battery;
     bool batt_known, batt_low, batt_low_pending, batt_full_pending;
     int64_t batt_said_utc, batt_critical_utc;
-    lv_obj_t *batt_hud;  /* small red battery at the top while the battery is low */
+    lv_obj_t *batt_hud; /* small red battery at the top while the battery is low */
+    /* while charging: a battery that fills up, the percent in it, a bolt beside it */
+    lv_obj_t *charge_hud, *charge_fill, *charge_label, *charge_bolt;
+    int16_t charge_pct;  /* shown, -1: not yet */
     lv_obj_t *drag_icon; /* the apple or soap that follows the finger (care by dragging) */
     lv_obj_t *bubble[BUBBLES];
     lv_point_t drag_start, drag_last;
@@ -323,6 +326,8 @@ static lv_opa_t dirt_for(int32_t h)
     return LV_OPA_COVER;
 }
 
+static void charge_hud(void);
+
 static void refresh(void)
 {
     const int64_t now = now_utc();
@@ -333,6 +338,7 @@ static void refresh(void)
         u.brightness_set = true;
         brightness();
     }
+    charge_hud(); /* the night rest hides it */
     for (int n = 0; n < PET_NEED_COUNT; n++) {
         const uint8_t pct = pet_need_percent(&u.s, (pet_need_t)n);
         lv_bar_set_value(u.need_bar[n], pct, LV_ANIM_ON);
@@ -462,6 +468,12 @@ static void say(const char *text, const lv_image_dsc_t *icon, uint32_t color, ui
 #define BATT_FILL_W 40
 #define BATT_CRITICAL_PCT 10
 #define BATT_CRITICAL_REPEAT_S (10 * 60) /* critical: screen on and a call, every 10 min */
+#define CHARGE_W 70 /* the charging indicator's battery (user, 2026-11-03, mockup B2) */
+#define CHARGE_H 26
+#define CHARGE_BOLT_W 24
+#define UI_COLOR_CHARGE_FILL                                                                       \
+    0x2F7D32 /* darker than the star green: the white percent stays                                \
+              * readable on the fill and on the empty part */
 
 static void say_battery(const char *text, uint8_t pct, bool charging)
 {
@@ -493,7 +505,9 @@ static void battery_note(void)
     if (u.batt_low_pending || (u.batt_low && !u.battery.usb && due)) {
         u.batt_low_pending = false;
         u.batt_said_utc = now;
-        say_battery("Ich brauche Strom!", u.battery.pct, false);
+        char text[40]; /* with the percent left (user, 2026-11-03) */
+        snprintf(text, sizeof text, "Ich brauche Strom!\nNoch %u %%", (unsigned)u.battery.pct);
+        say_battery(text, u.battery.pct, false);
     } else if (u.batt_full_pending || (u.battery.usb && u.battery.full && due)) {
         u.batt_full_pending = false;
         u.batt_said_utc = now;
@@ -539,9 +553,30 @@ void ui_set_battery(const ui_battery_t *b)
     battery_note();
 }
 
+/* The charging indicator (user, 2026-11-03, mockup B2): while the cable is in, but not in the
+ * night rest (the night light hides the whole screen anyway), and out of a bubble's way like the
+ * low battery. The charge limit counts as full: 100 %, no bolt. */
+static void charge_hud(void)
+{
+    const bool show = u.batt_known && u.battery.usb && !u.night && !u.speech_on;
+    if (show == lv_obj_is_hidden(u.charge_hud)) {
+        lv_obj_set_hidden(u.charge_hud, !show);
+    }
+    const int16_t pct = u.battery.full ? 100 : (int16_t)LV_MIN(u.battery.pct, 100);
+    if (!show || pct == u.charge_pct) {
+        return;
+    }
+    u.charge_pct = pct;
+    lv_label_set_text_fmt(u.charge_label, "%d %%", (int)pct);
+    lv_obj_set_width(u.charge_fill,
+                     lv_obj_get_content_width(lv_obj_get_parent(u.charge_fill)) * pct / 100);
+    lv_obj_set_hidden(u.charge_bolt, pct >= 100);
+}
+
 /* Low battery stays visible: a small red battery above the need bar (not only a short note). */
 static void battery_hud(void)
 {
+    charge_hud();
     /* out of the bubble's way (it peeked over it); the bubble says it anyway */
     const bool show = u.batt_known && u.batt_low && !u.battery.usb && !u.speech_on;
     if (show == !lv_obj_is_hidden(u.batt_hud)) {
@@ -581,7 +616,10 @@ static void battery_critical(int64_t now)
     ui_set_screen_on(true);
     sound(UI_SOUND_CALL);
     ui_kuboli_react(UI_REACT_YAWN);
-    say_battery("Ich brauche ganz\ndringend Strom!", u.battery.pct, false);
+    char text[48]; /* with the percent left (user, 2026-11-03) */
+    snprintf(text, sizeof text, "Ich brauche ganz\ndringend Strom!\nNoch %u %%",
+             (unsigned)u.battery.pct);
+    say_battery(text, u.battery.pct, false);
 }
 
 const ui_battery_t *ui_battery(void)
@@ -2493,6 +2531,50 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_style_text_color(u.batt_hud, lv_color_hex(UI_COLOR_NO), 0);
     lv_obj_align(u.batt_hud, LV_ALIGN_TOP_MID, -90, 2); /* left of the star counter */
     lv_obj_set_hidden(u.batt_hud, true);
+    /* while charging (user, 2026-11-03, mockup B2): a battery left of the star counter that
+     * fills up, the percent in white inside it, a bolt beside it */
+    const int32_t charge_w = CHARGE_BOLT_W + CHARGE_W + 5;
+    u.charge_hud = lv_obj_create(u.root);
+    lv_obj_remove_style_all(u.charge_hud);
+    lv_obj_set_scrollable(u.charge_hud, false);
+    lv_obj_set_clickable(u.charge_hud, false);
+    lv_obj_set_size(u.charge_hud, charge_w, CHARGE_H + 4);
+    lv_obj_align(u.charge_hud, LV_ALIGN_TOP_MID, -(42 + 12 + charge_w / 2), 0); /* star: 84 */
+    u.charge_bolt = lv_image_create(u.charge_hud);
+    lv_image_set_src(u.charge_bolt, &icon_bolt_24);
+    lv_obj_set_style_image_recolor(u.charge_bolt, lv_color_hex(UI_COLOR_ENERGY), 0);
+    lv_obj_set_style_image_recolor_opa(u.charge_bolt, LV_OPA_COVER, 0);
+    lv_obj_align(u.charge_bolt, LV_ALIGN_LEFT_MID, 0, 0);
+    lv_obj_t *cbody = lv_obj_create(u.charge_hud);
+    lv_obj_remove_style_all(cbody);
+    lv_obj_set_scrollable(cbody, false);
+    lv_obj_set_size(cbody, CHARGE_W, CHARGE_H);
+    lv_obj_align(cbody, LV_ALIGN_LEFT_MID, CHARGE_BOLT_W, 0);
+    lv_obj_set_style_border_color(cbody, lv_color_hex(UI_COLOR_FUN), 0);
+    lv_obj_set_style_border_width(cbody, 2, 0);
+    lv_obj_set_style_radius(cbody, 5, 0);
+    lv_obj_set_style_pad_all(cbody, 2, 0);
+    lv_obj_t *cnub = lv_obj_create(u.charge_hud);
+    lv_obj_remove_style_all(cnub);
+    lv_obj_set_size(cnub, 3, 10);
+    lv_obj_align_to(cnub, cbody, LV_ALIGN_OUT_RIGHT_MID, 1, 0);
+    lv_obj_set_style_bg_color(cnub, lv_color_hex(UI_COLOR_FUN), 0);
+    lv_obj_set_style_bg_opa(cnub, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(cnub, 1, 0);
+    u.charge_fill = lv_obj_create(cbody);
+    lv_obj_remove_style_all(u.charge_fill);
+    lv_obj_set_size(u.charge_fill, 0, LV_PCT(100));
+    lv_obj_set_style_bg_color(u.charge_fill, lv_color_hex(UI_COLOR_CHARGE_FILL), 0);
+    lv_obj_set_style_bg_opa(u.charge_fill, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(u.charge_fill, 2, 0);
+    u.charge_label = lv_label_create(cbody);
+    lv_obj_set_style_text_font(u.charge_label, &kuboli_font_14, 0);
+    lv_obj_set_style_text_color(u.charge_label, lv_color_hex(0xFFFFFF), 0);
+    lv_obj_center(u.charge_label);
+    ui_mark_overlay(u.charge_label);    /* over the fill on purpose */
+    lv_obj_update_layout(u.charge_hud); /* the fill's width needs the inside's */
+    u.charge_pct = -1;
+    lv_obj_set_hidden(u.charge_hud, true);
     u.star_btn = lv_button_create(u.root); /* stars collected, at the top between the two */
     lv_obj_remove_style_all(u.star_btn);
     lv_obj_set_scrollable(u.star_btn, false);
@@ -2937,6 +3019,19 @@ bool ui_debug_growing(void)
 lv_obj_t *ui_debug_need_bar(void)
 {
     return u.hud;
+}
+
+lv_obj_t *ui_debug_star_button(void)
+{
+    return u.star_btn;
+}
+
+void ui_debug_charge(lv_obj_t **hud, lv_obj_t **fill, lv_obj_t **label, lv_obj_t **bolt)
+{
+    *hud = u.charge_hud;
+    *fill = u.charge_fill;
+    *label = u.charge_label;
+    *bolt = u.charge_bolt;
 }
 
 uint8_t ui_debug_halo_opa(void)

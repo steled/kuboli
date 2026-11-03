@@ -192,6 +192,10 @@ bool ui_debug_growing(void);     /* the birthday cake waits for a tap */
 uint8_t ui_debug_halo_opa(void); /* the glow behind Kuboli (38 normally) */
 /* the need bar (symbols and bars) */
 lv_obj_t *ui_debug_need_bar(void);
+/* the star counter at the top */
+lv_obj_t *ui_debug_star_button(void);
+/* the charging indicator (user, 2026-11-03): its box, the fill, the percent, the bolt */
+void ui_debug_charge(lv_obj_t **hud, lv_obj_t **fill, lv_obj_t **label, lv_obj_t **bolt);
 void ui_debug_start_timer(int seconds);
 bool ui_debug_timer_ringing(void);
 
