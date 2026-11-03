@@ -12,11 +12,13 @@
 #include "boardcheck.h"
 #include "crashinfo.h"
 #include "driver/usb_serial_jtag.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_pm.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "inject.h"
+#include "lvgl.h"
 #include "measure.h"
 #include "perf.h"
 #include "pet_core.h"
@@ -325,6 +327,28 @@ static void handle(const char *line)
     if (strcmp(line, "PM") == 0) { /* time awake vs. light sleep since boot, power locks */
         esp_pm_dump_locks(stdout);
         ESP_LOGI(TAG, "OK PM");
+        return;
+    }
+    if (strcmp(line, "MEM") == 0) { /* free memory now and at its lowest since the start */
+        lv_mem_monitor_t lv = {0};
+        if (board_display_lock(1000)) {
+            lv_mem_monitor(&lv);
+            board_display_unlock();
+        }
+        ESP_LOGI(TAG,
+                 "OK MEM internal %u KB free, lowest %u KB, largest block %u KB; DMA %u KB "
+                 "free, lowest %u KB, largest block %u KB; PSRAM %u KB free, lowest %u KB; "
+                 "LVGL %u of %u KB, peak %u KB",
+                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                 (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL) / 1024),
+                 (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),
+                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_DMA) / 1024),
+                 (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_DMA) / 1024),
+                 (unsigned)(heap_caps_get_largest_free_block(MALLOC_CAP_DMA) / 1024),
+                 (unsigned)(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
+                 (unsigned)(heap_caps_get_minimum_free_size(MALLOC_CAP_SPIRAM) / 1024),
+                 (unsigned)((lv.total_size - lv.free_size) / 1024),
+                 (unsigned)(lv.total_size / 1024), (unsigned)(lv.max_used / 1024));
         return;
     }
     if (strcmp(line, "EVENTS") == 0) {
