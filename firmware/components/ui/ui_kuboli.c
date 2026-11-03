@@ -235,6 +235,32 @@ static void anim(void *obj, lv_anim_exec_xcb_t cb, int32_t from, int32_t to, uin
     lv_anim_start(&a);
 }
 
+/* Swinging side to side, `swings` times there and back (the user data), starting and ending in
+ * the middle: a playback animation from -a to a ended at -a, and Kuboli stood off-centre until
+ * the reaction ended (2026-11-03). */
+static int32_t swing_path(const lv_anim_t *a)
+{
+    const int32_t swings = (int32_t)(intptr_t)lv_anim_get_user_data(a);
+    const int32_t t = LV_CLAMP(0, a->act_time, a->duration);
+    const int32_t deg = (int32_t)((int64_t)t * 360 * swings / LV_MAX(a->duration, 1));
+    const int32_t mid = (a->start_value + a->end_value) / 2;
+    const int32_t amp = (a->end_value - a->start_value) / 2;
+    return mid + amp * lv_trigo_sin((int16_t)(deg % 360)) / LV_TRIGO_SIN_MAX;
+}
+
+static void shake(int32_t amp, uint32_t half_ms, uint32_t swings)
+{
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, k.body);
+    lv_anim_set_exec_cb(&a, set_tx);
+    lv_anim_set_values(&a, -amp, amp);
+    lv_anim_set_duration(&a, 2 * half_ms * swings);
+    lv_anim_set_path_cb(&a, swing_path);
+    lv_anim_set_user_data(&a, (void *)(intptr_t)swings);
+    lv_anim_start(&a);
+}
+
 /* Kuboli fallen onto a side (user, 2026-10-19): the cube looks the same after a quarter turn,
  * so only the face is laid out turned. place_part() takes an upright layout (top-left x/y and size
  * in body coordinates) and turns it around the body centre by k.orient quarter turns. */
@@ -1202,7 +1228,7 @@ void ui_kuboli_react(ui_react_t r)
     case UI_REACT_WASH:
         layout_eyes(EYES_CLOSED);
         layout_mouth(MOUTH_SMILE);
-        anim(k.body, set_tx, -14, 14, 120, 4, true, lv_anim_path_ease_in_out);
+        shake(14, 120, 4);
         break;
     case UI_REACT_PET:
         layout_eyes(EYES_CLOSED);
@@ -1218,7 +1244,7 @@ void ui_kuboli_react(ui_react_t r)
     case UI_REACT_TICKLE:
         layout_eyes(EYES_CLOSED);
         layout_mouth(MOUTH_O);
-        anim(k.body, set_tx, -12, 12, 70, 6, true, lv_anim_path_ease_in_out);
+        shake(12, 70, 6);
         anim(k.body, set_ty, 0, -8, 140, 3, true, lv_anim_path_ease_out);
         break;
     case UI_REACT_WAKE:
@@ -1249,7 +1275,7 @@ void ui_kuboli_react(ui_react_t r)
     case UI_REACT_WIGGLE:
         layout_eyes(EYES_OPEN);
         layout_mouth(MOUTH_SMILE);
-        anim(k.body, set_tx, -6, 6, 160, 3, true, lv_anim_path_ease_in_out);
+        shake(6, 160, 3);
         break;
     case UI_REACT_GREET:
         layout_eyes(EYES_OPEN);
@@ -1300,7 +1326,7 @@ void ui_kuboli_react(ui_react_t r)
     default:
         layout_eyes(k.mood == PET_MOOD_SLEEPING ? EYES_CLOSED : EYES_HALF);
         layout_mouth(MOUTH_FLAT);
-        anim(k.body, set_tx, -10, 10, 90, 3, true, lv_anim_path_ease_in_out);
+        shake(10, 90, 3);
         break;
     }
     lv_timer_set_period(k.react_end, duration);
@@ -2340,7 +2366,7 @@ static void grow_wiggle_cb(lv_timer_t *t)
 {
     (void)t;
     if (k.growing && !k.grow_playing && !k.reacting) {
-        anim(k.body, set_tx, -6, 6, 90, 3, true, lv_anim_path_ease_in_out);
+        shake(6, 90, 3);
     }
 }
 

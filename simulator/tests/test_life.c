@@ -373,3 +373,25 @@ SIM_TEST(fall_timing_slow_samples)
     tilt_for(0, -1000, 0, 400);
     EXPECT(traced("fell over 2"), "not on its head 1.8 s after turning it over");
 }
+
+/* a shake ends in the middle: a playback animation from -a to a ended at -a, and Kuboli stood
+ * off-centre until the reaction ended (2026-11-03, found by the interaction test) */
+SIM_TEST(shake_ends_centred)
+{
+    static const ui_react_t k_shake[] = {UI_REACT_WASH, UI_REACT_NO, UI_REACT_TICKLE,
+                                         UI_REACT_WIGGLE};
+    for (size_t i = 0; i < sizeof k_shake / sizeof k_shake[0]; i++) {
+        pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
+        set_pet(&s);
+        run_for(1500);
+        ui_kuboli_react(k_shake[i]);
+        run_for(1100); /* the shaking is over, the reaction (1.2 s) not yet */
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        EXPECT(p.reacting, "reaction %d already over", (int)k_shake[i]);
+        EXPECT(p.body && lv_obj_get_style_translate_x(p.body, 0) == 0,
+               "reaction %d left Kuboli %d px off-centre", (int)k_shake[i],
+               p.body ? (int)lv_obj_get_style_translate_x(p.body, 0) : 0);
+        run_for(1500);
+    }
+}
