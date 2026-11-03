@@ -496,6 +496,7 @@ static void test_bad_flash(void)
 static const char *const k_fixtures[] = {
     "fixtures/saves/v0.9.0.bin",
     "fixtures/saves/v0.10.0.bin",
+    "fixtures/saves/v0.11.0.bin",
 };
 
 static void test_save_fixtures(void)
