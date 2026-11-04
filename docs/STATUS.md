@@ -4,13 +4,13 @@ Stand: 2026-11-03. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 ## Nächste Sitzung: hier weitermachen
 **Stand 2026-11-03** (Übergabe):
-- **Geräte:** Gerät 1 (Kind, MAC `<MAC device 1>`, COMx) läuft seit 2026-11-03 14:38 UTC mit Release **v0.12.0** (normaler Build, Spielstand erhalten; USB-Antworten auch bei dunklem Bildschirm, `MEM`). Gerät 2 (Entwickler, MAC `<MAC device 2>`, COMx) mit einem Dev-Build von `5f1bbfd` (Nachtlicht auch am Tag). Vor jedem Flashen die MAC prüfen; auf Gerät 1 nur Release-Builds (`tools/release.sh`, ADR 0022).
+- **Geräte:** Gerät 1 (Kind, MAC `<MAC device 1>`, COMx) läuft seit 2026-11-03 14:38 UTC mit Release **v0.12.0** (normaler Build, Spielstand erhalten; USB-Antworten auch bei dunklem Bildschirm, `MEM`). Gerät 2 (Entwickler, MAC `<MAC device 2>`, COMx) mit einem Dev-Build von `e13792f` (Nachtlicht am Tag, Zähne beim Halten der Bürste). Vor jedem Flashen die MAC prüfen; auf Gerät 1 nur Release-Builds (`tools/release.sh`, ADR 0022).
 - **Uhr von Gerät 1** am 2026-11-03 um 14:11:33 UTC genau gestellt (vorher 105 s nach, letztes Stellen unbekannt): beim Auslesen mit `tools/set-clock.py --query` die Gangabweichung bestimmen.
 - **USB-Antworten bei dunklem Bildschirm** behoben (2026-11-03), auf Gerät 1 mit v0.12.0 geprüft.
 - **Läuft gerade: Laufzeitmessung auf Gerät 1** (Nutzer): TF-Karte rein, voll laden, Kabel ab, Admin-Seite „Akku-Log“ an (nach jedem Neustart aus), normal benutzen bis leer. Danach anschließen und mit `tools/usbcmd.py LOG` auslesen (geht auch im normalen Build), auswerten nach [power.md](power.md) (1 % ≈ 10 mAh), Ergebnis in power.md, Vorlesetext („zwei bis drei Tage“) und README. Davon hängt ab, ob der Schlafstrom (~22 mA, Ziel ~5 mA, Phase 8) weiter gesenkt werden muss.
 - **Zuletzt erledigt (2026-11-02/03):** Kostüme Silvester, Ostern, Nikolaus (Mitra, Stiefel) und Weihnachten (Zipfelmütze, Geschenke), Hüte hinter der Statusanzeige; Zähne beim Zähneputzen; Ladeanzeige mit Prozent am linken Rand; Fixes (Wackeln endet mittig, Mund dreht beim Umfallen mit); Eckenradius gemessen (~78 px) und Prüfung im Simulator; Phase 11 abgeschlossen; Releases v0.11.0 und v0.11.1.
 - **Zähne zeigen, solange die Bürste gehalten wird** ✔ 2026-11-04, im Simulator getestet.
-- **Nachtlicht auch am Tag** ✔ 2026-11-04, im Simulator getestet; am Board noch nicht angesehen (Gerät 2).
+- **Nachtlicht auch am Tag** ✔ 2026-11-04, im Simulator getestet, am Gerät 2 geprüft: passt (Nutzer).
 - **Zurückgestellt (Nutzer):** Klänge (Branch `sounds`, Phase 9), Fasching-Kostüm.
 - **Bitgleiche Builds** ✔ 2026-11-03 (ADR 0022): v0.12.0 lokal und in der CI bitgleich (`tools/verify-release.sh`). Der Release-Lauf scheiterte erst an einem Netzwerkfehler beim Go-Proxy (gitleaks), nach Neustart des Jobs grün.
 - **Offen ohne Eile:** Hardware-Punkte aus Phase 4 (unten), englische Variante. Demo im Browser zurückgestellt (Nutzer, 2026-11-03).
