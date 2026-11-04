@@ -4,7 +4,7 @@ Stand: 2026-11-03. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 
 ## Nächste Sitzung: hier weitermachen
 **Stand 2026-11-03** (Übergabe):
-- **Geräte:** Gerät 1 (Kind, MAC `<MAC device 1>`, COMx) läuft seit 2026-11-03 14:38 UTC mit Release **v0.12.0** (normaler Build, Spielstand erhalten; USB-Antworten auch bei dunklem Bildschirm, `MEM`). Gerät 2 (Entwickler, MAC `<MAC device 2>`, COMx) mit einem Dev-Build von v0.11.1 plus `MEM`. Vor jedem Flashen die MAC prüfen; auf Gerät 1 nur Release-Builds (`tools/release.sh`, ADR 0022).
+- **Geräte:** Gerät 1 (Kind, MAC `<MAC device 1>`, COMx) läuft seit 2026-11-03 14:38 UTC mit Release **v0.12.0** (normaler Build, Spielstand erhalten; USB-Antworten auch bei dunklem Bildschirm, `MEM`). Gerät 2 (Entwickler, MAC `<MAC device 2>`, COMx) mit einem Dev-Build von `5f1bbfd` (Nachtlicht auch am Tag). Vor jedem Flashen die MAC prüfen; auf Gerät 1 nur Release-Builds (`tools/release.sh`, ADR 0022).
 - **Uhr von Gerät 1** am 2026-11-03 um 14:11:33 UTC genau gestellt (vorher 105 s nach, letztes Stellen unbekannt): beim Auslesen mit `tools/set-clock.py --query` die Gangabweichung bestimmen.
 - **USB-Antworten bei dunklem Bildschirm** behoben (2026-11-03), auf Gerät 1 mit v0.12.0 geprüft.
 - **Läuft gerade: Laufzeitmessung auf Gerät 1** (Nutzer): TF-Karte rein, voll laden, Kabel ab, Admin-Seite „Akku-Log“ an (nach jedem Neustart aus), normal benutzen bis leer. Danach anschließen und mit `tools/usbcmd.py LOG` auslesen (geht auch im normalen Build), auswerten nach [power.md](power.md) (1 % ≈ 10 mAh), Ergebnis in power.md, Vorlesetext („zwei bis drei Tage“) und README. Davon hängt ab, ob der Schlafstrom (~22 mA, Ziel ~5 mA, Phase 8) weiter gesenkt werden muss.
