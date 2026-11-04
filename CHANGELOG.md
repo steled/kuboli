@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Zähneputzen (Idee des Nutzers): Kuboli zeigt die Zähne jetzt, sobald die Zahnbürste vom Knopf gezogen wird, und so lange sie gehalten wird, nicht erst am Mund; geputzt wird weiterhin nur am Mund. Simulator-Test mit Gegenprobe.
 - **Nachtlicht auch am Tag** (Idee des Nutzers): Die rechte Taste schaltet Mond und Sterne jetzt jederzeit ein, nicht nur in der Nachtruhe. Am Tag legt sich Kuboli dabei leise schlafen (wie nach „Gute Nacht“); schaltet man das Nachtlicht von Hand aus (nach der hellsten Stufe oder mit einer anderen Taste), wacht es auf und ist wieder zu sehen. Nach den 30 Minuten schläft es weiter; reicht das Nachtlicht in die Nachtruhe, bleibt es dort beim Schlafen. Simulator-Tests für alle Wege; vier Gegenproben schlagen an.
 - Bitgleiche Builds nachgewiesen: v0.12.0 ist lokal und in der CI byte für byte gleich (`tools/verify-release.sh`).
 

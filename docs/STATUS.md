@@ -9,6 +9,7 @@ Stand: 2026-11-03. Zweck: Eine neue Claude-Code-Sitzung (z. B. auf dem Laptop `p
 - **USB-Antworten bei dunklem Bildschirm** behoben (2026-11-03), auf Gerät 1 mit v0.12.0 geprüft.
 - **Läuft gerade: Laufzeitmessung auf Gerät 1** (Nutzer): TF-Karte rein, voll laden, Kabel ab, Admin-Seite „Akku-Log“ an (nach jedem Neustart aus), normal benutzen bis leer. Danach anschließen und mit `tools/usbcmd.py LOG` auslesen (geht auch im normalen Build), auswerten nach [power.md](power.md) (1 % ≈ 10 mAh), Ergebnis in power.md, Vorlesetext („zwei bis drei Tage“) und README. Davon hängt ab, ob der Schlafstrom (~22 mA, Ziel ~5 mA, Phase 8) weiter gesenkt werden muss.
 - **Zuletzt erledigt (2026-11-02/03):** Kostüme Silvester, Ostern, Nikolaus (Mitra, Stiefel) und Weihnachten (Zipfelmütze, Geschenke), Hüte hinter der Statusanzeige; Zähne beim Zähneputzen; Ladeanzeige mit Prozent am linken Rand; Fixes (Wackeln endet mittig, Mund dreht beim Umfallen mit); Eckenradius gemessen (~78 px) und Prüfung im Simulator; Phase 11 abgeschlossen; Releases v0.11.0 und v0.11.1.
+- **Zähne zeigen, solange die Bürste gehalten wird** ✔ 2026-11-04, im Simulator getestet.
 - **Nachtlicht auch am Tag** ✔ 2026-11-04, im Simulator getestet; am Board noch nicht angesehen (Gerät 2).
 - **Zurückgestellt (Nutzer):** Klänge (Branch `sounds`, Phase 9), Fasching-Kostüm.
 - **Bitgleiche Builds** ✔ 2026-11-03 (ADR 0022): v0.12.0 lokal und in der CI bitgleich (`tools/verify-release.sh`). Der Release-Lauf scheiterte erst an einem Netzwerkfehler beim Go-Proxy (gitleaks), nach Neustart des Jobs grün.

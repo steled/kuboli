@@ -238,3 +238,29 @@ SIM_TEST(mouth_turns_with_face)
         run_for(1500);
     }
 }
+
+/* the teeth show as soon as and as long as the brush is held, also away from the mouth (user,
+ * 2026-11-04); only at the mouth does it brush */
+SIM_TEST(teeth_while_held)
+{
+    pet_state_t s = teeth_due_at_stage(2, PET_THEME_CLASSIC);
+    set_pet(&s);
+    ui_input_activity();
+    run_for(1500);
+    drag(WASH_BTN, (lv_point_t){410, 300}, 500, false); /* held up, right of Kuboli */
+    run_for(300);
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.teeth, "the brush is held but no teeth");
+    EXPECT(p.teeth_dirt > 250, "away from the mouth the teeth got cleaner (%d)", p.teeth_dirt);
+    move_to((lv_point_t){430, 260}, 300);
+    move_to((lv_point_t){400, 320}, 300);
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.teeth && p.teeth_dirt > 250, "moving away from the mouth brushed (%d)", p.teeth_dirt);
+    shot("05r-zaehne-buerste-gehalten");
+    release();
+    run_for(600);
+    ui_kuboli_debug_parts(&p);
+    EXPECT(!p.teeth, "teeth still shown after letting go");
+    EXPECT(ui_pet_state()->teeth_due, "brushing away from the mouth cleaned the teeth");
+}

@@ -881,11 +881,12 @@ static void brush(lv_obj_t *btn, const lv_point_t *p)
             const lv_point_t m = ui_kuboli_mouth();
             bubble_at(&m); /* toothpaste foam */
         }
-        /* the teeth get cleaner with the brushing (user, 2026-11-03) */
-        const int32_t left = BRUSH_PATH_PX - LV_MIN(u.brush_path, BRUSH_PATH_PX);
-        ui_kuboli_set_teeth_dirt((uint8_t)(255 * left / BRUSH_PATH_PX));
     }
-    ui_kuboli_set_anticipate(at ? UI_ANTICIPATE_BRUSH : UI_ANTICIPATE_NONE);
+    /* the teeth show as soon as and as long as the brush is held, with the dirt still on them
+     * (user, 2026-11-04); they get cleaner with the brushing at the mouth (user, 2026-11-03) */
+    const int32_t left = BRUSH_PATH_PX - LV_MIN(u.brush_path, BRUSH_PATH_PX);
+    ui_kuboli_set_teeth_dirt((uint8_t)(255 * left / BRUSH_PATH_PX));
+    ui_kuboli_set_anticipate(UI_ANTICIPATE_BRUSH);
     if (!at) {
         return;
     }
