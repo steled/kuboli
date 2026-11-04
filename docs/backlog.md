@@ -127,6 +127,7 @@ Erster Renovate-Lauf (2026-10-19), 9 PRs; in allen liefen alle CI-Prüfungen, 7 
 | Eigene kindgerechte Klänge statt Pieptöne | 9 | Pegel ≤ −12 dBFS (ADR 0014) |
 | „Good morning“ / „Good night“ per Mikrofon (englisch, weil einfacher), Mikrofon nur auf Tastendruck 5–10 s | 13 | wirkt wie der Mond-Knopf (Schlafregel ADR 0015). Fund 2026-10-23: Laut [ESP-SR-Doku](https://docs.espressif.com/projects/esp-sr/en/latest/esp32s3/speech_command_recognition/README.html) „must be used with WakeNet“, MultiNet nur Englisch und Chinesisch; ob ein Start per Taste ohne Aktivierungswort geht, klärt der Technikbericht zu Beginn von Phase 13 |
 | Antwort mit kindlicher Stimme („Gute Nacht“ müde, „Guten Morgen“ fröhlich) | 9/13 | Stimme braucht saubere Quelle (eigene Aufnahme oder lizenziertes lokales TTS) |
+| Ruhestrom senken (20–30 mA, Ziel ~5 mA), damit eine Ladung länger als einen Tag hält (gemessen 2026-11-04) | 8 | nur auf Gerät 2 (Nutzer, 2026-11-04): Verbraucher einzeln abschalten, je eine Nacht mit Akku-Log; keine Messung in der Akkuleitung ([power.md](power.md)) |
 | Englische Variante (Texte umschaltbar, Schrift mit den nötigen Zeichen) | später | Idee des Nutzers (2026-10-18); Texte dafür an einer Stelle sammeln, Schrift-Pipeline ([ADR 0017](adr/0017-schrift-pipeline.md)) kann weitere Zeichen erzeugen |
 | Zwei Kuboli über ein gemeinsames WLAN verbinden | 10 (entfällt vorerst) | widerspricht ADR 0007 (kein Netzwerk), bräuchte eigene Entscheidung |
 
