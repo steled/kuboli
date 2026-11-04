@@ -13,6 +13,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "power.h"
+#include "sdkconfig.h"
 
 static const char *TAG = "powerlog";
 
@@ -157,6 +158,25 @@ void powerlog_dump(void)
     fclose(f);
     ESP_LOGI("usbcmd", "OK LOG %u lines", n);
 }
+
+#if CONFIG_KUBOLI_DEV_COMMANDS
+void powerlog_clear(void)
+{
+    if (s_on) {
+        ESP_LOGW("usbcmd", "ERR LOG CLEAR while the log is on");
+        return;
+    }
+    if (!ensure_mounted()) {
+        ESP_LOGW("usbcmd", "ERR LOG CLEAR no TF card");
+        return;
+    }
+    if (unlink(POWERLOG_FILE) != 0 && access(POWERLOG_FILE, F_OK) == 0) {
+        ESP_LOGW("usbcmd", "ERR LOG CLEAR cannot delete");
+        return;
+    }
+    ESP_LOGI("usbcmd", "OK LOG CLEAR");
+}
+#endif
 
 bool powerlog_enabled(void)
 {

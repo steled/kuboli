@@ -270,6 +270,10 @@ static bool handle_dev(const char *line)
                  err == ESP_OK ? "OK" : "ERR", dcdc, ldo0, ldo1, pwm);
         return true;
     }
+    if (strcmp(line, "LOG CLEAR") == 0) { /* next discharge test starts with an empty file */
+        powerlog_clear();
+        return true;
+    }
     if (strcmp(line, "DEEP") == 0) { /* tests: deep sleep at the next check, once it is dark */
         power_deep_soon();
         ESP_LOGI(TAG, "OK DEEP");

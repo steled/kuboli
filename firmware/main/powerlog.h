@@ -18,5 +18,8 @@ const char *powerlog_status(void);
 /* Prints POWERLOG_FILE as log lines "usbcmd: LOG <line>" and "usbcmd: OK LOG <n> lines"
  * (mounts the card if needed). */
 void powerlog_dump(void);
+/* Deletes POWERLOG_FILE for the next test (developer build): "usbcmd: OK LOG CLEAR", refused
+ * while the log is on (the task may be writing). */
+void powerlog_clear(void);
 
 #endif
