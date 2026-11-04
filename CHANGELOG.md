@@ -5,7 +5,7 @@ Alle Änderungen nach [SemVer](https://semver.org/).
 ## [Unreleased]
 - Laufzeit gemessen (Gerät 1, v0.12.0): 20,8 h von 99 auf 18 %, ~39 mA im Mittel, also gut ein Tag pro Ladung; Vorlesetext sagt jetzt „etwa einen Tag“ statt „zwei bis drei Tage“. Uhr nach 24 h auf die Sekunde genau; freier Speicher mit TF-Karte gemessen ([power.md](docs/power.md), [hardware.md](docs/hardware.md)).
 - Gerät 1 läuft mit v0.13.0.
-- Neuer USB-Befehl `LOG CLEAR` (nur Entwickler-Build): löscht das Akku-Log `KUBOPWR.CSV` auf der TF-Karte vor dem nächsten Entladetest, solange das Log aus ist. Am Gerät 2 geprüft.
+- Neuer USB-Befehl `LOG CLEAR` (nur Entwickler-Build): löscht das Akku-Log `KUBOPWR.CSV` auf der TF-Karte vor dem nächsten Entladetest, solange das Log aus ist. Am Gerät 2 geprüft, auch die Ablehnung bei laufendem Log.
 
 ## [0.13.0] - 2026-11-04
 - Zähneputzen (Idee des Nutzers): Kuboli zeigt die Zähne jetzt, sobald die Zahnbürste vom Knopf gezogen wird, und so lange sie gehalten wird, nicht erst am Mund; geputzt wird weiterhin nur am Mund. Simulator-Test mit Gegenprobe.
