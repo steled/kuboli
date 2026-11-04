@@ -49,7 +49,7 @@ Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16
 
 ### Nacht
 - **Nachtruhe** (Standard 19:30–7:00): Kuboli schläft, der Bildschirm wird dunkel.
-- **Nachtlicht:** Die rechte Taste schaltet Mond und Sterne ein, in drei Helligkeiten. Der Mond wandert, nimmt ab und dimmt nach 30 Minuten aus.
+- **Nachtlicht:** Die rechte Taste schaltet Mond und Sterne ein, in drei Helligkeiten, auch am Tag; dann schläft Kuboli mit und wacht auf, wenn man es von Hand ausschaltet. Der Mond wandert, nimmt ab und dimmt nach 30 Minuten aus.
 
 ## Für Eltern
 - **Eltern-Menü:** drei Sekunden auf die obere Leiste drücken, auf Wunsch mit PIN. Darin:

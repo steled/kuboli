@@ -128,6 +128,7 @@ static struct {
     uint8_t nl_level;     /* night light: 0 off, 1..3 */
     bool nl_fading, nl_root_was_hidden, nl_changing, nl_shown;
     bool nl_forced;    /* power measurement: the night light by day (ui_debug_nightlight) */
+    bool nl_day;       /* lit outside the night rest by KEY3: Kuboli was put to bed */
     uint32_t nl_night; /* a number per night: where moon and stars sit (burn-in) */
     int64_t nl_start_utc, nl_shift_utc, nl_change_utc;
     uint8_t shift;
@@ -1491,7 +1492,7 @@ static void nl_off(const char *why, bool dark)
         return;
     }
     u.nl_level = 0;
-    u.nl_fading = u.nl_changing = u.nl_shown = u.nl_forced = false;
+    u.nl_fading = u.nl_changing = u.nl_shown = u.nl_forced = u.nl_day = false;
     lv_anim_delete(&u.nl_level, nl_brightness);
     ui_nightlight_hide();
     lv_obj_set_hidden(u.root, u.nl_root_was_hidden);
@@ -1566,7 +1567,7 @@ static void nl_tick(int64_t now)
         return;
     }
     const bool critical = u.batt_known && !u.battery.usb && u.battery.pct <= BATT_CRITICAL_PCT;
-    if ((!pet_is_night(&u.cfg, now) && !u.nl_forced) || critical) {
+    if ((!pet_is_night(&u.cfg, now) && !u.nl_forced && !u.nl_day) || critical) {
         nl_off(critical ? "nightlight off (battery)" : "nightlight off (morning)", true);
         return;
     }
@@ -1623,9 +1624,8 @@ static void nl_key(bool any_time)
         return;
     }
     const int64_t now = now_utc();
-    if (!u.nl_level && ((!pet_is_night(&u.cfg, now) && !any_time) || ui_parents_is_open() ||
-                        ui_pin_is_open() || u.alarm)) {
-        ui_input_activity(); /* by day, for the parents or the alarm: a key like any other */
+    if (!u.nl_level && (ui_parents_is_open() || ui_pin_is_open() || u.alarm)) {
+        ui_input_activity(); /* for the parents or the alarm: a key like any other */
         return;
     }
     bool panel_on = false;
@@ -1638,6 +1638,10 @@ static void nl_key(bool any_time)
         panel_on = true;
     }
     if (u.nl_level == 3) {
+        if (u.nl_day && !pet_is_night(&u.cfg, now)) {
+            ui_set_screen_on(true); /* switched off by day: Kuboli wakes and is seen again */
+            return;
+        }
         nl_off("nightlight off", true);
         return;
     }
@@ -1652,6 +1656,14 @@ static void nl_key(bool any_time)
         }
         u.nl_fading = u.nl_changing = u.nl_shown = false;
         u.nl_night = night;
+        /* also by day (user, 2026-11-04: "jederzeit"): Kuboli is put to bed, quietly */
+        u.nl_day = !pet_is_night(&u.cfg, now) && !any_time;
+        if (u.nl_day) {
+            pet_advance(&u.s, &u.cfg, now);
+            trace("action good night %s",
+                  result_name(pet_action(&u.s, &u.cfg, PET_ACTION_GOOD_NIGHT, now)));
+            saved();
+        }
         u.nl_root_was_hidden = lv_obj_is_hidden(u.root);
         lv_obj_set_hidden(u.root, true); /* nothing of Kuboli is drawn below the sky */
         lv_display_enable_invalidation(lv_display_get_default(), true);
@@ -2678,6 +2690,8 @@ void ui_set_screen_on(bool on)
     if (on == u.screen_on) {
         return;
     }
+    /* the night light lit by day and switched off by hand: Kuboli wakes (user, 2026-11-04) */
+    const bool wake = on && u.nl_level && u.nl_day && !pet_is_night(&u.cfg, now_utc());
     if (on) {
         nl_off("nightlight off", false); /* a key, the alarm, a warning: the screen as before */
     }
@@ -2706,6 +2720,9 @@ void ui_set_screen_on(bool on)
         brightness();
     } else if (u.p.set_brightness) {
         u.p.set_brightness(u.p.ctx, 0);
+    }
+    if (wake) {
+        do_action(PET_ACTION_GOOD_MORNING);
     }
 }
 

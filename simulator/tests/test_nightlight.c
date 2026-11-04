@@ -132,7 +132,7 @@ SIM_TEST(nightlight_shifts)
     shot("60c-nachtlicht-naechste-nacht");
 }
 
-/* another key ends it and wakes the screen as before; the day knows no night light */
+/* another key ends it and wakes the screen as before */
 SIM_TEST(nightlight_other_key_and_day)
 {
     asleep_at_night();
@@ -145,15 +145,86 @@ SIM_TEST(nightlight_other_key_and_day)
                sim_brightness() == UI_BRIGHTNESS_NIGHT,
            "another key: level %d, on %d, brightness %u", ui_nightlight_level(), sim_display_on(),
            (unsigned)sim_brightness());
+}
+
+/* by day too (user, 2026-11-04: "jederzeit"): KEY3 puts Kuboli to bed and lights the night
+ * light; switched off by hand (KEY3 past bright, or another key) Kuboli wakes and is seen again;
+ * after its 30 min it goes out and Kuboli sleeps on */
+static void awake_by_day(void)
+{
     at(SCENE_T0 + 3 * 3600); /* 11:00 */
     pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
     set_pet(&s);
     run_for(UI_SCREEN_TIMEOUT_MS + 2000);
     trace_clear();
+}
+
+SIM_TEST(nightlight_by_day)
+{
+    awake_by_day();
     ui_input_nightlight_key();
     run_for(1000);
-    EXPECT(ui_nightlight_level() == 0 && sim_display_on() && !traced("nightlight 1"),
+    EXPECT(ui_nightlight_level() == 1 && sim_display_on() && sim_brightness() == UI_NIGHTLIGHT_DIM,
            "KEY3 by day: level %d, on %d", ui_nightlight_level(), sim_display_on());
+    EXPECT(ui_pet_state()->asleep && ui_pet_state()->put_to_bed, "Kuboli is not asleep");
+    EXPECT(!traced("sound"), "the night light made a sound:\n%s", trace_text());
+    run_for(10 * 60 * 1000);
+    EXPECT(ui_nightlight_level() == 1, "by day it went out after 10 min (the morning rule)");
+    for (int i = 0; i < 3; i++) { /* medium, bright, off */
+        ui_input_nightlight_key();
+        run_for(1000);
+    }
+    EXPECT(ui_nightlight_level() == 0 && sim_display_on() && !ui_debug_root_hidden() &&
+               sim_brightness() != UI_NIGHTLIGHT_BRIGHT,
+           "off by hand: level %d, on %d, brightness %u", ui_nightlight_level(), sim_display_on(),
+           (unsigned)sim_brightness());
+    EXPECT(!ui_pet_state()->asleep, "switched off by hand, Kuboli sleeps on");
+    run_for(2000);
+    check_kuboli("woken by day", -1);
+}
+
+SIM_TEST(nightlight_by_day_other_key)
+{
+    awake_by_day();
+    ui_input_nightlight_key();
+    run_for(1000);
+    ui_input_activity(); /* PWR or BOOT */
+    run_for(2000);
+    EXPECT(ui_nightlight_level() == 0 && sim_display_on() && !ui_debug_root_hidden(),
+           "another key: level %d, on %d", ui_nightlight_level(), sim_display_on());
+    EXPECT(!ui_pet_state()->asleep, "another key by day, Kuboli sleeps on");
+}
+
+SIM_TEST(nightlight_by_day_runs_out)
+{
+    awake_by_day();
+    ui_input_nightlight_key();
+    run_for((UI_NIGHTLIGHT_MIN + 1) * 60 * 1000);
+    EXPECT(ui_nightlight_level() == 0 && !sim_display_on() && traced("nightlight off (time)"),
+           "not off after 30 min:\n%s", trace_text());
+    EXPECT(ui_pet_state()->asleep, "after its time Kuboli woke up");
+}
+
+/* lit by day and still on when the night rest begins: switched off it stays dark, Kuboli sleeps
+ * on (the night rest decides) */
+SIM_TEST(nightlight_by_day_into_the_night)
+{
+    at(SCENE_T0 + 11 * 3600 + 20 * 60); /* 19:20, the night rest begins at 19:30 */
+    pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
+    set_pet(&s);
+    run_for(UI_SCREEN_TIMEOUT_MS + 2000);
+    ui_input_nightlight_key();
+    run_for(15 * 60 * 1000); /* 19:35 */
+    EXPECT(ui_nightlight_level() == 1, "the night rest switched it off");
+    trace_clear();
+    for (int i = 0; i < 3; i++) {
+        ui_input_nightlight_key();
+        run_for(1000);
+    }
+    EXPECT(ui_nightlight_level() == 0 && !sim_display_on(), "off in the night rest: on %d",
+           sim_display_on());
+    EXPECT(ui_pet_state()->asleep && !traced("sound"), "Kuboli woke in the night rest:\n%s",
+           trace_text());
 }
 
 /* nothing else reaches it: taps, picking up, tilting, shaking */

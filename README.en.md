@@ -49,7 +49,7 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
 
 ### Night
 - **Night rest** (default 19:30–7:00): Kuboli sleeps and the screen goes dark.
-- **Night light:** the right button switches on the moon and stars, in three brightness levels. The moon wanders, wanes and fades out after 30 minutes.
+- **Night light:** the right button switches on the moon and stars, in three brightness levels, by day too; then Kuboli sleeps along and wakes when it is switched off by hand. The moon wanders, wanes and fades out after 30 minutes.
 
 ## For parents
 - **Parents' menu:** press the top bar for three seconds, optionally with a PIN. In it:
