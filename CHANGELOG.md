@@ -3,7 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
-- **Englisch wählbar** (Idee des Nutzers, Variante A): Im Eltern-Menü auf der Seite „Gerät“ gibt es die Zeile „Sprache“ mit „DE“ und „EN“. Die Wahl wirkt sofort, das Menü erscheint gleich in der neuen Sprache, und sie wird im Spielstand gespeichert (bisher reserviertes Byte, alte Spielstände bleiben deutsch). Der PIN-Hinweis auf dieser Seite steht jetzt in kleiner Schrift, damit alles passt. Tests für Speicherformat und Ablauf.
+- **Englisch wählbar** (Idee des Nutzers, Variante A): Im Eltern-Menü auf der Seite „Gerät“ gibt es die Zeile „Sprache“ mit „DE“ und „EN“. Die Wahl wirkt sofort, das Menü erscheint gleich in der neuen Sprache, und sie wird im Spielstand gespeichert (bisher reserviertes Byte, alte Spielstände bleiben deutsch). Der PIN-Hinweis auf dieser Seite steht jetzt in kleiner Schrift, damit alles passt. Tests für Speicherformat und Ablauf. Am zweiten Gerät geprüft: passt (Nutzer).
 - v0.13.0 ist bitgleich mit dem CI-Release (`tools/verify-release.sh`, Build aus einem frischen Klon; ein Git-Worktree taugt dafür nicht, [ADR 0022](docs/adr/0022-versionen-releases.md)).
 - Englische Variante, Schritt 2: englische Spalte in der Texttabelle, Test auf gleiche Platzhalter, Simulator-Lauf auf Englisch (`kuboli_sim --test --lang en`). Dabei gefunden: der Wochentag „We“ im Sternetagebuch brach um, behoben. Am Gerät weiter nur Deutsch.
 - Akkustecker geklärt: MX1.25, 2-polig (Waveshare-Seite des Boards, Beschriftung des mitgelieferten Akkus; [hardware.md](docs/hardware.md)).
