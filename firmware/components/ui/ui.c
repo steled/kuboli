@@ -255,6 +255,7 @@ static void update_offset(int64_t now)
 static void apply_settings(const ui_settings_t *st)
 {
     u.settings = *st;
+    txt_set_lang((txt_lang_t)st->lang);
     if (u.p.set_volume) {
         u.p.set_volume(u.p.ctx, st->volume);
     }
@@ -2105,6 +2106,28 @@ static void parents_pin_changed(bool on, uint16_t pin)
     }
 }
 
+/* The language (user, 2026-11-05): saved at once like the PIN; the menu is built again in the
+ * new language, back on the page "Gerät" (not from within the button's own event). */
+static void parents_open(void);
+
+static void parents_reopen_cb(void *arg)
+{
+    (void)arg;
+    ui_parents_close();
+    parents_open();
+    ui_parents_show_device();
+}
+
+static void parents_lang_changed(uint8_t lang)
+{
+    u.settings.lang = lang;
+    txt_set_lang((txt_lang_t)lang);
+    if (u.p.settings_changed) {
+        u.p.settings_changed(u.p.ctx, &u.settings);
+    }
+    lv_async_call(parents_reopen_cb, NULL);
+}
+
 /* ---- firmware update from the TF card (ADR 0021, user 2026-11-01) ---------------------- */
 
 static int update_files(ui_update_file_t *out, int max)
@@ -2180,7 +2203,8 @@ static void parents_open(void)
         .switch_now = update_switch,
     };
     ui_parents_open(now_utc(), &u.settings, &u.s, parents_done, parents_admin, parents_info,
-                    parents_volume, u.timer_end_utc, parents_timer, parents_pin_changed, &update);
+                    parents_volume, u.timer_end_utc, parents_timer, parents_pin_changed,
+                    parents_lang_changed, &update);
 }
 
 /* The PIN in front of the parents' menu (user, 2026-10-21): three wrong tries lock it for a

@@ -204,6 +204,8 @@ TXT(TXT_PIN_OFF, "PIN aus",
     "PIN off")
 TXT(TXT_PIN_SET, "PIN festlegen",
     "Set PIN")
+TXT(TXT_LANGUAGE, "Sprache",
+    "Language")
 TXT(TXT_PIN_FORGOT, "PIN vergessen? Kuboli per USB an den PC anschließen und tools/pin-reset.py ausführen.",
     "Forgot the PIN? Connect Kuboli to the PC via USB and run tools/pin-reset.py.")
 TXT(TXT_TIMER, "Timer",

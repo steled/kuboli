@@ -20,6 +20,8 @@
  *   116 grown u8, 3 reserved (payload 120; shorter payloads read 0: stage from the age)
  *   117 teeth_eve u8 (2026-10-24, was reserved: older saves read 0 = no evening yet)
  *   120 pin_on u8, reserved u8, pin u16 (payload 124; shorter payloads: no PIN)
+ *   121 lang u8 (2026-11-05, was reserved: older saves read 0 = German; an unknown value reads
+ *   as German too, so a later firmware's language never costs the game)
  *   124 day_sad_min u16, day_sad_needs u8 | 127 sad_run_min (bits 0-6), day_sad_long (bit 7)
  *   (2026-11-02, was reserved: older saves read 0) | 128 star diary, PET_DIARY_DAYS x 10:
  *   day i32, sad_min u16, flags, sad_needs, low_needs, reserved u8 (payload 198, 2026-10-29;
@@ -113,6 +115,7 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     p[116] = d->pet.grown;
     p[117] = d->pet.teeth_eve;
     p[120] = d->settings.pin_on ? 1 : 0;
+    p[121] = d->settings.lang;
     put16(p + 122, d->settings.pin);
     put16(p + 124, d->pet.day_sad_min);
     p[126] = d->pet.day_sad_needs;
@@ -231,6 +234,7 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
             return SAVE_INVALID;
         }
         d.settings.pin_on = p[120] == 1;
+        d.settings.lang = p[121] <= 1 ? p[121] : 0;
         d.settings.pin = get16(p + 122);
     }
     if (plen >= DIARY_OFF + DIARY_LEN * PET_DIARY_DAYS) {

@@ -274,7 +274,8 @@ static save_settings_t to_save(const ui_settings_t *s)
                                .night_end_min = s->night_end_min,
                                .volume = s->volume,
                                .pin_on = s->pin_on,
-                               .pin = s->pin};
+                               .pin = s->pin,
+                               .lang = s->lang};
     return o;
 }
 
@@ -286,7 +287,8 @@ static ui_settings_t from_save(const save_settings_t *s)
                              .night_end_min = s->night_end_min,
                              .volume = s->volume,
                              .pin_on = s->pin_on,
-                             .pin = s->pin};
+                             .pin = s->pin,
+                             .lang = s->lang};
     return o;
 }
 

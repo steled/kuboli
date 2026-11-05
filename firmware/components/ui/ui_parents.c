@@ -28,6 +28,7 @@ static struct {
     lv_timer_t *admin_timer; /* keeps the admin info current (e.g. battery log status) */
     ui_parents_timer_cb_t timer;
     void (*pin_changed)(bool on, uint16_t pin);
+    void (*lang_changed)(uint8_t lang);
     lv_obj_t *page6, *page7, *page8, *page9; /* 6 "Gerät", 8 update files, 9 when */
     ui_parents_update_t update;
     ui_update_file_t files[UI_UPDATE_FILES], chosen;
@@ -398,6 +399,15 @@ static void pin_off_cb(lv_event_t *e)
     device_page_show();
 }
 
+static void lang_cb(lv_event_t *e)
+{
+    const uint8_t lang = (uint8_t)(uintptr_t)lv_obj_get_user_data(lv_event_get_target_obj(e));
+    if (lang != p.settings.lang && p.lang_changed) {
+        p.settings.lang = lang;
+        p.lang_changed(lang); /* builds the menu again in that language */
+    }
+}
+
 static void pin_back_cb(lv_event_t *e)
 {
     (void)e;
@@ -611,8 +621,20 @@ static void device_page_show(void)
     if (p.update.tonight) {
         lv_obj_set_size(button(r, txt(TXT_UPDATE_CALL_OFF), UI_COLOR_NO, call_off_cb), 216, 56);
     }
-    wrapped(p.page6, p.settings.pin_on ? txt(TXT_PIN_ON_HINT) : txt(TXT_PIN_OFF_HINT),
-            UI_COLOR_MUTED);
+    /* the language (user, 2026-11-05: "DE" and "EN" are enough), the chosen one in colour */
+    r = row(p.page6, NULL);
+    lv_obj_t *lang = label(r, txt(TXT_LANGUAGE));
+    lv_obj_set_style_text_color(lang, lv_color_hex(UI_COLOR_MUTED), 0);
+    static const char *const k_code[TXT_LANG_COUNT] = {"DE", "EN"}; /* not translated */
+    for (int l = 0; l < TXT_LANG_COUNT; l++) {
+        const bool chosen = l == p.settings.lang;
+        lv_obj_t *b = button(r, k_code[l], chosen ? UI_COLOR_HYGIENE : UI_COLOR_MUTED, lang_cb);
+        lv_obj_set_size(b, 84, 48);
+        lv_obj_set_user_data(b, (void *)(uintptr_t)l);
+    }
+    lv_obj_t *pin_hint = wrapped(
+        p.page6, p.settings.pin_on ? txt(TXT_PIN_ON_HINT) : txt(TXT_PIN_OFF_HINT), UI_COLOR_MUTED);
+    lv_obj_set_style_text_font(pin_hint, &kuboli_font_14, 0); /* room for the language row */
     r = row(p.page6, NULL);
     if (p.settings.pin_on) {
         lv_obj_set_width(button(r, txt(TXT_PIN_CHANGE), UI_COLOR_HYGIENE, pin_new_cb), 170);
@@ -879,7 +901,8 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
                      ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume),
                      int64_t timer_end_utc, ui_parents_timer_cb_t timer,
-                     void (*pin_changed)(bool on, uint16_t pin), const ui_parents_update_t *update)
+                     void (*pin_changed)(bool on, uint16_t pin), void (*lang_changed)(uint8_t lang),
+                     const ui_parents_update_t *update)
 {
     if (p.panel) {
         return;
@@ -899,6 +922,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.update = update ? *update : (ui_parents_update_t){0};
     memcpy(p.diary, pet->diary, sizeof(p.diary));
     p.pin_changed = pin_changed;
+    p.lang_changed = lang_changed;
     p.timer = timer;
     p.now_utc = now_utc;
     p.timer_end_utc = timer_end_utc;
@@ -996,6 +1020,13 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     lv_obj_set_size(button(r, sym(LV_SYMBOL_BELL, txt(TXT_TIMER)), UI_COLOR_ENERGY, timer_page_cb),
                     142, 56);
     lv_obj_set_size(button(r, txt(TXT_RESET_BUTTON), UI_COLOR_NO, reset_ask_cb), 228, 56);
+}
+
+void ui_parents_show_device(void)
+{
+    if (p.panel) {
+        device_page_show();
+    }
 }
 
 bool ui_parents_is_open(void)

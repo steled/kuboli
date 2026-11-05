@@ -20,7 +20,7 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
 <p align="center"><img src="docs/images/kuboli-kostueme.png" width="840" alt="Kuboli as a baby with a birthday hat, witch hat, bishop's mitre, Santa hat, New Year's hat and bunny ears"><br>
 <em>Dressed up on special days: birthday, Halloween, St Nicholas, Christmas, New Year's Eve and Easter</em></p>
 
-*Images from the PC simulator; the user interface is German for now. On the device the display corners are rounded.*
+*Images from the PC simulator, in German; the user interface can be switched to English in the parents' menu. On the device the display corners are rounded.*
 
 ## What Kuboli does
 
@@ -57,7 +57,7 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
   - night rest and volume,
   - timer (1–120 minutes): Kuboli shows an alarm clock when the time is up,
   - star diary: the last seven days with the reason ("well cared for", "comforted", "tired at bedtime" …),
-  - "device": version, update from the TF card and PIN,
+  - "device": version, update from the TF card, language (German or English) and PIN,
   - "new Kuboli".
 - **Update from the TF card:** put the firmware file on the card, choose it in the parents' menu, then pick "now" or "tonight". Kuboli keeps everything it has lived through. If the new firmware does not start, the device goes back to the old one by itself ([ADR 0021](docs/adr/0021-updates.md), German).
 - **Battery:** the game and settings survive switching off and an empty battery. Kuboli says when it wants to be charged (with the percent left) and when it is full; while charging a battery at the top shows how full it is.

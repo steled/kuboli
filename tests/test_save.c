@@ -142,6 +142,7 @@ static save_data_t sample(int k)
     d.settings.volume = (uint8_t)(k % 101);
     d.settings.pin_on = (k & 1) != 0;
     d.settings.pin = (uint16_t)(k * 37 % 10000);
+    d.settings.lang = (uint8_t)(k & 1);
     d.saved_utc = 1792368000LL + k;
     return d;
 }
@@ -188,7 +189,8 @@ static bool same(const save_data_t *a, const save_data_t *b)
            a->settings.night_start_min == b->settings.night_start_min &&
            a->settings.night_end_min == b->settings.night_end_min &&
            a->settings.volume == b->settings.volume && a->settings.pin_on == b->settings.pin_on &&
-           a->settings.pin == b->settings.pin && a->saved_utc == b->saved_utc;
+           a->settings.pin == b->settings.pin && a->settings.lang == b->settings.lang &&
+           a->saved_utc == b->saved_utc;
 }
 
 /* Recomputes the CRC after a test changed header or payload bytes. */
@@ -532,6 +534,7 @@ static void test_save_fixtures(void)
         CHECK(got.pet.grown == want.pet.grown && got.pet.theme_day == want.pet.theme_day);
         CHECK(got.settings.night_start_min == want.settings.night_start_min &&
               got.settings.volume == want.settings.volume && !got.settings.pin_on);
+        CHECK(got.settings.lang == 0); /* German: every save before the language choice */
         CHECK(got.saved_utc == want.saved_utc);
         if (old[6] + (old[7] << 8) >= 198) { /* the star diary since v0.11.0 */
             CHECK(same_diary(&got.pet, &want.pet));
@@ -546,9 +549,29 @@ static void test_save_fixtures(void)
     }
 }
 
+/* The language (2026-11-05) sits in the byte after pin_on, reserved and 0 before: old saves are
+ * German. An unknown language (a later firmware's third one) is German too, not a lost game. */
+static void test_language(void)
+{
+    uint8_t buf[SAVE_RECORD_MAX];
+    save_data_t d = sample(1), out;
+    CHECK(d.settings.lang == 1);
+    const size_t len = save_encode(&d, 7, buf, sizeof(buf));
+    CHECK(buf[SAVE_HEADER_LEN + 121] == 1);
+    CHECK(save_decode(buf, len, &out, NULL) == SAVE_OK && out.settings.lang == 1);
+    buf[SAVE_HEADER_LEN + 121] = 0;
+    reseal(buf);
+    CHECK(save_decode(buf, len, &out, NULL) == SAVE_OK && out.settings.lang == 0);
+    buf[SAVE_HEADER_LEN + 121] = 7;
+    reseal(buf);
+    CHECK(save_decode(buf, len, &out, NULL) == SAVE_OK && out.settings.lang == 0);
+    CHECK(out.pet.age_s == d.pet.age_s && out.settings.pin == d.settings.pin);
+}
+
 void test_save(void)
 {
     test_save_fixtures();
+    test_language();
     test_format();
     test_slots();
     test_power_loss();

@@ -51,7 +51,10 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
                      ui_parents_done_cb_t done, ui_parents_admin_cb_t admin,
                      ui_parents_info_cb_t info, void (*volume_preview)(uint8_t volume),
                      int64_t timer_end_utc, ui_parents_timer_cb_t timer,
-                     void (*pin_changed)(bool on, uint16_t pin), const ui_parents_update_t *update);
+                     void (*pin_changed)(bool on, uint16_t pin), void (*lang_changed)(uint8_t lang),
+                     const ui_parents_update_t *update);
+/* the page "Gerät" at once (the menu built again after the language changed) */
+void ui_parents_show_device(void);
 bool ui_parents_is_open(void);
 /* closes the menu without saving (simulator scenes) */
 void ui_parents_close(void);

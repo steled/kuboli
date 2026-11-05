@@ -40,6 +40,7 @@ typedef struct {
     uint8_t volume; /* 0 (mute) .. 100 */
     bool pin_on;    /* the parents' menu asks for the PIN (user, 2026-10-21; off by default) */
     uint16_t pin;   /* 0 .. 9999 */
+    uint8_t lang;   /* txt_lang_t: 0 German, 1 English (user, 2026-11-05) */
 } ui_settings_t;
 
 #define UI_SETTINGS_DEFAULT                                                                        \
@@ -49,7 +50,8 @@ typedef struct {
      .night_end_min = 7 * 60,                                                                      \
      .volume = 60,                                                                                 \
      .pin_on = false,                                                                              \
-     .pin = 0}
+     .pin = 0,                                                                                     \
+     .lang = 0}
 
 typedef struct {
     void *ctx;

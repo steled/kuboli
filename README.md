@@ -57,7 +57,7 @@ Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16
   - Nachtruhe und Lautstärke,
   - Timer (1–120 Minuten): Kuboli meldet sich mit Wecker, wenn die Zeit um ist,
   - Stern-Tagebuch: die letzten sieben Tage mit Grund („gut versorgt“, „getröstet“, „müde beim Schlafen“ …),
-  - „Gerät“: Version, Update von der TF-Karte und PIN,
+  - „Gerät“: Version, Update von der TF-Karte, Sprache (Deutsch oder Englisch) und PIN,
   - „Neues Kuboli“.
 - **Update von der TF-Karte:** Firmware-Datei auf die Karte legen, im Eltern-Menü auswählen, dann „Jetzt“ oder „Heute Nacht“ wählen. Kuboli behält dabei alles, was es erlebt hat. Startet die neue Firmware nicht, kehrt das Gerät von selbst zur alten zurück ([ADR 0021](docs/adr/0021-updates.md)).
 - **Akku:** Spielstand und Einstellungen überstehen Ausschalten und leeren Akku. Kuboli sagt, wann es geladen werden möchte (mit den verbleibenden Prozent) und wann es voll ist; beim Laden zeigt oben eine Batterie den Füllstand.

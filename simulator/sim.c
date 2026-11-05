@@ -956,9 +956,15 @@ static const ui_settings_t k_test_settings = {.auto_dst = false,
                                               .night_end_min = 7 * 60,
                                               .volume = 60};
 
+static txt_lang_t s_lang = TXT_LANG_DE; /* --lang: the language of every boot's settings */
+
 void sim_boot(const ui_settings_t *settings, const pet_state_t *initial)
 {
-    ui_init(&sim_platform, settings ? settings : &k_test_settings, initial);
+    ui_settings_t st = settings ? *settings : k_test_settings;
+    if (s_lang != TXT_LANG_DE) {
+        st.lang = (uint8_t)s_lang;
+    }
+    ui_init(&sim_platform, &st, initial);
     ui_debug_blink(false); /* screenshots must not catch a blink */
 }
 
@@ -1055,7 +1061,8 @@ int sim_run_tests(int argc, char **argv)
         } else if (!strcmp(argv[i], "--no-golden")) {
             golden = false;
         } else if (!strcmp(argv[i], "--lang") && i + 1 < argc && !strcmp(argv[i + 1], "en")) {
-            txt_set_lang(TXT_LANG_EN); /* the forked tests inherit it */
+            s_lang = TXT_LANG_EN; /* the forked tests inherit it, sim_boot() applies it */
+            txt_set_lang(s_lang);
             golden = false;
             i++;
         } else if (!strcmp(argv[i], "--golden") && i + 1 < argc) {

@@ -29,6 +29,7 @@ typedef struct {
     uint8_t volume;           /* 0 .. 100 */
     bool pin_on;              /* the parents' menu asks for the PIN */
     uint16_t pin;             /* 0 .. 9999 */
+    uint8_t lang;             /* 0 German, 1 English (texts.h txt_lang_t); unknown: German */
 } save_settings_t;
 
 typedef struct {

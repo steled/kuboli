@@ -33,3 +33,6 @@ Phase 7 verlangt, dass Kuboli und die Einstellungen Neustarts, leere Akkus und F
 - Flash-Schreibvorgänge halten den Cache kurz an. Gespeichert wird deshalb bevorzugt bei ausgeschaltetem Bildschirm.
 
 **Erweiterung 2026-11-02:** Byte 127 der Nutzdaten (bisher reserviert) hält `sad_run_min` (Bit 0–6, höchstens 120) und `day_sad_long` (Bit 7) für die Regel „Trösten zählt“ (ADR 0015). Ältere Spielstände lesen dort 0; die Länge bleibt 198 Byte.
+
+## Nachtrag 2026-11-05: Sprache im reservierten Byte
+Byte 121 (bisher reserviert, immer 0) hält die Sprache der Oberfläche: 0 Deutsch, 1 Englisch ([ADR 0005](0005-sprache-i18n.md)). Die Nutzlast bleibt 198 Byte, keine neue Formatversion. Abweichend von den übrigen Feldern führt ein unbekannter Wert nicht zu `SAVE_INVALID`, sondern gilt als Deutsch: Eine spätere Firmware mit einer dritten Sprache soll nach einem Zurückspielen nicht den Spielstand kosten.
