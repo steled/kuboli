@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Konsolenmeldung `i2s_channel_disable … not been enabled yet` geklärt: harmlos, kommt aus esp_codec_dev beim Öffnen des Audios vor dem ersten Ton und zeigt, dass der Kanal in der Pause wirklich aus ist ([backlog.md](docs/backlog.md)).
 - Laufzeit gemessen (Gerät 1, v0.12.0): 20,8 h von 99 auf 18 %, ~39 mA im Mittel, also gut ein Tag pro Ladung; Vorlesetext sagt jetzt „etwa einen Tag“ statt „zwei bis drei Tage“. Uhr nach 24 h auf die Sekunde genau; freier Speicher mit TF-Karte gemessen ([power.md](docs/power.md), [hardware.md](docs/hardware.md)).
 - Gerät 1 läuft mit v0.13.0.
 - Vergleichsmessung Ruhestrom auf Gerät 2: im Tiefschlaf ~40 % mehr Verbrauch als Gerät 1 bei gleicher Firmware; die Ladestandsanzeige springt zwischen ~3,79 und ~3,67 V (auf beiden Geräten), Vergleiche deshalb über die Spannung ([power.md](docs/power.md)).
