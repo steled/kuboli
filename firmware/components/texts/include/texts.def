@@ -1,144 +1,276 @@
-/* The text table (texts.h): TXT(id, German). Grouped by where the text is shown. */
+/* The text table (texts.h): TXT(id, German, English). Grouped by where the text is shown. */
 
 /* update check of a file on the TF card (fwupdate.c) */
-TXT(TXT_FWU_OK, "passt")
-TXT(TXT_FWU_NOT_FIRMWARE, "keine Firmware")
-TXT(TXT_FWU_WRONG_CHIP, "für ein anderes Gerät")
-TXT(TXT_FWU_WRONG_PROJECT, "keine Kuboli-Firmware")
-TXT(TXT_FWU_BAD_VERSION, "Version unbekannt")
-TXT(TXT_FWU_NOT_NEWER, "nicht neuer")
-TXT(TXT_FWU_TOO_BIG, "zu groß")
+TXT(TXT_FWU_OK, "passt",
+    "OK")
+TXT(TXT_FWU_NOT_FIRMWARE, "keine Firmware",
+    "not a firmware")
+TXT(TXT_FWU_WRONG_CHIP, "für ein anderes Gerät",
+    "for another device")
+TXT(TXT_FWU_WRONG_PROJECT, "keine Kuboli-Firmware",
+    "not a Kuboli firmware")
+TXT(TXT_FWU_BAD_VERSION, "Version unbekannt",
+    "unknown version")
+TXT(TXT_FWU_NOT_NEWER, "nicht neuer",
+    "not newer")
+TXT(TXT_FWU_TOO_BIG, "zu groß",
+    "too big")
 
 /* update from the TF card: results and reasons (main/update.c, parents' menu) */
-TXT(TXT_UPDATE_DONE, "Update auf %s eingespielt%s")
-TXT(TXT_UPDATE_ROLLED_BACK, "Update auf %s fehlgeschlagen, %s läuft weiter")
-TXT(TXT_UPDATE_UNREADABLE, "Datei nicht lesbar")
-TXT(TXT_UPDATE_NO_MATCH, "Datei passt nicht")
-TXT(TXT_UPDATE_SLOT, "Fach nicht bereit")
-TXT(TXT_UPDATE_CARD_PULLED, "Karte gezogen oder Datei zu kurz")
-TXT(TXT_UPDATE_WRITE, "Schreiben fehlgeschlagen")
-TXT(TXT_UPDATE_DAMAGED, "Datei beschädigt")
-TXT(TXT_UPDATE_VERIFY, "Prüfung fehlgeschlagen")
-TXT(TXT_UPDATE_COPY_FAILED, "Kopieren fehlgeschlagen: %s%s")
-TXT(TXT_UPDATE_NO_MEMORY, "kein Speicher")
-TXT(TXT_UPDATE_NOT_READY, "Update nicht mehr bereit%s%s")
-TXT(TXT_UPDATE_SWITCH_FAILED, "Umschalten fehlgeschlagen: %s%s")
+TXT(TXT_UPDATE_DONE, "Update auf %s eingespielt%s",
+    "Updated to %s%s")
+TXT(TXT_UPDATE_ROLLED_BACK, "Update auf %s fehlgeschlagen, %s läuft weiter",
+    "Update to %s failed, %s keeps running")
+TXT(TXT_UPDATE_UNREADABLE, "Datei nicht lesbar",
+    "File not readable")
+TXT(TXT_UPDATE_NO_MATCH, "Datei passt nicht",
+    "File does not fit")
+TXT(TXT_UPDATE_SLOT, "Fach nicht bereit",
+    "Slot not ready")
+TXT(TXT_UPDATE_CARD_PULLED, "Karte gezogen oder Datei zu kurz",
+    "Card pulled or file too short")
+TXT(TXT_UPDATE_WRITE, "Schreiben fehlgeschlagen",
+    "Writing failed")
+TXT(TXT_UPDATE_DAMAGED, "Datei beschädigt",
+    "File damaged")
+TXT(TXT_UPDATE_VERIFY, "Prüfung fehlgeschlagen",
+    "Check failed")
+TXT(TXT_UPDATE_COPY_FAILED, "Kopieren fehlgeschlagen: %s%s",
+    "Copying failed: %s%s")
+TXT(TXT_UPDATE_NO_MEMORY, "kein Speicher",
+    "out of memory")
+TXT(TXT_UPDATE_NOT_READY, "Update nicht mehr bereit%s%s",
+    "Update no longer ready%s%s")
+TXT(TXT_UPDATE_SWITCH_FAILED, "Umschalten fehlgeschlagen: %s%s",
+    "Switching failed: %s%s")
 
 /* children's menu: themes (ui_kids.c) */
-TXT(TXT_THEME_PRICE, "Dafür brauchst du %d Sterne.")
-TXT(TXT_THEME_NEW_TOMORROW, "Neu! Anziehen geht morgen.")
-TXT(TXT_THEME_TOMORROW, "Erst morgen wieder!")
-TXT(TXT_THEME_CHOSEN, "Schick!")
+TXT(TXT_THEME_PRICE, "Dafür brauchst du %d Sterne.",
+    "You need %d stars for that.")
+TXT(TXT_THEME_NEW_TOMORROW, "Neu! Anziehen geht morgen.",
+    "New! You can wear it tomorrow.")
+TXT(TXT_THEME_TOMORROW, "Erst morgen wieder!",
+    "Not again until tomorrow!")
+TXT(TXT_THEME_CHOSEN, "Schick!",
+    "Looks great!")
 
 /* admin page: the pet's state (ui.c; the rest of the admin page stays German, main.c) */
-TXT(TXT_ADMIN_STATUS, "%sSatt %u%%  Energie %u%%  Spaß %u%%  Sauber %u%%\nStimmung %s, %s, %d Tage%s\n"
-                      "Sterne %u (+%u)  LVGL %u/%u KB, Spitze %u KB")
+TXT(TXT_ADMIN_STATUS,
+    "%sSatt %u%%  Energie %u%%  Spaß %u%%  Sauber %u%%\nStimmung %s, %s, %d Tage%s\n"
+    "Sterne %u (+%u)  LVGL %u/%u KB, Spitze %u KB",
+    "%sFed %u%%  Energy %u%%  Fun %u%%  Clean %u%%\nMood %s, %s, %d days%s\n"
+    "Stars %u (+%u)  LVGL %u/%u KB, peak %u KB")
 
 /* speech bubbles and the PIN pad (ui.c) */
-TXT(TXT_ADMIN_PUT_TO_BED, ", ins Bett gebracht")
-TXT(TXT_BATTERY_LOW, "Ich brauche Strom!\nNoch %u %%")
-TXT(TXT_BATTERY_FULL, "Ich bin voll!\nDas Kabel darf ab.")
-TXT(TXT_BATTERY_THANKS, "Danke, ich lade!")
-TXT(TXT_BATTERY_CRITICAL, "Ich brauche ganz\ndringend Strom!\nNoch %u %%")
-TXT(TXT_PLAYED_ENOUGH, "Puh! Jetzt muss ich\nmich ausruhen.")
-TXT(TXT_ASLEEP_MOON, "Pssst, ich schlafe.\nTipp auf den Mond.")
-TXT(TXT_MUST_REST, "Ich muss mich\nausruhen.")
-TXT(TXT_ASLEEP, "Pssst, ich schlafe.")
-TXT(TXT_BRUSH_ME, "Putz mir die Zähne!")
-TXT(TXT_HELLO, "Hallo, ich bin\nKuboli!")
-TXT(TXT_BIRTHDAY_AGE, "Hurra! Heute bin ich\n%d %s alt!")
-TXT(TXT_WEEK, "Woche")
-TXT(TXT_WEEKS, "Wochen")
-TXT(TXT_BIRTHDAY_YEARS, "Heute ist mein\n%d. Geburtstag!")
-TXT(TXT_MONTH, "Monat")
-TXT(TXT_MONTHS, "Monate")
-TXT(TXT_TIME_UP, "Die Zeit ist um!")
-TXT(TXT_TIMER_OFF, "Timer aus!")
-TXT(TXT_GROWN_UP, "Jetzt bin ich groß!")
-TXT(TXT_GREW, "Ich bin gewachsen!")
-TXT(TXT_GROWING, "Ich glaube, ich wachse!")
-TXT(TXT_STAR_FOR_YOU, "Ein Stern für dich!")
-TXT(TXT_PIN_PROMPT, "Bitte die PIN fürs Eltern-Menü eingeben.")
-TXT(TXT_PIN, "PIN")
-TXT(TXT_PIN_LOCKED_WAIT, "Dreimal falsch. Noch %u s warten.")
-TXT(TXT_PIN_LOCKED, "Gesperrt")
-TXT(TXT_PIN_WRONG, "Falsche PIN. Noch %u %s.")
-TXT(TXT_PIN_TRY, "Versuch")
-TXT(TXT_PIN_TRIES, "Versuche")
+TXT(TXT_ADMIN_PUT_TO_BED, ", ins Bett gebracht",
+    ", put to bed")
+TXT(TXT_BATTERY_LOW, "Ich brauche Strom!\nNoch %u %%",
+    "I need power!\n%u %% left")
+TXT(TXT_BATTERY_FULL, "Ich bin voll!\nDas Kabel darf ab.",
+    "I'm full!\nYou can unplug me.")
+TXT(TXT_BATTERY_THANKS, "Danke, ich lade!",
+    "Thanks, I'm charging!")
+TXT(TXT_BATTERY_CRITICAL, "Ich brauche ganz\ndringend Strom!\nNoch %u %%",
+    "I really need\npower now!\n%u %% left")
+TXT(TXT_PLAYED_ENOUGH, "Puh! Jetzt muss ich\nmich ausruhen.",
+    "Phew! Now I need\nto rest.")
+TXT(TXT_ASLEEP_MOON, "Pssst, ich schlafe.\nTipp auf den Mond.",
+    "Shhh, I'm sleeping.\nTap the moon.")
+TXT(TXT_MUST_REST, "Ich muss mich\nausruhen.",
+    "I need\nto rest.")
+TXT(TXT_ASLEEP, "Pssst, ich schlafe.",
+    "Shhh, I'm sleeping.")
+TXT(TXT_BRUSH_ME, "Putz mir die Zähne!",
+    "Brush my teeth!")
+TXT(TXT_HELLO, "Hallo, ich bin\nKuboli!",
+    "Hello, I'm\nKuboli!")
+TXT(TXT_BIRTHDAY_AGE, "Hurra! Heute bin ich\n%d %s alt!",
+    "Hooray! Today I'm\n%d %s old!")
+TXT(TXT_WEEK, "Woche",
+    "week")
+TXT(TXT_WEEKS, "Wochen",
+    "weeks")
+TXT(TXT_BIRTHDAY_YEARS, "Heute ist mein\n%d. Geburtstag!",
+    "It's my birthday!\nI'm %d today!")
+TXT(TXT_MONTH, "Monat",
+    "month")
+TXT(TXT_MONTHS, "Monate",
+    "months")
+TXT(TXT_TIME_UP, "Die Zeit ist um!",
+    "Time's up!")
+TXT(TXT_TIMER_OFF, "Timer aus!",
+    "Timer off!")
+TXT(TXT_GROWN_UP, "Jetzt bin ich groß!",
+    "Now I'm all grown up!")
+TXT(TXT_GREW, "Ich bin gewachsen!",
+    "I've grown!")
+TXT(TXT_GROWING, "Ich glaube, ich wachse!",
+    "I think I'm growing!")
+TXT(TXT_STAR_FOR_YOU, "Ein Stern für dich!",
+    "A star for you!")
+TXT(TXT_PIN_PROMPT, "Bitte die PIN fürs Eltern-Menü eingeben.",
+    "Please enter the PIN for the parents' menu.")
+TXT(TXT_PIN, "PIN",
+    "PIN")
+TXT(TXT_PIN_LOCKED_WAIT, "Dreimal falsch. Noch %u s warten.",
+    "Wrong three times. Wait %u s.")
+TXT(TXT_PIN_LOCKED, "Gesperrt",
+    "Locked")
+TXT(TXT_PIN_WRONG, "Falsche PIN. Noch %u %s.",
+    "Wrong PIN. %u %s left.")
+TXT(TXT_PIN_TRY, "Versuch",
+    "try")
+TXT(TXT_PIN_TRIES, "Versuche",
+    "tries")
 
 /* parents' menu (ui_parents.c) */
-TXT(TXT_ADMIN, "Admin")
-TXT(TXT_ADMIN_NEEDS_LOW, "Bedürfn. 25 %")
-TXT(TXT_ADMIN_PLUS_HOUR, "+1 Stunde")
-TXT(TXT_ADMIN_PLUS_DAY, "+1 Tag Alter")
-TXT(TXT_ADMIN_POWER_LOG, "Akku-Log")
-TXT(TXT_ADMIN_POWER_SAVE, "Stromsparen")
-TXT(TXT_ADMIN_STAR, "+1 Stern")
-TXT(TXT_PARENTS, "Eltern")
-TXT(TXT_VOLUME_OFF, "Ton aus")
-TXT(TXT_VOLUME, "Ton %d")
-TXT(TXT_RESET_ASK, "Neues Kuboli?\nDas jetzige Kuboli und sein Alter werden gelöscht. Das lässt sich nicht rückgängig machen.")
-TXT(TXT_NO, "Nein")
-TXT(TXT_RESET_YES, "Ja, neu")
-TXT(TXT_PIN_MISMATCH, "Die beiden Eingaben waren verschieden. Bitte neu eingeben.")
-TXT(TXT_PIN_NEW, "Neue PIN")
-TXT(TXT_PIN_REPEAT, "PIN wiederholen")
-TXT(TXT_PIN_WEAK, "Leicht zu erraten (wie 1234, 1111, Jahreszahl). Übernehmen: wiederholen, ändern: abbrechen.")
-TXT(TXT_PIN_CONFIRM, "Zur Bestätigung noch einmal eingeben.")
-TXT(TXT_PIN_NEW_HINT, "4 Ziffern. Ohne PIN öffnet sich das Menü weiter per 3 s Halten.")
-TXT(TXT_UPDATE_PREPARING, "Wird vorbereitet … %d %%")
-TXT(TXT_UPDATE_KEEP_CARD, "Bitte die Karte jetzt nicht herausziehen.")
-TXT(TXT_UPDATE_ASK, "%s einspielen?")
-TXT(TXT_UPDATE_RESTART_HINT, "Kuboli startet danach neu und behält seinen Spielstand. Bei „Jetzt“ ist der Bildschirm etwa eine Minute dunkel.")
-TXT(TXT_UPDATE_TONIGHT, "Heute Nacht")
-TXT(TXT_UPDATE_NOW, "Jetzt")
-TXT(TXT_CANCEL, "Abbrechen")
-TXT(TXT_UPDATE, "Update")
-TXT(TXT_DEVICE, "Gerät")
-TXT(TXT_UPDATE_NO_CARD, "Keine TF-Karte gefunden.")
-TXT(TXT_UPDATE_NO_FILE, "Keine Firmware-Datei (*.BIN) auf der Karte.")
-TXT(TXT_BACK, "Zurück")
-TXT(TXT_FIRMWARE, "Firmware %s")
-TXT(TXT_UPDATE_TONIGHT_SET, "Heute Nacht: %s. Die Karte darf raus.")
-TXT(TXT_UPDATE_BUTTON, "Update …")
-TXT(TXT_UPDATE_CALL_OFF, "Nicht einspielen")
-TXT(TXT_PIN_ON_HINT, "PIN an: Nach dem Halten fragt Kuboli nach ihr.")
-TXT(TXT_PIN_OFF_HINT, "PIN aus: Das Menü öffnet sich nach 3 s Halten.")
-TXT(TXT_PIN_CHANGE, "PIN ändern")
-TXT(TXT_PIN_OFF, "PIN aus")
-TXT(TXT_PIN_SET, "PIN festlegen")
-TXT(TXT_PIN_FORGOT, "PIN vergessen? Kuboli per USB an den PC anschließen und tools/pin-reset.py ausführen.")
-TXT(TXT_TIMER, "Timer")
-TXT(TXT_TIMER_LEFT, "Läuft noch %d min")
-TXT(TXT_STOP, "Stopp")
-TXT(TXT_TIMER_AFTER, "Kuboli meldet sich nach")
-TXT(TXT_MINUTES, "%d min")
-TXT(TXT_START, "Start")
-TXT(TXT_MON, "Mo")
-TXT(TXT_TUE, "Di")
-TXT(TXT_WED, "Mi")
-TXT(TXT_THU, "Do")
-TXT(TXT_FRI, "Fr")
-TXT(TXT_SAT, "Sa")
-TXT(TXT_SUN, "So")
-TXT(TXT_DIARY_COMFORTED, "getröstet (%02u:%02u)")
-TXT(TXT_DIARY_CARED, "gut versorgt")
-TXT(TXT_DIARY_STARS_WAITING, "%d Sterne warteten schon")
-TXT(TXT_DIARY_UNCARED, "nicht versorgt")
-TXT(TXT_DIARY_SAD, "traurig ab %02u:%02u")
-TXT(TXT_DIARY_TIRED, "müde beim Schlafen")
-TXT(TXT_DIARY_LOW, "knapp zur Nacht")
-TXT(TXT_DIARY_TITLE, "Sterne der letzten Tage")
-TXT(TXT_DIARY_EMPTY, "Noch keine Einträge. Kuboli schreibt jeden Abend zu Beginn der Nachtruhe eine Zeile.")
-TXT(TXT_PARENTS_TITLE, "Eltern – Kuboli %d Tage, %s")
-TXT(TXT_STAGE_BABY, "Baby")
-TXT(TXT_STAGE_CHILD, "Kind")
-TXT(TXT_STAGE_ADULT, "groß")
-TXT(TXT_DATE_TIME, "Datum und Uhrzeit")
-TXT(TXT_DATE_TIME_HINT, "Tag · Monat · Jahr    Std : Min")
-TXT(TXT_NEXT, "Weiter")
-TXT(TXT_AUTO_DST, "Sommerzeit automatisch")
-TXT(TXT_NIGHT_REST, "Nachtruhe von – bis")
-TXT(TXT_CLOCK, "Uhr")
-TXT(TXT_SAVE, "Speichern")
-TXT(TXT_RESET_BUTTON, "Neues Kuboli …")
+TXT(TXT_ADMIN, "Admin",
+    "Admin")
+TXT(TXT_ADMIN_NEEDS_LOW, "Bedürfn. 25 %",
+    "Needs 25 %")
+TXT(TXT_ADMIN_PLUS_HOUR, "+1 Stunde",
+    "+1 hour")
+TXT(TXT_ADMIN_PLUS_DAY, "+1 Tag Alter",
+    "+1 day age")
+TXT(TXT_ADMIN_POWER_LOG, "Akku-Log",
+    "Battery log")
+TXT(TXT_ADMIN_POWER_SAVE, "Stromsparen",
+    "Power saving")
+TXT(TXT_ADMIN_STAR, "+1 Stern",
+    "+1 star")
+TXT(TXT_PARENTS, "Eltern",
+    "Parents")
+TXT(TXT_VOLUME_OFF, "Ton aus",
+    "Sound off")
+TXT(TXT_VOLUME, "Ton %d",
+    "Sound %d")
+TXT(TXT_RESET_ASK, "Neues Kuboli?\nDas jetzige Kuboli und sein Alter werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "New Kuboli?\nThe current Kuboli and its age will be deleted. This cannot be undone.")
+TXT(TXT_NO, "Nein",
+    "No")
+TXT(TXT_RESET_YES, "Ja, neu",
+    "Yes, new")
+TXT(TXT_PIN_MISMATCH, "Die beiden Eingaben waren verschieden. Bitte neu eingeben.",
+    "The two entries were different. Please enter it again.")
+TXT(TXT_PIN_NEW, "Neue PIN",
+    "New PIN")
+TXT(TXT_PIN_REPEAT, "PIN wiederholen",
+    "Repeat PIN")
+TXT(TXT_PIN_WEAK, "Leicht zu erraten (wie 1234, 1111, Jahreszahl). Übernehmen: wiederholen, ändern: abbrechen.",
+    "Easy to guess (like 1234, 1111, a year). Keep it: repeat it, change it: cancel.")
+TXT(TXT_PIN_CONFIRM, "Zur Bestätigung noch einmal eingeben.",
+    "Enter it once more to confirm.")
+TXT(TXT_PIN_NEW_HINT, "4 Ziffern. Ohne PIN öffnet sich das Menü weiter per 3 s Halten.",
+    "4 digits. Without a PIN the menu still opens by holding for 3 s.")
+TXT(TXT_UPDATE_PREPARING, "Wird vorbereitet … %d %%",
+    "Preparing … %d %%")
+TXT(TXT_UPDATE_KEEP_CARD, "Bitte die Karte jetzt nicht herausziehen.",
+    "Please do not pull out the card now.")
+TXT(TXT_UPDATE_ASK, "%s einspielen?",
+    "Install %s?")
+TXT(TXT_UPDATE_RESTART_HINT, "Kuboli startet danach neu und behält seinen Spielstand. Bei „Jetzt“ ist der Bildschirm etwa eine Minute dunkel.",
+    "Kuboli then restarts and keeps its progress. With “Now” the screen stays dark for about a minute.")
+TXT(TXT_UPDATE_TONIGHT, "Heute Nacht",
+    "Tonight")
+TXT(TXT_UPDATE_NOW, "Jetzt",
+    "Now")
+TXT(TXT_CANCEL, "Abbrechen",
+    "Cancel")
+TXT(TXT_UPDATE, "Update",
+    "Update")
+TXT(TXT_DEVICE, "Gerät",
+    "Device")
+TXT(TXT_UPDATE_NO_CARD, "Keine TF-Karte gefunden.",
+    "No TF card found.")
+TXT(TXT_UPDATE_NO_FILE, "Keine Firmware-Datei (*.BIN) auf der Karte.",
+    "No firmware file (*.BIN) on the card.")
+TXT(TXT_BACK, "Zurück",
+    "Back")
+TXT(TXT_FIRMWARE, "Firmware %s",
+    "Firmware %s")
+TXT(TXT_UPDATE_TONIGHT_SET, "Heute Nacht: %s. Die Karte darf raus.",
+    "Tonight: %s. You can remove the card.")
+TXT(TXT_UPDATE_BUTTON, "Update …",
+    "Update …")
+TXT(TXT_UPDATE_CALL_OFF, "Nicht einspielen",
+    "Don't install")
+TXT(TXT_PIN_ON_HINT, "PIN an: Nach dem Halten fragt Kuboli nach ihr.",
+    "PIN on: after holding, Kuboli asks for it.")
+TXT(TXT_PIN_OFF_HINT, "PIN aus: Das Menü öffnet sich nach 3 s Halten.",
+    "PIN off: the menu opens after holding for 3 s.")
+TXT(TXT_PIN_CHANGE, "PIN ändern",
+    "Change PIN")
+TXT(TXT_PIN_OFF, "PIN aus",
+    "PIN off")
+TXT(TXT_PIN_SET, "PIN festlegen",
+    "Set PIN")
+TXT(TXT_PIN_FORGOT, "PIN vergessen? Kuboli per USB an den PC anschließen und tools/pin-reset.py ausführen.",
+    "Forgot the PIN? Connect Kuboli to the PC via USB and run tools/pin-reset.py.")
+TXT(TXT_TIMER, "Timer",
+    "Timer")
+TXT(TXT_TIMER_LEFT, "Läuft noch %d min",
+    "%d min left")
+TXT(TXT_STOP, "Stopp",
+    "Stop")
+TXT(TXT_TIMER_AFTER, "Kuboli meldet sich nach",
+    "Kuboli calls you after")
+TXT(TXT_MINUTES, "%d min",
+    "%d min")
+TXT(TXT_START, "Start",
+    "Start")
+TXT(TXT_MON, "Mo",
+    "Mo")
+TXT(TXT_TUE, "Di",
+    "Tu")
+TXT(TXT_WED, "Mi",
+    "We")
+TXT(TXT_THU, "Do",
+    "Th")
+TXT(TXT_FRI, "Fr",
+    "Fr")
+TXT(TXT_SAT, "Sa",
+    "Sa")
+TXT(TXT_SUN, "So",
+    "Su")
+TXT(TXT_DIARY_COMFORTED, "getröstet (%02u:%02u)",
+    "comforted (%02u:%02u)")
+TXT(TXT_DIARY_CARED, "gut versorgt",
+    "well cared for")
+TXT(TXT_DIARY_STARS_WAITING, "%d Sterne warteten schon",
+    "%d stars were waiting")
+TXT(TXT_DIARY_UNCARED, "nicht versorgt",
+    "not cared for")
+TXT(TXT_DIARY_SAD, "traurig ab %02u:%02u",
+    "sad from %02u:%02u")
+TXT(TXT_DIARY_TIRED, "müde beim Schlafen",
+    "tired at bedtime")
+TXT(TXT_DIARY_LOW, "knapp zur Nacht",
+    "low at bedtime")
+TXT(TXT_DIARY_TITLE, "Sterne der letzten Tage",
+    "Stars of the last days")
+TXT(TXT_DIARY_EMPTY, "Noch keine Einträge. Kuboli schreibt jeden Abend zu Beginn der Nachtruhe eine Zeile.",
+    "No entries yet. Kuboli writes one line every evening at bedtime.")
+TXT(TXT_PARENTS_TITLE, "Eltern – Kuboli %d Tage, %s",
+    "Parents – Kuboli %d days, %s")
+TXT(TXT_STAGE_BABY, "Baby",
+    "baby")
+TXT(TXT_STAGE_CHILD, "Kind",
+    "child")
+TXT(TXT_STAGE_ADULT, "groß",
+    "grown-up")
+TXT(TXT_DATE_TIME, "Datum und Uhrzeit",
+    "Date and time")
+TXT(TXT_DATE_TIME_HINT, "Tag · Monat · Jahr    Std : Min",
+    "Day · Month · Year    Hr : Min")
+TXT(TXT_NEXT, "Weiter",
+    "Next")
+TXT(TXT_AUTO_DST, "Sommerzeit automatisch",
+    "Summer time automatic")
+TXT(TXT_NIGHT_REST, "Nachtruhe von – bis",
+    "Bedtime from – to")
+TXT(TXT_CLOCK, "Uhr",
+    "Clock")
+TXT(TXT_SAVE, "Speichern",
+    "Save")
+TXT(TXT_RESET_BUTTON, "Neues Kuboli …",
+    "New Kuboli …")

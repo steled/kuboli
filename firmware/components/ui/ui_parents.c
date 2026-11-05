@@ -805,7 +805,8 @@ static void diary_row(lv_obj_t *parent, const pet_diary_day_t *e)
     lv_obj_set_height(r, 40);
     lv_obj_set_style_pad_column(r, 4, 0);
     lv_obj_t *day = label(r, txt(k_wday[((e->day % 7) + 10) % 7])); /* 1970-01-01 was a Thursday */
-    lv_obj_set_width(day, 40);
+    lv_obj_set_width(day, LV_SIZE_CONTENT); /* at least 40 px; "We" is wider (English) */
+    lv_obj_set_style_min_width(day, 40, 0);
     lv_obj_set_style_text_color(day, lv_color_hex(UI_COLOR_MUTED), 0);
     const bool star = (e->flags & PET_DIARY_STAR) != 0;
     icon(r, &icon_star_24, star ? UI_COLOR_BODY_TOP : UI_COLOR_LINE);

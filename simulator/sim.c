@@ -15,6 +15,7 @@
 
 #include "png_write.h"
 #include "sim_check.h"
+#include "texts.h"
 
 #ifdef KUBOLI_SIM_COVERAGE
 void __gcov_dump(void); /* the test processes end with _exit(): write the counters first */
@@ -663,15 +664,44 @@ static lv_obj_t *find_in(lv_obj_t *o, const char *text)
     return NULL;
 }
 
-lv_obj_t *find_text(const char *text)
+/* The tests name texts in German; in an English run (--lang en) a text from the table, also
+ * after a symbol ("<symbol> Zurück"), is looked up in English. Texts built with numbers stay. */
+static const char *in_lang(const char *text)
+{
+    if (txt_lang() == TXT_LANG_DE) {
+        return text;
+    }
+    static char out[160];
+    const char *rest = text;
+    size_t prefix = 0;
+    if ((unsigned char)text[0] >= 0xE0 && strlen(text) > 4 && text[3] == ' ') {
+        prefix = 4; /* an LVGL symbol (3 bytes UTF-8) and a space */
+        rest = text + 4;
+    }
+    for (int id = 0; id < TXT_COUNT; id++) {
+        if (strcmp(txt_in(TXT_LANG_DE, (txt_t)id), rest) == 0) {
+            snprintf(out, sizeof(out), "%.*s%s", (int)prefix, text, txt((txt_t)id));
+            return out;
+        }
+    }
+    return text;
+}
+
+static lv_obj_t *find_shown(const char *text)
 {
     lv_obj_t *f = find_in(lv_layer_top(), text);
     return f ? f : find_in(lv_screen_active(), text);
 }
 
+lv_obj_t *find_text(const char *text)
+{
+    return find_shown(in_lang(text));
+}
+
 bool tap_text(const char *text)
 {
-    lv_obj_t *l = find_text(text);
+    text = in_lang(text);
+    lv_obj_t *l = find_shown(text);
     if (!l) {
         sim_fail(__FILE__, __LINE__, "nothing shows '%s' to tap", text);
         return false;
@@ -1003,8 +1033,9 @@ static void dump(FILE *f)
     }
 }
 
-/* kuboli_sim --test [-j N] [-v] [--out DIR] [NAME...]: runs the tests whose names contain one
- * of NAME (all without), each in its own process, N at a time */
+/* kuboli_sim --test [-j N] [-v] [--out DIR] [--lang en] [NAME...]: runs the tests whose names
+ * contain one of NAME (all without), each in its own process, N at a time. --lang en: in English
+ * (no golden check; tests that expect German texts fail, the layout checks are what counts) */
 int sim_run_tests(int argc, char **argv)
 {
     int jobs = (int)sysconf(_SC_NPROCESSORS_ONLN);
@@ -1023,6 +1054,10 @@ int sim_run_tests(int argc, char **argv)
             update = true;
         } else if (!strcmp(argv[i], "--no-golden")) {
             golden = false;
+        } else if (!strcmp(argv[i], "--lang") && i + 1 < argc && !strcmp(argv[i + 1], "en")) {
+            txt_set_lang(TXT_LANG_EN); /* the forked tests inherit it */
+            golden = false;
+            i++;
         } else if (!strcmp(argv[i], "--golden") && i + 1 < argc) {
             golden_path = argv[++i];
         } else if (!strcmp(argv[i], "--out") && i + 1 < argc) {

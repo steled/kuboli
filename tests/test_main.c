@@ -166,6 +166,7 @@ int main(void)
     test_save();
     test_selftest();
     test_fwupdate();
+    test_texts();
     test_props();
     test_games();
     test_timeutil();

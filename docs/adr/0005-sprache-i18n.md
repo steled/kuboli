@@ -22,3 +22,10 @@ Bis hierhin standen die Texte verstreut im Code (~200 Stück in `ui/*.c`, dazu U
 - **Wächter:** `tools/check-texts.py` findet Text-Literale in `ui/*.c`, `fwupdate.c` und `main/update.c` außerhalb der Tabelle; Trace- und Log-Zeilen sowie mit dem Kommentar „not shown“ markierte Namen zählen nicht. Tests mit Gegenproben in `tools/tests/test-check-texts.sh` (Host-Test-Job). Während des Umzugs stehen noch nicht umgezogene Dateien auf einer Liste im Skript, die am Ende leer ist.
 - **Nachweis, dass sich nichts ändert:** Die Simulator-Bilder bleiben pixelgleich; die Simulator-Tests erwarten weiter die deutschen Texte.
 - Verworfen: gettext-artige Schlüssel (der deutsche Satz als Schlüssel): Tippfehler fallen erst zur Laufzeit auf, Textvergleiche zur Laufzeit.
+
+## Nachtrag 2026-11-05 (2): englische Spalte
+- `texts.def` hat je Text eine deutsche und eine englische Spalte (`TXT(id, de, en)`); `txt_set_lang()` schaltet um, Standard Deutsch. Noch ohne Wahl im Eltern-Menü.
+- **Test** `tests/test_texts.c`: jede Sprache hat jeden Text (nicht leer), mit denselben Platzhaltern in derselben Reihenfolge; Gegenproben (vertauschte Platzhalter, leerer Text) schlagen an.
+- **Simulator auf Englisch:** `kuboli_sim --test --lang en` lässt alle Tests auf Englisch laufen (ohne Bildvergleich). Die Suchfunktionen der Tests übersetzen deutsche Texte aus der Tabelle, so erreichen die Tests auch tiefe Seiten. Gefunden und behoben: der Wochentag „We“ im Sternetagebuch brach um (Breite jetzt mindestens 40 px statt genau 40). Übrig bleiben nur Tests, die zusammengesetzte deutsche Texte erwarten (z. B. „Falsche PIN. Noch 2 Versuche.“); Layout-Prüfungen schlagen auf Englisch nicht an.
+- Übersetzung: kindgerecht und kurz; Zahlen mit Ordinalzahl umformuliert („Heute ist mein 3. Geburtstag!“ → „It's my birthday! I'm 3 today!“).
+- Kosten: App +3 KB (1.630.976 B), statisches RAM unverändert (die Tabellen liegen im Flash).
