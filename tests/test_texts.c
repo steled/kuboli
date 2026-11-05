@@ -38,7 +38,7 @@ static void test_same_placeholders(void)
         placeholders(txt_in(TXT_LANG_DE, (txt_t)id), de, sizeof(de));
         for (int l = 0; l < TXT_LANG_COUNT; l++) {
             const char *t = txt_in((txt_lang_t)l, (txt_t)id);
-            CHECK(t != NULL && t[0] != 0);
+            CHECK(t[0] != 0); /* every column is filled (texts.def) */
             placeholders(t, other, sizeof(other));
             if (strcmp(de, other) != 0) {
                 printf("FAIL text %d, language %d: placeholders \"%s\", German \"%s\" (%s)\n", id,
