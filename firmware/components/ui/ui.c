@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "assets/ui_icons.h"
+#include "texts.h"
 #include "timeutil.h"
 #include "ui_games.h"
 #include "ui_kids.h"
@@ -508,12 +509,12 @@ static void battery_note(void)
         u.batt_low_pending = false;
         u.batt_said_utc = now;
         char text[40]; /* with the percent left (user, 2026-11-03) */
-        snprintf(text, sizeof text, "Ich brauche Strom!\nNoch %u %%", (unsigned)u.battery.pct);
+        snprintf(text, sizeof text, txt(TXT_BATTERY_LOW), (unsigned)u.battery.pct);
         say_battery(text, u.battery.pct, false);
     } else if (u.batt_full_pending || (u.battery.usb && u.battery.full && due)) {
         u.batt_full_pending = false;
         u.batt_said_utc = now;
-        say_battery("Ich bin voll!\nDas Kabel darf ab.", 100, false);
+        say_battery(txt(TXT_BATTERY_FULL), 100, false);
     }
 }
 
@@ -535,7 +536,7 @@ void ui_set_battery(const ui_battery_t *b)
     }
     if (!first && b->usb && !old.usb) {
         ui_set_screen_on(true); /* plugging in shows the screen (user, 2026-10-18) */
-        say_battery("Danke, ich lade!", b->pct, true);
+        say_battery(txt(TXT_BATTERY_THANKS), b->pct, true);
         u.batt_said_utc = now_utc();
         if (b->full) {
             u.batt_full_pending = true; /* not over the thanks: "full" on the next screen-on */
@@ -619,8 +620,7 @@ static void battery_critical(int64_t now)
     sound(UI_SOUND_CALL);
     ui_kuboli_react(UI_REACT_YAWN);
     char text[48]; /* with the percent left (user, 2026-11-03) */
-    snprintf(text, sizeof text, "Ich brauche ganz\ndringend Strom!\nNoch %u %%",
-             (unsigned)u.battery.pct);
+    snprintf(text, sizeof text, txt(TXT_BATTERY_CRITICAL), (unsigned)u.battery.pct);
     say_battery(text, u.battery.pct, false);
 }
 
@@ -631,6 +631,7 @@ const ui_battery_t *ui_battery(void)
 
 static const char *action_name(pet_action_t a)
 {
+    /* not shown: trace names */
     static const char *const k_name[PET_ACTION_COUNT] = {
         "feed",       "play",       "wash",         "pet",   "shake",
         "shake hard", "good night", "good morning", "brush", "hatch"};
@@ -640,6 +641,7 @@ static const char *action_name(pet_action_t a)
 /* "ok", "full", "tired", "night", "resting", "invalid", ..., "napping" */
 static const char *result_name(pet_result_t r)
 {
+    /* not shown: trace names */
     static const char *const k_name[] = {"ok",      "full",     "tired",    "night",  "resting",
                                          "invalid", "no stars", "tomorrow", "napping"};
     return (size_t)r < sizeof(k_name) / sizeof(k_name[0]) ? k_name[r] : "?";
@@ -666,15 +668,14 @@ static void do_action(pet_action_t a)
         }
         sound(a == PET_ACTION_PET ? UI_SOUND_HAPPY : UI_SOUND_OK);
         if (a == PET_ACTION_PLAY && pet_play_resting(&u.s, now)) {
-            say("Puh! Jetzt muss ich\nmich ausruhen.", &icon_ball_64, UI_COLOR_FUN, 1500);
+            say(txt(TXT_PLAYED_ENOUGH), &icon_ball_64, UI_COLOR_FUN, 1500);
             sound_later(UI_SOUND_SAD, 1500); /* after the play reaction */
         }
     } else if (r == PET_RESULT_NAPPING) { /* no head shaking and no sound: it sleeps on */
-        say_icon("Pssst, ich schlafe.\nTipp auf den Mond.", &icon_moon_64, UI_COLOR_ENERGY, 0,
-                 false);
+        say_icon(txt(TXT_ASLEEP_MOON), &icon_moon_64, UI_COLOR_ENERGY, 0, false);
     } else if (r == PET_RESULT_RESTING) {
         ui_kuboli_react(UI_REACT_YAWN);
-        say("Ich muss mich\nausruhen.", &icon_ball_64, UI_COLOR_FUN, 0);
+        say(txt(TXT_MUST_REST), &icon_ball_64, UI_COLOR_FUN, 0);
         sound(UI_SOUND_SAD);
     } else {
         ui_kuboli_react(UI_REACT_NO);
@@ -842,7 +843,7 @@ static void drag_end(lv_obj_t *btn, bool used)
                 ui_kuboli_react(UI_REACT_WASH);
                 sound(UI_SOUND_OK);
             } else if (r == PET_RESULT_NAPPING) {
-                say_icon("Pssst, ich schlafe.", &icon_moon_64, UI_COLOR_ENERGY, 0, false);
+                say_icon(txt(TXT_ASLEEP), &icon_moon_64, UI_COLOR_ENERGY, 0, false);
             } else {
                 ui_kuboli_react(UI_REACT_NO);
                 sound(UI_SOUND_NO);
@@ -1045,7 +1046,7 @@ static void btn_cb(lv_event_t *e)
             break;
         }
         if (u.teeth_shown && !u.s.asleep && !u.night) { /* brushing needs the brush at the mouth */
-            say_icon("Putz mir die Zähne!", &icon_toothbrush_64, UI_COLOR_HYGIENE, 0, false);
+            say_icon(txt(TXT_BRUSH_ME), &icon_toothbrush_64, UI_COLOR_HYGIENE, 0, false);
             ui_kuboli_react(UI_REACT_WIGGLE);
             break;
         }
@@ -1106,7 +1107,7 @@ static void unwrapped_cb(void)
     refresh();
     ui_kuboli_debug_next_greeting(0); /* a clear wave hello, not a random greeting (user) */
     ui_kuboli_react(UI_REACT_GREET);
-    say_icon("Hallo, ich bin\nKuboli!", NULL, 0, 0, false); /* introduces itself (user) */
+    say_icon(txt(TXT_HELLO), NULL, 0, 0, false); /* introduces itself (user) */
     lv_timer_t *t = lv_timer_create(hatch_alone_end_cb, HATCH_ALONE_MS, NULL);
     lv_timer_set_repeat_count(t, 1);
 }
@@ -1351,13 +1352,13 @@ static void birthday_tick(int64_t now)
         u.birthday_said = today;
         static char text[48];
         if (months < 0) {
-            snprintf(text, sizeof(text), "Hurra! Heute bin ich\n%d %s alt!", -months,
-                     months == -1 ? "Woche" : "Wochen");
+            snprintf(text, sizeof(text), txt(TXT_BIRTHDAY_AGE), -months,
+                     months == -1 ? txt(TXT_WEEK) : txt(TXT_WEEKS));
         } else if (months >= 12) {
-            snprintf(text, sizeof(text), "Heute ist mein\n%d. Geburtstag!", months / 12);
+            snprintf(text, sizeof(text), txt(TXT_BIRTHDAY_YEARS), months / 12);
         } else {
-            snprintf(text, sizeof(text), "Hurra! Heute bin ich\n%d %s alt!", months,
-                     months == 1 ? "Monat" : "Monate");
+            snprintf(text, sizeof(text), txt(TXT_BIRTHDAY_AGE), months,
+                     months == 1 ? txt(TXT_MONTH) : txt(TXT_MONTHS));
         }
         say_icon(text, &icon_partyhat_64, UI_COLOR_HEART, 0, false);
         sound(UI_SOUND_HAPPY);
@@ -1405,7 +1406,7 @@ static void ring(void)
         u.p.play_sound(u.p.ctx, UI_SOUND_ALARM); /* parents set it: also during night rest */
     }
     ui_kuboli_react(UI_REACT_ALARM);
-    say_icon("Die Zeit ist um!", &icon_alarm_64, UI_COLOR_ENERGY, 0, false);
+    say_icon(txt(TXT_TIME_UP), &icon_alarm_64, UI_COLOR_ENERGY, 0, false);
     if (u.speech_timer) { /* the note stays until the alarm is switched off (user) */
         lv_timer_delete(u.speech_timer);
         u.speech_timer = NULL;
@@ -1437,7 +1438,7 @@ static void alarm_off(void)
     timer_stop();
     ui_kuboli_react(UI_REACT_PET);
     sound(UI_SOUND_HAPPY);
-    say_icon("Timer aus!", &icon_alarm_64, UI_COLOR_ENERGY, 0, true); /* crossed-out clock */
+    say_icon(txt(TXT_TIMER_OFF), &icon_alarm_64, UI_COLOR_ENERGY, 0, true); /* crossed-out clock */
 }
 
 bool ui_timer_active(void)
@@ -1871,16 +1872,14 @@ static void parents_info(char *buf, size_t len)
     const int64_t now = now_utc();
     lv_mem_monitor_t mon; /* LVGL's own heap: 64 KB on the board (menus, layers) */
     lv_mem_monitor(&mon);
-    snprintf(buf + o, len - o,
-             "%sSatt %u%%  Energie %u%%  Spaß %u%%  Sauber %u%%\nStimmung %s, %s, %d Tage%s\n"
-             "Sterne %u (+%u)  LVGL %u/%u KB, Spitze %u KB",
-             o ? "\n" : "", pet_need_percent(&u.s, PET_NEED_SATIETY),
-             pet_need_percent(&u.s, PET_NEED_ENERGY), pet_need_percent(&u.s, PET_NEED_FUN),
-             pet_need_percent(&u.s, PET_NEED_HYGIENE), pet_mood_name(pet_mood(&u.s, now)),
-             pet_stage_name(pet_stage(&u.s)), (int)(u.s.age_s / 86400),
-             u.s.put_to_bed ? ", ins Bett gebracht" : "", (unsigned)u.s.stars,
-             (unsigned)u.s.star_pending, (unsigned)((mon.total_size - mon.free_size) / 1024),
-             (unsigned)(mon.total_size / 1024), (unsigned)(mon.max_used / 1024));
+    snprintf(buf + o, len - o, txt(TXT_ADMIN_STATUS), o ? "\n" : "",
+             pet_need_percent(&u.s, PET_NEED_SATIETY), pet_need_percent(&u.s, PET_NEED_ENERGY),
+             pet_need_percent(&u.s, PET_NEED_FUN), pet_need_percent(&u.s, PET_NEED_HYGIENE),
+             pet_mood_name(pet_mood(&u.s, now)), pet_stage_name(pet_stage(&u.s)),
+             (int)(u.s.age_s / 86400), u.s.put_to_bed ? txt(TXT_ADMIN_PUT_TO_BED) : "",
+             (unsigned)u.s.stars, (unsigned)u.s.star_pending,
+             (unsigned)((mon.total_size - mon.free_size) / 1024), (unsigned)(mon.total_size / 1024),
+             (unsigned)(mon.max_used / 1024));
 }
 
 /* Volume preview while the slider moves; "cancel" restores the saved value. */
@@ -2020,7 +2019,7 @@ static void grow_step(void)
     if (pet_grow(&u.s, &u.cfg, now) == PET_RESULT_OK) {
         saved();
         refresh(); /* the new stage: Kuboli takes its new size */
-        say_icon(pet_stage(&u.s) == PET_STAGE_ADULT ? "Jetzt bin ich groß!" : "Ich bin gewachsen!",
+        say_icon(pet_stage(&u.s) == PET_STAGE_ADULT ? txt(TXT_GROWN_UP) : txt(TXT_GREW),
                  &icon_partyhat_64, UI_COLOR_HEART, 600, false);
         sound_later(UI_SOUND_HAPPY, 600);
     }
@@ -2038,7 +2037,7 @@ static void grow_say_cb(lv_timer_t *t)
 {
     (void)t;
     if (ui_kuboli_growing()) {
-        say_icon("Ich glaube, ich wachse!", &icon_partyhat_64, UI_COLOR_HEART, 0, false);
+        say_icon(txt(TXT_GROWING), &icon_partyhat_64, UI_COLOR_HEART, 0, false);
         sound(UI_SOUND_HAPPY);
     }
 }
@@ -2093,7 +2092,7 @@ static void claim_tick(void)
     lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
     lv_anim_set_path_cb(&a, lv_anim_path_ease_in_out);
     lv_anim_start(&a);
-    say_icon("Ein Stern für dich!", &icon_star_64, UI_COLOR_ENERGY, 0, false);
+    say_icon(txt(TXT_STAR_FOR_YOU), &icon_star_64, UI_COLOR_ENERGY, 0, false);
     sound(UI_SOUND_STAR);
 }
 
@@ -2189,7 +2188,7 @@ static void parents_open(void)
  * wrong PIN looked like nothing happened): tries left, shaking dots, a countdown. */
 #define PIN_TRIES 3
 #define PIN_LOCK_S 60
-#define PIN_PROMPT "Bitte die PIN fürs Eltern-Menü eingeben."
+#define PIN_PROMPT txt(TXT_PIN_PROMPT)
 
 static uint32_t pin_lock_left_s(void)
 {
@@ -2210,13 +2209,13 @@ static void pin_lock_show(void)
     const uint32_t left = pin_lock_left_s();
     if (left == 0) {
         ui_pin_set_locked(false);
-        ui_pin_retry("PIN", PIN_PROMPT, UI_COLOR_MUTED);
+        ui_pin_retry(txt(TXT_PIN), PIN_PROMPT, UI_COLOR_MUTED);
         trace("pin unlocked");
         return;
     }
     char hint[64];
-    snprintf(hint, sizeof(hint), "Dreimal falsch. Noch %u s warten.", (unsigned)left);
-    ui_pin_retry("Gesperrt", hint, UI_COLOR_NO);
+    snprintf(hint, sizeof(hint), txt(TXT_PIN_LOCKED_WAIT), (unsigned)left);
+    ui_pin_retry(txt(TXT_PIN_LOCKED), hint, UI_COLOR_NO);
     ui_pin_set_locked(true);
 }
 
@@ -2265,8 +2264,8 @@ static void pin_entered(int pin)
     const unsigned left = PIN_TRIES - u.pin_tries;
     trace("pin wrong %u", (unsigned)u.pin_tries);
     char hint[64];
-    snprintf(hint, sizeof(hint), "Falsche PIN. Noch %u %s.", left,
-             left == 1 ? "Versuch" : "Versuche");
+    snprintf(hint, sizeof(hint), txt(TXT_PIN_WRONG), left,
+             left == 1 ? txt(TXT_PIN_TRY) : txt(TXT_PIN_TRIES));
     ui_pin_retry(NULL, hint, UI_COLOR_NO);
 }
 
@@ -2278,7 +2277,7 @@ static void parents_request(void)
     }
     lv_obj_set_hidden(u.root, true);
     trace("pin asked");
-    ui_pin_open("PIN", PIN_PROMPT, pin_entered);
+    ui_pin_open(txt(TXT_PIN), PIN_PROMPT, pin_entered);
     if (pin_lock_left_s() > 0) {
         pin_lock_watch();
     }
@@ -2747,6 +2746,7 @@ bool ui_screen_is_on(void)
 
 const char *ui_view(void)
 {
+    /* not shown: names for the board self-test (SCREEN?) */
     return ui_pin_is_open()       ? "pin"
            : ui_parents_is_open() ? "parents"
            : ui_kids_is_open()    ? "kids"

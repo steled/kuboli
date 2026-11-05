@@ -34,6 +34,13 @@ src comment '/* says "Hallo" */ x = 1; // "Tschüss"'
 check "texts in comments pass" 0 "$(run "$work/comment.c")"
 src marked '    "feed", "play", /* not shown: trace names */'
 check "a line marked not shown passes" 0 "$(run "$work/marked.c")"
+printf '%s\n' '/* not shown: trace names */' 'static const char *const k_name[] = {"feed", "play",' \
+    '    "good night", "brush"};' 'say("Hallo", NULL);' >"$work/block.c"
+check "a marked statement passes over several lines, the next is checked" 1 "$(run "$work/block.c")"
+printf '%s\n' 'x = a ? "pin" /* not shown */' '    : "home";' >"$work/expr.c"
+check "a marked expression passes up to its end" 0 "$(run "$work/expr.c")"
+src nloff 'nl_off("nightlight off (time)", true);'
+check "the night light's trace line passes" 0 "$(run "$work/nloff.c")"
 src format 'lv_label_set_text_fmt(l, "%d %%", n);'
 check "placeholders alone are no text" 0 "$(run "$work/format.c")"
 check "the firmware's shown code passes" 0 "$(run)"

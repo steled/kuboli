@@ -4,8 +4,9 @@ firmware/components/texts/texts.def. This finds text literals elsewhere in the s
 
     check-texts.py [FILE ...]     default: the files below; exit 1 with a list of findings
 
-A literal with two letters in a row counts as text, unless its line is a trace or log line, a
-file, task or storage name, or carries the comment "not shown" (names only the console sees).
+A literal with two letters in a row counts as text, unless its line is a trace or log line or a
+file, task or storage name. A comment "not shown" exempts its statement, up to the next ";"
+(names only the console sees, also tables and expressions over several lines).
 The admin page and the diagnosis screen (firmware/main) stay German and are not checked.
 """
 import pathlib
@@ -18,27 +19,33 @@ FILES = sorted((ROOT / "firmware/components/ui").glob("*.c")) + [
     ROOT / "firmware/main/update.c",
 ]
 # moving to the table file by file (2026-11-05); empty once all are done
-PENDING = {"ui.c", "ui_parents.c"}
+PENDING = {"ui_parents.c"}
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 TEXT = re.compile(r"[A-Za-zÄÖÜäöüß]{2}")
 NOT_TEXT = re.compile(
-    r"\btrace\(|ESP_LOG[A-Z]|LV_LOG|#include|\bTAG\b|#define (NVS_NS|KEY_)|fopen\(|strcasecmp\(|"
-    r"xTaskCreate\(|not shown"
+    r"\b(trace|nl_off)\(|ESP_LOG[A-Z]|LV_LOG|#include|\bTAG\b|#define (NVS_NS|KEY_)|fopen\(|"
+    r"strcasecmp\(|xTaskCreate\("
 )
+MARK = "not shown"
 
 
 def strip_comments(text):
     """Comments out, line breaks kept (so line numbers stay); "not shown" stays visible."""
     def keep(m):
         c = m.group(0)
-        mark = " not shown " if "not shown" in c else ""
+        mark = f" {MARK} " if MARK in c else ""
         return mark + "\n" * c.count("\n")
     return re.sub(r"/\*.*?\*/|//[^\n]*", keep, text, flags=re.S)
 
 
 def findings(path):
     lines = strip_comments(path.read_text(encoding="utf-8")).split("\n")
+    exempt = False  # inside a statement marked "not shown"
     for no, line in enumerate(lines, 1):
+        exempt = exempt or MARK in line
+        if exempt:
+            exempt = ";" not in line.split(MARK, 1)[-1] if MARK in line else ";" not in line
+            continue
         if NOT_TEXT.search(line):
             continue
         for m in LITERAL.finditer(line):
