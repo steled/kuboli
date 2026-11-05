@@ -100,6 +100,8 @@ jobs:
       - run: tools/tests/test-readme-facts.sh
       # the board self-test's reading of the board's answer (ADR 0019 step 9)
       - run: tools/tests/test-selftest.sh
+      # every shown text from the text table (ADR 0005): the guard and the firmware's code
+      - run: tools/tests/test-check-texts.sh
       - run: tools/readme-facts.py --check tools/firmware-facts.txt README.md README.en.md
 
   fuzz:

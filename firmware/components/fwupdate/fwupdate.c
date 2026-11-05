@@ -3,6 +3,8 @@
 #include <stdbool.h>
 #include <string.h>
 
+#include "texts.h"
+
 /* ESP-IDF app image (esp_image_format.h, esp_app_desc.h): image header with the chip id, the
  * first segment header, then the app description */
 #define IMAGE_MAGIC 0xE9
@@ -18,19 +20,19 @@ const char *fwu_result_text(fwu_result_t r)
 {
     switch (r) {
     case FWU_OK:
-        return "passt";
+        return txt(TXT_FWU_OK);
     case FWU_NOT_FIRMWARE:
-        return "keine Firmware";
+        return txt(TXT_FWU_NOT_FIRMWARE);
     case FWU_WRONG_CHIP:
-        return "für ein anderes Gerät";
+        return txt(TXT_FWU_WRONG_CHIP);
     case FWU_WRONG_PROJECT:
-        return "keine Kuboli-Firmware";
+        return txt(TXT_FWU_WRONG_PROJECT);
     case FWU_BAD_VERSION:
-        return "Version unbekannt";
+        return txt(TXT_FWU_BAD_VERSION);
     case FWU_NOT_NEWER:
-        return "nicht neuer";
+        return txt(TXT_FWU_NOT_NEWER);
     case FWU_TOO_BIG:
-        return "zu groß";
+        return txt(TXT_FWU_TOO_BIG);
     }
     return "?";
 }
@@ -76,7 +78,7 @@ static bool parse(const char *s, long v[4])
             return false;
         }
     }
-    if (strcmp(p, "-dirty") == 0) {
+    if (strcmp(p, "-dirty") == 0) { /* not shown */
         p += 6;
     }
     return *p == 0;
@@ -121,7 +123,7 @@ fwu_result_t fwu_check(const uint8_t *head, size_t n, uint32_t file_size, uint32
     }
     char project[NAME_LEN + 1];
     field(head, PROJECT_AT, project);
-    if (strcmp(project, "kuboli") != 0) {
+    if (strcmp(project, "kuboli") != 0) { /* not shown */
         return FWU_WRONG_PROJECT;
     }
     field(head, VERSION_AT, version);

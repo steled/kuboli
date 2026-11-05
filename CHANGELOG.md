@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Englische Variante, Schritt 1 (Idee des Nutzers): Die Texte ziehen in eine Tabelle (`firmware/components/texts/texts.def`, [ADR 0005](docs/adr/0005-sprache-i18n.md)); ein Wächter (`tools/check-texts.py`) findet Texte außerhalb davon. Begonnen mit den Meldungen der Update-Prüfung.
 - LVGL-Speicher: Gerät 1 kam auf 80 der 90 KB; die zwei Zeichen-Threads können je einen Zwischenpuffer für halbtransparente Teile gleichzeitig belegen. Puffer jetzt 16 statt 24 KB (Zeichnen nicht langsamer, Selbsttest auf Gerät 2), und der Simulator prüft nach jedem Test, dass auch ein zweiter Puffer noch Platz hat (vorher schlugen 7 Tests an) ([ADR 0013](docs/adr/0013-display-touch-treiber.md)).
 - Konsolenmeldung `i2s_channel_disable … not been enabled yet` geklärt: harmlos, kommt aus esp_codec_dev beim Öffnen des Audios vor dem ersten Ton und zeigt, dass der Kanal in der Pause wirklich aus ist ([backlog.md](docs/backlog.md)).
 - Laufzeit gemessen (Gerät 1, v0.12.0): 20,8 h von 99 auf 18 %, ~39 mA im Mittel, also gut ein Tag pro Ladung; Vorlesetext sagt jetzt „etwa einen Tag“ statt „zwei bis drei Tage“. Uhr nach 24 h auf die Sekunde genau; freier Speicher mit TF-Karte gemessen ([power.md](docs/power.md), [hardware.md](docs/hardware.md)).

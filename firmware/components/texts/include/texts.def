@@ -1,0 +1,10 @@
+/* The text table (texts.h): TXT(id, German). Grouped by where the text is shown. */
+
+/* update check of a file on the TF card (fwupdate.c) */
+TXT(TXT_FWU_OK, "passt")
+TXT(TXT_FWU_NOT_FIRMWARE, "keine Firmware")
+TXT(TXT_FWU_WRONG_CHIP, "für ein anderes Gerät")
+TXT(TXT_FWU_WRONG_PROJECT, "keine Kuboli-Firmware")
+TXT(TXT_FWU_BAD_VERSION, "Version unbekannt")
+TXT(TXT_FWU_NOT_NEWER, "nicht neuer")
+TXT(TXT_FWU_TOO_BIG, "zu groß")

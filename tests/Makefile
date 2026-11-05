@@ -2,8 +2,8 @@ CC ?= gcc
 COMP := ../firmware/components
 CFLAGS := -std=c11 -g -O1 -Wall -Wextra -Werror -fsanitize=address,undefined \
           -fno-sanitize-recover=all -I$(COMP)/pet_core/include -I$(COMP)/pet_core -I$(COMP)/storage/include \
-          -I$(COMP)/gesture/include -I$(COMP)/timeutil/include -I$(COMP)/minigame/include -I$(COMP)/selftest/include -I$(COMP)/fwupdate/include
-SRCS := test_main.c test_pet.c test_save.c save_sample.c test_props.c test_games.c test_selftest.c $(COMP)/selftest/selftest.c test_fwupdate.c $(COMP)/fwupdate/fwupdate.c $(COMP)/minigame/hide.c $(COMP)/minigame/ball.c $(COMP)/minigame/catch.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c \
+          -I$(COMP)/gesture/include -I$(COMP)/timeutil/include -I$(COMP)/minigame/include -I$(COMP)/selftest/include -I$(COMP)/fwupdate/include -I$(COMP)/texts/include
+SRCS := test_main.c test_pet.c test_save.c save_sample.c test_props.c test_games.c test_selftest.c $(COMP)/selftest/selftest.c test_fwupdate.c $(COMP)/fwupdate/fwupdate.c $(COMP)/texts/texts.c $(COMP)/minigame/hide.c $(COMP)/minigame/ball.c $(COMP)/minigame/catch.c $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c \
         $(COMP)/storage/storage.c $(COMP)/storage/save.c \
         $(COMP)/gesture/gesture_shake.c $(COMP)/timeutil/timeutil.c
 
@@ -11,7 +11,7 @@ SRCS := test_main.c test_pet.c test_save.c save_sample.c test_props.c test_games
 test: build/test_all
 	./build/test_all
 
-HDRS := $(wildcard $(COMP)/*/include/*.h $(COMP)/pet_core/*.h) test_common.h
+HDRS := $(wildcard $(COMP)/*/include/*.h $(COMP)/*/include/*.def $(COMP)/pet_core/*.h) test_common.h
 
 build/test_all: $(SRCS) $(HDRS) | build
 	$(CC) $(CFLAGS) $(SRCS) -o $@
