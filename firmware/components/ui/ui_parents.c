@@ -6,6 +6,7 @@
 
 #include "assets/ui_icons.h"
 #include "fwupdate.h"
+#include "texts.h"
 #include "timeutil.h"
 #include "ui_fonts.h"
 #include "ui_theme.h"
@@ -70,7 +71,7 @@ static void build_options(void)
     fill(s_quarters, sizeof(s_quarters), 0, 45, 15, "%02d");
     o = 0;
     for (int h = -12; h <= 14; h++) {
-        o += (size_t)snprintf(s_offsets + o, sizeof(s_offsets) - o,
+        o += (size_t)snprintf(s_offsets + o, sizeof(s_offsets) - o, /* not translated */
                               h == -12 ? "UTC%+d" : "\nUTC%+d", h);
     }
 }
@@ -80,6 +81,14 @@ static lv_obj_t *label(lv_obj_t *parent, const char *text)
     lv_obj_t *l = lv_label_create(parent);
     lv_label_set_text(l, text);
     return l;
+}
+
+/* A symbol and a text from the table, for a button at once (the label copies it). */
+static const char *sym(const char *symbol, const char *text)
+{
+    static char s[48];
+    snprintf(s, sizeof(s), "%s %s", symbol, text);
+    return s;
 }
 
 static lv_obj_t *page(lv_obj_t *parent)
@@ -222,25 +231,26 @@ static void admin_open(void)
         lv_obj_t *head = row(p.page3, NULL);
         lv_obj_set_flex_align(head, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER,
                               LV_FLEX_ALIGN_CENTER);
-        lv_obj_t *t = label(head, "Admin");
+        lv_obj_t *t = label(head, txt(TXT_ADMIN));
         lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_SATIETY), 0);
-        lv_obj_set_size(button(head, LV_SYMBOL_LEFT " Eltern", UI_COLOR_MUTED, admin_back_cb), 150,
-                        48);
+        lv_obj_set_size(
+            button(head, sym(LV_SYMBOL_LEFT, txt(TXT_PARENTS)), UI_COLOR_MUTED, admin_back_cb), 150,
+            48);
         p.info_label = label(p.page3, "");
         lv_obj_set_width(p.info_label, LV_PCT(100)); /* long lines wrap */
         lv_label_set_long_mode(p.info_label, LV_LABEL_LONG_MODE_WRAP);
         lv_obj_set_style_text_font(p.info_label, &kuboli_font_14, 0);
         lv_obj_t *r = row(p.page3, NULL);
         static const struct {
-            const char *text;
+            txt_t text;
             ui_admin_action_t a;
         } k_btn[] = {
-            {"Bedürfn. 25 %", UI_ADMIN_NEEDS_LOW}, {"+1 Stunde", UI_ADMIN_PLUS_HOUR},
-            {"+1 Tag Alter", UI_ADMIN_PLUS_DAY},   {"Akku-Log", UI_ADMIN_POWER_LOG},
-            {"Stromsparen", UI_ADMIN_POWER_SAVE},  {"+1 Stern", UI_ADMIN_STAR},
+            {TXT_ADMIN_NEEDS_LOW, UI_ADMIN_NEEDS_LOW},   {TXT_ADMIN_PLUS_HOUR, UI_ADMIN_PLUS_HOUR},
+            {TXT_ADMIN_PLUS_DAY, UI_ADMIN_PLUS_DAY},     {TXT_ADMIN_POWER_LOG, UI_ADMIN_POWER_LOG},
+            {TXT_ADMIN_POWER_SAVE, UI_ADMIN_POWER_SAVE}, {TXT_ADMIN_STAR, UI_ADMIN_STAR},
         };
         for (size_t i = 0; i < sizeof(k_btn) / sizeof(k_btn[0]); i++) {
-            lv_obj_t *b = button(r, k_btn[i].text, UI_COLOR_SATIETY, admin_action_cb);
+            lv_obj_t *b = button(r, txt(k_btn[i].text), UI_COLOR_SATIETY, admin_action_cb);
             lv_obj_remove_event_cb(b, admin_action_cb);
             lv_obj_add_event_cb(b, admin_action_cb, LV_EVENT_CLICKED,
                                 (void *)(uintptr_t)k_btn[i].a);
@@ -273,9 +283,9 @@ static void volume_label_cb(lv_event_t *e)
     (void)e;
     const int32_t v = lv_slider_get_value(p.volume) * 10;
     if (v == 0) {
-        lv_label_set_text(p.volume_label, "Ton aus");
+        lv_label_set_text(p.volume_label, txt(TXT_VOLUME_OFF));
     } else {
-        lv_label_set_text_fmt(p.volume_label, "Ton %d", (int)v);
+        lv_label_set_text_fmt(p.volume_label, txt(TXT_VOLUME), (int)v);
     }
 }
 
@@ -317,15 +327,14 @@ static void reset_ask_cb(lv_event_t *e)
         p.page4 = page(p.panel);
         lv_obj_set_style_pad_top(p.page4, 90, 0);
         lv_obj_set_style_pad_row(p.page4, 24, 0);
-        lv_obj_t *q = label(p.page4, "Neues Kuboli?\nDas jetzige Kuboli und sein Alter werden "
-                                     "gelöscht. Das lässt sich nicht rückgängig machen.");
+        lv_obj_t *q = label(p.page4, txt(TXT_RESET_ASK));
         lv_obj_set_width(q, LV_PCT(100));
         lv_label_set_long_mode(q, LV_LABEL_LONG_WRAP);
         lv_obj_set_style_text_align(q, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_t *r = row(p.page4, NULL);
         lv_obj_set_flex_align(r, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        button(r, "Nein", UI_COLOR_FUN, reset_no_cb);
-        button(r, "Ja, neu", UI_COLOR_NO, reset_yes_cb);
+        button(r, txt(TXT_NO), UI_COLOR_FUN, reset_no_cb);
+        button(r, txt(TXT_RESET_YES), UI_COLOR_NO, reset_yes_cb);
     }
     lv_obj_set_hidden(p.page2, true);
     lv_obj_set_hidden(p.page4, false);
@@ -343,8 +352,7 @@ static void pin_set_second(int pin)
     }
     if (pin != p.pin_first) {
         p.pin_first = -1;
-        ui_pin_retry("Neue PIN", "Die beiden Eingaben waren verschieden. Bitte neu eingeben.",
-                     UI_COLOR_NO);
+        ui_pin_retry(txt(TXT_PIN_NEW), txt(TXT_PIN_MISMATCH), UI_COLOR_NO);
         return;
     }
     p.settings.pin_on = true;
@@ -367,11 +375,8 @@ static void pin_set_first(int pin)
         return;
     }
     p.pin_first = pin;
-    ui_pin_retry("PIN wiederholen",
-                 ui_pin_weak((uint16_t)pin)
-                     ? "Leicht zu erraten (wie 1234, 1111, Jahreszahl). Übernehmen: "
-                       "wiederholen, ändern: abbrechen."
-                     : "Zur Bestätigung noch einmal eingeben.",
+    ui_pin_retry(txt(TXT_PIN_REPEAT),
+                 ui_pin_weak((uint16_t)pin) ? txt(TXT_PIN_WEAK) : txt(TXT_PIN_CONFIRM),
                  ui_pin_weak((uint16_t)pin) ? UI_COLOR_ENERGY : UI_COLOR_MUTED);
 }
 
@@ -379,8 +384,7 @@ static void pin_new_cb(lv_event_t *e)
 {
     (void)e;
     p.pin_first = -1;
-    ui_pin_open("Neue PIN", "4 Ziffern. Ohne PIN öffnet sich das Menü weiter per 3 s Halten.",
-                pin_set_first);
+    ui_pin_open(txt(TXT_PIN_NEW), txt(TXT_PIN_NEW_HINT), pin_set_first);
 }
 
 static void pin_off_cb(lv_event_t *e)
@@ -442,7 +446,7 @@ static void copy_tick_cb(lv_timer_t *t)
 {
     const int pc = p.update.progress ? p.update.progress() : -1;
     if (pc >= 0 && pc < 100) {
-        lv_label_set_text_fmt(p.copy_label, "Wird vorbereitet … %d %%", pc);
+        lv_label_set_text_fmt(p.copy_label, txt(TXT_UPDATE_PREPARING), pc);
         return;
     }
     lv_timer_delete(t);
@@ -482,8 +486,9 @@ static void copy_start(bool now)
     lv_obj_t *q = label(p.page9, "");
     lv_label_set_text_fmt(q, "%s", p.chosen.version);
     lv_obj_set_style_text_color(q, lv_color_hex(UI_COLOR_BODY_TOP), 0);
-    p.copy_label = wrapped(p.page9, "Wird vorbereitet … 0 %", UI_COLOR_MUTED);
-    wrapped(p.page9, "Bitte die Karte jetzt nicht herausziehen.", UI_COLOR_MUTED);
+    p.copy_label = wrapped(p.page9, "", UI_COLOR_MUTED);
+    lv_label_set_text_fmt(p.copy_label, txt(TXT_UPDATE_PREPARING), 0);
+    wrapped(p.page9, txt(TXT_UPDATE_KEEP_CARD), UI_COLOR_MUTED);
     p.copy_timer = lv_timer_create(copy_tick_cb, 250, NULL);
 }
 
@@ -518,17 +523,14 @@ static void file_cb(lv_event_t *e)
     p.page9 = page(p.panel);
     lv_obj_set_style_pad_top(p.page9, 64, 0);
     lv_obj_t *q = label(p.page9, "");
-    lv_label_set_text_fmt(q, "%s einspielen?", p.chosen.version);
+    lv_label_set_text_fmt(q, txt(TXT_UPDATE_ASK), p.chosen.version);
     lv_obj_set_style_text_color(q, lv_color_hex(UI_COLOR_BODY_TOP), 0);
-    wrapped(p.page9,
-            "Kuboli startet danach neu und behält seinen Spielstand. Bei „Jetzt“ ist der "
-            "Bildschirm etwa eine Minute dunkel.",
-            UI_COLOR_MUTED);
+    wrapped(p.page9, txt(TXT_UPDATE_RESTART_HINT), UI_COLOR_MUTED);
     lv_obj_t *r = row(p.page9, NULL);
-    lv_obj_set_width(button(r, "Heute Nacht", UI_COLOR_ENERGY, tonight_cb), 190);
-    button(r, "Jetzt", UI_COLOR_FUN, now_cb);
+    lv_obj_set_width(button(r, txt(TXT_UPDATE_TONIGHT), UI_COLOR_ENERGY, tonight_cb), 190);
+    button(r, txt(TXT_UPDATE_NOW), UI_COLOR_FUN, now_cb);
     r = row(p.page9, NULL);
-    button(r, "Abbrechen", UI_COLOR_MUTED, when_back_cb);
+    button(r, txt(TXT_CANCEL), UI_COLOR_MUTED, when_back_cb);
     lv_obj_set_hidden(p.page8, true);
     lv_obj_set_hidden(p.page9, false);
 }
@@ -544,16 +546,16 @@ static void update_page_show(void)
     }
     p.page8 = page(p.panel);
     lv_obj_set_style_pad_row(p.page8, 10, 0);
-    head(p.page8, "Update", LV_SYMBOL_LEFT " Gerät", update_back_cb);
+    head(p.page8, txt(TXT_UPDATE), sym(LV_SYMBOL_LEFT, txt(TXT_DEVICE)), update_back_cb);
     const char *result = p.update.result ? p.update.result() : NULL;
     if (result && p.update.progress && p.update.progress() < 0) { /* the copy just failed */
         wrapped(p.page8, result, UI_COLOR_NO);
     }
     const int n = p.update.files ? p.update.files(p.files, UI_UPDATE_FILES) : -1;
     if (n < 0) {
-        wrapped(p.page8, "Keine TF-Karte gefunden.", UI_COLOR_MUTED);
+        wrapped(p.page8, txt(TXT_UPDATE_NO_CARD), UI_COLOR_MUTED);
     } else if (n == 0) {
-        wrapped(p.page8, "Keine Firmware-Datei (*.BIN) auf der Karte.", UI_COLOR_MUTED);
+        wrapped(p.page8, txt(TXT_UPDATE_NO_FILE), UI_COLOR_MUTED);
     }
     for (int i = 0; i < n; i++) {
         const ui_update_file_t *f = &p.files[i];
@@ -592,38 +594,33 @@ static void device_page_show(void)
     p.page8 = p.page9 = NULL;
     p.page6 = page(p.panel);
     lv_obj_set_style_pad_row(p.page6, 10, 0);
-    head(p.page6, "Gerät", LV_SYMBOL_LEFT " Zurück", pin_back_cb);
+    head(p.page6, txt(TXT_DEVICE), sym(LV_SYMBOL_LEFT, txt(TXT_BACK)), pin_back_cb);
     lv_obj_t *v = label(p.page6, "");
-    lv_label_set_text_fmt(v, "Firmware %s", p.update.version ? p.update.version : "?");
+    lv_label_set_text_fmt(v, txt(TXT_FIRMWARE), p.update.version ? p.update.version : "?");
     lv_obj_set_style_text_font(v, &kuboli_font_14, 0);
     lv_obj_set_style_text_color(v, lv_color_hex(UI_COLOR_MUTED), 0);
     const char *result = p.update.result ? p.update.result() : NULL;
     if (p.update.tonight) {
         lv_obj_t *t = wrapped(p.page6, "", UI_COLOR_ENERGY);
-        lv_label_set_text_fmt(t, "Heute Nacht: %s. Die Karte darf raus.", p.update.tonight);
+        lv_label_set_text_fmt(t, txt(TXT_UPDATE_TONIGHT_SET), p.update.tonight);
     } else if (result) {
         wrapped(p.page6, result, UI_COLOR_MUTED);
     }
     lv_obj_t *r = row(p.page6, NULL);
-    lv_obj_set_size(button(r, "Update …", UI_COLOR_HYGIENE, update_page_cb), 160, 56);
+    lv_obj_set_size(button(r, txt(TXT_UPDATE_BUTTON), UI_COLOR_HYGIENE, update_page_cb), 160, 56);
     if (p.update.tonight) {
-        lv_obj_set_size(button(r, "Nicht einspielen", UI_COLOR_NO, call_off_cb), 216, 56);
+        lv_obj_set_size(button(r, txt(TXT_UPDATE_CALL_OFF), UI_COLOR_NO, call_off_cb), 216, 56);
     }
-    wrapped(p.page6,
-            p.settings.pin_on ? "PIN an: Nach dem Halten fragt Kuboli nach ihr."
-                              : "PIN aus: Das Menü öffnet sich nach 3 s Halten.",
+    wrapped(p.page6, p.settings.pin_on ? txt(TXT_PIN_ON_HINT) : txt(TXT_PIN_OFF_HINT),
             UI_COLOR_MUTED);
     r = row(p.page6, NULL);
     if (p.settings.pin_on) {
-        lv_obj_set_width(button(r, "PIN ändern", UI_COLOR_HYGIENE, pin_new_cb), 170);
-        button(r, "PIN aus", UI_COLOR_NO, pin_off_cb);
+        lv_obj_set_width(button(r, txt(TXT_PIN_CHANGE), UI_COLOR_HYGIENE, pin_new_cb), 170);
+        button(r, txt(TXT_PIN_OFF), UI_COLOR_NO, pin_off_cb);
     } else {
-        lv_obj_set_width(button(r, "PIN festlegen", UI_COLOR_FUN, pin_new_cb), 200);
+        lv_obj_set_width(button(r, txt(TXT_PIN_SET), UI_COLOR_FUN, pin_new_cb), 200);
     }
-    lv_obj_t *forgot = wrapped(p.page6,
-                               "PIN vergessen? Kuboli per USB an den PC anschließen und "
-                               "tools/pin-reset.py ausführen.",
-                               UI_COLOR_MUTED);
+    lv_obj_t *forgot = wrapped(p.page6, txt(TXT_PIN_FORGOT), UI_COLOR_MUTED);
     lv_obj_set_style_text_font(forgot, &kuboli_font_14, 0);
     lv_obj_set_hidden(p.page1, true);
     lv_obj_set_hidden(p.page6, false);
@@ -747,26 +744,27 @@ static void timer_page_cb(lv_event_t *e)
     if (!p.page5) {
         p.page5 = page(p.panel);
         lv_obj_set_style_pad_top(p.page5, 48, 0);
-        lv_obj_t *t = label(p.page5, "Timer");
+        lv_obj_t *t = label(p.page5, txt(TXT_TIMER));
         lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_BODY_TOP), 0);
         if (p.timer_end_utc > p.now_utc) {
             lv_obj_t *run = label(p.page5, "");
             const int64_t left = (p.timer_end_utc - p.now_utc + 59) / 60;
-            lv_label_set_text_fmt(run, "Läuft noch %d min", (int)left);
+            lv_label_set_text_fmt(run, txt(TXT_TIMER_LEFT), (int)left);
             lv_obj_t *r = row(p.page5, NULL);
-            button(r, "Stopp", UI_COLOR_NO, timer_stop_cb);
-            button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, timer_back_cb);
+            button(r, txt(TXT_STOP), UI_COLOR_NO, timer_stop_cb);
+            button(r, sym(LV_SYMBOL_LEFT, txt(TXT_BACK)), UI_COLOR_MUTED, timer_back_cb);
         } else {
-            lv_obj_t *r = row(p.page5, "Kuboli meldet sich nach");
+            lv_obj_t *r = row(p.page5, txt(TXT_TIMER_AFTER));
             static char opts[TIMER_MIN_MAX * 8];
             size_t o = 0;
             for (int m = 1; m <= TIMER_MIN_MAX; m++) {
-                o += (size_t)snprintf(opts + o, sizeof(opts) - o, m > 1 ? "\n%d min" : "%d min", m);
+                o += (size_t)snprintf(opts + o, sizeof(opts) - o, "%s", m > 1 ? "\n" : "");
+                o += (size_t)snprintf(opts + o, sizeof(opts) - o, txt(TXT_MINUTES), m);
             }
             p.timer_roller = roller(r, opts, TIMER_MIN_DEFAULT - 1, 150);
             r = row(p.page5, NULL);
-            button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, timer_back_cb);
-            button(r, "Start", UI_COLOR_FUN, timer_start_cb);
+            button(r, sym(LV_SYMBOL_LEFT, txt(TXT_BACK)), UI_COLOR_MUTED, timer_back_cb);
+            button(r, txt(TXT_START), UI_COLOR_FUN, timer_start_cb);
         }
     }
     lv_obj_set_hidden(p.page2, true);
@@ -797,7 +795,7 @@ static lv_obj_t *icon(lv_obj_t *parent, const lv_image_dsc_t *src, uint32_t colo
  * to the reward star they were mixed up (user). */
 static void diary_row(lv_obj_t *parent, const pet_diary_day_t *e)
 {
-    static const char *const k_wday[7] = {"Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"};
+    static const txt_t k_wday[7] = {TXT_MON, TXT_TUE, TXT_WED, TXT_THU, TXT_FRI, TXT_SAT, TXT_SUN};
     static const lv_image_dsc_t *const k_need_icon[PET_NEED_COUNT] = {&icon_apple_24, &icon_bolt_24,
                                                                       &icon_ball_24, &icon_drop_24};
     static const uint32_t k_need_color[PET_NEED_COUNT] = {UI_COLOR_SATIETY, UI_COLOR_ENERGY,
@@ -806,7 +804,7 @@ static void diary_row(lv_obj_t *parent, const pet_diary_day_t *e)
     lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
     lv_obj_set_height(r, 40);
     lv_obj_set_style_pad_column(r, 4, 0);
-    lv_obj_t *day = label(r, k_wday[((e->day % 7) + 10) % 7]); /* 1970-01-01 was a Thursday */
+    lv_obj_t *day = label(r, txt(k_wday[((e->day % 7) + 10) % 7])); /* 1970-01-01 was a Thursday */
     lv_obj_set_width(day, 40);
     lv_obj_set_style_text_color(day, lv_color_hex(UI_COLOR_MUTED), 0);
     const bool star = (e->flags & PET_DIARY_STAR) != 0;
@@ -815,23 +813,23 @@ static void diary_row(lv_obj_t *parent, const pet_diary_day_t *e)
     uint8_t needs = 0;
     uint32_t color = TEXT_COLOR;
     if (star && (e->flags & PET_DIARY_SAD)) { /* sad, comforted in time (user, 2026-11-02) */
-        snprintf(text, sizeof(text), "getröstet (%02u:%02u)", e->sad_min / 60u, e->sad_min % 60u);
+        snprintf(text, sizeof(text), txt(TXT_DIARY_COMFORTED), e->sad_min / 60u, e->sad_min % 60u);
         needs = e->sad_needs & 0x0Fu;
     } else if (star) {
-        snprintf(text, sizeof(text), "gut versorgt");
+        snprintf(text, sizeof(text), "%s", txt(TXT_DIARY_CARED));
     } else if (e->flags & PET_DIARY_FULL) {
-        snprintf(text, sizeof(text), "%d Sterne warteten schon", PET_STAR_PENDING_MAX);
+        snprintf(text, sizeof(text), txt(TXT_DIARY_STARS_WAITING), PET_STAR_PENDING_MAX);
         color = UI_COLOR_MUTED;
     } else if (e->flags & PET_DIARY_UNCARED) {
-        snprintf(text, sizeof(text), "nicht versorgt");
+        snprintf(text, sizeof(text), "%s", txt(TXT_DIARY_UNCARED));
     } else if (e->flags & PET_DIARY_SAD) {
-        snprintf(text, sizeof(text), "traurig ab %02u:%02u", e->sad_min / 60u, e->sad_min % 60u);
+        snprintf(text, sizeof(text), txt(TXT_DIARY_SAD), e->sad_min / 60u, e->sad_min % 60u);
         needs = e->sad_needs & 0x0Fu;
     } else {
         needs = e->low_needs;
         /* shorter for the others: up to four symbols must fit beside it */
         snprintf(text, sizeof(text), "%s",
-                 needs == 1u << PET_NEED_ENERGY ? "müde beim Schlafen" : "knapp zur Nacht");
+                 needs == 1u << PET_NEED_ENERGY ? txt(TXT_DIARY_TIRED) : txt(TXT_DIARY_LOW));
     }
     lv_obj_t *why = label(r, text);
     lv_obj_set_style_text_color(why, lv_color_hex(color), 0);
@@ -851,7 +849,7 @@ static void diary_page_cb(lv_event_t *e)
     if (!p.page7) {
         p.page7 = page(p.panel);
         lv_obj_set_style_pad_row(p.page7, 4, 0);
-        lv_obj_t *t = label(p.page7, "Sterne der letzten Tage");
+        lv_obj_t *t = label(p.page7, txt(TXT_DIARY_TITLE));
         lv_obj_set_style_text_color(t, lv_color_hex(UI_COLOR_BODY_TOP), 0);
         lv_obj_set_style_margin_bottom(t, 6, 0);
         int shown = 0;
@@ -862,16 +860,15 @@ static void diary_page_cb(lv_event_t *e)
             }
         }
         if (!shown) {
-            lv_obj_t *none = label(p.page7, "Noch keine Einträge. Kuboli schreibt jeden Abend zu "
-                                            "Beginn der Nachtruhe eine Zeile.");
+            lv_obj_t *none = label(p.page7, txt(TXT_DIARY_EMPTY));
             lv_obj_set_width(none, LV_PCT(100));
             lv_label_set_long_mode(none, LV_LABEL_LONG_MODE_WRAP);
             lv_obj_set_style_text_color(none, lv_color_hex(UI_COLOR_MUTED), 0);
         }
         lv_obj_t *r = row(p.page7, NULL);
         lv_obj_set_style_margin_top(r, 8, 0);
-        lv_obj_set_size(button(r, LV_SYMBOL_LEFT " Zurück", UI_COLOR_MUTED, diary_back_cb), 160,
-                        56);
+        lv_obj_set_size(
+            button(r, sym(LV_SYMBOL_LEFT, txt(TXT_BACK)), UI_COLOR_MUTED, diary_back_cb), 160, 56);
     }
     lv_obj_set_hidden(p.page2, true);
     lv_obj_set_hidden(p.page7, false);
@@ -924,10 +921,10 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     lv_obj_set_hidden(p.page2, true);
 
     lv_obj_t *title = label(p.page1, "");
-    lv_label_set_text_fmt(title, "Eltern – Kuboli %d Tage, %s", (int)(pet->age_s / 86400),
-                          pet_stage(pet) == PET_STAGE_BABY    ? "Baby"
-                          : pet_stage(pet) == PET_STAGE_CHILD ? "Kind"
-                                                              : "groß");
+    lv_label_set_text_fmt(title, txt(TXT_PARENTS_TITLE), (int)(pet->age_s / 86400),
+                          pet_stage(pet) == PET_STAGE_BABY    ? txt(TXT_STAGE_BABY)
+                          : pet_stage(pet) == PET_STAGE_CHILD ? txt(TXT_STAGE_CHILD)
+                                                              : txt(TXT_STAGE_ADULT));
     lv_obj_set_style_text_color(title, lv_color_hex(UI_COLOR_BODY_TOP), 0);
     lv_obj_set_clickable(title, true);
     /* a tap counts when the finger lands (no clean release on the thin text needed), in a
@@ -935,7 +932,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     lv_obj_set_ext_click_area(title, 20);
     lv_obj_add_event_cb(title, title_cb, LV_EVENT_PRESSED, NULL);
     /* one row: day, month, year | hour, minute (fits 384 px between the corner margins) */
-    lv_obj_t *r = row(p.page1, "Datum und Uhrzeit");
+    lv_obj_t *r = row(p.page1, txt(TXT_DATE_TIME));
     p.day = roller(r, s_days, now.day - 1, 62);
     p.month = roller(r, s_months, now.month - 1, 62);
     const int32_t y = now.year < YEAR_MIN ? YEAR_MIN : now.year > YEAR_MAX ? YEAR_MAX : now.year;
@@ -947,7 +944,7 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     for (int i = 0; i < 5; i++) {
         p.opened[i] = lv_roller_get_selected(time_rollers[i]);
     }
-    lv_obj_t *hint = label(p.page1, "Tag · Monat · Jahr    Std : Min");
+    lv_obj_t *hint = label(p.page1, txt(TXT_DATE_TIME_HINT));
     lv_obj_set_style_text_color(hint, lv_color_hex(UI_COLOR_MUTED), 0);
     r = row(p.page1, NULL);
     p.volume_label = label(r, "");
@@ -965,12 +962,12 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     volume_label_cb(NULL);
 
     r = row(p.page1, NULL);
-    button(r, "Abbrechen", UI_COLOR_MUTED, cancel_cb); /* 140 px cut the word (2026-10-22) */
+    button(r, txt(TXT_CANCEL), UI_COLOR_MUTED, cancel_cb); /* 140 px cut the word (2026-10-22) */
     lv_obj_set_width(button(r, LV_SYMBOL_SETTINGS, UI_COLOR_BODY_TOP, pin_page_cb), 64); /* Gerät */
-    button(r, "Weiter", UI_COLOR_HYGIENE, next_cb);
+    button(r, txt(TXT_NEXT), UI_COLOR_HYGIENE, next_cb);
 
     lv_obj_set_style_pad_row(p.page2, 10, 0);
-    r = row(p.page2, "Sommerzeit automatisch");
+    r = row(p.page2, txt(TXT_AUTO_DST));
     p.auto_dst = lv_switch_create(r);
     lv_obj_set_size(p.auto_dst, 90, 48);
     if (current->auto_dst) {
@@ -982,21 +979,22 @@ void ui_parents_open(int64_t now_utc, const ui_settings_t *current, const pet_st
     p.offset = p.offset_row = roller(r, s_offsets, (uint32_t)(off_h + 12), 130);
     lv_roller_set_visible_row_count(p.offset, 1); /* compact: leaves room for "new Kuboli" */
     auto_dst_cb(NULL);
-    r = row(p.page2, "Nachtruhe von – bis");
+    r = row(p.page2, txt(TXT_NIGHT_REST));
     p.ns_hour = roller(r, s_hours, current->night_start_min / 60, 76);
     p.ns_min = roller(r, s_quarters, current->night_start_min % 60 / 15, 76);
     p.ne_hour = roller(r, s_hours, current->night_end_min / 60, 76);
     p.ne_min = roller(r, s_quarters, current->night_end_min % 60 / 15, 76);
     r = row(p.page2, NULL);
-    button(r, LV_SYMBOL_LEFT " Uhr", UI_COLOR_MUTED, back_cb);
-    button(r, "Speichern", UI_COLOR_FUN, save_cb);
+    button(r, sym(LV_SYMBOL_LEFT, txt(TXT_CLOCK)), UI_COLOR_MUTED, back_cb);
+    button(r, txt(TXT_SAVE), UI_COLOR_FUN, save_cb);
     lv_obj_t *diary = button(r, "", UI_COLOR_BODY_TOP, diary_page_cb); /* star diary */
     lv_obj_delete(lv_obj_get_child(diary, 0));
     lv_obj_set_width(diary, 64);
     lv_obj_center(icon(diary, &icon_star_40, UI_COLOR_BODY_TOP));
     r = row(p.page2, NULL);
-    lv_obj_set_size(button(r, LV_SYMBOL_BELL " Timer", UI_COLOR_ENERGY, timer_page_cb), 142, 56);
-    lv_obj_set_size(button(r, "Neues Kuboli …", UI_COLOR_NO, reset_ask_cb), 228, 56);
+    lv_obj_set_size(button(r, sym(LV_SYMBOL_BELL, txt(TXT_TIMER)), UI_COLOR_ENERGY, timer_page_cb),
+                    142, 56);
+    lv_obj_set_size(button(r, txt(TXT_RESET_BUTTON), UI_COLOR_NO, reset_ask_cb), 228, 56);
 }
 
 bool ui_parents_is_open(void)
