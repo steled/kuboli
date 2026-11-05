@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- v0.13.0 ist bitgleich mit dem CI-Release (`tools/verify-release.sh`, Build aus einem frischen Klon; ein Git-Worktree taugt dafür nicht, [ADR 0022](docs/adr/0022-versionen-releases.md)).
 - Englische Variante, Schritt 2: englische Spalte in der Texttabelle, Test auf gleiche Platzhalter, Simulator-Lauf auf Englisch (`kuboli_sim --test --lang en`). Dabei gefunden: der Wochentag „We“ im Sternetagebuch brach um, behoben. Am Gerät weiter nur Deutsch.
 - Akkustecker geklärt: MX1.25, 2-polig (Waveshare-Seite des Boards, Beschriftung des mitgelieferten Akkus; [hardware.md](docs/hardware.md)).
 - Englische Variante, Schritt 1 (Idee des Nutzers): Die Texte ziehen in eine Tabelle (`firmware/components/texts/texts.def`, [ADR 0005](docs/adr/0005-sprache-i18n.md)); ein Wächter (`tools/check-texts.py`) findet Texte außerhalb davon. Alle Texte der Oberfläche (Sprechblasen, PIN, Kinder- und Eltern-Menü, Update) kommen jetzt aus der Tabelle; die Simulator-Bilder sind pixelgleich, am Gerät ändert sich nichts. Admin-Seite und Diagnose bleiben deutsch. Am zweiten Gerät geprüft: passt (Nutzer).
