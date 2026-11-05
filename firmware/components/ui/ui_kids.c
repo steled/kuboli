@@ -1,6 +1,7 @@
 #include "ui_kids.h"
 
 #include "assets/ui_icons.h"
+#include "texts.h"
 #include "ui_fonts.h"
 #include "ui_kuboli.h"
 #include "ui_theme.h"
@@ -95,7 +96,7 @@ static void tile_cb(lv_event_t *e)
     bool unlocked = false;
     if (!pet_theme_unlocked(s, t)) {
         if (pet_unlock_theme(s, t) != PET_RESULT_OK) {
-            lv_label_set_text_fmt(m.hint, "Dafür brauchst du %d Sterne.", pet_theme_price(t));
+            lv_label_set_text_fmt(m.hint, txt(TXT_THEME_PRICE), pet_theme_price(t));
             lv_obj_set_style_text_color(m.hint, lv_color_hex(UI_COLOR_MUTED), 0);
             shake(m.tile[t]);
             shake(lv_obj_get_parent(m.count));
@@ -115,11 +116,11 @@ static void tile_cb(lv_event_t *e)
     if (pet_select_theme(s, m.k.cfg, t, m.k.now_utc) == PET_RESULT_TOMORROW) {
         if (unlocked) {
             sound(UI_SOUND_HAPPY);
-            hint("Neu! Anziehen geht morgen.", STAR_COLOR);
+            hint(txt(TXT_THEME_NEW_TOMORROW), STAR_COLOR);
         } else {
             sound(UI_SOUND_NO);
             shake(m.tile[t]);
-            hint("Erst morgen wieder!", UI_COLOR_MUTED);
+            hint(txt(TXT_THEME_TOMORROW), UI_COLOR_MUTED);
         }
         return;
     }
@@ -128,7 +129,7 @@ static void tile_cb(lv_event_t *e)
         m.k.changed();
     }
     sound(UI_SOUND_HAPPY);
-    hint("Schick!", STAR_COLOR);
+    hint(txt(TXT_THEME_CHOSEN), STAR_COLOR);
     m.close_timer = lv_timer_create(close_cb, CLOSE_AFTER_MS, NULL);
     lv_timer_set_repeat_count(m.close_timer, 1);
 }

@@ -23,3 +23,9 @@ TXT(TXT_UPDATE_COPY_FAILED, "Kopieren fehlgeschlagen: %s%s")
 TXT(TXT_UPDATE_NO_MEMORY, "kein Speicher")
 TXT(TXT_UPDATE_NOT_READY, "Update nicht mehr bereit%s%s")
 TXT(TXT_UPDATE_SWITCH_FAILED, "Umschalten fehlgeschlagen: %s%s")
+
+/* children's menu: themes (ui_kids.c) */
+TXT(TXT_THEME_PRICE, "Dafür brauchst du %d Sterne.")
+TXT(TXT_THEME_NEW_TOMORROW, "Neu! Anziehen geht morgen.")
+TXT(TXT_THEME_TOMORROW, "Erst morgen wieder!")
+TXT(TXT_THEME_CHOSEN, "Schick!")
