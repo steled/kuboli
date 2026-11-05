@@ -17,6 +17,7 @@
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "persist.h"
+#include "texts.h"
 
 static const char *TAG = "update";
 
@@ -82,9 +83,9 @@ void update_boot(void)
         nvs_put(KEY_SWITCH, NULL);
         s_quiet = true; /* the update's restart: Kuboli sleeps on (ADR 0021) */
         if (strcmp(expected, running()) == 0) {
-            set_result("Update auf %s eingespielt%s", expected, "");
+            set_result(txt(TXT_UPDATE_DONE), expected, "");
         } else { /* the new one did not start (rollback) */
-            set_result("Update auf %s fehlgeschlagen, %s läuft weiter", expected, running());
+            set_result(txt(TXT_UPDATE_ROLLED_BACK), expected, running());
         }
     }
     nvs_get(KEY_TONIGHT, s_tonight, sizeof(s_tonight));
@@ -174,20 +175,20 @@ static void copy_task(void *arg)
     esp_ota_handle_t ota = 0;
     const char *why = NULL;
     if (!f || stat(path, &st) != 0 || !next) {
-        why = "Datei nicht lesbar";
+        why = txt(TXT_UPDATE_UNREADABLE);
     } else if (check_file(f, (uint32_t)st.st_size, version) != FWU_OK) {
-        why = "Datei passt nicht";
+        why = txt(TXT_UPDATE_NO_MATCH);
     } else if (fseek(f, 0, SEEK_SET) != 0 ||
                esp_ota_begin(next, (size_t)st.st_size, &ota) != ESP_OK) {
-        why = "Fach nicht bereit";
+        why = txt(TXT_UPDATE_SLOT);
     }
     size_t done = 0;
     while (!why && done < (size_t)st.st_size) {
         const size_t n = fread(buf, 1, sizeof(buf), f);
         if (n == 0) {
-            why = "Karte gezogen oder Datei zu kurz";
+            why = txt(TXT_UPDATE_CARD_PULLED);
         } else if (esp_ota_write(ota, buf, n) != ESP_OK) {
-            why = "Schreiben fehlgeschlagen";
+            why = txt(TXT_UPDATE_WRITE);
         } else {
             done += n;
             s_progress = (int)(done * 99 / (size_t)st.st_size);
@@ -199,12 +200,12 @@ static void copy_task(void *arg)
     if (ota) {
         const esp_err_t err = why ? esp_ota_abort(ota) : esp_ota_end(ota);
         if (!why && err != ESP_OK) { /* checksum or SHA-256 of the image (ADR 0021) */
-            why =
-                err == ESP_ERR_OTA_VALIDATE_FAILED ? "Datei beschädigt" : "Prüfung fehlgeschlagen";
+            why = err == ESP_ERR_OTA_VALIDATE_FAILED ? txt(TXT_UPDATE_DAMAGED)
+                                                     : txt(TXT_UPDATE_VERIFY);
         }
     }
     if (why) {
-        set_result("Kopieren fehlgeschlagen: %s%s", why, "");
+        set_result(txt(TXT_UPDATE_COPY_FAILED), why, "");
         s_progress = -1;
     } else {
         ESP_LOGI(TAG, "copied %s (%s) into %s", s_name, version, next->label);
@@ -223,7 +224,7 @@ void update_prepare(const char *name)
     s_progress = 0;
     update_keep(NULL); /* the free slot is overwritten: nothing waits any more */
     if (xTaskCreate(copy_task, "update", 4096, NULL, 2, NULL) != pdPASS) {
-        set_result("Kopieren fehlgeschlagen: %s%s", "kein Speicher", "");
+        set_result(txt(TXT_UPDATE_COPY_FAILED), txt(TXT_UPDATE_NO_MEMORY), "");
         s_progress = -1;
     }
 }
@@ -253,7 +254,7 @@ void update_switch(void)
     if (!next || esp_ota_get_partition_description(next, &desc) != ESP_OK ||
         fwu_version_cmp(desc.version, running(), &ok) <= 0 || !ok) {
         /* never back to an older one: after an update the other slot holds the previous */
-        set_result("Update nicht mehr bereit%s%s", "", "");
+        set_result(txt(TXT_UPDATE_NOT_READY), "", "");
         return;
     }
     persist_flush();
@@ -261,7 +262,7 @@ void update_switch(void)
     const esp_err_t err = esp_ota_set_boot_partition(next);
     if (err != ESP_OK) {
         nvs_put(KEY_SWITCH, NULL);
-        set_result("Umschalten fehlgeschlagen: %s%s", esp_err_to_name(err), "");
+        set_result(txt(TXT_UPDATE_SWITCH_FAILED), esp_err_to_name(err), "");
         return;
     }
     ESP_LOGI(TAG, "switching to %s (%s), restart", desc.version, next->label);

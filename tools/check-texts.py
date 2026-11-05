@@ -18,7 +18,7 @@ FILES = sorted((ROOT / "firmware/components/ui").glob("*.c")) + [
     ROOT / "firmware/main/update.c",
 ]
 # moving to the table file by file (2026-11-05); empty once all are done
-PENDING = {"ui.c", "ui_parents.c", "ui_kids.c", "update.c"}
+PENDING = {"ui.c", "ui_parents.c", "ui_kids.c"}
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 TEXT = re.compile(r"[A-Za-zÄÖÜäöüß]{2}")
 NOT_TEXT = re.compile(
