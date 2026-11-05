@@ -5,6 +5,7 @@ Alle Änderungen nach [SemVer](https://semver.org/).
 ## [Unreleased]
 - Laufzeit gemessen (Gerät 1, v0.12.0): 20,8 h von 99 auf 18 %, ~39 mA im Mittel, also gut ein Tag pro Ladung; Vorlesetext sagt jetzt „etwa einen Tag“ statt „zwei bis drei Tage“. Uhr nach 24 h auf die Sekunde genau; freier Speicher mit TF-Karte gemessen ([power.md](docs/power.md), [hardware.md](docs/hardware.md)).
 - Gerät 1 läuft mit v0.13.0.
+- Vergleichsmessung Ruhestrom auf Gerät 2: im Tiefschlaf ~40 % mehr Verbrauch als Gerät 1 bei gleicher Firmware; die Ladestandsanzeige springt zwischen ~3,79 und ~3,67 V (auf beiden Geräten), Vergleiche deshalb über die Spannung ([power.md](docs/power.md)).
 - Neuer USB-Befehl `LOG CLEAR` (nur Entwickler-Build): löscht das Akku-Log `KUBOPWR.CSV` auf der TF-Karte vor dem nächsten Entladetest, solange das Log aus ist. Am Gerät 2 geprüft, auch die Ablehnung bei laufendem Log.
 
 ## [0.13.0] - 2026-11-04
