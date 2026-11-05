@@ -61,6 +61,10 @@ CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y
 CONFIG_LV_OS_FREERTOS=y
 CONFIG_LV_DRAW_SW_DRAW_UNIT_CNT=2
 CONFIG_LV_DRAW_THREAD_STACK_SIZE=12288
+# Both threads may each hold a simple layer (style_opa) in the 90 KB LVGL heap at once: device 1
+# peaked at 80 KB (2026-11-05). 16 KB chunks instead of 24 KB; the simulator checks the worst
+# case (simulator/sim.c, LVGL_HEAP_SPARE). Keep simulator/lv_conf.h in line.
+CONFIG_LV_DRAW_LAYER_SIMPLE_BUF_SIZE=16384
 
 # Bit-identical builds (2026-11-03, after phase 11): no build date, time or paths in the app, so
 # a local release build and the CI's are the same and a device can be checked against the GitHub

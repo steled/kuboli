@@ -950,12 +950,26 @@ static void headless_init(bool boot)
     }
 }
 
+#define LVGL_HEAP_SPARE 4096 /* bytes the worst case must leave free */
+
 static int run_one(int i)
 {
     g.test = s_tests[i].name;
     headless_init(!s_tests[i].boots);
     s_tests[i].fn();
     sim_check_end();
+    lv_mem_monitor_t mem; /* the LVGL heap's peak: in the 32-bit build as on the board */
+    lv_mem_monitor(&mem);
+    printf("lvgl heap peak %u of %u bytes\n", (unsigned)mem.max_used, (unsigned)mem.total_size);
+#if __SIZEOF_POINTER__ == 4
+    /* The board draws with two threads (ADR 0013), each may hold a simple layer at the same
+     * time; here one draws. Device 1 peaked at 80 of 90 KB (2026-11-04): the peak plus one more
+     * layer must leave room, or LVGL leaves parts out. */
+    EXPECT(mem.max_used + LV_DRAW_LAYER_SIMPLE_BUF_SIZE + LVGL_HEAP_SPARE <= mem.total_size,
+           "LVGL heap: peak %u + a second layer %u leaves less than %u of %u bytes",
+           (unsigned)mem.max_used, (unsigned)LV_DRAW_LAYER_SIMPLE_BUF_SIZE,
+           (unsigned)LVGL_HEAP_SPARE, (unsigned)mem.total_size);
+#endif
     return g.failures ? 1 : 0;
 }
 

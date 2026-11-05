@@ -12,6 +12,8 @@
 #else
 #define LV_MEM_SIZE (2 * 98304)
 #endif
+/* simple layers in 16 KB chunks like the firmware (sdkconfig.defaults) */
+#define LV_DRAW_LAYER_SIMPLE_BUF_SIZE 16384
 #ifdef KUBOLI_SIM_ASAN /* AddressSanitizer sees every LVGL allocation */
 #define LV_USE_STDLIB_MALLOC LV_STDLIB_CLIB
 #define LV_USE_STDLIB_STRING LV_STDLIB_CLIB
