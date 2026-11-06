@@ -1,3 +1,3 @@
 # Security Policy
 
-Sicherheitsprobleme bitte privat melden, nicht über öffentliche Issues: auf GitHub unter *Security → Report a vulnerability* (Private Vulnerability Reporting, muss im Repo aktiviert sein).
+Please report security problems privately, not in public issues: on GitHub under *Security → Report a vulnerability* (private vulnerability reporting, which has to be enabled for the repository).

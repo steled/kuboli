@@ -1,27 +1,27 @@
-# Funk-Test: „Telefoniert Kuboli nach Hause?“
+# Radio test: "Does Kuboli phone home?"
 
-Phase 11, Punkt 3. Die Offline-Firmware darf **keinen** Funk senden: keine WLAN-Frames (auch keine Probe Requests) und keine Bluetooth-Werbung. Das Netzwerk-Gate belegt am Binary, dass kein Funk-Code einkompiliert ist ([ADR 0007](../../docs/adr/0007-kein-netzwerk.md)). Dieser Test belegt es am laufenden Gerät.
+Phase 11, item 3. The offline firmware must send **no** radio at all: no Wi-Fi frames (not even probe requests) and no Bluetooth advertising. The network gate proves on the binary that no radio code is compiled in ([ADR 0007](../../docs/adr/0007-kein-netzwerk.md)). This test proves it on the running device.
 
-**Stand:** noch nicht durchgeführt (siehe [security-report.md](../../docs/security-report.md), B6). Die WLAN-Karte im Entwicklungslaptop (Intel Wi-Fi 6E AX211) kann unter Windows keinen Monitor-Modus, unter Linux mit `iwlwifi` schon. Weg: den Laptop von einem Linux-Live-USB-Stick starten (z. B. Ubuntu), `iw` und `tcpdump` nachinstallieren, Skript ausführen.
+**State:** not done yet (see [security-report.md](../../docs/security-report.md), B6). The Wi-Fi card in the development laptop (Intel Wi-Fi 6E AX211) has no monitor mode under Windows, but does under Linux with `iwlwifi`. The way: boot the laptop from a Linux live USB stick (e.g. Ubuntu), install `iw` and `tcpdump`, run the script.
 
-## Was man braucht
-- Eine WLAN-Karte mit Monitor-Modus unter Linux: die Intel-Karte des Laptops unter einem Live-Linux, oder ein USB-Adapter z. B. mit Chipsatz MediaTek MT7612U oder Atheros AR9271.
-  - Unter WSL2 lässt er sich wie das Board mit `usbipd` durchreichen; der WSL-Kernel braucht dann den passenden Treiber.
-  - Einfacher ist ein Linux-Rechner oder ein Raspberry Pi.
-- `iw`, `tcpdump`, Root-Rechte.
-- Für Bluetooth: ein Rechner mit Bluetooth, der Werbung (Advertising) passiv mithört, z. B. `bluetoothctl` unter Linux.
+## What you need
+- A Wi-Fi card with monitor mode under Linux: the laptop's Intel card under a live Linux, or a USB adapter, e.g. with a MediaTek MT7612U or Atheros AR9271 chipset.
+  - Under WSL2 it can be passed through with `usbipd` like the board; the WSL kernel then needs the matching driver.
+  - A Linux machine or a Raspberry Pi is simpler.
+- `iw`, `tcpdump`, root rights.
+- For Bluetooth: a machine with Bluetooth that passively listens to advertising, e.g. `bluetoothctl` on Linux.
 
-## Ablauf
-1. **MAC-Adressen des Geräts** auslesen: `esptool read-mac`. Die Basis-MAC ist die WLAN-Station-MAC; die Bluetooth-MAC ist laut Espressif die Basis-MAC + 2.
-2. **WLAN, 30 Minuten:**
+## Steps
+1. **Read the device's MAC addresses**: `esptool read-mac`. The base MAC is the Wi-Fi station MAC; the Bluetooth MAC is the base MAC + 2 according to Espressif.
+2. **Wi-Fi, 30 minutes:**
    ```
    sudo tools/network-audit/wifi-capture.sh wlan1 AA:BB:CC:DD:EE:FF 30
    ```
-   Während der Aufnahme: Kuboli einschalten (Neustart), bedienen, den Bildschirm ausgehen und Kuboli schlafen lassen, wieder wecken. Das Skript hört auf allen Kanälen 1–13 und zählt die Frames, die von der MAC des Geräts gesendet werden.
-   - **Erwartet:** 0 Frames.
-3. **Gegenprobe:** Mit einem Gerät, das sicher funkt, zum Beispiel einem Handy (MAC aus den WLAN-Einstellungen; die zufällige MAC beachten), kurz aufnehmen. Es müssen Frames erscheinen. Sonst taugt der Aufbau nicht.
-4. **Bluetooth:** `bluetoothctl`, dann `scan on`, 5 Minuten bei denselben Zuständen. Die Bluetooth-MAC des Geräts darf nicht erscheinen.
-5. **Ergebnis** in [security-report.md](../../docs/security-report.md) eintragen: Datum, Firmware-Version und SHA-256 der `kuboli.bin`, Dauer, Zahl der Frames, Gegenprobe.
+   During the capture: switch Kuboli on (restart), use it, let the screen go off and Kuboli sleep, wake it again. The script listens on all channels 1–13 and counts the frames sent from the device's MAC.
+   - **Expected:** 0 frames.
+3. **Counter-check:** capture briefly with a device that certainly transmits, for example a phone (MAC from its Wi-Fi settings; mind the random MAC). Frames must appear. Otherwise the setup is no good.
+4. **Bluetooth:** `bluetoothctl`, then `scan on`, 5 minutes in the same states. The device's Bluetooth MAC must not appear.
+5. **Result** into [security-report.md](../../docs/security-report.md): date, firmware version and SHA-256 of `kuboli.bin`, duration, number of frames, counter-check.
 
-## Werks-Firmware
-Die Analyse der Werks-Firmware (Phase 3) steht in [factory-firmware.md](../../docs/factory-firmware.md). Ein Mitschnitt im isolierten Test-WLAN ist nur für die Werks-Firmware sinnvoll und braucht die Zustimmung des Nutzers.
+## Factory firmware
+The analysis of the factory firmware (phase 3) is in [factory-firmware.md](../../docs/factory-firmware.md). A capture in an isolated test Wi-Fi only makes sense for the factory firmware and needs the user's consent.
