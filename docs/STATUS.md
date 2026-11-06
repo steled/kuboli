@@ -4,12 +4,12 @@ As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 
 ## Devices
 - **Device 1 (Non-Dev)**, the child's: release **v0.13.0** since 2026-11-04 (normal build, save game kept). Only release builds go here (`tools/release.sh`, [ADR 0022](adr/0022-versionen-releases.md)). Its clock was set on 2026-11-03 and was exact to the second after 24 h.
-- **Device 2 (Dev)**: a developer build (`tools/build.sh --dev`) of `a3aa804` (language choice, text table, `LOG CLEAR`, 16 KB layer chunks; 2026-11-05). New features, sounds, the board self-test and power experiments go here first.
+- **Device 2 (Dev)**: a developer build (`tools/build.sh --dev`) of `e287955` (the alarm clock with rests between the rings, checked by the user; 2026-11-06). New features, sounds, the board self-test and power experiments go here first.
 - Check which device is connected before every flash (its MAC address; kept outside the repository).
 
 ## Now
-- **Night without the TF card on device 2** (from 2026-11-05 evening to about 9:00 on 2026-11-06): read the voltage at unplugging and plugging in (`tools/usbcmd.py EVENTS`) and compare with the night with the card (27 mV/h in the 4.04 → 3.85 V window, [power.md](power.md)).
-- **Not pushed yet:** the commits since `8bc7432` (English layout check, English README first, read-aloud text in English, this file). Bundle them with the next results.
+- **Not pushed yet:** the commits since `8bc7432` (English layout check, English README first, read-aloud text in English, the alarm clock, the night without the TF card, the work time with planning). Bundle them with the next results; `tools/test-all.sh` first.
+- **Idle current, next step** (issue #26): without the TF card device 2 drew 16 instead of 27 mV/h. Find out whether the card slot stays powered in deep sleep and whether unmounting the card before deep sleep helps.
 
 ## Next
 1. **Idle current** (only on device 2, user): 20–30 mA while dark, target ~5 mA; one consumer switched off per night, compared in mV/h (the battery percentage jumps between ~3.79 and ~3.67 V). A full charge lasts about one day today (measured on device 1, 2026-11-04).
