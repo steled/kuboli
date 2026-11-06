@@ -5,7 +5,7 @@
 #   tools/fuzz.sh [SECONDS]     default 600 (agreed local run, docs/STATUS.md)
 set -euo pipefail
 
-UBUNTU_IMAGE="ubuntu:24.04@sha256:68ee22004a9109b44973313b02ff7b1de250f1de0f5ecb628d73f579aaff33ac"
+UBUNTU_IMAGE="ubuntu:24.04@sha256:fe81560990fae86dc4743202b2cb4d3df98d0bcf949173cecef15ce1127ef852"
 seconds="${1:-600}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
