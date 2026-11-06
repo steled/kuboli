@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- English layout check: every simulator test also runs in English (`kuboli_sim --test --lang en --layout-only`, in `tools/test-all.sh` and the CI); only cut-off, overlapping or corner checks count there ([ADR 0005](docs/adr/0005-sprache-i18n.md), now in English).
 - **Englisch wählbar** (Idee des Nutzers, Variante A): Im Eltern-Menü auf der Seite „Gerät“ gibt es die Zeile „Sprache“ mit „DE“ und „EN“. Die Wahl wirkt sofort, das Menü erscheint gleich in der neuen Sprache, und sie wird im Spielstand gespeichert (bisher reserviertes Byte, alte Spielstände bleiben deutsch). Der PIN-Hinweis auf dieser Seite steht jetzt in kleiner Schrift, damit alles passt. Tests für Speicherformat und Ablauf. Am zweiten Gerät geprüft: passt (Nutzer).
 - v0.13.0 ist bitgleich mit dem CI-Release (`tools/verify-release.sh`, Build aus einem frischen Klon; ein Git-Worktree taugt dafür nicht, [ADR 0022](docs/adr/0022-versionen-releases.md)).
 - Englische Variante, Schritt 2: englische Spalte in der Texttabelle, Test auf gleiche Platzhalter, Simulator-Lauf auf Englisch (`kuboli_sim --test --lang en`). Dabei gefunden: der Wochentag „We“ im Sternetagebuch brach um, behoben. Am Gerät weiter nur Deutsch.

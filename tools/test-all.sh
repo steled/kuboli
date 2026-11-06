@@ -56,6 +56,7 @@ job_simulator() {
             -DFETCHCONTENT_SOURCE_DIR_LVGL="$lvgl" >/dev/null &&
         cmake --build "$B/sim-m32" >/dev/null &&
         "$B/sim-m32/kuboli_sim" --test &&
+        "$B/sim-m32/kuboli_sim" --test --lang en --layout-only >/dev/null &&
         cmake -S simulator -B "$B/sim-asan" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DKUBOLI_SIM_ASAN=ON \
             -DFETCHCONTENT_SOURCE_DIR_LVGL="$lvgl" >/dev/null &&
         cmake --build "$B/sim-asan" >/dev/null &&

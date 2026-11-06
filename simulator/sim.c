@@ -58,6 +58,7 @@ static struct {
     bool in_lvgl;              /* drawing allowed: the LVGL task (or the test's own pictures) */
     uint32_t off_at;           /* sim_ms when the panel was last switched off */
     const char *out_dir;       /* PNG output, NULL = none */
+    bool layout_only;          /* --layout-only: only the automatic checks count (notes else) */
     const char *test;          /* the running test */
     int failures;
     char trace[16384];
@@ -589,6 +590,15 @@ void set_pet(const pet_state_t *s)
 void sim_fail(const char *file, int line, const char *fmt, ...)
 {
     const char *base = strrchr(file, '/');
+    if (line > 0 && g.layout_only) { /* what a test expects, e.g. a German text: a note */
+        fprintf(stderr, "note %s:%d: ", base ? base + 1 : file, line);
+        va_list ap;
+        va_start(ap, fmt);
+        vfprintf(stderr, fmt, ap);
+        va_end(ap);
+        fputc('\n', stderr);
+        return;
+    }
     if (line > 0) {
         fprintf(stderr, "FAIL %s:%d: ", base ? base + 1 : file, line);
     } else { /* an automatic check: file is the screenshot */
@@ -1039,9 +1049,11 @@ static void dump(FILE *f)
     }
 }
 
-/* kuboli_sim --test [-j N] [-v] [--out DIR] [--lang en] [NAME...]: runs the tests whose names
- * contain one of NAME (all without), each in its own process, N at a time. --lang en: in English
- * (no golden check; tests that expect German texts fail, the layout checks are what counts) */
+/* kuboli_sim --test [-j N] [-v] [--out DIR] [--lang en] [--layout-only] [NAME...]: runs the tests
+ * whose names contain one of NAME (all without), each in its own process, N at a time. --lang en:
+ * in English (no golden check). --layout-only: only the automatic checks (cut off, overlapping,
+ * in the round corner) and crashes fail a test; what a test expects (German texts) is a note.
+ * The CI runs both: every screen of every test in English must fit (ADR 0005). */
 int sim_run_tests(int argc, char **argv)
 {
     int jobs = (int)sysconf(_SC_NPROCESSORS_ONLN);
@@ -1065,6 +1077,8 @@ int sim_run_tests(int argc, char **argv)
             txt_set_lang(s_lang);
             golden = false;
             i++;
+        } else if (!strcmp(argv[i], "--layout-only")) {
+            g.layout_only = true; /* forked tests inherit it */
         } else if (!strcmp(argv[i], "--golden") && i + 1 < argc) {
             golden_path = argv[++i];
         } else if (!strcmp(argv[i], "--out") && i + 1 < argc) {
