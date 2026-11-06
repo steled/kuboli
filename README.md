@@ -104,20 +104,21 @@ Built in phases ([docs/roadmap.md](docs/roadmap.md), [how to contribute](CONTRIB
 
 ## Fun facts
 - **Built with an AI pair:** Kuboli was written together with [Claude Code](https://claude.com/claude-code); almost every commit names it as co-author. The ideas, decisions and every test on the device came from people.
-- **About 70 hours** from the first commit (9 October 2026) to the English variant (6 November 2026), on 21 days, in about 40 sessions. Estimated from the commit history with [`tools/worktime.py`](tools/worktime.py): time without a commit (testing on the device, measuring nights, thinking) is missing, and the planning before the first commit is not measured.
+- **About 80 hours** from the first commit (9 October 2026) to the alarm clock (6 November 2026), on 21 days, in about 40 sessions. Estimated with [`tools/worktime.py`](tools/worktime.py) from the commit history and the times of the Claude Code sessions (only the times, no content; [`tools/session-times.py`](tools/session-times.py)): session time without a commit counts as planning and talks. Testing on the device away from the computer and the measuring nights are missing.
 
 | Topic | Hours | Share |
 |---|---:|---:|
-| User interface, games, features | 22 | 31 % |
-| Tests, simulator, CI, releases | 14 | 20 % |
-| Power, battery, measurements | 9 | 12 % |
-| Hardware, drivers, drawing | 9 | 12 % |
-| Documentation, planning | 8 | 11 % |
-| Game core, save game | 6 | 9 % |
-| English variant | 3 | 4 % |
-| **Total** | **70** | |
+| User interface, games, features | 22 | 27 % |
+| Tests, simulator, CI, releases | 15 | 18 % |
+| Power, battery, measurements | 9 | 11 % |
+| Hardware, drivers, drawing | 9 | 11 % |
+| Documentation, planning | 8 | 10 % |
+| Planning and talks without a commit | 8 | 10 % |
+| Game core, save game | 6 | 8 % |
+| English variant | 5 | 6 % |
+| **Total** | **81** | |
 
-- **Tested on every change:** 185 simulator tests, each in German and again in English, check every frame for cut-off, overlapping or corner problems; the save game survives a power cut at every single byte; the reader of the save game is fuzzed.
+- **Tested on every change:** 189 simulator tests, each in German and again in English, check every frame for cut-off, overlapping or corner problems; the save game survives a power cut at every single byte; the reader of the save game is fuzzed.
 - **131 texts** in two languages, and about one day on a battery charge (measured).
 
 ## What is in the device

@@ -117,20 +117,21 @@ Ideen und geplante Erweiterungen: [docs/backlog.md](docs/backlog.md).
 
 ## Wissenswertes
 - **Mit KI gebaut:** Kuboli entstand zusammen mit [Claude Code](https://claude.com/claude-code); fast jeder Commit nennt es als Mitautor. Ideen, Entscheidungen und jeder Test am Gerät kamen von Menschen.
-- **Etwa 70 Stunden** vom ersten Commit (9. Oktober 2026) bis zur englischen Variante (6. November 2026), an 21 Tagen in etwa 40 Sitzungen. Geschätzt aus der Commit-Historie mit [`tools/worktime.py`](tools/worktime.py): Zeit ohne Commit (Tests am Gerät, Messnächte, Nachdenken) fehlt, und die Planung vor dem ersten Commit ist nicht gemessen.
+- **Etwa 80 Stunden** vom ersten Commit (9. Oktober 2026) bis zum Wecker (6. November 2026), an 21 Tagen in etwa 40 Sitzungen. Geschätzt mit [`tools/worktime.py`](tools/worktime.py) aus der Commit-Historie und den Zeiten der Claude-Code-Sitzungen (nur die Zeiten, kein Inhalt; [`tools/session-times.py`](tools/session-times.py)): Sitzungszeit ohne Commit zählt als Planung und Gespräche. Tests am Gerät abseits des Rechners und die Messnächte fehlen.
 
 | Thema | Stunden | Anteil |
 |---|---:|---:|
-| Oberfläche, Spiele, Features | 22 | 31 % |
-| Tests, Simulator, CI, Releases | 14 | 20 % |
-| Strom, Akku, Messungen | 9 | 12 % |
-| Hardware, Treiber, Zeichnen | 9 | 12 % |
-| Doku, Planung | 8 | 11 % |
-| Spielkern, Spielstand | 6 | 9 % |
-| Englische Variante | 3 | 4 % |
-| **Summe** | **70** | |
+| Oberfläche, Spiele, Features | 22 | 27 % |
+| Tests, Simulator, CI, Releases | 15 | 18 % |
+| Strom, Akku, Messungen | 9 | 11 % |
+| Hardware, Treiber, Zeichnen | 9 | 11 % |
+| Doku, Planung | 8 | 10 % |
+| Planung und Gespräche ohne Commit | 8 | 10 % |
+| Spielkern, Spielstand | 6 | 8 % |
+| Englische Variante | 5 | 6 % |
+| **Summe** | **81** | |
 
-- **Bei jeder Änderung getestet:** 185 Simulator-Tests, jeder auf Deutsch und noch einmal auf Englisch, prüfen jedes Bild auf Abgeschnittenes, Überlappungen und die runden Ecken; der Spielstand übersteht einen Stromausfall bei jedem einzelnen Byte; das Einlesen des Spielstands wird gefuzzt.
+- **Bei jeder Änderung getestet:** 189 Simulator-Tests, jeder auf Deutsch und noch einmal auf Englisch, prüfen jedes Bild auf Abgeschnittenes, Überlappungen und die runden Ecken; der Spielstand übersteht einen Stromausfall bei jedem einzelnen Byte; das Einlesen des Spielstands wird gefuzzt.
 - **131 Texte** in zwei Sprachen, und etwa ein Tag mit einer Akkuladung (gemessen).
 
 ## Was im Gerät steckt
