@@ -117,6 +117,12 @@ check "TF card: names from the card, by extension" "tf-files=*.BIN,KUBOPWR.CSV" 
 elf tf4 'const char *b = "/sdcard/%s"; int use(void) { return b[0]; }'
 "$tools/network-gate.sh" "$work/tf4.elf" "$work/off.sdkconfig" >"$work/out" 2>&1 || true
 check "TF card: names from the card, any file" "tf-files=*" "$(sed -n 's/^FACT \(tf-files\)/\1/p' "$work/out")"
+# machine code can spell an extension by chance (found 2026-11-06: ".GPI" in .flash.text): only
+# constant data counts
+elf tf5 'const char *a = "/sdcard/KUBOPWR.CSV", *b = "/sdcard/%s", *c = ".BIN"; int use(void) { return a[0] + b[0] + c[0]; }
+__asm__(".text\n.byte 0\n.ascii \".GPI\"\n.byte 0\n");'
+"$tools/network-gate.sh" "$work/tf5.elf" "$work/off.sdkconfig" >"$work/out" 2>&1 || true
+check "TF card: an extension in machine code does not count" "tf-files=*.BIN,KUBOPWR.CSV" "$(sed -n 's/^FACT \(tf-files\)/\1/p' "$work/out")"
 
 echo "$fails failed"
 [[ $fails -eq 0 ]]

@@ -27,7 +27,8 @@ pattern='https?://|[A-Za-z0-9-]+\.(com|org|net|io|de|cn|dev)\b|\b([0-9]{1,3}\.){
 allow=$(grep -vE '^\s*(#|$)' "$ALLOWLIST" 2>/dev/null || true)
 # Only what is flashed: DWARF bytes can look like a host name by chance ("T.io").
 nodebug=$(mktemp)
-trap 'rm -f "$nodebug"' EXIT
+rodata=$(mktemp)
+trap 'rm -f "$nodebug" "$rodata"' EXIT
 # a failing tool must not let the scan pass silently (found 2026-10-29: host objcopy on the
 # Xtensa ELF left an empty file, and the gate said OK)
 if ! "$OBJCOPY" --strip-debug "$ELF" "$nodebug" || ! all=$("$STRINGS" -a "$nodebug"); then
@@ -107,7 +108,9 @@ if [ "$rc" -eq 0 ]; then
     tf=$({
         grep -oE '^/sdcard/[A-Za-z0-9_.-]+$' <<<"$all" | sed 's#^/sdcard/##'
         if grep -qxF '/sdcard/%s' <<<"$all"; then
-            ext=$(grep -xE '\.[A-Z0-9]{3}' <<<"$all" | sed 's/^/*/')
+            # from the constant data only: machine code can spell ".GPI" by chance (2026-11-06)
+            ext=$("$OBJCOPY" -O binary --only-section='*rodata*' "$nodebug" "$rodata" &&
+                "$STRINGS" -a "$rodata" | grep -xE '\.[A-Z0-9]{3}' | sed 's/^/*/')
             echo "${ext:-*}"
         fi
     } | LC_ALL=C sort -u | paste -sd, -)
