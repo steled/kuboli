@@ -1,6 +1,6 @@
 # Kuboli übergeben
 
-Eine Checkliste für die Übergabe eines Geräts an ein Kind. Den Alltag mit Kuboli beschreibt der Eltern-Teil im [Vorlesetext](vorlesetext.md).
+Eine Checkliste für die Übergabe eines Geräts an ein Kind. Den Alltag mit Kuboli beschreibt der Eltern-Teil im [Vorlesetext](read-aloud.de.md).
 
 ## Vor der Übergabe (Entwickler)
 1. **Firmware:** Eine getaggte Version aufspielen, nicht einen beliebigen Zwischenstand.
@@ -29,7 +29,7 @@ Das Eltern-Menü öffnet sich, wenn man drei Sekunden lang auf die Leiste mit de
 - Am Board testen, welche Stufe im Kinderzimmer passt.
 
 ## Dem Kind zeigen
-- Den [Vorlesetext](vorlesetext.md) gemeinsam lesen.
+- Den [Vorlesetext](read-aloud.de.md) gemeinsam lesen.
 - Einmal zusammen füttern, waschen und ein Spiel spielen.
 - Sagen, dass Kuboli nicht sterben kann und sich auch über Pausen freut.
 

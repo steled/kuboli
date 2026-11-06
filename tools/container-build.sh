@@ -55,7 +55,7 @@ if [[ "$B" == build ]]; then
     # ones, which the host tests compare with the README
     if ! diff <(grep '^FACT' "$B/network-gate.txt") <(grep '^FACT' /work/tools/firmware-facts.txt); then
         echo "FACTS FAIL: this firmware's facts differ from tools/firmware-facts.txt; update it and"
-        echo "  run tools/readme-facts.py --update tools/firmware-facts.txt README.md README.en.md"
+        echo "  run tools/readme-facts.py --update tools/firmware-facts.txt README.md README.de.md"
         exit 1
     fi
 fi

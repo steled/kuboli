@@ -2,11 +2,11 @@
 """The README checklist of what is in the device (phase 11), from the facts the network gate
 found in the built firmware (tools/network-gate.sh prints "FACT key=value").
 
-    readme-facts.py --check  GATE_OUTPUT README.md [README.en.md]   exit 1 if a checklist is stale
-    readme-facts.py --update GATE_OUTPUT README.md [README.en.md]   rewrite the checklists
+    readme-facts.py --check  GATE_OUTPUT README.md [README.de.md]   exit 1 if a checklist is stale
+    readme-facts.py --update GATE_OUTPUT README.md [README.de.md]   rewrite the checklists
 
 The checklist sits between <!-- firmware-facts:start --> and <!-- firmware-facts:end -->;
-README.en.md gets it in English. Every firmware build runs --check, so the README cannot claim
+README.md gets it in English, README.de.md in German (2026-11-06: English first). Every firmware build runs --check, so the README cannot claim
 what the firmware does not hold. Exit 2: unusable input (gate failed, facts missing, no markers).
 """
 import re
@@ -113,7 +113,7 @@ def main():
     mode, facts = sys.argv[1], read_facts(sys.argv[2])
     stale = []
     for path in sys.argv[3:]:
-        lang = "en" if path.endswith(".en.md") else "de"
+        lang = "de" if path.endswith(".de.md") else "en"
         text = open(path, encoding="utf-8").read()
         if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):
             fail(f"{path}: needs one {START} ... {END}")
@@ -125,7 +125,7 @@ def main():
                 open(path, "w", encoding="utf-8").write(new)
     if stale and mode == "--check":
         print(f"readme-facts: the checklist in {', '.join(stale)} does not match this firmware; "
-              "run tools/readme-facts.py --update firmware/build/network-gate.txt README.md README.en.md")
+              "run tools/readme-facts.py --update firmware/build/network-gate.txt README.md README.de.md")
         sys.exit(1)
 
 

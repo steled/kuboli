@@ -1,5 +1,7 @@
 # Kuboli stellt sich vor – ein Text zum Vorlesen
 
+[English](read-aloud.md) · **Deutsch**
+
 ## Für Eltern vorab
 
 Diesen Text können Sie Ihrem Kind vorlesen, bevor es Kuboli zum ersten Mal in die Hand nimmt. Er erklärt kindgerecht, wer Kuboli ist und wie man es versorgt. Er dauert etwa fünf Minuten. Probieren Sie die einzelnen Dinge am besten gleich gemeinsam aus.
@@ -14,6 +16,7 @@ Diesen Text können Sie Ihrem Kind vorlesen, bevor es Kuboli zum ersten Mal in d
 - **Verkleidung an besonderen Tagen:** An Halloween (31. Oktober) trägt Kuboli einen Hexenhut, daneben flattern zwei kleine Fledermäuse. Am Nikolaustag (6. Dezember) trägt es eine rot-goldene Bischofsmütze wie der Nikolaus, daneben stehen zwei rote Stiefel mit Mandarine und Schokolade. Vom 24. bis 26. Dezember trägt es eine rote Zipfelmütze mit weißem Bommel, daneben stehen zwei Geschenke. An Silvester (31. Dezember) trägt es einen schwarz-goldenen Partyhut, und zwei Feuerwerke leuchten daneben. An Ostersonntag und Ostermontag hat es lange Hasenohren auf, und zwei bunte Ostereier schweben daneben. Weitere Anlässe kommen nach und nach dazu. Hat Kuboli am selben Tag Geburtstag, gewinnt der Partyhut.
 - **Nachtlicht:** Die rechte Taste oben am Gerät schaltet ein Nachtlicht ein: Mond und Sterne, in der Nachtruhe und auch am Tag (etwa für einen Mittagsschlaf). Jeder weitere Druck macht es heller, nach der hellsten Stufe geht es aus. Am Tag legt sich Kuboli dabei schlafen; schaltet man das Nachtlicht von Hand aus (oder drückt eine andere Taste), wacht es wieder auf, nach Ablauf der 30 Minuten schläft es weiter. Der Mond wandert langsam über den Himmel und wird dabei immer schmaler; nach 30 Minuten dunkelt das Bild von selbst aus. Ihr Kind muss nichts drücken.
 - **Timer:** Im Eltern-Menü (Seite 2, „Timer“) lässt sich eine Zeit von 1 bis 120 Minuten stellen, zum Beispiel für die Tablet-Zeit. Oben zeigt eine Sanduhr die restlichen Minuten. Ist die Zeit um, hält Kuboli einen Wecker hoch, zeigt „Die Zeit ist um!“ und ruft alle 15 Sekunden, bis Ihr Kind es antippt; dann sagt es „Timer aus!“.
+- **Sprache:** Kuboli spricht Deutsch oder Englisch. Umstellen im Eltern-Menü auf der Seite „Gerät“ (Zahnrad) mit „DE“ oder „EN“; die Wahl gilt sofort und bleibt gespeichert.
 - **Akku:** Kuboli hält mit einer Ladung etwa einen Tag (gemessen; bitte jeden Abend laden). Ist der Akku fast leer, sagt Kuboli „Ich brauche Strom!“, wie viel Prozent noch übrig sind, und zeigt eine rote Batterie; solange er knapp ist, bleibt oben ein kleines rotes Batteriesymbol. Unter 10 % meldet sich Kuboli alle zehn Minuten von selbst (nicht nachts). Beim Einstecken des Kabels bedankt es sich. Solange es lädt, zeigt oben links eine grüne Batterie mit Blitz, wie voll der Akku schon ist (nicht in der Nachtruhe); bei der Ladegrenze steht dort 100 %, der Blitz verschwindet, und Kuboli sagt „Das Kabel darf ab.“ Bitte nicht unbeaufsichtigt laden.
 
 ---

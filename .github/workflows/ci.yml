@@ -102,7 +102,7 @@ jobs:
       - run: tools/tests/test-selftest.sh
       # every shown text from the text table (ADR 0005): the guard and the firmware's code
       - run: tools/tests/test-check-texts.sh
-      - run: tools/readme-facts.py --check tools/firmware-facts.txt README.md README.en.md
+      - run: tools/readme-facts.py --check tools/firmware-facts.txt README.md README.de.md
 
   fuzz:
     needs: changes

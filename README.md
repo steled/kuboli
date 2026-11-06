@@ -1,140 +1,129 @@
-<p align="center"><img src="branding/kuboli-symbol.svg" width="120" alt="Kuboli-Logo"></p>
+<p align="right"><b>English</b> · <a href="README.de.md">Deutsch</a></p>
 
-# Kuboli – dein leuchtender Freund
+<p align="center"><img src="branding/kuboli-symbol.svg" width="120" alt="Kuboli logo"></p>
 
-Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16: ein leuchtender, würfelförmiger Taschenbegleiter für Kinder ab etwa 5 Jahren. Kuboli läuft **vollständig offline**, ohne Werbung, Käufe oder Datenerhebung. Es ist eher ein Haustier mit kleinen Aufgaben als ein Spielzeug: ein paar Minuten am Tag genügen.
+# Kuboli – your glowing friend
 
-**Aussprache:** [ˈkjuːboli], „KJU-bo-li“ (wie engl. *cube*), englisch „KYOO-boh-lee“. Die naheliegende deutsche Lesart „Ku-bo-li“ ist ebenfalls in Ordnung. Herleitung: *cube* + Endung. [English version](README.en.md)
+Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing, cube-shaped pocket companion for children aged about 5 and up. Kuboli runs **fully offline**, with no ads, no purchases and no data collection. It is more a pet with small chores than a toy: a few minutes a day are enough.
+
+**Pronunciation:** [ˈkjuːboli], "KYOO-boh-lee" (like *cube*). Name: *cube* + suffix.
 
 <p align="center">
-  🔌 komplett offline &nbsp;·&nbsp; 🚫 keine Werbung, keine Käufe, keine Daten &nbsp;·&nbsp; 🔒 Mikrofon gesperrt &nbsp;·&nbsp; 🌙 feste Nachtruhe
+  🔌 fully offline &nbsp;·&nbsp; 🚫 no ads, no purchases, no data &nbsp;·&nbsp; 🔒 microphone locked &nbsp;·&nbsp; 🌙 fixed night rest
 </p>
 
 | | | |
 |:---:|:---:|:---:|
-| <img src="docs/images/kuboli-geschenk.png" width="240" alt="Ein Geschenkpaket wackelt"><br>Ein neues Kuboli wartet im Geschenk | <img src="docs/images/kuboli-baby.png" width="240" alt="Kuboli als Baby mit Partyhut"><br>Geschlüpft! | <img src="docs/images/kuboli-fuettern.png" width="240" alt="Ein Apfel wird zu Kuboli gezogen"><br>Füttern: Apfel zum Mund ziehen |
-| <img src="docs/images/kuboli-waschen.png" width="240" alt="Kuboli wird mit Seife gewaschen"><br>Waschen: Flecken wegrubbeln | <img src="docs/images/kuboli-zaehne.png" width="240" alt="Kuboli bekommt die Zähne geputzt"><br>Zähneputzen morgens und abends | <img src="docs/images/kuboli-spiele.png" width="240" alt="Auswahl mit drei Spielen"><br>Drei Spiele zur Wahl |
-| <img src="docs/images/kuboli-umfallen.png" width="240" alt="Kuboli kippt um, mit Geschwindigkeitsstreifen"><br>Gerät kippen: Kuboli fällt um | <img src="docs/images/kuboli-stern.png" width="240" alt="Ein Stern fliegt in die obere Leiste"><br>Gut versorgt? Ein Stern! | <img src="docs/images/kuboli-looks.png" width="240" alt="Kinder-Menü mit sieben Looks"><br>Mit Sternen neue Looks freischalten |
-| <img src="docs/images/kuboli-nacht.png" width="240" alt="Kuboli schläft nachts"><br>Nachtruhe | <img src="docs/images/kuboli-timer.png" width="240" alt="Kuboli meldet: Die Zeit ist um"><br>Timer, z. B. für die Tablet-Zeit | <img src="docs/images/kuboli-eltern-menue.png" width="240" alt="Stern-Tagebuch im Eltern-Menü"><br>Eltern-Menü: Stern-Tagebuch |
+| <img src="docs/images/kuboli-geschenk.png" width="240" alt="A gift box wiggles"><br>A new Kuboli waits in a gift box | <img src="docs/images/kuboli-baby.png" width="240" alt="Kuboli as a baby with a party hat"><br>Hatched! | <img src="docs/images/kuboli-fuettern.png" width="240" alt="An apple dragged to Kuboli"><br>Feeding: drag an apple to its mouth |
+| <img src="docs/images/kuboli-waschen.png" width="240" alt="Kuboli washed with soap"><br>Washing: rub the spots away | <img src="docs/images/kuboli-zaehne.png" width="240" alt="Kuboli gets its teeth brushed"><br>Brushing teeth morning and evening | <img src="docs/images/kuboli-spiele.png" width="240" alt="A choice of three games"><br>Three games to choose from |
+| <img src="docs/images/kuboli-umfallen.png" width="240" alt="Kuboli tips over with speed lines"><br>Tilt the device: Kuboli falls over | <img src="docs/images/kuboli-stern.png" width="240" alt="A star flies into the top bar"><br>Well cared for? A star! | <img src="docs/images/kuboli-looks.png" width="240" alt="Children's menu with seven looks"><br>Unlock new looks with stars |
+| <img src="docs/images/kuboli-nacht.png" width="240" alt="Kuboli sleeps at night"><br>Night rest | <img src="docs/images/kuboli-timer.png" width="240" alt="Kuboli says: time is up"><br>Timer, e.g. for tablet time | <img src="docs/images/kuboli-eltern-menue.png" width="240" alt="Star diary in the parents' menu"><br>Parents' menu: star diary |
 
-<p align="center"><img src="docs/images/kuboli-kostueme.png" width="840" alt="Kuboli als Baby mit Geburtstagshut, Hexenhut, Bischofsmütze, Zipfelmütze, Silvesterhut und Hasenohren"><br>
-<em>Verkleidet an besonderen Tagen: Geburtstag, Halloween, Nikolaus, Weihnachten, Silvester und Ostern</em></p>
+<p align="center"><img src="docs/images/kuboli-kostueme.png" width="840" alt="Kuboli as a baby with a birthday hat, witch hat, bishop's mitre, Santa hat, New Year's hat and bunny ears"><br>
+<em>Dressed up on special days: birthday, Halloween, St Nicholas, Christmas, New Year's Eve and Easter</em></p>
 
-*Bilder aus dem PC-Simulator; auf dem Gerät sind die Ecken des Displays abgerundet.*
+*Images from the PC simulator, in German; the user interface can be switched to English in the parents' menu. On the device the display corners are rounded.*
 
-## Was Kuboli kann
+## What Kuboli does
 
-### Pflegen
-- **Vier Bedürfnisse:** Hunger, Energie, Spaß und Sauberkeit. Eine Denkblase zeigt, was fehlt; höchstens alle zwei Stunden ruft Kuboli leise, nie nachts.
-- **Alles mit dem Finger:** Äpfel zum Mund ziehen, mit der Seife rubbeln, streicheln (wischen), kitzeln (schnell tippen). Morgens und eine halbe Stunde vor der Nachtruhe sind die Zähne dran.
-- **Schlafen:** Mond-Knopf für ein Nickerchen; in der Nachtruhe schläft Kuboli von selbst.
+### Care
+- **Four needs:** hunger, energy, fun and cleanliness. A thought bubble shows what is missing; Kuboli softly calls at most every two hours, never at night.
+- **All by finger:** drag apples to its mouth, rub with the soap, stroke (swipe), tickle (quick taps). In the morning and half an hour before night rest it is time to brush its teeth.
+- **Sleep:** the moon button for a nap; during night rest Kuboli sleeps by itself.
 
-### Spielen
-- **Drei Spiele:** Verstecken (hinter welchem Busch?), Ball werfen und Herzen fangen (mit Kippen oder dem Finger).
-- **Kinderfreundliche Grenzen:** Nach viel Spielen muss Kuboli sich ausruhen; am Wochenende darf es etwas mehr sein.
+### Play
+- **Three games:** hide and seek (behind which bush?), throwing the ball and catching hearts (by tilting or with a finger).
+- **Child-friendly limits:** after lots of play Kuboli needs a rest; at the weekend a little more is allowed.
 
-### Bewegung
-- Kuboli schaut dorthin, wohin man das Gerät neigt, und begrüßt einen beim Hochheben, jedes Mal ein bisschen anders.
-- Legt man das Gerät auf die Seite oder auf den Kopf, fällt Kuboli mit Schwung um und dreht sein Gesicht mit. Zu wildes Schütteln macht es kurz schwindelig.
+### Motion
+- Kuboli looks where you tilt the device and greets you when you pick it up, a little differently each time.
+- Put the device on its side or upside down and Kuboli falls over with a swoosh and turns its face along. Shaking too wildly makes it dizzy for a moment.
 
-### Wachsen und Belohnung
-- **Aus dem Geschenk zum großen Kuboli:** Ein neues Kuboli wackelt im Geschenkpaket und schlüpft beim Antippen. Am ersten Wochen-Geburtstag wird das Baby zum Kind, am ersten Monats-Geburtstag zum großen Kuboli, jeweils mit Torte und Funken.
-- **Sterne:** War Kuboli gut versorgt, wartet am nächsten Morgen ein Stern. Eine traurige Phase kostet ihn erst, wenn sie zwei Stunden dauert; Trösten zählt.
-- **Sieben Looks:** klassisch, Hamster, Kätzchen, Hündchen, Blau, Grün, Lila. Freigeschaltet werden sie im Kinder-Menü mit Sternen.
-- Kuboli kann nicht sterben. Vergessen macht es höchstens traurig, und Zuwendung tröstet es schnell.
+### Growing up and rewards
+- **From gift box to grown-up:** a new Kuboli wiggles in a gift box and hatches when tapped. On its first weekly birthday the baby becomes a child, on its first monthly birthday a grown-up Kuboli, each time with a cake and sparkles.
+- **Stars:** if Kuboli was well cared for, a star waits the next morning. A sad spell only costs it after two hours; comforting counts.
+- **Seven looks:** classic, hamster, kitten, puppy, blue, green, purple, unlocked with stars in the children's menu.
+- Kuboli cannot die. Being forgotten only makes it sad, and some attention cheers it up quickly.
 
-### Besondere Tage
-- **Geburtstag:** Partyhut und Konfetti.
-- **Kostüme, jedes Jahr von selbst:** Hexenhut und Fledermäuse an Halloween, Bischofsmütze und zwei gefüllte Stiefel am Nikolaustag, Zipfelmütze und Geschenke vom 24. bis 26. Dezember, schwarz-goldener Partyhut und Feuerwerk an Silvester, Hasenohren und Ostereier an Ostersonntag und -montag (das Datum wird berechnet).
+### Special days
+- **Birthday:** a party hat and confetti.
+- **Costumes, every year by themselves:** a witch hat and bats at Halloween, a bishop's mitre and two filled boots on St Nicholas' Day, a Santa hat and presents from 24 to 26 December, a black and gold party hat with fireworks on New Year's Eve, bunny ears and Easter eggs on Easter Sunday and Monday (the date is computed).
 
-### Nacht
-- **Nachtruhe** (Standard 19:30–7:00): Kuboli schläft, der Bildschirm wird dunkel.
-- **Nachtlicht:** Die rechte Taste schaltet Mond und Sterne ein, in drei Helligkeiten, auch am Tag; dann schläft Kuboli mit und wacht auf, wenn man es von Hand ausschaltet. Der Mond wandert, nimmt ab und dimmt nach 30 Minuten aus.
+### Night
+- **Night rest** (default 19:30–7:00): Kuboli sleeps and the screen goes dark.
+- **Night light:** the right button switches on the moon and stars, in three brightness levels, by day too; then Kuboli sleeps along and wakes when it is switched off by hand. The moon wanders, wanes and fades out after 30 minutes.
 
-## Für Eltern
-- **Eltern-Menü:** drei Sekunden auf die obere Leiste drücken, auf Wunsch mit PIN. Darin:
-  - Uhrzeit und automatische Sommerzeit,
-  - Nachtruhe und Lautstärke,
-  - Timer (1–120 Minuten): Kuboli meldet sich mit Wecker, wenn die Zeit um ist,
-  - Stern-Tagebuch: die letzten sieben Tage mit Grund („gut versorgt“, „getröstet“, „müde beim Schlafen“ …),
-  - „Gerät“: Version, Update von der TF-Karte, Sprache (Deutsch oder Englisch) und PIN,
-  - „Neues Kuboli“.
-- **Update von der TF-Karte:** Firmware-Datei auf die Karte legen, im Eltern-Menü auswählen, dann „Jetzt“ oder „Heute Nacht“ wählen. Kuboli behält dabei alles, was es erlebt hat. Startet die neue Firmware nicht, kehrt das Gerät von selbst zur alten zurück ([ADR 0021](docs/adr/0021-updates.md)).
-- **Akku:** Spielstand und Einstellungen überstehen Ausschalten und leeren Akku. Kuboli sagt, wann es geladen werden möchte (mit den verbleibenden Prozent) und wann es voll ist; beim Laden zeigt oben eine Batterie den Füllstand.
-- **Zum Weitergeben:** ein [Vorlesetext](docs/vorlesetext.md), mit dem Eltern Kuboli ihren Kindern vorstellen, und eine [Checkliste für die Übergabe](docs/uebergabe.md).
+## For parents
+- **Parents' menu:** press the top bar for three seconds, optionally with a PIN. In it:
+  - clock and automatic summer time,
+  - night rest and volume,
+  - timer (1–120 minutes): Kuboli shows an alarm clock when the time is up,
+  - star diary: the last seven days with the reason ("well cared for", "comforted", "tired at bedtime" …),
+  - "device": version, update from the TF card, language (German or English) and PIN,
+  - "new Kuboli".
+- **Update from the TF card:** put the firmware file on the card, choose it in the parents' menu, then pick "now" or "tonight". Kuboli keeps everything it has lived through. If the new firmware does not start, the device goes back to the old one by itself ([ADR 0021](docs/adr/0021-updates.md), German).
+- **Battery:** the game and settings survive switching off and an empty battery. Kuboli says when it wants to be charged (with the percent left) and when it is full; while charging a battery at the top shows how full it is.
+- **To pass on:** a [read-aloud text](docs/read-aloud.md) ([German](docs/read-aloud.de.md)) for parents to introduce Kuboli to their children, and a [hand-over checklist](docs/uebergabe.md) (German).
 
 ## Hardware
-[Waveshare ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16): ESP32-S3 mit 8 MB PSRAM und 16 MB Flash, 480 × 480 AMOLED mit Touch, Lagesensor, Uhr, Lautsprecher, LiPo-Akku mit Ladechip. Details und Quellen: [docs/hardware.md](docs/hardware.md).
+[Waveshare ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16): ESP32-S3 with 8 MB PSRAM and 16 MB flash, 480 × 480 AMOLED with touch, motion sensor, clock, speaker, LiPo battery with charger. Details and sources: [docs/hardware.md](docs/hardware.md) (German).
 
-## Selbst bauen
-Voraussetzung ist Docker; ESP-IDF läuft in einem gepinnten Container ([docs/toolchain.md](docs/toolchain.md)).
+## Build it yourself
+You need Docker; ESP-IDF runs in a pinned container ([docs/toolchain.md](docs/toolchain.md)).
 
 ```sh
-tools/build.sh                 # Firmware bauen, Größenbericht, Netzwerk-Prüfung, SBOM
-make -C tests                  # Tests auf dem PC (mit Sanitizern)
+tools/build.sh                 # firmware, size report, network check, SBOM
+make -C tests                  # host tests (with sanitizers)
 ```
 
-**Achtung:** Das Flashen ersetzt die Werks-Firmware des Boards. Vorher den Flash sichern; wie das geht und wie man zurückkommt, steht in [docs/flash-restore.md](docs/flash-restore.md).
+**Note:** flashing replaces the board's factory firmware. Back up the flash first; how to do that and how to restore it is in [docs/flash-restore.md](docs/flash-restore.md).
 
 ```sh
 cd firmware/build
 esptool --chip esp32s3 --port /dev/ttyACM0 write-flash @flash_args
 ```
 
-**Uhr stellen** über das USB-Kabel (z. B. nach leerem Akku): `tools/set-clock.py`. Alternativ im Eltern-Menü.
+**Set the clock** over the USB cable (e.g. after an empty battery): `tools/set-clock.py`. Or in the parents' menu.
 
-**PIN vergessen** (Eltern-Menü): Kuboli per USB anschließen und `tools/pin-reset.py` ausführen; die PIN ist danach aus.
-
-**PC-Simulator** (SDL2, gleiche Oberfläche wie auf dem Gerät):
+**PC simulator** (SDL2, same user interface as on the device):
 
 ```sh
 cmake -S simulator -B sim-build -G Ninja && cmake --build sim-build
-sim-build/kuboli_sim                 # Fenster
-sim-build/kuboli_sim --test          # alle Tests, parallel, je Test ein eigener Prozess
-sim-build/kuboli_sim --test pin      # nur Tests, deren Name „pin“ enthält
-sim-build/kuboli_sim --test --out o  # dazu die Szenenbilder als PNG nach o/
-tools/sim-golden-diff.sh             # geänderte Bilder: alt | neu | Unterschied
-sim-build/kuboli_sim --test --update-golden   # neues Aussehen bestätigen
+sim-build/kuboli_sim                 # window
+sim-build/kuboli_sim --scenes out    # reference images as PNG
 ```
 
-Teststrategie: [ADR 0019](docs/adr/0019-teststrategie.md). Vor dem Push alle CI-Jobs lokal: `tools/test-all.sh` (die CI überspringt dann, was lokal bestanden hat), danach `tools/push.sh`.
+## Status
+Built in phases ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md), German); decisions as ADRs in [docs/adr/](docs/adr/), current state in [docs/STATUS.md](docs/STATUS.md), changes in the [CHANGELOG](CHANGELOG.md).
 
-## Versionen
-Versionen folgen [SemVer](https://semver.org/) und ergeben sich aus den [Conventional Commits](https://www.conventionalcommits.org/): `feat` erhöht die Minor-, `fix` die Patch-Version. Ein Release entsteht bewusst, wenn Firmware auf ein Gerät geht: `tools/release.sh` setzt Version, CHANGELOG und Tag; die CI baut beim Tag das GitHub-Release ([ADR 0022](docs/adr/0022-versionen-releases.md)).
+- ✅ Phases 0–7: decisions, repo, toolchain and CI, hardware, game core, user interface, save game
+- 🔄 Phase 8: power (power saving, battery notes, runtime measurement)
+- 🔄 Phase 9: own sounds
+- 🔄 Phase 11: security and privacy review ([report](docs/security-report.md), [threat model](docs/threat-model.md), in German)
+- ⏳ next: release 1.0 (the board comes in Waveshare's case)
 
-## Projektstand
-Entwickelt in Phasen ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md)); Entscheidungen als ADRs in [docs/adr/](docs/adr/), aktueller Stand in [docs/STATUS.md](docs/STATUS.md), Änderungen im [CHANGELOG](CHANGELOG.md).
-
-- ✅ Phase 0–7: Entscheidungen, Repo, Toolchain und CI, Hardware, Spielkern, Oberfläche, Spielstand
-- 🔄 Phase 8: Energie (Stromsparen, Akku-Hinweise, Laufzeitmessung)
-- 🔄 Phase 9: eigene Klänge
-- ✅ Phase 11: Sicherheits- und Privatsphäre-Prüfung ([Bericht](docs/security-report.md), [Bedrohungsmodell](docs/threat-model.md))
-- ⏳ danach: Release 1.0 (das Board steckt im Gehäuse von Waveshare)
-
-Ideen und geplante Erweiterungen: [docs/backlog.md](docs/backlog.md).
-
-## Was im Gerät steckt
-Diese Liste entsteht aus der Prüfung der fertigen Firmware. Passt sie nicht mehr zum Gerät, bricht der Build ab.
+## What is in the device
+This list comes from checking the finished firmware. If it no longer matches the device, the build fails.
 
 <!-- firmware-facts:start -->
-| Funktion | Im Gerät | Nachweis bei jedem Build | Wo |
+| Feature | In the device | Proof on every build | Where |
 |---|---|---|---|
-| WLAN, Bluetooth, Internet | ❌ nicht vorhanden | Binary: keine Funk- und Netzwerk-Symbole, kein Funkteil (PHY, RF-Kalibrierung) gelinkt: Der Chip kann nicht senden | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh) |
-| Verbindungen nach außen | ❌ keine | Binary: keine URLs, Hostnamen oder IP-Adressen in der Firmware | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Ausnahmen mit Begründung](tools/network-gate-allowlist.txt) |
-| Mikrofon | ❌ gesperrt | Binary: Einstellung aus, Lesen beim Linken gesperrt, kein Mikrofon-Treiber | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Sperre](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-mikrofon-sperre.md) |
-| USB-Befehle für Messungen und Tests | ❌ nicht vorhanden | Binary: Einstellung aus, kein Messcode gelinkt | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Einstellung](firmware/main/Kconfig.projbuild) |
-| Schutz vor Speicherüberlauf (Stack-Schutz) | ✅ an | Binary: Einstellung `strong` | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [sdkconfig.defaults](firmware/sdkconfig.defaults) |
-| TF-Karte | ✅ nur das Akku-Log (`KUBOPWR.CSV`, nur wenn es im Admin-Menü eingeschaltet ist) und Firmware-Updates (`*.BIN` im Hauptordner, nur gelesen; eingespielt nur, wenn Eltern es im Eltern-Menü wählen) | Binary: keine anderen Dateinamen oder Endungen auf der Karte in der Firmware | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Akku-Log](firmware/main/powerlog.c), [Update](firmware/main/update.c), [ADR 0021](docs/adr/0021-updates.md) |
-| Lautsprecher | ✅ an, Lautstärke im Eltern-Menü; Töne höchstens −12 dBFS, Lautstärke höchstens 100 (am Gerät erprobt) | Code: Grenzen beim Kompilieren geprüft | [board_audio.c](firmware/components/board/board_audio.c), [ADR 0014](docs/adr/0014-audio-codec-treiber.md) |
-| Spielstand | ✅ im Flash, mit Prüfsumme in zwei Fächern; übersteht Stromausfall | Test: Format, Prüfsumme, Stromausfall an jedem Byte; Fuzzing des Lesers | [test_save.c](tests/test_save.c), [Fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-spielstand-format.md) |
-| USB-Kabel | ✅ Uhr stellen, Zustand und Akku-Log lesen, PIN zurücksetzen, Absturz-Notiz | Code: Befehle zeilenweise, streng geprüft; Entwickler-Befehle siehe oben | [usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c) |
+| Wi-Fi, Bluetooth, internet | ❌ not present | binary: no radio or network symbols, no radio part (PHY, RF calibration) linked: the chip cannot transmit | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh) |
+| Connections to the outside | ❌ none | binary: no URLs, host names or IP addresses in the firmware | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [exceptions with reasons](tools/network-gate-allowlist.txt) |
+| Microphone | ❌ locked | binary: switched off, reading blocked at link time, no microphone driver | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [lock](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-mikrofon-sperre.md) (German) |
+| USB commands for measurements and tests | ❌ not present | binary: switched off, no measurement code linked | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [setting](firmware/main/Kconfig.projbuild) |
+| Protection against stack overflows | ✅ on | binary: setting `strong` | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [sdkconfig.defaults](firmware/sdkconfig.defaults) |
+| TF card | ✅ only the battery log (`KUBOPWR.CSV`, only when switched on in the admin menu) and firmware updates (`*.BIN` in the root folder, read only; installed only when parents choose it in the parents' menu) | binary: no other file name or extension on the card in the firmware | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [battery log](firmware/main/powerlog.c), [update](firmware/main/update.c), [ADR 0021](docs/adr/0021-updates.md) |
+| Speaker | ✅ on, volume in the parents' menu; sounds at most −12 dBFS, volume at most 100 (tried out on the device) | code: limits checked when compiling | [board_audio.c](firmware/components/board/board_audio.c), [ADR 0014](docs/adr/0014-audio-codec-treiber.md) (German) |
+| Save game | ✅ in flash, with a checksum in two slots; survives a power cut | test: format, checksum, power cut at every byte; fuzzing of the reader | [test_save.c](tests/test_save.c), [fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-spielstand-format.md) (German) |
+| USB cable | ✅ set the clock, read the state and the battery log, reset the PIN, crash note | code: commands line by line, strictly parsed; developer commands see above | [usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c) |
 
-**Binary:** geprüft am gebauten Binary; die Ausgabe des Gates liegt jedem Release bei (`network-gate.txt`). **Test:** läuft bei jedem Build in der CI. **Code:** steht im Quelltext, beim Kompilieren geprüft. Weitere Prüfungen: [Sicherheitsbericht](docs/security-report.md).
+**binary:** checked on the built binary; the gate's output comes with every release (`network-gate.txt`). **test:** runs on every build in CI. **code:** in the source, checked when compiling. More checks: [security report](docs/security-report.md) (in German).
 <!-- firmware-facts:end -->
 
-## Sicherheit
-- **Akku (LiPo):** nicht unbeaufsichtigt laden, nicht beschädigen oder quetschen, nicht in der Wärme liegen lassen.
-- **Privatsphäre:** keine Netzwerkfunktionen; der Build prüft, dass kein WLAN- oder Bluetooth-Code enthalten ist ([ADR 0007](docs/adr/0007-kein-netzwerk.md)). Schwachstellen bitte nach [SECURITY.md](SECURITY.md) melden.
+## Safety
+- **Battery (LiPo):** do not charge unattended; do not damage or crush it; keep it away from heat.
+- **Privacy:** no network functions; the build checks that no Wi-Fi or Bluetooth code is linked ([ADR 0007](docs/adr/0007-kein-netzwerk.md)). Please report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
-## Lizenz
-Code MIT ([LICENSE](LICENSE)), Assets und Bilder CC BY 4.0 ([ASSETS.md](ASSETS.md)), Schriften SIL OFL 1.1. Fremdcode: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+## License
+Code MIT ([LICENSE](LICENSE)), assets and images CC BY 4.0 ([ASSETS.md](ASSETS.md)), fonts SIL OFL 1.1. Third-party code: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
