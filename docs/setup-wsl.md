@@ -1,6 +1,6 @@
 # Einrichtung des Entwicklungslaptops (Windows 11 + WSL2)
 
-Ziel: derselbe Arbeitsstand wie auf dem Hauptrechner, Board per USB nutzbar. Die Befehle sind nicht auf `pc-dev` getestet; bei Abweichungen bitte die offizielle Doku der jeweiligen Tools prüfen.
+Ziel: derselbe Arbeitsstand wie auf dem Hauptrechner, Board per USB nutzbar. Die Befehle sind nicht auf einem frischen Rechner getestet; bei Abweichungen bitte die offizielle Doku der jeweiligen Tools prüfen.
 
 ## 1. Windows-Seite (Administrator-PowerShell)
 ```

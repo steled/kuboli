@@ -11,7 +11,7 @@ Stand: 2026-10-16 (Phase 3). Jede Angabe mit Quelle. „Gemessen“ bedeutet: am
 - **[LIB]** Bibliotheken im Waveshare-Repo (XPowersLib, SensorLib, Beispiel-Treiber)
 - **[QMI]** QST QMI8658A Datasheet Rev A (im Waveshare-Repo unter `examples/arduino/libraries/SensorLib/datasheet/`)
 - **[PCF]** NXP PCF85063A Data Sheet Rev. 7, 2018-03-30 (ebenda; die NXP-URL lieferte am 2026-10-16 HTTP 404)
-- **[M]** Gemessen auf `pc-dev`: `esptool` v5.4.0 (`flash-id`, `get-security-info`) und Kuboli-Firmware (Phase 4)
+- **[M]** Gemessen am Board: `esptool` v5.4.0 (`flash-id`, `get-security-info`) und Kuboli-Firmware (Phase 4)
 
 ## SoC und Speicher
 | Merkmal | Wert | Quelle |

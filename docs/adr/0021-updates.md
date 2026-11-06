@@ -164,7 +164,7 @@ B erfüllt die Wünsche des Nutzers am direktesten:
 
   Sie hat die erste, überlappende Fassung der Tabelle (`otadata` bei 0xF000) selbst erkannt.
 - **Board (erstes Gerät):**
-  - Vorher den ganzen Flash gesichert (`~/kuboli-backup/kuboli-before-ota-2026-10-23.bin`, SHA-256 5a6215e9…b7a8).
+  - Vorher den ganzen Flash gesichert (außerhalb des Repos, SHA-256 5a6215e9…b7a8).
   - Danach startet Kuboli aus `ota_0`, und der Spielstand ist geladen (`persist: load: ok`, Folgenummer 132).
 - **Alte Spielstände:** Der Test ist umgesetzt (2026-10-23).
   - `tests/save_sample.c` enthält das Beispiel.

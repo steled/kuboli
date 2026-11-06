@@ -52,7 +52,7 @@ Vom Nutzer am 2026-10-17 entschieden:
 **Nachtrag 2026-10-24 (Nachtlicht):** Die Plattform hat einen optionalen Rückruf `set_still(ctx, still)`. Die UI meldet damit ein stehendes Bild bei leuchtendem Panel. Die Firmware behandelt das wie den dunklen Bildschirm (LVGL pausiert, Chip darf schlafen), der Simulator ebenso. Während des stehenden Bildes liest LVGL keine Touches; Eingaben kommen nur über die Tasten. Der Hintergrund-Takt ruft `ui_background_tick()` weiter auf.
 
 ## Konsequenzen
-- Neue Host-Abhängigkeiten auf `pc-dev` und in der CI: `cmake`, `ninja-build`, `libsdl2-dev`, `libcairo2`.
+- Neue Host-Abhängigkeiten auf dem Entwicklungsrechner und in der CI: `cmake`, `ninja-build`, `libsdl2-dev`, `libcairo2`.
 - Die Figur kostet kaum Flash. Die Symbole kosten einige KB je Größe.
 - Die Bildwiederholrate wird auf dem Board gemessen (LVGL-Performance-Monitor) und berichtet.
 - `ui` darf keine IDF-Header einbinden. Das stellt der Simulator-Build sicher.

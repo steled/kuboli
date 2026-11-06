@@ -5,7 +5,7 @@ Gilt für das Waveshare ESP32-S3-Touch-AMOLED-2.16 (16 MB Flash). Das Image ist 
 ## Referenz
 - Image: `factory-flash-1.bin`, 16.777.216 Bytes, gesichert am 2026-10-16
 - SHA-256: `0f1dafad34e60825d421c546d8d0b111fa5807206073ff1ddb959aff4cee6b8b`
-- Ablage: `pc-dev:~/kuboli-backup/` plus eine Kopie an zweitem Ort
+- Ablage: außerhalb des Repos auf dem Entwicklungsrechner, plus eine Kopie an zweitem Ort
 - Werkzeug: `esptool` v5.4.0 in einem venv außerhalb des Repos
 - Chip-Zustand beim Sichern: Secure Boot und Flash-Verschlüsselung aus, Key-Blöcke leer (`esptool get-security-info`). Nur unter dieser Voraussetzung gilt die Anleitung unten.
 
@@ -40,4 +40,4 @@ cmp verify.bin factory-flash-1.bin
 Reagiert das Board nicht: BOOT halten, RESET drücken, BOOT loslassen (Bootloader-Modus), ggf. `usbipd attach` wiederholen.
 
 ## Getestet
-2026-10-16 auf `pc-dev`: Image zurückgeschrieben, Hash von esptool bestätigt, erneut ausgelesen, Byte für Byte identisch mit der Sicherung. Board startet danach wie gewohnt.
+2026-10-16: Image zurückgeschrieben, Hash von esptool bestätigt, erneut ausgelesen, Byte für Byte identisch mit der Sicherung. Board startet danach wie gewohnt.

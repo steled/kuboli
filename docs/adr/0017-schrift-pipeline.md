@@ -17,7 +17,7 @@ Die in LVGL eingebauten Montserrat-Schriften enthalten nur ASCII (0x20–0x7F) u
 ## Entscheidung
 Option 1:
 - **Quelle:** `Montserrat-Medium.ttf` und `FontAwesome5-Solid+Brands+Regular.woff` aus `scripts/built_in_font/` von LVGL 9.5.0 (seit 9.6.0 unter `scripts/generators/built_in_font/`, gleiche SHA-256). Das sind dieselben Dateien, aus denen LVGL seine eingebauten Schriften erzeugt. Das LVGL-Archiv ist im Simulator per Commit und SHA-256 gepinnt; das Skript prüft zusätzlich die SHA-256 beider Schriftdateien. Es liegen keine Schrift-Binärdateien im Repo.
-- **Werkzeug:** `lv_font_conv` 1.5.3, über `tools/assets/fonts/package-lock.json` mit Integritäts-Hash gepinnt, in `node:22.23.3-alpine` (per Digest gepinnt) über Docker. Auf `pc-dev` und in der CI ist kein Node nötig.
+- **Werkzeug:** `lv_font_conv` 1.5.3, über `tools/assets/fonts/package-lock.json` mit Integritäts-Hash gepinnt, in `node:22.23.3-alpine` (per Digest gepinnt) über Docker. Auf dem Entwicklungsrechner und in der CI ist kein Node nötig.
 - **Optionen** wie bei LVGLs eingebauten Schriften: 4 bpp, unkomprimiert, schnelles Kerning-Format, dieselbe Symbolliste wie `built_in_font_gen.py`.
 - **Ausgabe:** `kuboli_font_14` und `kuboli_font_24` in `firmware/components/ui/assets/`, deklariert in `ui/include/ui_fonts.h`. Die Dateien werden eingecheckt; die CI erzeugt sie neu und prüft, dass nichts abweicht (`tools/assets/build_fonts.sh LVGL_SRC --check`).
 - Der Name „Font Awesome“ ist in dessen Lizenz reserviert; die erzeugte Schrift heißt deshalb `kuboli_font_*`.
