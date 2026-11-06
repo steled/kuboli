@@ -1,89 +1,89 @@
-# Sicherheits- und Privatsphäre-Bericht
+# Security and privacy report
 
-Phase 11 ([PROJEKT-PROMPT.md](PROJEKT-PROMPT.md)). Bedrohungen und Schnittstellen: [threat-model.md](threat-model.md).
+Phase 11 ([PROJEKT-PROMPT.md](PROJEKT-PROMPT.md)). Threats and interfaces: [threat-model.md](threat-model.md).
 
-## Stand
-- **Datum:** 2026-10-29, abgeschlossen 2026-11-03
-- **Firmware:** v0.11.1 (Tag auf Commit `a9a2a6b`). `kuboli.bin` auf Gerät 1, lokal mit `tools/release.sh` gebaut: SHA-256 `ae164ac66a6a098ffb9dc598a0c6912f2bca6d893a60dfc7b6aaeaaf327dd059`. Der CI-Build im GitHub-Release (`SHA256SUMS`): `2b3a222051f2092265b9ee488dc0eabe4528d7f4163a7abc6af77b5b11e1fd0b`. Beide stammen aus demselben Commit und unterscheiden sich nur durch die Bauzeit (71 Byte verglichen): App-Beschreibung (Datum und Uhrzeit, daraus der ELF-SHA-256), Prüfsumme am Ende des Abbilds und die Bauzeit als Rückfallwert für die Uhr (`main.c`, `__DATE__`/`__TIME__`). Seit 2026-11-03 sind die Builds bitgleich (ADR 0022): Zwei Builds desselben Stands zu verschiedenen Zeiten ergaben dieselbe `kuboli.bin`; `tools/verify-release.sh` prüft den lokalen Build gegen das GitHub-Release. Erster Nachweis mit **v0.12.0** (2026-11-03): Bootloader, Partitionstabelle, `ota_data_initial.bin` und `kuboli.bin` (SHA-256 `c84608c23b6712b5af7bd0a19e9aab4305de1ec3380f9a8d65b3389052024a47`) sind bitgleich. **v0.13.0** (2026-11-05, nachträglich aus einem frischen Klon am Tag gebaut): bitgleich, `kuboli.bin` SHA-256 `8b50ee65d163dc4e67915993172db9c6ded5674d354733d9b37a5f4dc2c6f57d`; diese Firmware läuft auf Gerät 1.
-- **ESP-IDF** 5.5.6 (Docker-Image per Digest gepinnt), **LVGL** 9.6.0, **esp_codec_dev** 1.6.2, **esp_lvgl_port** 2.9.0, **esp_lcd_co5300** 2.2.0, **esp_lcd_touch** 1.2.1, **esp_lcd_touch_cst9217** 2.0.0 (`firmware/dependencies.lock`).
+## State
+- **Date:** 2026-10-29, closed 2026-11-03
+- **Firmware:** v0.11.1 (tag on commit `a9a2a6b`). `kuboli.bin` on device 1, built locally with `tools/release.sh`: SHA-256 `ae164ac66a6a098ffb9dc598a0c6912f2bca6d893a60dfc7b6aaeaaf327dd059`. The CI build in the GitHub release (`SHA256SUMS`): `2b3a222051f2092265b9ee488dc0eabe4528d7f4163a7abc6af77b5b11e1fd0b`. Both come from the same commit and differ only by the build time (71 bytes compared): the app description (date and time, and from it the ELF SHA-256), the checksum at the end of the image, and the build time as the clock's fallback (`main.c`, `__DATE__`/`__TIME__`). Since 2026-11-03 builds are bit-identical (ADR 0022): two builds of the same state at different times gave the same `kuboli.bin`; `tools/verify-release.sh` checks the local build against the GitHub release. First proof with **v0.12.0** (2026-11-03): bootloader, partition table, `ota_data_initial.bin` and `kuboli.bin` (SHA-256 `c84608c23b6712b5af7bd0a19e9aab4305de1ec3380f9a8d65b3389052024a47`) are bit-identical. **v0.13.0** (2026-11-05, built afterwards from a fresh clone at the tag): bit-identical, `kuboli.bin` SHA-256 `8b50ee65d163dc4e67915993172db9c6ded5674d354733d9b37a5f4dc2c6f57d`; this firmware runs on device 1.
+- **ESP-IDF** 5.5.6 (Docker image pinned by digest), **LVGL** 9.6.0, **esp_codec_dev** 1.6.2, **esp_lvgl_port** 2.9.0, **esp_lcd_co5300** 2.2.0, **esp_lcd_touch** 1.2.1, **esp_lcd_touch_cst9217** 2.0.0 (`firmware/dependencies.lock`).
 
-## Ergebnisse
-| # | Punkt | Ergebnis |
+## Results
+| # | Item | Result |
 |---|---|---|
-| 1 | Bedrohungsmodell | [threat-model.md](threat-model.md) |
-| 2 | Binär-Audit | ✔ automatisch bei jedem Firmware-Build (`tools/network-gate.sh`), selbst getestet (`tools/tests/test-network-gate.sh`) |
-| 3 | Funk-Test am laufenden Gerät | **zurückgestellt (Nutzer):** Bei jedem Build belegt das Gate, dass kein Funkteil gelinkt ist. Der Mitschnitt am Gerät braucht Monitor-Modus, mit der Laptop-Karte nur unter Linux (B6); Anleitung und Skript in [tools/network-audit/](../tools/network-audit/README.md) |
-| 4 | Lieferkette | ✔ keine offene CVE, die uns betrifft (siehe unten) |
-| 5 | Code-Sicherheit | ✔ Sanitizer, Fuzzing, statische Analyse; Stack-Schutz neu eingeschaltet |
-| 6 | Secure Boot v2 / Flash-Verschlüsselung | erklärt; nicht umsetzen (Nutzer, 2026-10-29) |
-| 7 | Kindersicherheit | ✔ Mikrofon gesperrt und nachgewiesen, keine personenbezogenen Daten, Akku- und Lautstärkeschutz |
+| 1 | Threat model | [threat-model.md](threat-model.md) |
+| 2 | Binary audit | ✔ automatic on every firmware build (`tools/network-gate.sh`), tested itself (`tools/tests/test-network-gate.sh`) |
+| 3 | Radio test on the running device | **deferred (user):** on every build the gate proves that no radio part is linked. A capture on the device needs monitor mode, possible with the laptop's card only under Linux (B6); instructions and script in [tools/network-audit/](../tools/network-audit/README.md) |
+| 4 | Supply chain | ✔ no open CVE that affects us (see below) |
+| 5 | Code security | ✔ sanitizers, fuzzing, static analysis; stack protection newly switched on |
+| 6 | Secure boot v2 / flash encryption | explained; not used (user, 2026-10-29) |
+| 7 | Child safety | ✔ microphone locked and proven, no personal data, battery and volume protection |
 
-### 2. Binär-Audit
-Das Gate läuft im Firmware-Build und bricht ihn bei einem Fund ab. Es prüft am gebauten ELF:
-- **Kein Funk, kein Netz:** keine Symbole von WLAN, Bluetooth/BLE, lwIP und TCP/IP, HTTP, MQTT, TLS.
-- **Kein Funkteil:** kein Code für PHY, RF-Kalibrierung oder Koexistenz im Flash oder RAM. Ohne ihn kann der Chip nicht senden. Die Einsprungadressen in den Chip-ROM (Typ `A` im Linker-Skript) gibt es in jedem ESP32-S3; sie laufen nur, wenn Code aus der Firmware sie aufruft.
-- **Keine fremden Adressen:** keine URLs, Hostnamen oder IP-Adressen in den geflashten Daten. Ausnahmen nur mit Begründung in `tools/network-gate-allowlist.txt` (Doku-Links in ESP-IDF-Fehlermeldungen, Log-Namen von `esp_lcd`).
-- **Mikrofon gesperrt** ([ADR 0024](adr/0024-mikrofon-sperre.md)): Kconfig aus, Lesen von I²S beim Linken gesperrt, die echte Lesefunktion nicht gelinkt, kein ES7210-Treiber.
-- **Komponenten:** die Liste aller einkompilierten Pakete liefert die SBOM (`build/kuboli.spdx`, SPDX, `esp-idf-sbom` 1.4.0), im Release-Artefakt.
+### 2. Binary audit
+The gate runs in the firmware build and stops it on a finding. It checks the built ELF:
+- **No radio, no network:** no symbols of Wi-Fi, Bluetooth/BLE, lwIP and TCP/IP, HTTP, MQTT, TLS.
+- **No radio part:** no code for the PHY, RF calibration or coexistence in flash or RAM. Without it the chip cannot transmit. The entry points into the chip ROM (type `A` in the linker script) exist in every ESP32-S3; they only run if code from the firmware calls them.
+- **No foreign addresses:** no URLs, host names or IP addresses in the flashed data. Exceptions only with a reason in `tools/network-gate-allowlist.txt` (documentation links in ESP-IDF error messages, log names of `esp_lcd`).
+- **Microphone locked** ([ADR 0024](adr/0024-mikrofon-sperre.md)): Kconfig off, reading I²S blocked at link time, the real read function not linked, no ES7210 driver.
+- **Components:** the list of all compiled-in packages comes from the SBOM (`build/kuboli.spdx`, SPDX, `esp-idf-sbom` 1.4.0), in the release artefacts.
 
-Die Tests bauen kleine Host-ELFs mit jeder Verletzung einzeln. Gegenprobe an der echten Firmware: Ohne Linker-Sperre schlägt das Gate an.
+The tests build small host ELFs with each violation on its own. Counter-check on the real firmware: without the link-time lock the gate fails.
 
-### 4. Lieferkette
-- **Pinning:** Docker-Images per Digest, GitHub Actions per Commit-SHA, IDF-Komponenten im Lockfile, Python-Werkzeuge mit Version. Renovate schlägt Updates vor, die erst nach Tests übernommen werden.
-- **SBOM-Abgleich** mit der NVD bei jedem Build: 63 Pakete, **0 offene CVEs**. 7 CVEs hat Espressif mit Begründung ausgeschlossen, keine betrifft uns:
+### 4. Supply chain
+- **Pinning:** Docker images by digest, GitHub Actions by commit SHA, IDF components in the lock file, Python tools with versions. Renovate proposes updates, taken only after the tests.
+- **SBOM check** against the NVD on every build: 63 packages, **0 open CVEs**. Espressif excluded 7 CVEs with a reason, none affects us:
 
-  | Paket | CVE | Warum nicht betroffen |
+  | Package | CVE | Why not affected |
   |---|---|---|
-  | FreeRTOS 10.5.1 | CVE-2024-28115, CVE-2026-77234, -77235, -77236, -77237 | nur Ports mit MPU oder ARMv8-M-Secure-Kontext; ESP32-S3 nutzt keinen davon |
-  | newlib 4.3.0 | CVE-2024-30949 | RISC-V-`libgloss`; ESP-IDF linkt sie nicht |
-  | ESP-IDF 5.5.6 | CVE-2025-27840 | Bluetooth-Controller; nicht einkompiliert |
+  | FreeRTOS 10.5.1 | CVE-2024-28115, CVE-2026-77234, -77235, -77236, -77237 | only ports with an MPU or an ARMv8-M secure context; the ESP32-S3 uses neither |
+  | newlib 4.3.0 | CVE-2024-30949 | RISC-V `libgloss`; ESP-IDF does not link it |
+  | ESP-IDF 5.5.6 | CVE-2025-27840 | Bluetooth controller; not compiled in |
 
-- **GitHub-Sicherheitshinweise** zu ESP-IDF (Stand 2026-10-29, ab 2025-06) einzeln geprüft. Alle sind in 5.5.6 behoben oder betreffen Teile, die nicht einkompiliert sind (das Gate belegt es):
-  - Bluetooth: Bluedroid, Controller, BLE-Provisioning, BluFi, protocomm;
-  - WLAN: WPS, ESP-NOW;
-  - lwIP-DHCP-Server und WebSocket-Server;
-  - ESP-TEE: gibt es auf dem ESP32-S3 nicht;
-  - JPEG-Decoder: Hardware des ESP32-P4; im Binary steckt kein JPEG-Code.
-- **LVGL:** keine Sicherheitshinweise bei GitHub und keine CVE zu 9.x gefunden. Espressif-Komponenten (`esp-bsp`, `esp-adf`, `esp-iot-solution`): keine Hinweise.
+- **GitHub security advisories** for ESP-IDF (as of 2026-10-29, from 2025-06) checked one by one. All are fixed in 5.5.6 or concern parts that are not compiled in (the gate proves it):
+  - Bluetooth: Bluedroid, controller, BLE provisioning, BluFi, protocomm;
+  - Wi-Fi: WPS, ESP-NOW;
+  - the lwIP DHCP server and the WebSocket server;
+  - ESP-TEE: does not exist on the ESP32-S3;
+  - JPEG decoder: hardware of the ESP32-P4; there is no JPEG code in the binary.
+- **LVGL:** no security advisories on GitHub and no CVE for 9.x found. Espressif components (`esp-bsp`, `esp-adf`, `esp-iot-solution`): no advisories.
 
-### 5. Code-Sicherheit
-- **Eingaben, die nicht vertrauenswürdig sind:**
-  - Zeilen über USB: zeilenweise, Länge begrenzt, Zahlen streng geprüft (`usbcmd.c`).
-  - Spielstand: CRC, Wertebereiche, zwei Fächer; Fuzzing des Parsers mit libFuzzer (`tests/fuzz/fuzz_save.c`), Stromausfall an jedem Byte getestet.
-  - TF-Karte: die eigene Log-Datei und Firmware-Dateien (`*.BIN`, nur gelesen): Kopf geprüft (Magic, Chip, Projekt, Version neuer als die laufende), SHA-256 beim Einspielen, Rücksprung, wenn die neue Firmware nicht startet (ADR 0021); Host-Tests in `tests/test_fwupdate.c`. Das Gate nennt die Endung in der Liste „Was im Gerät steckt“.
-- **Prüfungen bei jedem Lauf:**
-  - Host-Tests mit ASan und UBSan;
-  - Simulator-Tests auch mit ASan und als 32-Bit-Build;
+### 5. Code security
+- **Untrusted input:**
+  - Lines over USB: line by line, length limited, numbers strictly checked (`usbcmd.c`).
+  - Save game: CRC, value ranges, two slots; the parser fuzzed with libFuzzer (`tests/fuzz/fuzz_save.c`), a power cut at every byte tested.
+  - TF card: our own log file and firmware files (`*.BIN`, read only): the header checked (magic, chip, project, version newer than the running one), SHA-256 when installing, going back if the new firmware does not start (ADR 0021); host tests in `tests/test_fwupdate.c`. The gate names the file extension in the list "What is in the device".
+- **Checks on every run:**
+  - host tests with ASan and UBSan;
+  - simulator tests also with ASan and as a 32-bit build;
   - cppcheck (warning, performance, portability);
-  - Fuzzing.
-- **Neu: Stack-Schutz** (`CONFIG_COMPILER_STACK_CHECK_MODE_STRONG`). Er war aus. Ein Pufferüberlauf startet das Gerät jetzt neu, statt still Speicher zu überschreiben. Kosten: 25,5 KB Flash, 4,6 KB DIRAM. Am Board läuft es (2026-10-29).
+  - fuzzing.
+- **New: stack protection** (`CONFIG_COMPILER_STACK_CHECK_MODE_STRONG`). It was off. A buffer overflow now restarts the device instead of silently overwriting memory. Cost: 25.5 KB flash, 4.6 KB DIRAM. Running on the board (2026-10-29).
 
-### 6. Secure Boot v2 und Flash-Verschlüsselung
-Zur Entscheidung, nicht umgesetzt:
-- **Nutzen:**
-  - Mit Secure Boot startet nur Firmware, die mit unserem Schlüssel signiert ist; eine fremde Firmware über USB oder TF-Karte läuft dann nicht.
-  - Mit Flash-Verschlüsselung lässt sich der Flash nicht mehr auslesen (Spielstand, PIN).
-- **Nachteile:**
-  - Beides setzt **eFuses, unumkehrbar**. Ein Fehler (verlorener Schlüssel, falsche Reihenfolge) macht das Board unbrauchbar oder sperrt Updates für immer.
-  - Der private Signierschlüssel muss sicher aufbewahrt werden, aber nie im Repo.
-  - Jede Entwicklungs-Firmware muss signiert werden. JTAG und das freie Flashen über USB entfallen (auch für die Hilfe bei vergessener PIN).
-  - Ein Zurück zur Werks-Firmware ist nicht mehr möglich.
-- **Einschätzung:** Für ein Spielgerät ohne Netz und ohne Geheimnisse steht der Nutzen in keinem Verhältnis zum Risiko. Wer Gerät und PC hat, gefährdet höchstens den Spielstand.
-- **Entscheidung (Nutzer, 2026-10-29): nicht umsetzen.**
+### 6. Secure boot v2 and flash encryption
+For the decision, not done:
+- **Benefit:**
+  - With secure boot only firmware signed with our key starts; foreign firmware over USB or the TF card would not run.
+  - With flash encryption the flash can no longer be read (save game, PIN).
+- **Drawbacks:**
+  - Both burn **eFuses, irreversibly**. A mistake (a lost key, the wrong order) makes the board unusable or blocks updates for good.
+  - The private signing key has to be kept safe, and never in the repository.
+  - Every development firmware has to be signed. JTAG and free flashing over USB go away (including the help with a forgotten PIN).
+  - Going back to the factory firmware is no longer possible.
+- **Assessment:** for a toy without a network and without secrets the benefit is out of proportion to the risk. Whoever has the device and a PC can at most endanger the save game.
+- **Decision (user, 2026-10-29): not done.**
 
-### 7. Kindersicherheit
-- **Mikrofon:** gesperrt und bei jedem Build nachgewiesen ([ADR 0024](adr/0024-mikrofon-sperre.md)).
-- **Keine personenbezogenen Daten:** kein Name, keine Aufnahmen, keine Fotos. Gespeichert werden Kubolis Zustand, Einstellungen, PIN und das Stern-Tagebuch (wann Kuboli traurig war); alles bleibt auf dem Gerät.
-- **Lautstärke:** Pegel aller Klänge höchstens −12 dBFS, Lautstärke nach oben begrenzt ([ADR 0014](adr/0014-audio-codec-treiber.md)).
-- **Akku:** Laden nur bis 4,1 V. Hinweise zur Akkusicherheit stehen in [README](../README.md) und [Übergabe-Checkliste](handover.md).
+### 7. Child safety
+- **Microphone:** locked and proven on every build ([ADR 0024](adr/0024-mikrofon-sperre.md)).
+- **No personal data:** no name, no recordings, no photos. Stored are Kuboli's state, the settings, the PIN and the star diary (when Kuboli was sad); everything stays on the device.
+- **Volume:** all sounds at most −12 dBFS, volume capped ([ADR 0014](adr/0014-audio-codec-treiber.md)).
+- **Battery:** charging only to 4.1 V. Battery safety notes are in the [README](../README.md) and the [hand-over checklist](handover.md).
 
-## Befunde
-| # | Befund | Schwere | Stand |
+## Findings
+| # | Finding | Severity | State |
 |---|---|---|---|
-| B1 | Mikrofon nur im Quelltext aus: Das ELF enthielt den I²S-Lesepfad (über `esp_codec_dev`) | mittel | ✔ behoben: drei Sperren, im Gate geprüft ([ADR 0024](adr/0024-mikrofon-sperre.md)) |
-| B2 | Netzwerk-Gate meldete OK, wenn `objcopy` das ELF nicht lesen konnte (URL-Suche fiel still aus) | mittel | ✔ behoben, mit Tests |
-| B3 | Stack-Schutz aus | niedrig | ✔ behoben (strong) |
-| B7 | Die README konnte behaupten, was die Firmware nicht hält | – | ✔ neu: Checkliste „Was im Gerät steckt“ entsteht aus den Fakten des Gates; Build und Host-Tests prüfen, dass sie passt. Sie nennt je Zeile die Art des Nachweises (Binary, Test, Code) und wo er steht |
-| B4 | USB-Befehle zur Entwicklung im Release (`CHARGE 0` schaltet das Laden bis zum Neustart ab, `ALDO1 0` den Ton, `RAILS 0`, `SLEEPUSB`, `MEASURE`, `DEEP`) | niedrig (Kabel und PC nötig) | ✔ behoben (Nutzer, 2026-10-29): nur noch im Entwickler-Build (`tools/build.sh --dev`, eigener Ordner `build-dev`, Kconfig `KUBOLI_DEV_COMMANDS`); das Gate prüft, dass der normale Build keinen Messcode enthält. Am Board: `CHARGE 0` wird abgelehnt, `STATE` geht |
-| B5 | Flash und JTAG über USB offen; PIN im Klartext | niedrig | akzeptiert: gewollt für Updates und PIN-Hilfe; Secure Boot wird nicht umgesetzt (Nutzer, 2026-10-29) |
-| B6 | Kein Funk-Test am laufenden Gerät | – | **zurückgestellt (Nutzer, 2026-10-29).** Ersatz bei jedem Build: kein Funkteil gelinkt (Gate). Automatisch am Gerät nur mit einem Testaufbau (Backlog). Weg für einen einmaligen Test: Die WLAN-Karte des Laptops (Intel AX211) kann unter Windows keinen Monitor-Modus („Nicht unterstützt“, `netsh wlan show wirelesscapabilities`), unter Linux (`iwlwifi`) schon: Test von einem Linux-Live-USB-Stick aus möglich |
+| B1 | Microphone off in the source only: the ELF contained the I²S read path (through `esp_codec_dev`) | medium | ✔ fixed: three locks, checked by the gate ([ADR 0024](adr/0024-mikrofon-sperre.md)) |
+| B2 | The network gate reported OK when `objcopy` could not read the ELF (the URL search silently did nothing) | medium | ✔ fixed, with tests |
+| B3 | Stack protection off | low | ✔ fixed (strong) |
+| B4 | Developer USB commands in the release (`CHARGE 0` switches charging off until a restart, `ALDO1 0` the sound, `RAILS 0`, `SLEEPUSB`, `MEASURE`, `DEEP`) | low (needs a cable and a PC) | ✔ fixed (user, 2026-10-29): only in the developer build (`tools/build.sh --dev`, its own folder `build-dev`, Kconfig `KUBOLI_DEV_COMMANDS`); the gate checks that the normal build contains no measuring code. On the board: `CHARGE 0` is refused, `STATE` works. `LOG CLEAR` (2026-11-05) is developer-only too |
+| B5 | Flash and JTAG open over USB; PIN in plain text | low | accepted: wanted for updates and help with the PIN; secure boot is not used (user, 2026-10-29) |
+| B6 | No radio test on the running device | – | **deferred (user, 2026-10-29).** Instead on every build: no radio part linked (gate). Automatic on the device only with a test setup (backlog). A way for a one-off test: the laptop's Wi-Fi card (Intel AX211) has no monitor mode under Windows ("not supported", `netsh wlan show wirelesscapabilities`), but under Linux (`iwlwifi`) it does: a test from a Linux live USB stick is possible |
+| B7 | The README could claim what the firmware does not keep | – | ✔ new: the checklist "What is in the device" is generated from the gate's facts; build and host tests check that it matches. Each row names the kind of proof (binary, test, code) and where it is |
