@@ -21,9 +21,9 @@ As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 ## Before the repository goes public
 - [ ] All documents in English (German only as `*.de.md` alternatives).
 - [ ] Review and refine issue #25 with the user.
-- [ ] Remove `docs/PROJEKT-PROMPT.md` and `CLAUDE.md` from the git history too (user, 2026-11-06), in the same history rewrite as the machine specifics.
+- [ ] **A fresh repository with a cleaned history** (user, 2026-11-06): the git history still holds machine names, personal paths, device MACs, COM ports, `docs/PROJEKT-PROMPT.md` and `CLAUDE.md`, and GitHub keeps old PR refs (#8–#17) that a force push cannot remove. So at publication: back up a mirror clone; rewrite a fresh clone with `git filter-repo` (replace the specifics in files and messages, drop the two files, all branches and tags); check that every tag still builds bit-identical firmware; rename today's repository to `kuboli-private` and archive it; create a new public `kuboli` from the rewritten history (main, tags, releases rebuilt by the CI); move the open issues over with `gh issue transfer`. Each step with the user's consent.
 - [x] Remove the `IDEAS.md` hook and CLAUDE.md from the repository (2026-11-06: now local, `CLAUDE.local.md` and `.claude/settings.local.json`, both git-ignored).
-- [ ] No machine names, personal paths or device MACs in the files (cleaned 2026-11-06; the git history still contains them, rewriting it would need the user's consent).
+- [x] No machine names, personal paths or device MACs in the files (cleaned 2026-11-06).
 - [ ] Check private vulnerability reporting ([SECURITY.md](../SECURITY.md)) and branch protection (both only effective on a public repository with GitHub Free).
 - [ ] B6, the radio test on the device, deferred ([security-report.md](security-report.md)).
 - Trademark search deliberately deferred.
