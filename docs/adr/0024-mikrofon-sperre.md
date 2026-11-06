@@ -1,25 +1,25 @@
-# ADR 0024: Mikrofon-Sperre im Release
+# ADR 0024: Microphone lock in the release
 
-Status: akzeptiert (2026-10-29)
+Status: accepted (2026-10-29)
 
-## Kontext
-- Phase 11 verlangt: Das Mikrofon bleibt im Release aus, bis Phase 13 abgeschlossen und geprüft ist, „per Kconfig und Binär-Audit nachweisbar“ ([PROJEKT-PROMPT.md](../PROJEKT-PROMPT.md), Phase 11, Punkt 7).
-- Die beiden Mikrofone hängen analog am ES7210 (I²C 0x40). Dessen Daten kämen nur über I²S DIN (GPIO 10) zum ESP32-S3 ([hardware.md](../hardware.md)). Der ES7210 hängt an ALDO1, das auch die Wiedergabe versorgt; abschalten lässt sich die Versorgung also nicht.
-- Bisher richtete `board_audio` nur den I²S-Sendekanal ein ([ADR 0014](0014-audio-codec-treiber.md)). Das war eine Aussage über den Quelltext.
-- **Befund (2026-10-29):** Das fertige ELF enthielt trotzdem `i2s_channel_read` und `es8311_set_mic_gain`. Die I²S-Datenschnittstelle von `esp_codec_dev` verweist auf den Lesepfad, auch wenn wir nur abspielen. Eine reine Symbolprüfung hätte „Mikrofon nicht nachweisbar aus“ ergeben.
+## Context
+- Phase 11 requires: the microphone stays off in the release until phase 13 is done and reviewed, "provable by Kconfig and binary audit" ([PROJEKT-PROMPT.md](../PROJEKT-PROMPT.md), phase 11, item 7).
+- The two microphones are analogue, on the ES7210 (I²C 0x40). Their data would only reach the ESP32-S3 through I²S DIN (GPIO 10) ([hardware.md](../hardware.md)). The ES7210 hangs on ALDO1, which also supplies playback; so its supply cannot be switched off.
+- Until then `board_audio` only set up the I²S transmit channel ([ADR 0014](0014-audio-codec-treiber.md)). That was a statement about the source code.
+- **Finding (2026-10-29):** the finished ELF still contained `i2s_channel_read` and `es8311_set_mic_gain`. `esp_codec_dev`'s I²S data interface refers to the read path, even if we only play. A plain symbol check would have said "microphone not provably off".
 
-## Entscheidung
-Drei Sperren, jede am gebauten Ergebnis geprüft (`tools/network-gate.sh`, bei jedem Firmware-Build):
+## Decision
+Three locks, each checked on the built result (`tools/network-gate.sh`, on every firmware build):
 
-1. **Kconfig** `CONFIG_KUBOLI_MICROPHONE`, Standard aus (`firmware/main/Kconfig.projbuild`, `sdkconfig.defaults`). Eingeschaltet bricht der Build ab (`#error` in `board_audio.c`), bis es Phase 13 gibt. Das Gate verlangt die Zeile `# CONFIG_KUBOLI_MICROPHONE is not set` in der gebauten `sdkconfig`.
-2. **Linker-Sperre:** `-Wl,--wrap=i2s_channel_read` leitet jeden Aufruf, auch aus `esp_codec_dev`, auf `__wrap_i2s_channel_read` um. Diese Funktion liest nichts und gibt `ESP_ERR_NOT_SUPPORTED` zurück. Weil die echte Lesefunktion dann niemand mehr aufruft, entfernt der Linker sie ganz. Das Gate verlangt `__wrap_i2s_channel_read` und verbietet `i2s_channel_read`.
-3. **Kein ES7210-Treiber:** Das Gate verbietet `es7210_*`-Symbole.
+1. **Kconfig** `CONFIG_KUBOLI_MICROPHONE`, off by default (`firmware/main/Kconfig.projbuild`, `sdkconfig.defaults`). Switched on, the build stops (`#error` in `board_audio.c`) until there is a phase 13. The gate requires the line `# CONFIG_KUBOLI_MICROPHONE is not set` in the built `sdkconfig`.
+2. **Link-time lock:** `-Wl,--wrap=i2s_channel_read` redirects every call, also from `esp_codec_dev`, to `__wrap_i2s_channel_read`. That function reads nothing and returns `ESP_ERR_NOT_SUPPORTED`. Since nobody calls the real read function any more, the linker removes it entirely. The gate requires `__wrap_i2s_channel_read` and forbids `i2s_channel_read`.
+3. **No ES7210 driver:** the gate forbids `es7210_*` symbols.
 
-## Geprüft
-- `tools/tests/test-network-gate.sh` (Host-Test-Job): Kleine Host-ELFs mit jeder einzelnen Verletzung fallen durch. Geprüft werden Mikrofon an, Schalter fehlt, Sperre fehlt, echte Lesefunktion gelinkt, ES7210-Treiber gelinkt. Zur Gegenprobe besteht ein sauberes ELF.
-- Gegenprobe an der echten Firmware: Ohne die Linker-Sperre meldet das Gate „reading from I2S is not blocked“ und „the real I2S read is linked“, der Build bricht ab.
-- Am Board (2026-10-29): Start ohne Fehler, Wiedergabe unberührt (die Sperre betrifft nur das Lesen).
+## Checked
+- `tools/tests/test-network-gate.sh` (host test job): small host ELFs with each single violation fail. Checked are: microphone on, switch missing, lock missing, the real read function linked, the ES7210 driver linked. As a counter-check, a clean ELF passes.
+- Counter-check on the real firmware: without the link-time lock the gate reports "reading from I2S is not blocked" and "the real I2S read is linked", and the build stops.
+- On the board (2026-10-29): starts without errors, playback unaffected (the lock only concerns reading).
 
-## Konsequenzen
-- Phase 13 muss die Sperre bewusst lösen: Kconfig an, Wrap entfernen, ES7210 einrichten. Jede dieser Änderungen ist im Gate sichtbar und braucht die Prüfung aus Phase 11.
-- Gefunden nebenbei: Das Gate ließ die URL-Suche still aus, wenn `objcopy` das ELF nicht lesen konnte, und meldete trotzdem OK. Jetzt bricht es ab; zwei Tests sichern das.
+## Consequences
+- Phase 13 has to release the lock deliberately: Kconfig on, remove the wrap, set up the ES7210. Each of these changes shows in the gate and needs the phase 11 review ([issue #25](https://github.com/steled/kuboli/issues/25)).
+- Found on the way: the gate silently skipped the URL search when `objcopy` could not read the ELF, and still reported OK. Now it stops; two tests secure that.

@@ -1,51 +1,51 @@
-# ADR 0022: Versionen und Releases
+# ADR 0022: Versions and releases
 
-Status: akzeptiert (2026-10-24)
+Status: accepted (2026-10-24)
 
-## Kontext
-- Der Nutzer (2026-10-24): „Wir sollten noch SemVer-Commits und -Builds einbauen“, nach dem Vorbild von [steled/shopping-list](https://github.com/steled/shopping-list).
-- Dort gibt es drei Bausteine:
-  - Commitlint prüft Conventional Commits.
-  - `auto-release` berechnet bei jedem Push auf `main` die nächste Version aus den Commits seit dem letzten Tag und setzt den Tag.
-  - `release` baut die Artefakte und schreibt die Release-Notes, gruppiert nach Commit-Typ.
-- Bei Kuboli ist das anders:
-  - Die Firmware kommt per Kabel oder Karte auf ein Gerät ([ADR 0021](0021-updates.md)), nicht automatisch auf einen Server.
-  - Die Runner-Minuten sind knapp ([ADR 0011](0011-toolchain-ci.md)); ein voller CI-Lauf kostet rund 23 Minuten.
-  - Commits folgen schon heute Conventional Commits (CLAUDE.md Regel 4).
+## Context
+- The user (2026-10-24): "We should add SemVer commits and builds", after the model of [steled/shopping-list](https://github.com/steled/shopping-list).
+- There are three building blocks there:
+  - commitlint checks Conventional Commits.
+  - `auto-release` computes the next version from the commits since the last tag on every push to `main` and sets the tag.
+  - `release` builds the artefacts and writes the release notes, grouped by commit type.
+- Kuboli is different:
+  - The firmware goes onto a device by cable or card ([ADR 0021](0021-updates.md)), not automatically onto a server.
+  - Runner minutes are scarce ([ADR 0011](0011-toolchain-ci.md)); a full CI run costs about 23 minutes.
+  - Commits already follow Conventional Commits (CLAUDE.md rule 4).
 
-## Entscheidung (Nutzer, 2026-10-24)
-- **Release bewusst, wenn wir ausliefern,** nicht bei jedem Push.
-- **Die CI baut das Release beim Tag-Push.** Gewöhnliche Pushes bauen kein Release; der Release-Job läuft nur für `refs/tags/v*`.
+## Decision (user, 2026-10-24)
+- **Release deliberately, when we ship,** not on every push.
+- **The CI builds the release on the tag push.** Ordinary pushes build no release; the release job only runs for `refs/tags/v*`.
 
-## Umsetzung
-- **Versionsregel** (`tools/next-version.sh`, wie `auto-release` im shopping-list):
-  - `feat` → Minor.
-  - `fix` und `perf` → Patch.
-  - `!` oder `BREAKING CHANGE` → Major. Vor 1.0.0 steigt dabei nur die Minor-Version; 1.0.0 setzen wir mit Release 1.0 von Hand (Phasenplan).
-  - Es zählen nur Commits, die `firmware/` ändern. Doku, Tests und Werkzeuge allein ergeben kein Release.
-- **Commit-Prüfung** (`tools/check-commit-msg.sh`, `commit-msg`-Hook in pre-commit):
-  - Typen wie in `commitlint.config.js` des shopping-list.
-  - Betreff höchstens 100 Zeichen, Text nach einer Leerzeile.
-  - Von git selbst erzeugte Nachrichten (`fixup!`, `Revert "…"`, `Merge …`) sind erlaubt.
-  - Lokal statt in der CI: kein Node, keine Runner-Minuten. Einrichten mit `pre-commit install --hook-type commit-msg`.
+## Implementation
+- **Version rule** (`tools/next-version.sh`, like `auto-release` in shopping-list):
+  - `feat` → minor.
+  - `fix` and `perf` → patch.
+  - `!` or `BREAKING CHANGE` → major. Before 1.0.0 only the minor version goes up then; we set 1.0.0 by hand with release 1.0 (phase plan).
+  - Only commits that change `firmware/` count. Documentation, tests and tools alone make no release.
+- **Commit check** (`tools/check-commit-msg.sh`, `commit-msg` hook in pre-commit):
+  - Types as in shopping-list's `commitlint.config.js`.
+  - Subject at most 100 characters, body after a blank line.
+  - Messages git creates itself (`fixup!`, `Revert "…"`, `Merge …`) are allowed.
+  - Locally instead of in the CI: no Node, no runner minutes. Set up with `pre-commit install --hook-type commit-msg`.
 - **Release** (`tools/release.sh [vX.Y.Z]`):
-  1. Sauberer Stand auf `main`; die Version aus der Regel oder von Hand.
-  2. CHANGELOG: `[Unreleased]` wird zu `[X.Y.Z] - Datum`.
-  3. Den Beispiel-Spielstand der Version einfrieren und in den Test aufnehmen ([ADR 0021](0021-updates.md)).
-  4. Ein Commit `chore(release): vX.Y.Z`.
-  5. `tools/test-all.sh`, dann der Tag.
-  6. Frisch bauen und prüfen, dass die Firmware die Version trägt. ESP-IDF liest die Version nur beim Konfigurieren.
-  7. Gepusht wird erst nach Rückfrage: `tools/push.sh`, dann der Tag.
-  8. Nach dem Release-Lauf der CI: `tools/verify-release.sh vX.Y.Z` vergleicht den lokalen Build mit `SHA256SUMS` des GitHub-Release. Liegt in `firmware/build` schon ein neuerer Stand, den Tag in einem **frischen Klon** bauen (`git clone`, `git checkout vX.Y.Z`, `tools/build.sh`) – nicht in einem Git-Worktree: dessen `.git` verweist ins Haupt-Repo, das der Build-Container nicht sieht, und die Firmware bekäme die Version „1“ (2026-11-05).
-- **Bitgleiche Builds** (2026-11-03, beim Abschluss von Phase 11): `CONFIG_APP_REPRODUCIBLE_BUILD` nimmt Datum, Uhrzeit und Pfade aus der App; `SOURCE_DATE_EPOCH` (Commit-Zeit) legt `__DATE__`/`__TIME__` fest, die `main.c` als Rückfallwert für die Uhr nutzt. So sind der lokale Build und der der CI gleich, und die Firmware auf einem Gerät lässt sich gegen das GitHub-Release prüfen. Vorher (bis v0.11.1) unterschieden sie sich in 71 Byte Bauzeit. Neue Einstellungen in `sdkconfig.defaults` erreichen eine vorhandene lokale `sdkconfig` sonst nicht; `tools/container-build.sh` erzeugt sie deshalb neu, wenn die Voreinstellungen neuer sind.
-- **Release-Notes** (`tools/release-notes.sh`): gruppiert in Breaking Changes, Features, Bug Fixes und Wartung, wie im shopping-list. Die CI schreibt sie ins GitHub-Release.
-- **Artefakt:** Neben den `.bin`-Dateien liegen jetzt auch `ota_data_initial.bin` und `flash_args` darin. Seit den zwei App-Fächern braucht man sie für ein vollständiges Flashen.
-- **Tests** (`tools/tests/test-release-tools.sh`, im Host-Test-Job): Ein Wegwerf-Repo mit festen Commits prüft:
-  - die Versionsregel, also Patch, Minor, Major, vor und nach 1.0, nur Doku, nur Tests;
-  - gute und schlechte Commit-Nachrichten;
-  - die Gruppen der Release-Notes;
-  - `verify-release.sh`: gleicher Build, abweichende App, abweichender Bootloader, fehlende Datei.
+  1. A clean state on `main`; the version from the rule or by hand.
+  2. CHANGELOG: `[Unreleased]` becomes `[X.Y.Z] - date`.
+  3. Freeze the version's sample save game and add it to the test ([ADR 0021](0021-updates.md)).
+  4. One commit `chore(release): vX.Y.Z`.
+  5. `tools/test-all.sh`, then the tag.
+  6. Build afresh and check that the firmware carries the version. ESP-IDF reads the version only when configuring.
+  7. Pushed only after asking: `tools/push.sh`, then the tag.
+  8. After the CI's release run: `tools/verify-release.sh vX.Y.Z` compares the local build with the GitHub release's `SHA256SUMS`. If `firmware/build` already holds a newer state, build the tag in a **fresh clone** (`git clone`, `git checkout vX.Y.Z`, `tools/build.sh`), not in a git worktree: its `.git` points into the main repository, which the build container cannot see, and the firmware would get the version "1" (2026-11-05).
+- **Bit-identical builds** (2026-11-03, when closing phase 11): `CONFIG_APP_REPRODUCIBLE_BUILD` takes date, time and paths out of the app; `SOURCE_DATE_EPOCH` (the commit time) fixes `__DATE__`/`__TIME__`, which `main.c` uses as the clock's fallback. So the local build and the CI's are the same, and the firmware on a device can be checked against the GitHub release. Before (up to v0.11.1) they differed in 71 bytes of build time. New settings in `sdkconfig.defaults` do not reach an existing local `sdkconfig` otherwise; so `tools/container-build.sh` regenerates it when the defaults are newer.
+- **Release notes** (`tools/release-notes.sh`): grouped into breaking changes, features, bug fixes and maintenance, as in shopping-list. The CI writes them into the GitHub release.
+- **Artefacts:** besides the `.bin` files they now also hold `ota_data_initial.bin` and `flash_args`. Since the two app slots they are needed for a complete flash.
+- **Tests** (`tools/tests/test-release-tools.sh`, in the host test job): a throw-away repository with fixed commits checks:
+  - the version rule, i.e. patch, minor, major, before and after 1.0, documentation only, tests only;
+  - good and bad commit messages;
+  - the groups of the release notes;
+  - `verify-release.sh`: the same build, a different app, a different bootloader, a missing file.
 
-## Konsequenzen
-- Jede Version auf einem Gerät hat einen Tag, einen CHANGELOG-Abschnitt und einen eingefrorenen Spielstand.
-- Ein Release kostet einen vollen CI-Lauf, aber nur, wenn wir ausliefern.
+## Consequences
+- Every version on a device has a tag, a CHANGELOG section and a frozen save game.
+- A release costs a full CI run, but only when we ship.
