@@ -2,6 +2,8 @@
 
 As of 2026-10-16 (phase 3), extended since. Every statement has a source. "Measured" means read on our own board.
 
+The board facts without Kuboli specifics, for other projects, are also in [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (user, 2026-11-06). New board findings go into both.
+
 ## Sources
 - **[S]** Schematic `schematic/ESP32-S3-Touch-AMOLED-2.16-Schematic.pdf`, page 1 (block titles in brackets), repository [waveshareteam/ESP32-S3-Touch-AMOLED-2.16](https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.16) @ `225a62bff11b5d0a0b607873860d39485a9a9685`
 - **[BSP]** ESP component `waveshare/esp32_s3_touch_amoled_2_16` v2.0.1 (the version the ESP-IDF examples request with `^2.0.1`), `include/bsp/esp32_s3_touch_amoled_2_16.h`

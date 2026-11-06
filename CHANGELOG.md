@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- docs/hardware.md translated into English. The board facts and measurements without Kuboli specifics now also live in their own repository, [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (private), for later projects.
 - README: "Fun facts" / "Wissenswertes" with the estimated work time by topic (`tools/worktime.py`, from the commit history, with tests) and a few numbers.
 - No machine names, personal paths or device MACs in the documents any more; the devices are "device 1 (Non-Dev)" and "device 2 (Dev)". `docs/setup-wsl.md` is now `docs/setup-wsl.md`. docs/STATUS.md rewritten in English as a short hand-over, with a checklist for going public. Voice commands filed as [issue #25](https://github.com/steled/kuboli/issues/25).
 - Repository language (user): English first, German as the alternative. README.md is now English with a link "English · Deutsch" at the top, the German README is README.de.md; the read-aloud text exists in English (docs/read-aloud.md) and German (docs/read-aloud.de.md, was docs/vorlesetext.md). `tools/readme-facts.py` takes the language from `.de.md`. CLAUDE.md rule 3 updated.
