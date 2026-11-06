@@ -16,7 +16,7 @@ As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 2. **Next release for device 1** (v0.14.0: language choice, text table, 16 KB layer chunks), when it is at the PC anyway; afterwards `tools/verify-release.sh` from a fresh clone if `firmware/build` holds a newer state.
 3. **Translate the remaining German documents** (user: soon, in any case before going public). Done: README (English first, German in README.de.md), read-aloud text and hand-over checklist (both also in German), all ADRs, this file, hardware.md, power.md, balancing.md (with `tools/pet_sim` output), toolchain, setup, restore, factory firmware, threat model, security report, ASSETS, SECURITY, THIRD_PARTY_NOTICES, the radio test, backlog.md, CHANGELOG.md (PROJEKT-PROMPT.md was replaced by [roadmap.md](roadmap.md) and issues #26–#28, CLAUDE.md by [CONTRIBUTING.md](../CONTRIBUTING.md) plus a local CLAUDE.local.md). Board findings also go into [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (private).
 4. Ideas waiting for approval or a mockup: [backlog.md](backlog.md) (the visible timer alarm is done, 2026-11-06).
-5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), carnival costume, browser demo, voice commands ([issue #25](https://github.com/steled/kuboli/issues/25), phase 13, after 1.0).
+5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), voice commands ([issue #25](https://github.com/steled/kuboli/issues/25), phase 13, after 1.0). Dropped (user, 2026-11-06): carnival costume, browser demo, Rust.
 
 ## Before the repository goes public
 - [ ] All documents in English (German only as `*.de.md` alternatives).
