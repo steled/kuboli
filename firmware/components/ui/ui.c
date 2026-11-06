@@ -37,8 +37,13 @@
     3000 /* brushing at the mouth this far: teeth clean (user: more than washing) */
 #define BRUSH_REACH_PX 70 /* the toothbrush counts as at the mouth this close */
 #define CONFETTI 12
-#define ALARM_EVERY_MS 15000 /* timer ran out: Kuboli calls again this often until tapped */
-#define HATCH_DAY 1000       /* birthday code for the hatching day itself: hat only */
+/* the timer ran out (user, 2026-11-06): it rings every 5 s in the first minute, then every
+ * 10 s; after 5 minutes only visibly, until the child taps Kuboli */
+#define ALARM_FAST_MS 5000
+#define ALARM_FAST_RINGS 12 /* the first minute */
+#define ALARM_SLOW_MS 10000
+#define ALARM_QUIET_MS 300000
+#define HATCH_DAY 1000 /* birthday code for the hatching day itself: hat only */
 #define CONFETTI_EVERY_MS                                                                          \
     9000                    /* birthday: a burst of confetti this often while the screen is on     \
                              */
@@ -108,7 +113,8 @@ static struct {
     lv_obj_t *confetti[CONFETTI];
     int64_t timer_end_utc; /* parents' timer (0 = off); RAM only */
     bool alarm;            /* the timer ran out and Kuboli calls until it is tapped */
-    uint32_t alarm_last;
+    uint32_t alarm_start;  /* tick of the first ring */
+    uint32_t alarm_rings;  /* rings so far (sounded or, after 5 minutes, due) */
     lv_obj_t *timer_hud, *timer_icon, *timer_label;
     int birthday;          /* today: 0 none, -1..-4 weeks old, 1..11 months, 12, 24 (years) */
     int32_t birthday_said; /* local date (yyyymmdd) the birthday note was shown */
@@ -1398,15 +1404,34 @@ static void timer_hud(int64_t now)
     }
 }
 
+/* ms after the first ring when ring number n is due */
+static uint32_t alarm_due(uint32_t n)
+{
+    return n < ALARM_FAST_RINGS
+               ? n * ALARM_FAST_MS
+               : ALARM_FAST_RINGS * ALARM_FAST_MS + (n - ALARM_FAST_RINGS) * ALARM_SLOW_MS;
+}
+
+/* one ring: the sound while it is still loud, the screen on */
 static void ring(void)
 {
-    ui_games_close(); /* the time is up: also for a game (ADR 0020) */
-    u.alarm_last = lv_tick_get();
     ui_set_screen_on(true);
-    if (u.p.play_sound) {
+    if (u.p.play_sound && alarm_due(u.alarm_rings) < ALARM_QUIET_MS) {
         u.p.play_sound(u.p.ctx, UI_SOUND_ALARM); /* parents set it: also during night rest */
     }
-    ui_kuboli_react(UI_REACT_ALARM);
+    u.alarm_rings++;
+}
+
+static void alarm_start(void)
+{
+    u.alarm = true;
+    u.alarm_start = lv_tick_get();
+    u.alarm_rings = 0;
+    ui_games_close(); /* the time is up: also for a game (ADR 0020) */
+    ui_kids_close();  /* the children's menu too: it covered Kuboli, which could not be tapped */
+    ring();
+    controls_show(false); /* the clock's feet in full view; the first tap switches it off */
+    ui_kuboli_set_ringing(true);
     say_icon(txt(TXT_TIME_UP), &icon_alarm_64, UI_COLOR_ENERGY, 0, false);
     if (u.speech_timer) { /* the note stays until the alarm is switched off (user) */
         lv_timer_delete(u.speech_timer);
@@ -1417,9 +1442,8 @@ static void ring(void)
 static void timer_tick(int64_t now)
 {
     if (u.timer_end_utc != 0 && !u.alarm && now >= u.timer_end_utc) {
-        u.alarm = true;
-        ring();
-    } else if (u.alarm && lv_tick_elaps(u.alarm_last) >= ALARM_EVERY_MS) {
+        alarm_start();
+    } else if (u.alarm && lv_tick_elaps(u.alarm_start) >= alarm_due(u.alarm_rings)) {
         ring(); /* again and again until someone taps Kuboli (user) */
     }
     timer_hud(now);
@@ -1429,6 +1453,7 @@ static void timer_stop(void)
 {
     u.timer_end_utc = 0;
     u.alarm = false;
+    ui_kuboli_set_ringing(false);
     timer_hud(now_utc());
 }
 
@@ -1777,7 +1802,8 @@ static void tick_cb(lv_timer_t *t)
     const uint32_t timeout = u.s.asleep ? UI_SCREEN_TIMEOUT_ASLEEP_MS : UI_SCREEN_TIMEOUT_MS;
     const uint32_t untouched = LV_MIN(idle, lv_tick_elaps(u.turned_tick)); /* turned counts */
     /* not in the middle of an animation: it would freeze half-way while dark (user, 2026-10-21) */
-    if (u.screen_on && untouched > timeout && !ui_kuboli_animating()) {
+    /* ringing: on until the child taps Kuboli (user, 2026-11-06) */
+    if (u.screen_on && untouched > timeout && !ui_kuboli_animating() && !u.alarm) {
         ui_set_screen_on(false);
     }
 }

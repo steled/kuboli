@@ -87,7 +87,15 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define UPSIDE_SLIDE_PX 20 /* upside down: slides towards the (now lower) top edge */
 
 typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING } eyes_t;
-typedef enum { MOUTH_SMILE, MOUTH_BIG, MOUTH_FLAT, MOUTH_FROWN, MOUTH_O, MOUTH_TEETH } mouth_t;
+typedef enum {
+    MOUTH_SMILE,
+    MOUTH_BIG,
+    MOUTH_FLAT,
+    MOUTH_FROWN,
+    MOUTH_O,
+    MOUTH_TEETH,
+    MOUTH_LAUGH, /* the alarm clock: wide open, the tongue, no teeth */
+} mouth_t;
 
 static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
 
@@ -108,6 +116,7 @@ static const struct {
 #define UI_COLOR_EAR_IN 0xFFB3A8
 #define UI_COLOR_PUPPY_EAR 0xB8662A
 #define UI_COLOR_TONGUE 0xFF6B8A
+#define UI_COLOR_RING UI_COLOR_ENERGY /* the alarm clock's sound waves and notes */
 
 /* Themes (user, 2026-10-19, sketches approved): the cube stays; a theme adds ears, a nose,
  * teeth or a tongue, or only changes the colours of the body. */
@@ -173,7 +182,13 @@ static struct {
     uint8_t orient;        /* face turned by this many quarter turns clockwise (fallen over) */
     bool gift, unwrapping; /* pre-stage: the gift box is shown instead of Kuboli */
     bool party;            /* birthday: party hat */
-    lv_obj_t *hat, *sign;  /* sign: the alarm clock held up when the timer runs out */
+    lv_obj_t *hat;
+    /* the alarm clock (user, 2026-11-06, mockup A3): two bells on the head, a hammer between
+     * them, little feet, sound waves and notes beside it, an extra glint in each eye */
+    lv_obj_t *bell[2], *hammer, *ham_stick, *foot[2], *wave[2], *note[2], *glint[2];
+    bool ringing;
+    int16_t ham_dx, ham_dy; /* the hammer's swing, on top of the body's own movement */
+    int16_t ham_amp;        /* px: from the middle to touching a bell */
     /* growing up (user, 2026-10-21): a three-tier birthday cake beside Kuboli */
     lv_obj_t *cake, *cake_part[CAKE_PARTS], *flame, *smoke, *glitter[SPARKS];
     bool growing, grow_playing;
@@ -203,6 +218,8 @@ static void box_wiggle_cb(lv_timer_t *t);
 static void chew(void);
 static void greet(void);
 static void arm_up(int side);
+static void show(lv_obj_t *o, bool on);
+static void ring_motion(void);
 
 /* the baby curl sits behind the body and moves with it */
 static void set_ty(void *obj, int32_t v)
@@ -214,6 +231,14 @@ static void set_ty(void *obj, int32_t v)
         for (int i = 0; i < 2; i++) {
             lv_obj_set_style_translate_y(k.ear_back[i], v, 0);
             lv_obj_set_style_translate_y(k.ear_front[i], v, 0);
+        }
+        if (k.hammer) { /* the alarm clock's parts, while it rings */
+            for (int i = 0; i < 2; i++) {
+                lv_obj_set_style_translate_y(k.bell[i], v, 0);
+                lv_obj_set_style_translate_y(k.foot[i], v, 0);
+            }
+            lv_obj_set_style_translate_y(k.hammer, v + k.ham_dy, 0);
+            lv_obj_set_style_translate_y(k.ham_stick, v + k.ham_dy, 0);
         }
     }
 }
@@ -227,6 +252,14 @@ static void set_tx(void *obj, int32_t v)
         for (int i = 0; i < 2; i++) {
             lv_obj_set_style_translate_x(k.ear_back[i], v, 0);
             lv_obj_set_style_translate_x(k.ear_front[i], v, 0);
+        }
+        if (k.hammer) {
+            for (int i = 0; i < 2; i++) {
+                lv_obj_set_style_translate_x(k.bell[i], v, 0);
+                lv_obj_set_style_translate_x(k.foot[i], v, 0);
+            }
+            lv_obj_set_style_translate_x(k.hammer, v + k.ham_dx, 0);
+            lv_obj_set_style_translate_x(k.ham_stick, v + k.ham_dx, 0);
         }
     }
 }
@@ -340,6 +373,14 @@ static void layout_eyes(eyes_t e)
         } else {
             lv_obj_set_hidden(k.spark[i], true);
         }
+        /* glittering while it rings: a second, smaller glint low on the other side */
+        const int32_t gl = LV_MAX(3, REL(s, 26));
+        if (!k.glint[i]) {
+            continue;
+        }
+        place_part(k.glint[i], REL(s, i ? EYE_X_R : EYE_X_L) - REL(s, 30) - gl / 2 + gx,
+                   REL(s, EYE_Y) + REL(s, 45) - gl / 2 + gy, gl, gl);
+        show(k.glint[i], e == EYES_OPEN && k.ringing);
     }
 }
 
@@ -379,8 +420,6 @@ static void layout_under_mouth(int32_t y)
     }
 }
 
-static void show(lv_obj_t *o, bool on);
-
 static void sparkle_opa(void *obj, int32_t v)
 {
     lv_obj_set_style_image_opa(obj, (lv_opa_t)v, 0);
@@ -408,8 +447,9 @@ static void grin_dirt(void)
 /* The teeth while brushing (user, 2026-11-03, mockup B): both rows four teeth wide in a rounded
  * frame; the baby grins open with two little teeth and its tongue (mockup A, user: children
  * should not be put off). Centred on the mouth, below a theme's nose, turned with the face; the
- * baby's open mouth is the lower half of an oval, cut by the frame. */
-static void layout_grin(bool on)
+ * baby's open mouth is the lower half of an oval, cut by the frame. `laugh`: the alarm clock's
+ * laughing mouth (mockup A3), open like the baby's at every stage, the tongue but no teeth. */
+static void layout_grin(bool on, bool laugh)
 {
     for (int i = 0; i < 3; i++) {
         lv_anim_delete(k.sparkle[i], NULL);
@@ -431,10 +471,13 @@ static void layout_grin(bool on)
         return;
     }
     const int32_t s = k.size;
-    const bool open = k.stage == PET_STAGE_BABY;
-    int32_t w = REL(s, k_face[k.stage].grin_w), h = REL(s, k_face[k.stage].grin_h);
+    const bool open = laugh || k.stage == PET_STAGE_BABY;
+    /* the laughing mouth per stage (user: the baby's was too big), clear below the eyes */
+    static const int16_t k_laugh[PET_STAGE_COUNT][2] = {{290, 190}, {350, 230}, {400, 250}};
+    int32_t w = REL(s, laugh ? k_laugh[k.stage][0] : k_face[k.stage].grin_w);
+    int32_t h = REL(s, laugh ? k_laugh[k.stage][1] : k_face[k.stage].grin_h);
     const int32_t b = open ? 0 : LV_MAX(2, REL(s, 9)); /* the frame around the rows */
-    int32_t y = REL(s, MOUTH_Y) - h / 2 - b;
+    int32_t y = laugh ? REL(s, EYE_Y + EYE_H / 2 + 80) : REL(s, MOUTH_Y) - h / 2 - b;
     if (k_theme[k.theme].nose) {
         int32_t ny, nw, nh;
         nose_box(&ny, &nw, &nh);
@@ -460,7 +503,7 @@ static void layout_grin(bool on)
             lv_obj_set_style_radius(k.grin_teeth[i], tw * 3 / 10, 0);
             lv_obj_set_style_radius(k.grin_film[i], tw * 3 / 10, 0);
             place_part(k.grin_spot[i], tx + tw / 2 - d / 2, ty + th * 6 / 10 - d / 2, d, d);
-            show(k.grin_teeth[i], true);
+            show(k.grin_teeth[i], !laugh);
         }
         place_part(k.grin_tongue, s / 2 - w * 22 / 100, ty + h / 2, w * 44 / 100, h * 40 / 100);
         show(k.grin_tongue, true);
@@ -495,7 +538,9 @@ static void layout_grin(bool on)
         place_part(k.sparkle[i], x + w * k_sparkle[i][0] / 1000 - sz / 2,
                    ty + h * sy / 1000 - sz / 2, sz, sz);
     }
-    grin_dirt();
+    if (!laugh) {
+        grin_dirt();
+    }
 }
 
 static void layout_mouth(mouth_t m)
@@ -506,8 +551,9 @@ static void layout_mouth(mouth_t m)
     lv_obj_set_hidden(k.mouth_o, true);
     lv_obj_set_hidden(k.mouth, false);
     lv_obj_set_style_arc_width(k.mouth, LV_MAX(4, REL(s, 45)), LV_PART_INDICATOR);
-    layout_grin(m == MOUTH_TEETH);
+    layout_grin(m == MOUTH_TEETH || m == MOUTH_LAUGH, m == MOUTH_LAUGH);
     switch (m) {
+    case MOUTH_LAUGH:
     case MOUTH_TEETH:
         lv_obj_set_hidden(k.mouth, true);
         layout_under_mouth(-1);
@@ -552,11 +598,17 @@ static void apply_face(void)
     if (k.gift || k.unwrapping) {
         return; /* still wrapped, or hopping out of the box: nothing may stop that now */
     }
-    lv_obj_set_hidden(k.sign, true);
     const pet_mood_t m = k.mood;
     lv_anim_delete(k.body, set_tx);
     set_tx(k.body, 0);
     lv_obj_set_hidden(k.zzz, true);
+    if (k.ringing) { /* the alarm clock: laughs and rings, whatever the mood */
+        layout_eyes(EYES_OPEN);
+        layout_mouth(MOUTH_LAUGH);
+        lv_obj_set_hidden(k.bubble, true);
+        ring_motion();
+        return;
+    }
     if (k.upside && m != PET_MOOD_SLEEPING) { /* "whoa, upside down!" */
         layout_eyes(EYES_OPEN);
         layout_mouth(MOUTH_O);
@@ -715,7 +767,8 @@ static void layout_theme(void)
         lv_obj_set_size(k.ear_in[i], REL(s, 170), REL(s, 170));
         lv_obj_center(k.ear_in[i]);
         show(k.ear_in[i], ears == EARS_ROUND);
-        show(k.ear_back[i], (ears == EARS_ROUND || ears == EARS_POINTY) && !k.gift);
+        /* ringing, the bells take the ears' place (user, 2026-11-06) */
+        show(k.ear_back[i], (ears == EARS_ROUND || ears == EARS_POINTY) && !k.gift && !k.ringing);
         show(k.ear_front[i], ears == EARS_FLOPPY && !k.gift);
     }
     /* nose between the eyes and the mouth, whiskers beside it */
@@ -813,7 +866,7 @@ static const body_costume_t *body_costume(ui_costume_t c)
 static void costume_layout(void)
 {
     const int32_t s = k.size;
-    const bool on = k.costume != UI_COSTUME_NONE && !k.gift && !k.party;
+    const bool on = k.costume != UI_COSTUME_NONE && !k.gift && !k.party && !k.ringing;
     const bool nikolaus = k.costume == UI_COSTUME_NIKOLAUS;
     const bool xmas = k.costume == UI_COSTUME_CHRISTMAS;
     const bool new_year = k.costume == UI_COSTUME_NEW_YEAR, easter = k.costume == UI_COSTUME_EASTER;
@@ -928,6 +981,7 @@ static void bats_fly(bool on)
 }
 
 static void apply_size(void);
+static void ring_layout(void);
 
 void ui_kuboli_set_costume(ui_costume_t costume)
 {
@@ -964,7 +1018,7 @@ static void apply_size(void)
             place_part(k.cheek[i], REL(s, i ? 790 : 40), REL(s, 650), REL(s, 170), REL(s, 95));
         }
         lv_obj_set_style_bg_opa(k.cheek[i], pouches ? 140 : 110, 0);
-        if (k_face[k.stage].cheeks || pouches) {
+        if (k_face[k.stage].cheeks || pouches || k.ringing) { /* rosy while it laughs */
             lv_obj_set_hidden(k.cheek[i], false);
         } else {
             lv_obj_set_hidden(k.cheek[i], true);
@@ -987,7 +1041,7 @@ static void apply_size(void)
     place_part_at(k.hat, s / 2 - hw / 2 + REL(s, 140), -hh * 85 / 100, hw, hh, BODY_X, BODY_Y);
     lv_image_set_pivot(k.hat, hw / 2, hh / 2);
     lv_image_set_rotation(k.hat, k.orient * 900);
-    if (k.party && !k.gift) {
+    if (k.party && !k.gift && !k.ringing) { /* the bells take the head while it rings */
         lv_obj_set_hidden(k.hat, false);
     } else {
         lv_obj_set_hidden(k.hat, true);
@@ -995,7 +1049,7 @@ static void apply_size(void)
     costume_layout();
     /* the baby keeps its curl under the party hat (user, 2026-10-21); under a costume hat it
      * may hide (user, 2026-10-31 and 2026-11-01) */
-    if (k_face[k.stage].curl && !k.gift && k_theme[k.theme].ears == EARS_NONE &&
+    if (k_face[k.stage].curl && !k.gift && !k.ringing && k_theme[k.theme].ears == EARS_NONE &&
         lv_obj_is_hidden(k.witch[0])) {
         lv_obj_set_hidden(k.curl, false);
     } else {
@@ -1023,6 +1077,7 @@ static void apply_size(void)
     if (k.gift) {
         box_layout();
     }
+    ring_layout();
 }
 
 static void blink_cb(lv_timer_t *t)
@@ -1202,7 +1257,7 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         lv_obj_set_clickable(k.sparkle[i], false);
     }
     k.teeth_dirt = 255;
-    layout_grin(false);
+    layout_grin(false, false);
 
     k.bubble = plain(k.root, UI_COLOR_PANEL);
     lv_obj_set_size(k.bubble, 64, 64);
@@ -1236,13 +1291,6 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
         lv_obj_set_style_image_recolor_opa(k.heart[i], LV_OPA_COVER, 0);
         lv_obj_set_hidden(k.heart[i], true);
     }
-
-    k.sign = lv_image_create(k.root); /* the timer's alarm clock, held up */
-    lv_image_set_src(k.sign, &icon_alarm_96);
-    lv_obj_set_style_image_recolor(k.sign, lv_color_hex(UI_COLOR_ENERGY), 0);
-    lv_obj_set_style_image_recolor_opa(k.sign, LV_OPA_COVER, 0);
-    lv_obj_set_clickable(k.sign, false);
-    lv_obj_set_hidden(k.sign, true);
 
     k.hat = lv_image_create(k.root); /* birthday party hat, above the body */
     lv_obj_set_style_image_recolor(k.hat, lv_color_hex(UI_COLOR_HEART), 0);
@@ -1373,8 +1421,8 @@ bool ui_kuboli_upside(void)
 
 void ui_kuboli_react(ui_react_t r)
 {
-    if (!k.initialized || k.gift) {
-        return;
+    if (!k.initialized || k.gift || k.ringing) {
+        return; /* ringing: it keeps laughing until the alarm is switched off */
     }
     k.reacting = true;
     uint32_t duration = REACT_MS;
@@ -1482,20 +1530,6 @@ void ui_kuboli_react(ui_react_t r)
         hearts();
         duration = 1500;
         break;
-    case UI_REACT_ALARM: { /* the right hand holds the alarm clock up beside the head, clear of
-                            * the speech bubble above */
-        layout_eyes(EYES_OPEN);
-        layout_mouth(MOUTH_O);
-        k.arm_mode = ARM_CHEER;
-        arm_up(1);
-        const int32_t sw = (int32_t)icon_alarm_96.header.w;
-        lv_obj_set_pos(k.sign, BODY_X + k.size - sw / 3, BODY_Y - sw / 4);
-        lv_obj_set_hidden(k.sign, false);
-        anim(k.sign, set_ty, 0, -14, 160, 5, true, lv_anim_path_ease_out);
-        anim(k.body, set_ty, 0, -16, 160, 5, true, lv_anim_path_ease_out);
-        duration = WAVE_MS + 400;
-        break;
-    }
     case UI_REACT_GREET_SAD:
         layout_eyes(EYES_HALF);
         layout_mouth(MOUTH_FROWN);
@@ -2272,6 +2306,212 @@ static lv_obj_t *shown(lv_obj_t *o)
     return o && !lv_obj_is_hidden(o) ? o : NULL;
 }
 
+/* ---- the alarm clock (user, 2026-11-06, mockup A3) ------------------------------------- */
+
+/* the look's darker tone: bells, hammer and feet */
+static lv_color_t ring_color(void)
+{
+    return lv_color_darken(lv_color_hex(k_theme[k.theme].bottom), 40);
+}
+
+/* The alarm clock's parts are made when it starts ringing and deleted after: always there,
+ * they cost the board's small LVGL heap more than it had to spare (32-bit monkey test). */
+static void ring_create(void)
+{
+    /* bells, hammer and feet behind the body: inserted just below it */
+    for (int i = 0; i < 2; i++) {
+        k.bell[i] = lv_arc_create(k.root); /* a dome: a thick arc over the corner */
+        lv_obj_remove_style_all(k.bell[i]);
+        lv_obj_set_clickable(k.bell[i], false);
+        lv_obj_set_style_arc_opa(k.bell[i], LV_OPA_COVER, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_rounded(k.bell[i], true, LV_PART_INDICATOR);
+        lv_arc_set_bg_angles(k.bell[i], 0, 0);
+        k.foot[i] = plain(k.root, UI_COLOR_BODY_BOTTOM);
+        lv_obj_set_style_radius(k.foot[i], LV_RADIUS_CIRCLE, 0);
+    }
+    k.ham_stick = plain(k.root, UI_COLOR_BODY_BOTTOM);
+    lv_obj_set_style_radius(k.ham_stick, LV_RADIUS_CIRCLE, 0);
+    k.hammer = plain(k.root, UI_COLOR_BODY_BOTTOM);
+    lv_obj_set_style_radius(k.hammer, LV_RADIUS_CIRCLE, 0);
+    for (int i = 0; i < 2; i++) { /* sound waves beside it, notes above */
+        k.wave[i] = lv_arc_create(k.root);
+        lv_obj_remove_style_all(k.wave[i]);
+        lv_obj_set_clickable(k.wave[i], false);
+        lv_obj_set_style_arc_color(k.wave[i], lv_color_hex(UI_COLOR_RING), LV_PART_INDICATOR);
+        lv_obj_set_style_arc_rounded(k.wave[i], true, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_opa(k.wave[i], LV_OPA_COVER, LV_PART_INDICATOR);
+        lv_arc_set_bg_angles(k.wave[i], 0, 0);
+        ui_mark_free(k.wave[i], true); /* decoration: may leave the screen when Kuboli slides */
+        k.note[i] = lv_label_create(k.root);
+        lv_label_set_text(k.note[i], LV_SYMBOL_AUDIO); /* notes (in the font) */
+        lv_obj_set_style_text_color(k.note[i], lv_color_hex(UI_COLOR_RING), 0);
+        lv_obj_set_style_text_font(k.note[i], &kuboli_font_24, 0);
+        lv_obj_set_clickable(k.note[i], false);
+    }
+    lv_obj_t *const behind[] = {k.bell[0], k.foot[0], k.bell[1], k.foot[1], k.ham_stick,
+                                k.hammer,  k.wave[0], k.note[0], k.wave[1], k.note[1]};
+    for (size_t i = 0; i < sizeof(behind) / sizeof(behind[0]); i++) {
+        lv_obj_move_to_index(behind[i], lv_obj_get_index(k.body));
+    }
+    for (int i = 0; i < 2; i++) { /* the extra glint in each eye */
+        k.glint[i] = plain(k.body, 0xFFFFFF);
+        lv_obj_set_style_radius(k.glint[i], LV_RADIUS_CIRCLE, 0);
+    }
+}
+
+static void ring_delete(void)
+{
+    lv_obj_t **const parts[] = {&k.bell[0],   &k.bell[1], &k.foot[0],  &k.foot[1],
+                                &k.ham_stick, &k.hammer,  &k.wave[0],  &k.wave[1],
+                                &k.note[0],   &k.note[1], &k.glint[0], &k.glint[1]};
+    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
+        lv_obj_delete(*parts[i]);
+        *parts[i] = NULL;
+    }
+}
+
+/* Bells on the two upper corners, peeking out behind the head; the hammer between them; little
+ * feet below; sound waves beside the body and notes above. Turned with the face. */
+static void ring_layout(void)
+{
+    if (!k.hammer) {
+        return; /* not ringing: the parts exist only meanwhile (the board's LVGL heap is small) */
+    }
+    const int32_t s = k.size;
+    const lv_color_t c = ring_color();
+    const int32_t bd = REL(s, 440), fw = LV_MAX(6, REL(s, 90)), fh = REL(s, 170);
+    const int32_t bx = 200, by = 90;
+    for (int i = 0; i < 2; i++) {
+        /* the bells: domes over the upper corners, tilted outwards (mockup A3) */
+        place_part_at(k.bell[i], REL(s, i ? 1000 - bx : bx) - bd / 2, REL(s, by) - bd / 2, bd, bd,
+                      BODY_X, BODY_Y);
+        lv_obj_set_style_arc_width(k.bell[i], REL(s, 120), LV_PART_INDICATOR);
+        lv_obj_set_style_arc_color(k.bell[i], c, LV_PART_INDICATOR);
+        if (i) {
+            arc_angles(k.bell[i], 235, 355);
+        } else {
+            arc_angles(k.bell[i], 185, 305);
+        }
+        place_part_at(k.foot[i], REL(s, i ? 740 : 260) - fw / 2, s - REL(s, 50), fw, fh, BODY_X,
+                      BODY_Y);
+        lv_obj_set_style_bg_color(k.foot[i], c, 0);
+        /* the waves left and right of the body, the notes above them: on the screen's sides
+         * also when it has fallen over (turned, they ran off the screen) */
+        const int32_t wd = REL(s, 700);
+        lv_obj_set_size(k.wave[i], wd, wd);
+        lv_obj_set_pos(k.wave[i], BODY_X + (i ? s + REL(s, 160) : -REL(s, 160)) - wd / 2,
+                       BODY_Y + s / 2 - wd / 2 + REL(s, 60));
+        lv_obj_set_style_arc_width(k.wave[i], LV_MAX(4, REL(s, 40)), LV_PART_INDICATOR);
+        if (i) {
+            lv_arc_set_angles(k.wave[i], 325, 35);
+        } else {
+            lv_arc_set_angles(k.wave[i], 145, 215);
+        }
+        lv_obj_update_layout(k.note[i]);
+        const int32_t nw = lv_obj_get_width(k.note[i]);
+        lv_obj_set_pos(k.note[i], BODY_X + (i ? s + REL(s, 150) : -REL(s, 150) - nw),
+                       BODY_Y - REL(s, 230));
+    }
+    /* the hammer's head swings at the height where the bells' domes face it and strikes them
+     * (user: it must reach them): at 0.85 of the
+     * bell's outer radius above its centre, the dome's inner side is 0.53 of it from the centre */
+    const int32_t hd = REL(s, 130), sw = LV_MAX(4, REL(s, 45));
+    const int32_t hy = REL(s, by) - bd * 85 / 200;         /* the head's centre */
+    const int32_t hit = REL(s, 1000 - bx) - bd * 53 / 200; /* the right bell's side there */
+    k.ham_amp = (int16_t)LV_MAX(2, hit - s / 2 - hd / 2);
+    const int32_t sh = REL(s, 40) - hy;
+    place_part_at(k.ham_stick, s / 2 - sw / 2, hy, sw, sh, BODY_X, BODY_Y);
+    place_part_at(k.hammer, s / 2 - hd / 2, hy - hd / 2, hd, hd, BODY_X, BODY_Y);
+    lv_obj_set_style_bg_color(k.ham_stick, c, 0);
+    lv_obj_set_style_bg_color(k.hammer, c, 0);
+    lv_obj_t *const parts[] = {k.bell[0], k.bell[1], k.foot[0], k.foot[1], k.ham_stick,
+                               k.hammer,  k.wave[0], k.wave[1], k.note[0], k.note[1]};
+    for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
+        show(parts[i], k.ringing && !k.gift);
+    }
+}
+
+/* the hammer swings sideways (in the face's coordinates) between the bells */
+static void hammer_swing(void *obj, int32_t v)
+{
+    (void)obj;
+    static const int8_t k_side[4][2] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+    k.ham_dx = (int16_t)(v * k_side[k.orient & 3][0]);
+    k.ham_dy = (int16_t)(v * k_side[k.orient & 3][1]);
+    const int32_t tx = lv_obj_get_style_translate_x(k.body, 0);
+    const int32_t ty = lv_obj_get_style_translate_y(k.body, 0);
+    lv_obj_set_style_translate_x(k.hammer, tx + k.ham_dx, 0);
+    lv_obj_set_style_translate_y(k.hammer, ty + k.ham_dy, 0);
+    lv_obj_set_style_translate_x(k.ham_stick, tx + k.ham_dx, 0);
+    lv_obj_set_style_translate_y(k.ham_stick, ty + k.ham_dy, 0);
+}
+
+static void ring_opa(void *obj, int32_t v)
+{
+    lv_obj_set_style_opa(obj, (lv_opa_t)v, 0);
+}
+
+/* hops up from the floor (away from it when fallen over), shakes, the hammer swings, the waves
+ * and notes pulse */
+static void ring_motion(void)
+{
+    lv_anim_delete(k.body, set_ty);
+    lv_anim_delete(k.body, set_tx);
+    lv_anim_delete(k.hammer, hammer_swing);
+    static const int8_t k_up[4][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+    const int32_t hop = REL(k.size, 80);
+    if (k_up[k.orient & 3][1]) {
+        anim(k.body, set_ty, 0, hop * k_up[k.orient & 3][1], 220, LV_ANIM_REPEAT_INFINITE, true,
+             lv_anim_path_ease_out);
+    } else {
+        anim(k.body, set_tx, 0, hop * k_up[k.orient & 3][0], 220, LV_ANIM_REPEAT_INFINITE, true,
+             lv_anim_path_ease_out);
+    }
+    const int32_t amp = k.ham_amp;
+    anim(k.hammer, hammer_swing, -amp, amp, 110, LV_ANIM_REPEAT_INFINITE, true,
+         lv_anim_path_ease_in_out);
+    for (int i = 0; i < 2; i++) {
+        lv_anim_delete(k.wave[i], ring_opa);
+        lv_anim_delete(k.note[i], ring_opa);
+        anim(k.wave[i], ring_opa, LV_OPA_COVER, LV_OPA_20, 330, LV_ANIM_REPEAT_INFINITE, true,
+             lv_anim_path_ease_in_out);
+        anim(k.note[i], ring_opa, LV_OPA_COVER, LV_OPA_30, 450 + 150 * i, LV_ANIM_REPEAT_INFINITE,
+             true, lv_anim_path_ease_in_out);
+    }
+}
+
+void ui_kuboli_set_ringing(bool on)
+{
+    if (!k.initialized || on == k.ringing) {
+        return;
+    }
+    k.ringing = on;
+    lv_timer_pause(k.react_end);
+    k.reacting = false;
+    if (on) {
+        ring_create();
+    } else {
+        lv_anim_delete(k.body, set_ty);
+        lv_anim_delete(k.body, set_tx);
+        lv_anim_delete(k.hammer, hammer_swing);
+        k.ham_dx = k.ham_dy = 0;
+        set_tx(k.body, 0);
+        set_ty(k.body, 0);
+        for (int i = 0; i < 2; i++) {
+            lv_anim_delete(k.wave[i], ring_opa);
+            lv_anim_delete(k.note[i], ring_opa);
+        }
+        ring_delete();
+    }
+    apply_size();
+    apply_face();
+}
+
+bool ui_kuboli_ringing(void)
+{
+    return k.ringing;
+}
+
 void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
 {
     const bool gift = k.gift || k.unwrapping;
@@ -2290,6 +2530,15 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .teeth = shown(k.grin),
         .grin_tongue = shown(k.grin_tongue),
         .sparkle = {shown(k.sparkle[0]), shown(k.sparkle[1]), shown(k.sparkle[2])},
+        .grin_tooth = shown(k.grin_teeth[0]),
+        .bell = {shown(k.bell[0]), shown(k.bell[1])},
+        .hammer = shown(k.hammer),
+        .foot = {shown(k.foot[0]), shown(k.foot[1])},
+        .wave = {shown(k.wave[0]), shown(k.wave[1])},
+        .note = {shown(k.note[0]), shown(k.note[1])},
+        .glint = {shown(k.glint[0]), shown(k.glint[1])},
+        .cheek = {shown(k.cheek[0]), shown(k.cheek[1])},
+        .ringing = k.ringing,
         .teeth_dirt = k.teeth_dirt,
         .buddy = {shown(k.bat[0]), shown(k.bat[1])},
         .costume = shown(k.witch[0]) ? k.costume : UI_COSTUME_NONE,

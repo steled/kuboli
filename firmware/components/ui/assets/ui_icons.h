@@ -5,7 +5,6 @@
 
 LV_IMAGE_DECLARE(icon_alarm_40);
 LV_IMAGE_DECLARE(icon_alarm_64);
-LV_IMAGE_DECLARE(icon_alarm_96);
 LV_IMAGE_DECLARE(icon_apple_40);
 LV_IMAGE_DECLARE(icon_apple_64);
 LV_IMAGE_DECLARE(icon_apple_24);

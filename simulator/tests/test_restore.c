@@ -8,8 +8,8 @@
 #include "ui_kuboli.h"
 
 static const char *const k_react[] = {
-    "eat", "play", "wash",   "pet",   "no",          "wake",      "stroke",  "tickle", "look",
-    "hop", "yawn", "wiggle", "greet", "greet-needy", "greet-sad", "brushed", "alarm"};
+    "eat",  "play", "wash", "pet",    "no",    "wake",        "stroke",    "tickle",
+    "look", "hop",  "yawn", "wiggle", "greet", "greet-needy", "greet-sad", "brushed"};
 
 static const struct {
     const char *name;
@@ -34,10 +34,7 @@ static void restore(int64_t age, pet_theme_t theme)
         set_pet(&s);
         tilt_for(k_pos[p].x, k_pos[p].y, 0, 4000);
         settle();
-        for (int r = 0; r <= UI_REACT_ALARM; r++) {
-            if (r == UI_REACT_ALARM) {
-                continue; /* the alarm sign stays up until the alarm is off: tested in "timer" */
-            }
+        for (int r = 0; r <= UI_REACT_BRUSHED; r++) { /* the alarm: test_alarm.c */
             ui_input_activity(); /* the screen stays on: a dark board pauses LVGL */
             settle();
             char *before = kuboli_snapshot();

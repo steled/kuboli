@@ -23,7 +23,6 @@ typedef enum {
     UI_REACT_GREET_NEEDY, /* greeting while a need is low: slow wave, "oh", bubble bounces */
     UI_REACT_GREET_SAD,   /* greeting while sad: one tired, low wave */
     UI_REACT_BRUSHED,     /* teeth brushed: a beaming grin, the clean teeth sparkle */
-    UI_REACT_ALARM,       /* the timer ran out: holds up an alarm-clock sign and hops */
 } ui_react_t;
 
 /* Returns the touch area (stroking, tickling); the figure positions itself (centred). */
@@ -34,6 +33,11 @@ lv_point_t ui_kuboli_mouth(void);
 /* Applies face, size and thought bubble; cheap if nothing changed. */
 void ui_kuboli_update(pet_mood_t mood, pet_stage_t stage, pet_need_t lowest_need);
 void ui_kuboli_react(ui_react_t r);
+/* The timer ran out (user, 2026-11-06, mockup A3): Kuboli turns into a laughing alarm clock
+ * in its look's darker colour (bells, hammer, feet, waves, notes) and hops until switched off;
+ * reactions wait meanwhile. */
+void ui_kuboli_set_ringing(bool on);
+bool ui_kuboli_ringing(void);
 /* The variant of the next greeting (0 right wave, 1 left wave, 2 cheer, 3 jump with hearts,
  * 4 somersault); -1 = random again. Used by simulator scenes and for the hatching wave. */
 void ui_kuboli_debug_next_greeting(int g);
@@ -123,9 +127,14 @@ typedef struct {
     lv_obj_t *nose;                   /* a nose (themes) */
     lv_obj_t *teeth, *grin_tongue;    /* the teeth while brushing; the baby's tongue there */
     lv_obj_t *sparkle[3];             /* clean teeth sparkle */
-    uint8_t teeth_dirt;               /* 255 dirty .. 0 clean */
-    lv_area_t costume_area;           /* all layers of the costume's hat together */
-    ui_costume_t costume;             /* the one shown */
+    lv_obj_t *grin_tooth;             /* a tooth shown in the grin (none in the laughing mouth) */
+    /* the alarm clock (user, 2026-11-06, mockup A3): bells, hammer, feet, sound waves, notes;
+     * the laughing face's extra glint in each eye and the rosy cheeks */
+    lv_obj_t *bell[2], *hammer, *foot[2], *wave[2], *note[2], *glint[2], *cheek[2];
+    bool ringing;
+    uint8_t teeth_dirt;     /* 255 dirty .. 0 clean */
+    lv_area_t costume_area; /* all layers of the costume's hat together */
+    ui_costume_t costume;   /* the one shown */
     pet_stage_t stage;
     pet_theme_t theme;
     uint8_t orient; /* face turned by quarter turns clockwise */

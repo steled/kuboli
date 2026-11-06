@@ -160,18 +160,21 @@ void check_kuboli(const char *ctx, int want_hat)
               "the costume hat is not turned with the face");
     }
     /* the baby's curl (also under the party hat, user 2026-10-21; under a costume hat it may
-     * hide, user 2026-10-31 and 2026-11-01), not with theme ears */
+     * hide, user 2026-10-31 and 2026-11-01), not with theme ears; ringing, the hammer is there */
     const bool ears =
         p.theme == PET_THEME_HAMSTER || p.theme == PET_THEME_KITTEN || p.theme == PET_THEME_PUPPY;
-    const bool want_curl = p.stage == PET_STAGE_BABY && !ears && !p.costume_hat;
+    const bool want_curl = p.stage == PET_STAGE_BABY && !ears && !p.costume_hat && !p.ringing;
     CHECK(!want_curl == !p.curl, "the curl is %s", p.curl ? "shown" : "missing");
     if (p.curl) {
         const fpt_t c = face_point(p.curl);
         CHECK(c.y < top + s / 5 && c.y > top - s / 3, "the curl is not at the top (%d)", (int)c.y);
     }
     /* theme ears: at the top (floppy ones hang at the sides), left and right */
-    CHECK(!ears == !(p.ear[0] && p.ear[1]), "the ears are %s", ears ? "missing" : "shown");
-    if (ears && p.ear[0] && p.ear[1]) {
+    /* ringing, bells replace the ears on the head (user, 2026-11-06) */
+    const bool want_ears = ears && !(p.ringing && p.theme != PET_THEME_PUPPY);
+    CHECK(!want_ears == !(p.ear[0] && p.ear[1]), "the ears are %s",
+          want_ears ? "missing" : "shown");
+    if (want_ears && p.ear[0] && p.ear[1]) {
         const fpt_t l = face_point(p.ear[0]), r = face_point(p.ear[1]);
         CHECK(l.x < -s / 5 && r.x > s / 5, "the ears are not left and right (%d, %d)", (int)l.x,
               (int)r.x);

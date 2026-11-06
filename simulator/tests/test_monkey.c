@@ -263,6 +263,12 @@ static void monkey(uint32_t seed)
         if (ui_games_playing()) { /* a running game keeps it on until forgotten for 2 min */
             run_for(UI_GAME_IDLE_MS - UI_SCREEN_TIMEOUT_MS + 2000);
         }
+        /* the alarm rings with the screen on until a child taps Kuboli (user, 2026-11-06) */
+        for (int i = 0; i < 3 && ui_debug_timer_ringing(); i++) { /* a timer can run out later */
+            note("tap the alarm off");
+            tap(240, 240);
+            run_for(UI_SCREEN_TIMEOUT_MS + 2000);
+        }
         /* a reaction that is still running (e.g. the joy after a game) delays the dark */
         for (int i = 0; i < 50 && sim_display_on(); i++) {
             run_for(100);

@@ -59,7 +59,7 @@ ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
               "boot_cuff": ((26, 9),), "mandarin": (16,), "chocolate": ((8, 16),),
               # clean teeth sparkle (user, 2026-11-03, mockup B)
               "sparkle": (12, 18)}
-EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "alarm": (96,), "hourglass": (24,), "star": (24, 112)}
+EXTRA_SIZES = {"apple": (24, 112), "ball": (24,), "bolt": (24,), "drop": (24,), "soap": (112,), "toothbrush": (112,), "partyhat": (80, 96), "hourglass": (24,), "star": (24, 112)}
 
 
 def build(lvgl: pathlib.Path, out: pathlib.Path) -> list[str]:
