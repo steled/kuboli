@@ -1,58 +1,58 @@
-# ADR 0016: UI-Architektur, Figur und Simulator
+# ADR 0016: UI architecture, figure and simulator
 
-Status: akzeptiert (2026-10-17)
+Status: accepted (2026-10-17)
 
-## Kontext
-Phase 6 verlangt:
-- Entwicklung zuerst im PC-Simulator
-- eine reproduzierbare Bild-Pipeline (`assets/` → `tools/` → C-Arrays)
-- AMOLED-Regeln: dunkler Hintergrund, kein Einbrennen, Bildschirm-Aus, Nachtmodus
-- große Touch-Flächen und Bedienung ohne Lesen
-- Schnittstellen für Bildschirm-Aus und Wecken, damit Phase 8 (Energie) ohne Nacharbeit anschließt
+## Context
+Phase 6 requires:
+- development in the PC simulator first
+- a reproducible image pipeline (`assets/` → `tools/` → C arrays)
+- AMOLED rules: dark background, no burn-in, screen off, night mode
+- large touch areas and use without reading
+- interfaces for screen off and waking, so that phase 8 (power) follows without rework
 
-Randbedingungen:
-- Display 480 × 480 mit abgerundeten Ecken (Radius > 20 px, [hardware.md](../hardware.md))
+Constraints:
+- display 480 × 480 with rounded corners (radius > 20 px, measured later ~78 px, [hardware.md](../hardware.md))
 - LVGL 9.5 ([ADR 0012](0012-lvgl-v9.md))
-- Spielkern `pet_core` ([ADR 0015](0015-spielkern-modell.md))
+- game core `pet_core` ([ADR 0015](0015-spielkern-modell.md))
 
-Vom Nutzer am 2026-10-17 entschieden:
-- **Figur aus Formen, live animiert.** Kuboli wird wie das Logo (`branding/kuboli-symbol.svg`) aus LVGL-Objekten aufgebaut: abgerundeter Würfel mit Verlauf, Glanzlicht, Augen, Mund. Blinzeln, Atmen, Ausdrücke und Größe je Lebensphase sind Animationen, keine Bildfolgen.
-- **Hauptbildschirm mit Knopfleiste unten:** vier runde Knöpfe (Füttern, Spielen, Waschen, Schlafen), 88 px groß, außerhalb der Ecken. Jeder Knopf trägt die Farbe des Bedürfnisses, das er füllt. Der Mond ist deshalb gelb wie der Blitz, denn Schlafen lädt Energie (Nutzer, 2026-10-17).
-- **Bedürfnisse doppelt angezeigt:**
-  - oben vier Symbole mit Füllstand (Apfel, Blitz, Stern, Tropfen), unter 30 % pulsieren sie sanft
-  - zusätzlich zeigt Kuboli ein knappes Bedürfnis mit dem Gesicht und einer Denkblase mit dem Symbol
+Decided by the user on 2026-10-17:
+- **A figure made of shapes, animated live.** Kuboli is built from LVGL objects like the logo (`branding/kuboli-symbol.svg`): a rounded cube with a gradient, a highlight, eyes, a mouth. Blinking, breathing, expressions and the size per life stage are animations, not image sequences.
+- **Main screen with a button bar at the bottom:** four round buttons (feed, play, wash, sleep), 88 px, clear of the corners. Each button has the colour of the need it fills. So the moon is yellow like the lightning bolt, because sleeping charges energy (user, 2026-10-17).
+- **Needs shown twice:**
+  - at the top four symbols with a fill level (apple, lightning bolt, star, drop); below 30 % they pulse gently
+  - in addition Kuboli shows a low need with its face and a thought bubble with the symbol
 
-## Optionen (Technik)
-- UI direkt gegen die Board-Treiber schreiben
-- **UI als eigene Komponente `ui` mit schmaler Plattform-Schnittstelle**, die auf dem Board und im Simulator gleich läuft
+## Options (technology)
+- write the UI directly against the board drivers
+- **the UI as a component of its own, `ui`, with a narrow platform interface** that runs the same on the board and in the simulator
 
-## Entscheidung
-- **`components/ui`** enthält Screens, Figur und Animationen. Die Komponente hängt nur von LVGL und `pet_core` ab, nicht von ESP-IDF.
-  - Die Plattform übergibt eine Struktur `ui_platform_t` mit Rückrufen: Helligkeit setzen, Display ein/aus, aktuelle UTC-Zeit, Ton abspielen. Ergänzung 2026-10-21: optional `trace` meldet Oberflächen-Ereignisse als Textzeile („pin wrong 2“); auf dem Board stehen sie in der seriellen Ausgabe (später Board-Selbsttest), im Simulator prüfen die Szenen sie.
-  - Board und Simulator implementieren diese Rückrufe jeweils selbst.
-  - Texte für das Kind (Sprechblase, z. B. „Ich muss mich ausruhen.“) kommen nie allein: Ein Symbol (z. B. der durchgestrichene Ball), Kubolis Gesicht und ein Ton tragen dieselbe Botschaft, damit Kinder, die noch nicht lesen, sie verstehen (Nutzer, 2026-10-17).
-  - Bildschirm-Aus und Wecken laufen über `ui_set_screen_on()` und einen Inaktivitäts-Timer in `ui`. Phase 8 setzt hier an, zum Beispiel mit Light-Sleep.
+## Decision
+- **`components/ui`** holds the screens, the figure and the animations. It depends only on LVGL and `pet_core` (and `texts`), not on ESP-IDF.
+  - The platform passes a structure `ui_platform_t` with callbacks: set brightness, display on/off, current UTC time, play a sound. Added 2026-10-21: an optional `trace` reports UI events as a text line ("pin wrong 2"); on the board they are in the serial output (used by the board self-test), in the simulator the scenes check them.
+  - The board and the simulator implement these callbacks each on their own.
+  - Texts for the child (speech bubble, e.g. "I need to rest.") never come alone: a symbol (e.g. the crossed-out ball), Kuboli's face and a sound carry the same message, so that children who cannot read yet understand it (user, 2026-10-17).
+  - Screen off and waking go through `ui_set_screen_on()` and an inactivity timer in `ui`. Phase 8 builds on this, e.g. with light sleep.
 - **Simulator** in `simulator/`:
-  - CMake-Projekt für den Host mit LVGL 9.5.0 aus dem Git-Tag `v9.5.0`, festgelegt auf den Commit-Hash.
-  - Zwei Modi: ein **SDL-Fenster** für die Entwicklung und ein **kopfloser Modus**, der festgelegte Szenen als Bilddateien rendert. Letzterer liefert reproduzierbare Screenshots, auch in der CI. Ein virtueller Finger spielt dort auch Gesten nach (z. B. Apfel zu Kuboli ziehen); die Szenen prüfen das Ergebnis im Spielkern und schlagen in der CI fehl, wenn es nicht stimmt.
-- **Bild-Pipeline** für Symbole:
-  - SVG in `assets/icons/` wird mit `tools/assets/build_icons.py` gerendert, in einer venv mit festgelegten Versionen von `cairosvg`, `pypng` und `lz4`.
-  - LVGLs eigener Konverter `scripts/LVGLImage.py` aus LVGL 9.5.0 macht daraus C-Arrays in `components/ui/assets/`.
-  - Die erzeugten Dateien werden eingecheckt, damit der Firmware-Build die Pipeline nicht braucht. Die CI erzeugt sie neu und prüft, dass nichts abweicht.
-- **AMOLED-Regeln:**
-  - Hintergrund schwarz.
-  - Der Bildschirm geht nach 30 s ohne Berührung aus, **während Kuboli schläft nach 10 s** (Nutzer, 2026-10-17).
-  - Wecken: Ist Kuboli wach, wecken Berührung, Schütteln oder eine Taste. **Schläft Kuboli (Nacht oder Mittagsschlaf), weckt nur eine Taste** (Nutzer, 2026-10-17). Die weckende Berührung löst nie eine Aktion aus.
-  - **Bedienelemente blenden aus** (Nutzer, 2026-10-17): Nach 8 s ohne Berührung blenden Knöpfe und Füllbalken aus, nur Kuboli bleibt. Ein knappes Bedürfnis bleibt als pulsierendes Symbol stehen. Ein Tipp blendet sie wieder ein, ohne Aktion.
-  - Statische helle Flächen werden vermieden: Kuboli atmet und bewegt sich leicht, die Knöpfe sind dunkel mit farbigem Rand.
-  - Nachtmodus während der Nachtruhe: Helligkeit 20 %, Kuboli schläft.
-- **Themes und Kinder-Menü** (Nutzer, 2026-10-19): Ein Theme tauscht nur die Farben des Körpers oder setzt Teile dazu, die wie das Gesicht aus LVGL-Formen bestehen (runde Ohren, Hamsterbacken, Zähnchen, Nase, Schnurrhaare, Schlappohren, Zunge). Spitze Ohren zeichnet ein eigener Rückruf als Dreiecke (`lv_draw_triangle`), damit alle Ohren beim Umfallen mit dem Gesicht drehen, ohne Transformation (die bräuchte eine Ebene, mehr als LVGLs 64-KB-Heap). Das Kinder-Menü (`ui_kids.c`) öffnet sich über den Sterne-Zähler oben in der Mitte; Batterie und Sanduhr stehen links und rechts daneben. Es zeigt jedes Theme als kleines Standbild (`ui_kuboli_preview()`), gesperrte unter einem dunklen Schleier mit Preis. Ein verdienter Stern wartet groß über Kuboli auf einer eigenen Ebene über der Einblende-Ebene, damit schon der erste Tipp zählt. Speicher: Das offene Menü belegt im Simulator (64 Bit) etwa 26 KB zusätzlich auf dem LVGL-Heap. Am Board lief der 64-KB-Heap beim ersten Test voll: abgerundet beschnittene Kacheln (`clip_corner`) brauchen je eine eigene Zwischenebene, LVGL wartete endlos auf Speicher und der Watchdog startete neu. Seitdem keine `clip_corner`-Kacheln mehr und LVGL-Heap 96 KB (`sdkconfig.defaults`, kostet 32 KB von rund 190 KB freiem internem RAM); die Admin-Seite zeigt Belegung und Spitze.
-- **Eltern-Menü** hinter einem Langdruck von 3 s ([ADR 0004](0004-zielgruppe-kinder.md)). Umsetzung in Phase 6 nur als Platzhalter, Inhalte folgen später (Uhrzeit, UTC-Offset, Nachtruhe).
+  - A CMake project for the host with LVGL from its git tag, fixed to the commit hash.
+  - Two modes: an **SDL window** for development and a **headless mode** that renders fixed scenes as image files. The latter gives reproducible screenshots, also in the CI. A virtual finger replays gestures there too (e.g. pulling the apple to Kuboli); the scenes check the result in the game core and fail in the CI if it is wrong.
+- **Image pipeline** for symbols:
+  - SVGs in `assets/icons/` are rendered by `tools/assets/build_icons.py`, in a venv with fixed versions of `cairosvg`, `pypng` and `lz4`.
+  - LVGL's own converter `scripts/LVGLImage.py` from LVGL 9.5.0 turns them into C arrays in `components/ui/assets/`.
+  - The generated files are checked in, so that the firmware build does not need the pipeline. The CI generates them again and checks that nothing differs.
+- **AMOLED rules:**
+  - Black background.
+  - The screen goes off after 30 s without a touch, **after 10 s while Kuboli sleeps** (user, 2026-10-17).
+  - Waking: while Kuboli is awake, a touch, shaking or a key wakes it. **While Kuboli sleeps (night or nap), only a key wakes it** (user, 2026-10-17). The waking touch never triggers an action.
+  - **Controls fade out** (user, 2026-10-17): after 8 s without a touch the buttons and fill bars fade out, only Kuboli stays. A low need stays as a pulsing symbol. A tap fades them in again, without an action.
+  - Static bright areas are avoided: Kuboli breathes and moves slightly, the buttons are dark with a coloured rim.
+  - Night mode during the night rest: brightness 20 %, Kuboli sleeps.
+- **Themes and children's menu** (user, 2026-10-19): a theme only swaps the body's colours or adds parts that, like the face, are made of LVGL shapes (round ears, hamster cheeks, little teeth, nose, whiskers, floppy ears, tongue). Pointed ears are drawn by a callback of their own as triangles (`lv_draw_triangle`), so that all ears turn with the face when Kuboli falls over, without a transformation (that would need a layer, more than LVGL's 64 KB heap at the time). The children's menu (`ui_kids.c`) opens from the star counter at the top in the middle; battery and hourglass stand to its left and right. It shows every theme as a small still picture (`ui_kuboli_preview()`), locked ones under a dark veil with the price. An earned star waits large above Kuboli on a layer of its own above the fade-in layer, so that the very first tap counts. Memory: the open menu takes about 26 KB extra on the LVGL heap in the simulator (64-bit). On the board the 64 KB heap ran full at the first test: tiles clipped with rounded corners (`clip_corner`) need an intermediate layer each, LVGL waited endlessly for memory and the watchdog restarted. Since then no `clip_corner` tiles and an LVGL heap of 96 KB (`sdkconfig.defaults`, costs 32 KB of about 190 KB free internal RAM); the admin page shows use and peak.
+- **Parents' menu** behind a 3 s long press ([ADR 0004](0004-zielgruppe-kinder.md)). In phase 6 only a placeholder, the contents followed later (time, UTC offset, night rest).
 
-**Nachtrag 2026-10-24 (Nachtlicht):** Die Plattform hat einen optionalen Rückruf `set_still(ctx, still)`. Die UI meldet damit ein stehendes Bild bei leuchtendem Panel. Die Firmware behandelt das wie den dunklen Bildschirm (LVGL pausiert, Chip darf schlafen), der Simulator ebenso. Während des stehenden Bildes liest LVGL keine Touches; Eingaben kommen nur über die Tasten. Der Hintergrund-Takt ruft `ui_background_tick()` weiter auf.
+**Amendment 2026-10-24 (night light):** the platform has an optional callback `set_still(ctx, still)`. With it the UI reports a still picture with the panel lit. The firmware treats it like a dark screen (LVGL paused, the chip may sleep), and so does the simulator. During the still picture LVGL reads no touches; input comes only from the keys. The background tick keeps calling `ui_background_tick()`.
 
-## Konsequenzen
-- Neue Host-Abhängigkeiten auf dem Entwicklungsrechner und in der CI: `cmake`, `ninja-build`, `libsdl2-dev`, `libcairo2`.
-- Die Figur kostet kaum Flash. Die Symbole kosten einige KB je Größe.
-- Die Bildwiederholrate wird auf dem Board gemessen (LVGL-Performance-Monitor) und berichtet.
-- `ui` darf keine IDF-Header einbinden. Das stellt der Simulator-Build sicher.
+## Consequences
+- New host dependencies on the development machine and in the CI: `cmake`, `ninja-build`, `libsdl2-dev`, `libcairo2`.
+- The figure costs hardly any flash. The symbols cost a few KB per size.
+- The frame rate is measured on the board (LVGL performance monitor) and reported.
+- `ui` must not include IDF headers. The simulator build makes sure of that.

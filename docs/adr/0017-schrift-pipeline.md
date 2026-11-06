@@ -1,30 +1,30 @@
-# ADR 0017: Schrift mit Umlauten
+# ADR 0017: A font with umlauts
 
-Status: akzeptiert (2026-10-18)
+Status: accepted (2026-10-18)
 
-## Kontext
-Die in LVGL eingebauten Montserrat-Schriften enthalten nur ASCII (0x20–0x7F) und die LVGL-Symbole. Texte wie „Bedürfnisse“, „groß“ oder „Lautstärke“ mussten deshalb als „Beduerf.“, „gross“ und „Lautstaerke“ erscheinen ([backlog.md](../backlog.md) #10). Gebraucht werden:
-- Montserrat in 14 px (Admin-Info) und 24 px (Menüs, Sprechblase, Diagnose) wie bisher
-- Latin-1 (ä ö ü Ä Ö Ü ß, °, ·), dazu deutsche Anführungszeichen, Halbgeviertstrich, Auslassungspunkte, €
-- weiterhin die LVGL-Symbole (`LV_SYMBOL_LEFT` usw.)
-- reproduzierbar und mit sauberer Quelle (CLAUDE.md Regeln 6 und 8)
+## Context
+The Montserrat fonts built into LVGL contain only ASCII (0x20–0x7F) and the LVGL symbols. So texts such as "Bedürfnisse", "groß" or "Lautstärke" had to appear as "Beduerf.", "gross" and "Lautstaerke" ([backlog.md](../backlog.md) #10). Needed:
+- Montserrat in 14 px (admin info) and 24 px (menus, speech bubble, diagnosis) as before
+- Latin-1 (ä ö ü Ä Ö Ü ß, °, ·), plus German quotation marks, the en dash, the ellipsis, €
+- the LVGL symbols as before (`LV_SYMBOL_LEFT` etc.)
+- reproducible and from a clean source (CLAUDE.md rules 6 and 8)
 
-## Optionen
-1. **`lv_font_conv`** (offizieller LVGL-Konverter, Node.js) erzeugt C-Dateien im LVGL-Format; die Schrift liegt fertig gerastert im Flash.
-2. **Tiny TTF** (in LVGL enthalten): die TTF-Datei liegt im Flash und wird zur Laufzeit gerastert. Kostet Rechenzeit und RAM für den Glyph-Cache; die Darstellung hängt vom Laufzeit-Cache ab.
-3. **Eigener Konverter in Python** (z. B. mit FreeType): kein Node nötig, aber das LVGL-Schriftformat müsste nachgebaut und gepflegt werden.
+## Options
+1. **`lv_font_conv`** (the official LVGL converter, Node.js) generates C files in LVGL's format; the font is in flash, rasterised.
+2. **Tiny TTF** (part of LVGL): the TTF file is in flash and rasterised at run time. Costs computing time and RAM for the glyph cache; the rendering depends on the run-time cache.
+3. **An own converter in Python** (e.g. with FreeType): no Node needed, but the LVGL font format would have to be rebuilt and maintained.
 
-## Entscheidung
+## Decision
 Option 1:
-- **Quelle:** `Montserrat-Medium.ttf` und `FontAwesome5-Solid+Brands+Regular.woff` aus `scripts/built_in_font/` von LVGL 9.5.0 (seit 9.6.0 unter `scripts/generators/built_in_font/`, gleiche SHA-256). Das sind dieselben Dateien, aus denen LVGL seine eingebauten Schriften erzeugt. Das LVGL-Archiv ist im Simulator per Commit und SHA-256 gepinnt; das Skript prüft zusätzlich die SHA-256 beider Schriftdateien. Es liegen keine Schrift-Binärdateien im Repo.
-- **Werkzeug:** `lv_font_conv` 1.5.3, über `tools/assets/fonts/package-lock.json` mit Integritäts-Hash gepinnt, in `node:22.23.3-alpine` (per Digest gepinnt) über Docker. Auf dem Entwicklungsrechner und in der CI ist kein Node nötig.
-- **Optionen** wie bei LVGLs eingebauten Schriften: 4 bpp, unkomprimiert, schnelles Kerning-Format, dieselbe Symbolliste wie `built_in_font_gen.py`.
-- **Ausgabe:** `kuboli_font_14` und `kuboli_font_24` in `firmware/components/ui/assets/`, deklariert in `ui/include/ui_fonts.h`. Die Dateien werden eingecheckt; die CI erzeugt sie neu und prüft, dass nichts abweicht (`tools/assets/build_fonts.sh LVGL_SRC --check`).
-- Der Name „Font Awesome“ ist in dessen Lizenz reserviert; die erzeugte Schrift heißt deshalb `kuboli_font_*`.
-- Die OFL verlangt Copyright-Hinweis und Lizenztext bei jeder Weitergabe, auch einer Teilmenge: beide Texte liegen unverändert in `licenses/`, Hinweise in `THIRD_PARTY_NOTICES.md`.
+- **Source:** `Montserrat-Medium.ttf` and `FontAwesome5-Solid+Brands+Regular.woff` from `scripts/built_in_font/` of LVGL 9.5.0 (since 9.6.0 under `scripts/generators/built_in_font/`, the same SHA-256). These are the same files LVGL generates its built-in fonts from. The LVGL archive is pinned by commit and SHA-256 in the simulator; the script also checks the SHA-256 of both font files. No font binaries are in the repository.
+- **Tool:** `lv_font_conv` 1.5.3, pinned through `tools/assets/fonts/package-lock.json` with integrity hashes, run in `node:22.23.3-alpine` (pinned by digest) through Docker. No Node is needed on the development machine or in the CI.
+- **Options** as for LVGL's built-in fonts: 4 bpp, uncompressed, the fast kerning format, the same symbol list as `built_in_font_gen.py`.
+- **Output:** `kuboli_font_14` and `kuboli_font_24` in `firmware/components/ui/assets/`, declared in `ui/include/ui_fonts.h`. The files are checked in; the CI generates them again and checks that nothing differs (`tools/assets/build_fonts.sh LVGL_SRC --check`).
+- The name "Font Awesome" is reserved in its licence; so the generated font is called `kuboli_font_*`.
+- The OFL requires the copyright notice and the licence text with every redistribution, also of a subset: both texts are unchanged in `licenses/`, notices in `THIRD_PARTY_NOTICES.md`.
 
-## Konsequenzen
-- Echte Umlaute in allen Texten. Die eingebaute Montserrat 24 ist abgeschaltet; Montserrat 14 bleibt als LVGL-Standardschrift.
-- Flash: App 875.520 → 911.072 B (+35 KB) gegenüber der eingebauten ASCII-Montserrat 24 (gemessen 2026-10-18). Die eingebaute Montserrat 14 bleibt als LVGL-Standardschrift gelinkt (rund 10 KB).
-- Neue Abhängigkeit für die Pipeline: Docker mit dem Node-Image (Netz nur beim ersten Holen des Images und der npm-Pakete).
-- Weitere Größen oder Zeichen: `SIZES` bzw. `RANGE` in `tools/assets/build_fonts.sh` anpassen und neu erzeugen.
+## Consequences
+- Real umlauts in all texts. The built-in Montserrat 24 is switched off; Montserrat 14 stays as LVGL's default font.
+- Flash: app 875,520 → 911,072 B (+35 KB) compared with the built-in ASCII Montserrat 24 (measured 2026-10-18). The built-in Montserrat 14 stays linked as LVGL's default font (about 10 KB).
+- A new dependency for the pipeline: Docker with the Node image (network only when first fetching the image and the npm packages).
+- More sizes or characters: change `SIZES` or `RANGE` in `tools/assets/build_fonts.sh` and generate again. English needs no further characters (Latin-1 covers it, [ADR 0005](0005-sprache-i18n.md)).
