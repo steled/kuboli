@@ -1,201 +1,201 @@
-# ADR 0020: Minispiele hinter dem Ball-Knopf
+# ADR 0020: Mini-games behind the ball button
 
-Status: akzeptiert (2026-10-22), Umsetzung Spiel für Spiel; alle drei Spiele umgesetzt (2026-10-22)
+Status: accepted (2026-10-22), implemented game by game; all three games done (2026-10-22)
 
-## Kontext
-Der Nutzer (IDEAS.md, 2026-10-21): „Spielen erweitern, nicht nur den Ball antippen.“ Bisher löste ein Tipp auf den Ball-Knopf sofort „Spielen“ aus (Spaß +40 %). Vorgaben aus früheren Entscheidungen:
-- Spielpausen nach mehreren Runden, damit Kinder nicht zu lange vor Kuboli sitzen ([ADR 0015](0015-spielkern-modell.md)).
-- Bedienung ohne Lesen ([ADR 0004](0004-zielgruppe-kinder.md)).
-- Tests haben Vorrang, Testfälle stehen vor dem Code ([ADR 0019](0019-teststrategie.md)).
+## Context
+The user (IDEAS.md, 2026-10-21): "Extend playing, not just tapping the ball." Until then a tap on the ball button triggered "play" at once (fun +40 %). Constraints from earlier decisions:
+- Play breaks after several rounds, so that children do not sit in front of Kuboli too long ([ADR 0015](0015-spielkern-modell.md)).
+- Usable without reading ([ADR 0004](0004-zielgruppe-kinder.md)).
+- Tests come first, test cases before the code ([ADR 0019](0019-teststrategie.md)).
 
-Entwurf mit Skizzen: Artifact „Kubolis Spielecke“ (2026-10-22).
+Draft with sketches: artifact "Kuboli's play corner" (2026-10-22).
 
-## Entscheidung (Nutzer, 2026-10-22)
-- **Drei Spiele**, in dieser Reihenfolge umgesetzt und je einzeln am Board ausprobiert:
-  1. **Verstecken:** Kuboli versteckt sich hinter einem von drei Büschen. Ab Runde 3 tauschen zwei Büsche den Platz, in Runde 5 zweimal. 5 Runden. Daneben getippt ist kein Fehler: Kuboli schaut aus dem richtigen Busch.
-  2. **Ball werfen:** Ball wegschnippen, er prallt an den Rändern ab, Kuboli fängt und bringt ihn. 5 Würfe.
-  3. **Herzen fangen:** Herzen statt Sterne, damit nichts mit den Belohnungs-Sternen verwechselt wird. 30 s. Kuboli rutscht beim Kippen und folgt zugleich dem Finger (seit 2026-10-23: Wischen irgendwo, siehe unten).
-- **Auswahl:** Der Ball-Knopf öffnet die Auswahl mit großen Bild-Kacheln ohne Text, ✕ schließt.
-- **Wenn „Spielen“ gerade nicht geht** (Nachtruhe, Nickerchen, zu müde, Spielpause), öffnet sich keine Auswahl. Kuboli sagt es wie bisher.
-- **Belohnung:**
-  - Ein beendetes Spiel zählt einmal „Spielen“, mit denselben Werten und derselben Spielpause wie bisher.
-  - Abgebrochen (✕, Bildschirm aus, Weckton, kritischer Akku) zählt es nur, wenn schon eine Runde gespielt war.
-- **Logik und Oberfläche getrennt:**
-  - Die Spielregeln liegen hardwareunabhängig in `components/minigame` und sind mit Host-Tests geprüft, mit festen Zufallszahlen.
-  - Die Oberfläche (`ui_games.c`) zeichnet nur, mit einem eigenen kleinen Kuboli (`ui_kuboli_preview`, gleiche Stufe und gleiches Theme). Das Haupt-Kuboli bleibt unberührt.
-- Die Objekte eines Spiels entstehen beim Start und werden beim Ende vollständig gelöscht.
+## Decision (user, 2026-10-22)
+- **Three games**, implemented in this order and each tried on the board on its own:
+  1. **Hide and seek:** Kuboli hides behind one of three bushes. From round 3 two bushes swap places, in round 5 twice. 5 rounds. Tapping the wrong one is no mistake: Kuboli peeks out of the right bush.
+  2. **Ball throwing:** flick the ball away, it bounces off the edges, Kuboli catches it and brings it back. 5 throws.
+  3. **Catching hearts:** hearts instead of stars, so that nothing gets mixed up with the reward stars. 30 s. Kuboli slides when tilted and follows the finger at the same time (since 2026-10-23: a swipe anywhere, see below).
+- **Choice:** the ball button opens the choice with large picture tiles without text; ✕ closes.
+- **When "play" is not possible right now** (night rest, nap, too tired, play break), no choice opens. Kuboli says so as before.
+- **Reward:**
+  - A finished game counts as one "play", with the same values and the same play break as before.
+  - Cut short (✕, screen off, alarm, critical battery), it only counts if a round had been played.
+- **Logic and UI apart:**
+  - The game rules are hardware independent in `components/minigame` and checked with host tests, with fixed random numbers.
+  - The UI (`ui_games.c`) only draws, with a small Kuboli of its own (`ui_kuboli_preview`, the same stage and theme). The main Kuboli stays untouched.
+- A game's objects are created at the start and deleted completely at the end.
 
-## Testplan (vor dem Code)
+## Test plan (before the code)
 - **Host:**
-  - Verstecken: Kuboli wird durch jeden Tausch richtig verfolgt, Tauschzahl je Runde, Treffer und Daneben, Ende nach 5 Runden.
-  - Ball werfen: bleibt im Bild und kommt zur Ruhe.
-  - Herzen fangen: Herzen fallen nur sichtbar, Fangen wird richtig erkannt.
+  - Hide and seek: Kuboli is tracked correctly through every swap, the number of swaps per round, hits and misses, the end after 5 rounds.
+  - Ball throwing: stays in the picture and comes to rest.
+  - Catching hearts: hearts only fall where visible, catches are detected correctly.
 - **Simulator:**
-  - Jedes Spiel einmal ganz mit echten Gesten.
-  - Unterbrechungen: Bildschirm aus, Weckton, kritischer Akku, ✕, Hochheben.
-  - „Nicht jetzt“ (Nachtruhe, Nickerchen, müde, Spielpause) und die Spielpause nach 4 Spielen (Wochenende 6).
-  - Jedes Spiel × Stufe × Theme mit den automatischen Bildprüfungen.
-  - Speicher im 32-Bit-Build: Spitze unter 80 KB, danach so viele Objekte wie vorher.
-  - Board-Zeit: gezeichnete Fläche je Bild im Schnitt unter einem Viertel des Bildschirms.
-  - Der Zufallstest spielt mit.
-- **Board:** Nach jedem Spiel ein kurzer Rundgang; der Board-Selbsttest folgt mit dem zweiten Gerät.
+  - Every game once in full with real gestures.
+  - Interruptions: screen off, alarm, critical battery, ✕, picking up.
+  - "Not now" (night rest, nap, tired, play break) and the play break after 4 games (6 at the weekend).
+  - Every game × stage × theme with the automatic image checks.
+  - Memory in the 32-bit build: peak below 80 KB, afterwards as many objects as before.
+  - Board time: area drawn per frame below a quarter of the screen on average.
+  - The random test plays along.
+- **Board:** a short round after each game; the board self-test followed with the second device.
 
-## Umsetzung Verstecken (2026-10-22)
-- **Logik:** `components/minigame/hide.c` mit Host-Tests (`tests/test_games.c`): Rundenplan, Verfolgung durch jeden Tausch, Treffer und Daneben, Verteilung über die drei Büsche. Die Tests fanden einen schiefen Zufall: Bei nahen Startwerten wählte Kuboli zu oft denselben Busch; der Startwert wird jetzt gemischt.
-- **Oberfläche:** `ui_games.c`, Büsche aus Kreisen und eine kleine Figur (`ui_kuboli_preview`, 64 px).
-  - Ein Tipp zählt erst, wenn Kuboli versteckt ist und alle Tausche gezeigt sind.
-  - Hinweis nach 10 s ohne Tipp.
-  - Ohne Partyhut: Er würde über den Busch ragen und das Versteck verraten.
-- **Nicht jetzt:** Klingelt der Eltern-Timer, öffnet der Ball keine Spiele, Kuboli zeigt den Wecker erneut.
-- **Simulator-Tests** (`simulator/tests/test_hide.c`):
-  - ganzes Spiel mit echten Tipps,
-  - alles daneben,
-  - Pixelvergleich „Kuboli unsichtbar“ (Bild mit und ohne Kuboli identisch, in allen Stufen und Themes),
-  - Unterbrechungen: ✕, Bildschirm aus, Weckton, kritischer Akku,
-  - Hochheben und Kippen im Spiel,
-  - Nachtruhe, Nickerchen, müde, Spielpause nach 4 Spielen,
-  - Hinweis,
-  - Speicher und Zeichnen,
-  - der Zufallstest spielt mit.
-- **Messwerte:** im 32-Bit-Build höchstens 35,8 KB LVGL-Speicher im Spiel, 9,8 % des Bildschirms je Bild neu gezeichnet.
-- **Gegenproben:** Tipp vor dem Verstecken, kein Hinweis, kein Tausch in der Logik.
+## Hide and seek (2026-10-22)
+- **Logic:** `components/minigame/hide.c` with host tests (`tests/test_games.c`): the round plan, tracking through every swap, hits and misses, spread over the three bushes. The tests found a skewed random choice: with close seeds Kuboli chose the same bush too often; the seed is mixed now.
+- **UI:** `ui_games.c`, bushes made of circles and a small figure (`ui_kuboli_preview`, 64 px).
+  - A tap only counts once Kuboli is hidden and all swaps have been shown.
+  - A hint after 10 s without a tap.
+  - Without the party hat: it would stick out over the bush and give the hiding place away.
+- **Not now:** if the parents' timer is ringing, the ball opens no games, Kuboli shows the alarm clock again.
+- **Simulator tests** (`simulator/tests/test_hide.c`):
+  - a whole game with real taps,
+  - all wrong,
+  - pixel comparison "Kuboli invisible" (image with and without Kuboli identical, in all stages and themes),
+  - interruptions: ✕, screen off, alarm, critical battery,
+  - picking up and tilting during the game,
+  - night rest, nap, tired, play break after 4 games,
+  - hint,
+  - memory and drawing,
+  - the random test plays along.
+- **Measured:** at most 35.8 KB of LVGL memory during the game in the 32-bit build, 9.8 % of the screen redrawn per frame.
+- **Counter-checks:** a tap before hiding, no hint, no swap in the logic.
 
-## Umsetzung Ball werfen (2026-10-22)
-- **Logik:** `components/minigame/ball.c`, Festkomma in 1/16 px, intern Schritte von höchstens 10 ms.
-  - Spielfeld zwischen Punkteanzeige und ✕.
-  - Abprallen mit 80 % Schwung, Reibung, Kuboli läuft hinterher (280 px/s) und fängt den Ball, sobald er langsam ist.
-  - Höchstgeschwindigkeit begrenzt. Ein Tipp ohne Bewegung ist kein Wurf.
-  - Nach 15 s ohne Wurf schubst Kuboli den Ball selbst an. Das ist nur ein Hinweis („komm, spiel!“): Kuboli holt ihn zurück, aber es gibt keinen Punkt (Nutzer nach dem Board-Test, 2026-10-22).
-  - Ablauf ohne Sprünge (Nutzer, 2026-10-23: „sieht unsauber aus“):
-    - Kuboli wartet links neben dem Ball (64 px), geht bis zur Berührung (60 px) und schubst ihn von sich weg (350 px/s, etwas zufällig nach oben oder unten).
-    - Den eigenen Schubs lässt er ausrollen, erst dann holt er ihn.
-    - Kuboli läuft nie in den Ball hinein: Er läuft auf Berührungsabstand und weicht zurück, wenn der Ball auf ihn zurollt.
-    - Gefangen wird frühestens 0,4 s nach Wurf oder Schubs.
-    - Der gefangene Ball gleitet an Kubolis Seite (500 px/s); daheim sind beide genau an ihrem Platz.
-    - Der Hüpfer landet weich statt auf null zu springen.
-  - Host-Tests: fünf Würfe in alle Richtungen bei 50 Startwerten, Ball bleibt im Feld, jeder Wurf wird einmal gefangen und in 12 s zurückgebracht, Abprallen (Gegenprobe: Ball klebt am Rand), große Zeitschritte, Anschubsen.
-  - Dazu: keine Sprünge je 20 ms, Schubs erst an der Berührung und von Kuboli weg, Mindestabstand beim Hinterherlaufen, Ausrollen vor dem Holen. Gegenproben: Ball springt zu Kuboli, Schubs aus der Ferne, Schubs zu Kuboli hin, Kuboli läuft zur Ballmitte, sofortiges Fangen.
-- **Oberfläche:** Der Ball folgt dem Finger, die Wurfgeschwindigkeit ergibt sich aus den letzten 100 ms der Bewegung, Kuboli hüpft beim Laufen. Ein Bildtakt von 20 ms treibt die Logik; Pausen über 100 ms (dunkler Bildschirm) zählen nicht als Flugzeit.
-- **Simulator-Tests** (`simulator/tests/test_ball.c`):
-  - ganzes Spiel mit echten Wischbewegungen,
-  - Tippen ohne Wurf, Anschubsen,
-  - jedes Bild (20 ms) über drei Würfe und einen Schubs: kein Sprung von Ball oder Kuboli, kein Sprung im Stand (Gegenproben: Hüpfer springt auf null, Ball springt zu Kuboli),
-  - harte Würfe in alle Ecken in allen Stufen und allen 7 Themes mit Bildprüfung im Flug,
-  - Abbruch im Flug, Bildschirm aus mit dem Ball in der Hand, Weckton,
-  - Speicher und Zeichnen,
-  - der Zufallstest wirft mit.
-- **Messwerte:** höchstens 35,0 KB LVGL-Speicher im 32-Bit-Build, 7,4 % des Bildschirms je Bild neu gezeichnet.
-- **Simulator:** Der virtuelle Finger bleibt wie beim echten Touchpanel im Bildschirm; ein Wisch über den Rand hinaus ergab LVGL-Warnungen.
+## Ball throwing (2026-10-22)
+- **Logic:** `components/minigame/ball.c`, fixed point in 1/16 px, internal steps of at most 10 ms.
+  - The field between the score and ✕.
+  - Bouncing with 80 % of the momentum, friction; Kuboli runs after it (280 px/s) and catches the ball as soon as it is slow.
+  - Top speed capped. A tap without movement is no throw.
+  - After 15 s without a throw Kuboli nudges the ball itself. That is only a hint ("come on, play!"): Kuboli fetches it back, but there is no point (user after the board test, 2026-10-22).
+  - Movement without jumps (user, 2026-10-23: "looks untidy"):
+    - Kuboli waits to the left of the ball (64 px), walks up until it touches (60 px) and nudges it away from itself (350 px/s, a little randomly up or down).
+    - It lets its own nudge roll out, only then fetches it.
+    - Kuboli never runs into the ball: it runs to touching distance and backs off when the ball rolls towards it.
+    - It catches at the earliest 0.4 s after a throw or nudge.
+    - The caught ball glides to Kuboli's side (500 px/s); back home both are exactly in their places.
+    - The hop lands softly instead of jumping to zero.
+  - Host tests: five throws in all directions with 50 seeds, the ball stays in the field, every throw is caught once and brought back within 12 s, bouncing (counter-check: the ball sticks to the edge), large time steps, nudging.
+  - Plus: no jumps per 20 ms, the nudge only on touching and away from Kuboli, a minimum distance when running after, rolling out before fetching. Counter-checks: the ball jumps to Kuboli, a nudge from afar, a nudge towards Kuboli, Kuboli runs to the ball's centre, catching at once.
+- **UI:** the ball follows the finger; the throwing speed comes from the last 100 ms of the movement; Kuboli hops while walking. A 20 ms frame tick drives the logic; pauses over 100 ms (dark screen) do not count as flight time.
+- **Simulator tests** (`simulator/tests/test_ball.c`):
+  - a whole game with real swipes,
+  - tapping without a throw, nudging,
+  - every frame (20 ms) over three throws and a nudge: no jump of the ball or of Kuboli, no jump standing still (counter-checks: the hop jumps to zero, the ball jumps to Kuboli),
+  - hard throws into all corners in all stages and all 7 themes with image checks in flight,
+  - stopping mid-flight, screen off with the ball in hand, alarm,
+  - memory and drawing,
+  - the random test throws along.
+- **Measured:** at most 35.0 KB of LVGL memory in the 32-bit build, 7.4 % of the screen redrawn per frame.
+- **Simulator:** like on the real touch panel, the virtual finger stays on the screen; a swipe beyond the edge gave LVGL warnings.
 
-## Umsetzung Herzen fangen (2026-10-22)
-- **Logik:** `components/minigame/catch.c`.
-  - 30 s, alle 2,5 s ein Herz (etwa 12), nach 10 und 20 s schneller.
-  - Kuboli folgte dem Finger (500 px/s), seit 2026-10-23 dem Wischen (siehe unten); ohne Finger rutscht er mit der Neigung (bis 450 px/s, kleine Neigung unter 120 mg zählt nicht).
-  - Fangbreite 44 px um Kubolis Mitte, seit 2026-10-23 72 px beim doppelt so großen Kuboli.
-  - Host-Tests: perfekter Spieler fängt alle, Leerlauf, Kippen bis an die Ränder, Finger vor Neigung, Fangbreite (Gegenprobe: zu enge Breite).
-- **Oberfläche:** Herz-Zähler und schrumpfender Zeitbalken oben. Finger überall auf dem Feld.
-  - Während eines Spiels geht die Neigung nur ans Spiel: Das große Kuboli fällt nicht um.
-  - Kippen hält den Bildschirm an, solange es Kuboli wirklich bewegt. Liegt das Gerät auf der Seite und Kuboli klebt am Rand, geht der Bildschirm wie sonst aus (Fund des Zufallstests).
-  - Gezählt wird das Spiel ab einem gefangenen Herz oder 10 s Spielzeit.
-- **Simulator-Tests** (`simulator/tests/test_catch.c`):
-  - mit dem Finger 12 von 12,
-  - nur mit Kippen 12 von 12, der Bildschirm bleibt an, das große Kuboli fällt nicht um,
-  - Leerlauf, früher Abbruch,
-  - alle Stufen und alle 7 Themes,
-  - Weckton, kritischer Akku, Speicher.
-- **Messwerte:** höchstens 36,4 KB LVGL-Speicher im 32-Bit-Build, 2,9 % des Bildschirms je Bild neu gezeichnet.
+## Catching hearts (2026-10-22)
+- **Logic:** `components/minigame/catch.c`.
+  - 30 s, a heart every 2.5 s (about 12), faster after 10 and 20 s.
+  - Kuboli followed the finger (500 px/s), since 2026-10-23 the swipe (see below); without a finger it slides with the tilt (up to 450 px/s; a small tilt below 120 mg does not count).
+  - Catching width 44 px around Kuboli's centre, since 2026-10-23 72 px for the twice as large Kuboli.
+  - Host tests: a perfect player catches all, idling, tilting to the edges, the finger before the tilt, the catching width (counter-check: too narrow).
+- **UI:** heart counter and a shrinking time bar at the top. The finger anywhere on the field.
+  - During a game the tilt only goes to the game: the large Kuboli does not fall over.
+  - Tilting keeps the screen on as long as it really moves Kuboli. If the device lies on its side and Kuboli sticks to the edge, the screen goes off as usual (found by the random test).
+  - The game counts from one caught heart or 10 s of play.
+- **Simulator tests** (`simulator/tests/test_catch.c`):
+  - with the finger 12 of 12,
+  - by tilting only 12 of 12, the screen stays on, the large Kuboli does not fall over,
+  - idling, stopping early,
+  - all stages and all 7 themes,
+  - alarm, critical battery, memory.
+- **Measured:** at most 36.4 KB of LVGL memory in the 32-bit build, 2.9 % of the screen redrawn per frame.
 
-## Nach dem Board-Test (2026-10-23)
-- **Anschubsen:** „Sieht sauberer aus, aber eher als ob er den Ball vor sich her schiebt.“
-  - Jetzt ein kurzer Tipp mit 600 px/s: Kuboli bleibt stehen und schaut dem Ball nach. Erst wenn der Ball liegt, holt er ihn.
-  - Rollt der Ball auf ihn zurück, weicht er aus.
+## After the board test (2026-10-23)
+- **Nudging:** "Looks tidier, but more as if it pushes the ball along in front of it."
+  - Now a short tap at 600 px/s: Kuboli stands still and watches the ball go. Only once the ball lies still does it fetch it.
+  - If the ball rolls back towards it, it steps aside.
   - Tests:
-    - Kuboli rührt sich nicht, solange der Ball fern ist.
-    - Der Ball rollt mindestens 150 px weit und kommt mindestens 120 px von Kuboli weg.
-    - Ausweichen bei einem zurückrollenden Ball.
-  - Gegenproben: Mitlaufen beim eigenen Schubs, kein Ausweichen.
-- **Vergessenes Spiel:** „Springt scheinbar auf den Hauptschirm zurück und geht dann aus.“
-  - Jetzt geht zuerst der Bildschirm aus; das schließt das Spiel wie bisher beim Ausschalten.
-  - Test: Zu keinem Zeitpunkt ist der Hauptschirm bei eingeschaltetem Bildschirm zu sehen.
-- **Herzen fangen:** „Kuboli könnte etwas kleiner sein, sein Gesicht sieht etwas tot aus, die Augen sind komplett schwarz.“
-  - Größe und Fang:
-    - Körper 112 px.
-    - Mitte bei y 312.
-    - Fangbreite 64 px.
-  - Der Spiel-Kuboli (`ui_kuboli_preview`, auch im Kinder-Menü) hat jetzt wie der große einen weißen Glanzpunkt in jedem Auge und den Lichtschimmer oben auf dem Körper.
-  - Test: weiße Glanzpunkte in beiden Augen, in allen Stufen und Themes bei Ball werfen und Herzen fangen.
-  - Von der Seite soll man ein Herz „noch etwas länger fangen können, statt dass es zu früh durchfällt“ (Nutzer).
-    - Gefangen wird, solange die Herzmitte zwischen Kopf und Unterkante des Körpers ist (vorher nur bis zur Körpermitte).
-    - Verpasste Herzen fallen hinter Kuboli vorbei, nicht durch ihn hindurch.
-    - Test: Seitlich wird ein Herz am Kopf und kurz vor der Unterkante gefangen, darunter nicht mehr.
-    - Gegenproben: Fenster nur auf Kopfhöhe, Fenster zu lang.
-  - Messwerte: 36,8 KB LVGL-Speicher im 32-Bit-Build, 8,9 % des Bildschirms je Bild.
+    - Kuboli does not move while the ball is far away.
+    - The ball rolls at least 150 px and gets at least 120 px away from Kuboli.
+    - Stepping aside from a ball rolling back.
+  - Counter-checks: running along with its own nudge, not stepping aside.
+- **A forgotten game:** "Apparently jumps back to the home screen and then goes off."
+  - Now the screen goes off first; that closes the game as before when switching off.
+  - Test: at no time is the home screen shown with the screen on.
+- **Catching hearts:** "Kuboli could be a bit smaller, its face looks a bit dead, the eyes are completely black."
+  - Size and catching:
+    - body 112 px.
+    - centre at y 312.
+    - catching width 64 px.
+  - The game Kuboli (`ui_kuboli_preview`, also in the children's menu) now has a white highlight in each eye and the shimmer on top of the body, like the large one.
+  - Test: white highlights in both eyes, in all stages and themes in ball throwing and catching hearts.
+  - From the side one should be able to catch a heart "a little longer, instead of it falling through too early" (user).
+    - A heart is caught while its centre is between the head and the bottom of the body (before only down to the body's centre).
+    - Missed hearts fall past behind Kuboli, not through it.
+    - Test: from the side a heart is caught at the head and just above the bottom, below that no longer.
+    - Counter-checks: window only at head height, window too long.
+  - Measured: 36.8 KB of LVGL memory in the 32-bit build, 8.9 % of the screen per frame.
 
-## Herzen fangen: größer und Wischen überall (2026-10-23)
-- **Nutzer:** „Kuboli ist zu klein, er wird durch den Finger komplett verdeckt, auch bei einem Kind.“ Gewählt: „Größer + Wischen überall“.
-- **Größe:** Kuboli ist in diesem Spiel doppelt so groß (Körper 128 px statt 64).
-  - Seine Mitte bleibt zwischen x 96 und 384, damit die ganze Figur mit Ohren im Bild bleibt. Herzen fallen weiter zwischen x 54 und 426, alle bleiben erreichbar.
-  - Kubolis Mitte liegt bei y 304. Der Körper endet über dem ✕.
-  - Gefangen wird ein Herz, wenn es den Kopf erreicht; die Fangbreite ist 72 px um die Mitte (halber Körper plus etwas Herz).
-- **Steuerung:**
-  - Ein Wisch irgendwo auf dem Bildschirm bewegt Kuboli um dieselbe Strecke zur Seite, auch ein Wisch auf Kuboli selbst. Mitlaufen geht bis 1200 px/s, also ohne Sprung.
-  - Am Rand verfällt der Rest des Wischs, damit Kuboli beim Zurückwischen sofort mitkommt.
-  - Ein Tipp ohne Wisch schickt Kuboli dorthin (500 px/s). Eine neue Berührung hält ihn an.
-  - Solange ein Finger liegt, wartet die Neigung.
-- **✕:** Ein Wisch, der auf ✕ beginnt, bewegt Kuboli und beendet das Spiel nicht. Das gilt für alle Spiele: Nur ein Tipp (unter 16 px Bewegung) schließt.
+## Catching hearts: larger, and swiping anywhere (2026-10-23)
+- **User:** "Kuboli is too small, the finger covers it completely, even a child's." Chosen: "larger + swiping anywhere".
+- **Size:** in this game Kuboli is twice as large (body 128 px instead of 64).
+  - Its centre stays between x 96 and 384, so that the whole figure with its ears stays in the picture. Hearts still fall between x 54 and 426; all stay reachable.
+  - Kuboli's centre is at y 304. The body ends above ✕.
+  - A heart is caught when it reaches the head; the catching width is 72 px around the centre (half the body plus a bit of the heart).
+- **Control:**
+  - A swipe anywhere on the screen moves Kuboli sideways by the same distance, also a swipe on Kuboli itself. It follows at up to 1200 px/s, so without jumps.
+  - At the edge the rest of the swipe is dropped, so that Kuboli follows at once when swiping back.
+  - A tap without a swipe sends Kuboli there (500 px/s). A new touch stops it.
+  - While a finger rests, the tilt waits.
+- **✕:** a swipe that starts on ✕ moves Kuboli and does not end the game. That holds for all games: only a tap (under 16 px of movement) closes.
 - **Tests:**
   - Host:
-    - Wisch in Teilen, ohne Sprung.
-    - Rand ohne Rest.
-    - Tippen und Anhalten.
-    - Finger vor Neigung, auch ohne Bewegung.
-    - Fangen genau am Kopf.
-    - Erreichbarkeit und Platz am Bildschirm.
-    - Fangbreite.
-    - Perfekter Spieler mit Wischen.
-  - Gegenproben:
-    - Sprung beim Wischen.
-    - Rest am Rand bleibt.
-    - Neigung trotz Finger.
-    - Tippen nicht angehalten.
-    - Fanglinie zu tief oder zu hoch.
+    - a swipe in parts, without jumps.
+    - edge without a rest.
+    - tapping and stopping.
+    - the finger before the tilt, also without movement.
+    - catching exactly at the head.
+    - reachability and room on the screen.
+    - catching width.
+    - a perfect player with swiping.
+  - Counter-checks:
+    - a jump while swiping.
+    - the rest at the edge stays.
+    - tilt despite a finger.
+    - tapping not stopped.
+    - the catch line too low or too high.
   - Simulator:
-    - Wischen oberhalb von Kuboli, 12 von 12.
-    - Größe und Abstand zu ✕.
-    - Tippen.
-    - Wisch vom ✕: Kuboli läuft schon während des Wischens mit, das Spiel bleibt offen.
-    - Kurzes Rutschen auf ✕ schließt nicht, ein Tipp schließt.
-    - Alle Stufen und Themes an beiden Rändern.
-  - Gegenproben (Simulator): ✕ schließt nach einem Wisch, Wisch vom ✕ nicht weitergegeben, Tippen ohne Wirkung.
-- **Messwerte:** 12 von 12 per Wischen und per Kippen; 36,4 KB LVGL-Speicher im 32-Bit-Build (unverändert); 10,6 % des Bildschirms je Bild neu gezeichnet (vorher 2,9 %, Grenze 25 %).
+    - swiping above Kuboli, 12 of 12.
+    - size and distance to ✕.
+    - tapping.
+    - a swipe from ✕: Kuboli already follows during the swipe, the game stays open.
+    - a short slide on ✕ does not close, a tap closes.
+    - all stages and themes at both edges.
+  - Counter-checks (simulator): ✕ closes after a swipe, a swipe from ✕ not passed on, tapping without effect.
+- **Measured:** 12 of 12 by swiping and by tilting; 36.4 KB of LVGL memory in the 32-bit build (unchanged); 10.6 % of the screen redrawn per frame (before 2.9 %, the limit is 25 %).
 
-## Bildschirm im Spiel (2026-10-23)
-- Nutzer (2026-10-22): „Während des Spielens sollte der Bildschirm nicht ausgehen.“
-- **Regel:**
-  - Solange ein Spiel läuft, gilt die Abschaltung nach 30 s nicht. Das gilt auch ohne Berührung, z. B. wenn Kuboli den Ball anschubst oder Herzen fallen.
-  - Ein vergessenes Spiel endet nach 2 min ohne Eingabe (`UI_GAME_IDLE_MS`) wie mit ✕: Es zählt, wenn eine Runde gespielt war. Danach geht der Bildschirm aus, wie beim Eltern-Menü.
-  - Die Spielauswahl allein ist kein Spiel: Dort geht der Bildschirm wie sonst nach 30 s aus.
-  - Herzen fangen dauert nur 30 s und endet von selbst.
-- **Nachtruhe während eines Spiels:**
-  - Das Spiel wird nicht abgebrochen.
-  - Endet es in der Nachtruhe, schüttelt Kuboli nicht den Kopf (vorher: „Nein“ nach einem gespielten Spiel). Es ist dann einfach Nacht; Spaß wird nachts nicht gutgeschrieben.
+## The screen during a game (2026-10-23)
+- User (2026-10-22): "The screen should not go off while playing."
+- **Rule:**
+  - While a game runs, the switch-off after 30 s does not apply. That also holds without a touch, e.g. when Kuboli nudges the ball or hearts fall.
+  - A forgotten game ends after 2 min without input (`UI_GAME_IDLE_MS`) as with ✕: it counts if a round had been played. Then the screen goes off, as with the parents' menu.
+  - The game choice alone is no game: there the screen goes off after 30 s as usual.
+  - Catching hearts lasts only 30 s and ends by itself.
+- **Night rest during a game:**
+  - The game is not cut short.
+  - If it ends in the night rest, Kuboli does not shake its head (before: "no" after a played game). It is simply night then; fun is not credited at night.
 - **Tests** (`simulator/tests/test_game_screen.c`):
-  - Verstecken und Ball werfen bleiben ohne Berührung an.
-  - Eine Berührung startet die 2 min neu.
-  - Vergessen endet das Spiel, gezählt, Bildschirm aus, Kuboli zurück, keine Objekte übrig.
-  - Ganz ungespielt endet es ohne Zählung.
-  - Herzen fangen läuft die vollen 30 s.
-  - Die Auswahl geht nach 30 s aus.
-  - Ein Spiel läuft in die Nacht.
-- Ältere Tests hielten den Bildschirm mit Tipps oder Tasten an; das ist entfernt, damit sie das neue Verhalten mitprüfen. Der Zufallstest wartet an seinen Kontrollpunkten bei laufendem Spiel die 2 min ab.
-- **Gegenproben:** kein Ende nach 2 min, Auswahl zählt als Spiel, ohne Nacht-Ausnahme.
+  - hide and seek and ball throwing stay on without a touch.
+  - a touch restarts the 2 min.
+  - forgotten, the game ends, counted, screen off, Kuboli back, no objects left.
+  - entirely unplayed, it ends without counting.
+  - catching hearts runs the full 30 s.
+  - the choice goes off after 30 s.
+  - a game runs into the night.
+- Older tests kept the screen on with taps or keys; that is removed, so that they check the new behaviour too. At its checkpoints the random test waits out the 2 min while a game runs.
+- **Counter-checks:** no end after 2 min, the choice counts as a game, without the night exception.
 
-## Alle Themes in allen Spielen (2026-10-23)
-- Nutzer: „die 7 Themes in den Tests für die Spiele mit aufnehmen“.
-- Alle drei Spiele laufen in den Tests für jede Stufe mit jedem Theme. Jedes Mal wird geprüft, dass der Spiel-Kuboli Stufe und Theme des großen trägt (`expect_game_look`) und dass wirklich ein Spiel läuft.
-- **Fund:** Nach 4 Spielen griff die Spielpause, und die Bildprüfungen bei Ball werfen und Herzen fangen liefen ohne Spiel weiter (nur 4 von 9 Kombinationen waren wirklich geprüft). `pet_with()` setzt die Spielpause jetzt zurück.
-- **Gegenproben:** falsches Theme im Spiel, Spielpause nicht zurückgesetzt.
+## All themes in all games (2026-10-23)
+- User: "include the 7 themes in the tests for the games".
+- All three games run in the tests for every stage with every theme. Each time it is checked that the game Kuboli wears the stage and theme of the large one (`expect_game_look`) and that a game really runs.
+- **Found:** after 4 games the play break kicked in, and the image checks in ball throwing and catching hearts went on without a game (only 4 of 9 combinations were really checked). `pet_with()` now resets the play break.
+- **Counter-checks:** wrong theme in the game, play break not reset.
 
-## Konsequenzen
-- **Neu:** ein Bedienschritt (die Auswahl) vor dem Spielen. Ein schnelles „Spielen“ auf einen Tipp gibt es nicht mehr.
-- **Speicher:** Spiele kosten LVGL-Speicher nur, solange sie laufen. Gemessen wird im 32-Bit-Test.
+## Consequences
+- **New:** one step (the choice) before playing. A quick "play" with one tap no longer exists.
+- **Memory:** games cost LVGL memory only while they run. Measured in the 32-bit test.
