@@ -234,7 +234,7 @@ jobs:
           tools/release-notes.sh "$prev" "$GITHUB_REF_NAME" > dist/NOTES.md
           printf '## 📦 Flashen\n\n```bash\nesptool write-flash @flash_args\n```\n' >> dist/NOTES.md
           # what this firmware was checked to hold (phase 11, network-gate.txt in the release)
-          { printf '\n## 🔒 Am Binary geprüft\n\n```\n'; find dist -name network-gate.txt -exec sed -n '/^FACT /p' {} + | sort -u; printf '```\n'; } >> dist/NOTES.md
+          { printf '\n## 🔒 Checked on the binary\n\n```\n'; find dist -name network-gate.txt -exec sed -n '/^FACT /p' {} + | sort -u; printf '```\n'; } >> dist/NOTES.md
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |

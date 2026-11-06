@@ -115,7 +115,7 @@ asleep = dict(GOOD, STATE="I (1) usbcmd: OK STATE needs 76/90/88/89 %, asleep 1,
 n, report = st.run_scenarios(FakeBoard(asleep), seconds=0.2, pause=0)
 check("asleep: nothing fails", 0, n)
 check("asleep: every scenario skipped", len(st.SCENARIOS),
-      sum(r.startswith("SKIP") and "schläft" in r for r in report))
+      sum(r.startswith("SKIP") and "asleep" in r for r in report))
 awake = dict(GOOD, STATE="I (1) usbcmd: OK STATE needs 76/90/88/89 %, asleep 0, today sad 0\n")
 n, report = st.run_scenarios(FakeBoard(awake), seconds=0.2, pause=0)
 check("awake: all scenarios run", 0, n)

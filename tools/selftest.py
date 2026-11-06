@@ -159,7 +159,7 @@ def run_scenarios(board, seconds=10, pause=1.5):
     board.send("STATE")
     m = ASLEEP.search(wait_for(board, ASLEEP.pattern + "|ERR", seconds)[1])
     if m and m.group(1) == "1":
-        return 0, [f"SKIP  {name:16} Kuboli schläft (Nachtruhe): tagsüber testen"
+        return 0, [f"SKIP  {name:16} Kuboli is asleep (night rest): test by day"
                    for name, _ in SCENARIOS]
     for name, steps in SCENARIOS:
         ok, why, rest = True, "", ""
