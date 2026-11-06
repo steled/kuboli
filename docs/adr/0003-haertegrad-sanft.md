@@ -1,15 +1,15 @@
-# ADR 0003: Spielhärtegrad: sanft
+# ADR 0003: Game difficulty: gentle
 
-Status: akzeptiert (2026-10-09)
+Status: accepted (2026-10-09)
 
-## Kontext
-Zielgruppe sind Kinder; ein virtuelles Haustier soll keinen Verlust-Stress erzeugen.
+## Context
+The audience is children; a virtual pet should not cause stress about losing it.
 
-## Optionen
-Klassisch (Tod/Weglaufen) oder sanft
+## Options
+Classic (dying/running away) or gentle
 
-## Entscheidung
-Kuboli wird nur traurig oder müde. Es stirbt nie und läuft nie weg. Offline-Zeit wird gedeckelt (z. B. max. 8 h Bedürfnisverfall).
+## Decision
+Kuboli only gets sad or tired. It never dies and never runs away. Time offline is capped (e.g. at most 8 h of needs decay).
 
-## Konsequenzen
-Balancing-Tabelle in `pet_core` enthält die Obergrenze; Tests für Zeitsprünge nötig.
+## Consequences
+The balancing table in `pet_core` holds the cap; tests for time jumps are needed.

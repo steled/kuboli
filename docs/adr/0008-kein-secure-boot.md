@@ -1,15 +1,15 @@
-# ADR 0008: Kein Secure Boot / keine Flash-Verschlüsselung
+# ADR 0008: No secure boot / no flash encryption
 
-Status: akzeptiert (2026-10-09)
+Status: accepted (2026-10-09); confirmed in phase 11 (user, 2026-10-29, [security-report.md](../security-report.md))
 
-## Kontext
-eFuses sind irreversibel; Risiko, das Board unbrauchbar zu machen.
+## Context
+eFuses are irreversible; the risk of making the board unusable.
 
-## Optionen
-Aktivieren oder nicht
+## Options
+Enable or not
 
-## Entscheidung
-Nein. Neubewertung in Phase 11, Umsetzung nur nach ausdrücklicher schriftlicher Freigabe.
+## Decision
+No. Reassessed in phase 11: still no.
 
-## Konsequenzen
-Physischer Zugriff erlaubt Auslesen/Manipulation; im Bedrohungsmodell als Restrisiko zu führen.
+## Consequences
+Physical access allows reading and tampering; listed as a residual risk in the threat model.

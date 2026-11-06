@@ -1,15 +1,15 @@
-# ADR 0006: Hosting und Lizenzen
+# ADR 0006: Hosting and licences
 
-Status: akzeptiert (2026-10-09)
+Status: accepted (2026-10-09)
 
-## Kontext
-Projekt soll ggf. geteilt werden.
+## Context
+The project may be shared.
 
-## Optionen
-Code: MIT oder Apache-2.0; Assets: CC BY 4.0 oder CC0
+## Options
+Code: MIT or Apache-2.0; assets: CC BY 4.0 or CC0
 
-## Entscheidung
-GitHub, zunächst **privat**. Code: **MIT**. Assets (Grafiken, Sounds, Logo): **CC BY 4.0**. Beschlossen vom Nutzer am 2026-10-09.
+## Decision
+GitHub, **private** at first. Code: **MIT**. Assets (graphics, sounds, logo): **CC BY 4.0**. Decided by the user on 2026-10-09.
 
-## Konsequenzen
-Repo wird nur mit ausdrücklicher Zustimmung öffentlich. Drittcode (z. B. Waveshare-Beispiele) behält seine Lizenz und wird in `ASSETS.md`/Quellenhinweisen geführt.
+## Consequences
+The repository only becomes public with the user's explicit consent. Third-party code (e.g. Waveshare examples) keeps its licence and is listed in `ASSETS.md` and `THIRD_PARTY_NOTICES.md`.

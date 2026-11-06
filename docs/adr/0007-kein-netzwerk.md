@@ -1,15 +1,15 @@
-# ADR 0007: Kein Netzwerk im Standard-Build
+# ADR 0007: No network in the standard build
 
-Status: akzeptiert (2026-10-09)
+Status: accepted (2026-10-09)
 
-## Kontext
-Privatsphäre und Kindersicherheit haben Vorrang.
+## Context
+Privacy and child safety come first.
 
-## Optionen
-Netzwerk optional oder gar nicht
+## Options
+Network optional, or none at all
 
-## Entscheidung
-WLAN, BT und lwIP werden nicht einkompiliert; per CI-Netzwerk-Gate nachgewiesen. Seit 2026-10-29 prüft dasselbe Gate auch die Mikrofon-Sperre ([ADR 0024](0024-mikrofon-sperre.md)) und hat eigene Tests (`tools/tests/test-network-gate.sh`); ein Lesefehler von `objcopy` ließ die URL-Suche vorher still aus. Phase 10 entfällt; spätere Option nur NTP in separatem Build.
+## Decision
+Wi-Fi, BT and lwIP are not compiled in; proven by the CI network gate. Since 2026-10-29 the same gate also checks the microphone lock ([ADR 0024](0024-mikrofon-sperre.md)) and has tests of its own (`tools/tests/test-network-gate.sh`); before, a read error of `objcopy` silently skipped the URL search. Phase 10 is dropped; a later option would only be NTP in a separate build.
 
-## Konsequenzen
-Zeit nur über RTC; Gerät wird per USB geflasht.
+## Consequences
+Time only from the RTC; the device is flashed over USB, or updated from the TF card ([ADR 0021](0021-updates.md)).

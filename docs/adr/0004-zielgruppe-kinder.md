@@ -1,15 +1,15 @@
-# ADR 0004: Zielgruppe: Kinder ab ca. 5 Jahren
+# ADR 0004: Audience: children from about 5 years
 
-Status: akzeptiert (2026-10-09)
+Status: accepted (2026-10-09)
 
-## Kontext
-Das Gerät wird von einem Kind benutzt.
+## Context
+The device is used by a child.
 
-## Optionen
-Erwachsene oder Kinder
+## Options
+Adults or children
 
-## Entscheidung
-Bedienung ohne Lesen (Symbole, große Touch-Flächen); Eltern-Menü hinter Langdruck; auf Wunsch zusätzlich hinter einer 4-stelligen PIN (Nutzer, 2026-10-21; Standard aus, 3 Fehlversuche sperren 1 min, Rücksetzen nur per USB mit `tools/pin-reset.py`). Das Eltern-Menü schließt nach 2 min ohne Berührung, damit ein vergessen offenes Menü kein Zugang ohne PIN ist (Nutzer, 2026-10-22).
+## Decision
+Usable without reading (symbols, large touch areas); the parents' menu behind a long press; if wanted, additionally behind a 4-digit PIN (user, 2026-10-21; off by default, 3 wrong tries lock it for 1 min, reset only over USB with `tools/pin-reset.py`). The parents' menu closes after 2 min without a touch, so that a menu left open is no way in without the PIN (user, 2026-10-22).
 
-## Konsequenzen
-Kein Text als einziger Informationsträger; keine Werbung, Käufe oder Datenerhebung.
+## Consequences
+Text is never the only carrier of information; no advertising, purchases or data collection.
