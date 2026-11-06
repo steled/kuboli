@@ -17,3 +17,6 @@ IDEAS.md
 CLAUDE.local.md
 .claude/settings.local.json
 __pycache__/
+
+# Claude Code session times for tools/worktime.py (local, tools/session-times.py)
+/.worktime/
