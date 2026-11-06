@@ -102,6 +102,24 @@ Built in phases ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md), German); deci
 - 🔄 Phase 11: security and privacy review ([report](docs/security-report.md), [threat model](docs/threat-model.md), in German)
 - ⏳ next: release 1.0 (the board comes in Waveshare's case)
 
+## Fun facts
+- **Built with an AI pair:** Kuboli was written together with [Claude Code](https://claude.com/claude-code); almost every commit names it as co-author. The ideas, decisions and every test on the device came from people.
+- **About 70 hours** from the first commit (9 October 2026) to the English variant (6 November 2026), on 21 days, in about 40 sessions. Estimated from the commit history with [`tools/worktime.py`](tools/worktime.py): time without a commit (testing on the device, measuring nights, thinking) is missing, and the planning before the first commit is not measured.
+
+| Topic | Hours | Share |
+|---|---:|---:|
+| User interface, games, features | 22 | 31 % |
+| Tests, simulator, CI, releases | 14 | 20 % |
+| Power, battery, measurements | 9 | 12 % |
+| Hardware, drivers, drawing | 9 | 12 % |
+| Documentation, planning | 8 | 11 % |
+| Game core, save game | 6 | 9 % |
+| English variant | 3 | 4 % |
+| **Total** | **70** | |
+
+- **Tested on every change:** 185 simulator tests, each in German and again in English, check every frame for cut-off, overlapping or corner problems; the save game survives a power cut at every single byte; the reader of the save game is fuzzed.
+- **131 texts** in two languages, and about one day on a battery charge (measured).
+
 ## What is in the device
 This list comes from checking the finished firmware. If it no longer matches the device, the build fails.
 

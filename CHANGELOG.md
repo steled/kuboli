@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- README: "Fun facts" / "Wissenswertes" with the estimated work time by topic (`tools/worktime.py`, from the commit history, with tests) and a few numbers.
 - No machine names, personal paths or device MACs in the documents any more; the devices are "device 1 (Non-Dev)" and "device 2 (Dev)". `docs/setup-wsl.md` is now `docs/setup-wsl.md`. docs/STATUS.md rewritten in English as a short hand-over, with a checklist for going public. Voice commands filed as [issue #25](https://github.com/steled/kuboli/issues/25).
 - Repository language (user): English first, German as the alternative. README.md is now English with a link "English · Deutsch" at the top, the German README is README.de.md; the read-aloud text exists in English (docs/read-aloud.md) and German (docs/read-aloud.de.md, was docs/vorlesetext.md). `tools/readme-facts.py` takes the language from `.de.md`. CLAUDE.md rule 3 updated.
 - English layout check: every simulator test also runs in English (`kuboli_sim --test --lang en --layout-only`, in `tools/test-all.sh` and the CI); only cut-off, overlapping or corner checks count there ([ADR 0005](docs/adr/0005-sprache-i18n.md), now in English).
