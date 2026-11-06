@@ -8,7 +8,7 @@
 #   tools/assets/build_fonts.sh LVGL_SRC_DIR --check   fail if the checked-in files differ
 set -euo pipefail
 
-NODE_IMAGE="node:22.23.3-alpine@sha256:0a7108bf6c7bf5de370ffb1a3ed6be93d405b43ff159f681a8d18c0e2bc2e402"
+NODE_IMAGE="node:22.23.4-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202"
 SIZES="14 24"
 # ASCII, Latin-1 (umlauts, sharp s), German quotes, dashes, ellipsis, bullet, euro sign
 RANGE="0x20-0x7E,0xA0-0xFF,0x2013,0x2014,0x2018,0x2019,0x201A,0x201C,0x201D,0x201E,0x2022,0x2026,0x20AC"
