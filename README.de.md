@@ -131,7 +131,7 @@ Ideen und geplante Erweiterungen: [docs/backlog.md](docs/backlog.md).
 | Englische Variante | 5 | 6 % |
 | **Summe** | **81** | |
 
-- **Bei jeder Änderung getestet:** 192 Simulator-Tests, jeder auf Deutsch und noch einmal auf Englisch, prüfen jedes Bild auf Abgeschnittenes, Überlappungen und die runden Ecken; der Spielstand übersteht einen Stromausfall bei jedem einzelnen Byte; das Einlesen des Spielstands wird gefuzzt.
+- **Bei jeder Änderung getestet:** 193 Simulator-Tests, jeder auf Deutsch und noch einmal auf Englisch, prüfen jedes Bild auf Abgeschnittenes, Überlappungen und die runden Ecken; der Spielstand übersteht einen Stromausfall bei jedem einzelnen Byte; das Einlesen des Spielstands wird gefuzzt.
 - **132 Texte** in zwei Sprachen, und etwa ein Tag mit einer Akkuladung (gemessen).
 
 ## Was im Gerät steckt
@@ -143,12 +143,12 @@ Diese Liste entsteht aus der Prüfung der fertigen Firmware. Passt sie nicht meh
 | WLAN, Bluetooth, Internet | ❌ nicht vorhanden | Binary: keine Funk- und Netzwerk-Symbole, kein Funkteil (PHY, RF-Kalibrierung) gelinkt: Der Chip kann nicht senden | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh) |
 | Verbindungen nach außen | ❌ keine | Binary: keine URLs, Hostnamen oder IP-Adressen in der Firmware | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Ausnahmen mit Begründung](tools/network-gate-allowlist.txt) |
 | Mikrofon | ❌ gesperrt | Binary: Einstellung aus, Lesen beim Linken gesperrt, kein Mikrofon-Treiber | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Sperre](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-microphone-lock.md) |
-| USB-Befehle für Messungen und Tests | ❌ nicht vorhanden | Binary: Einstellung aus, kein Messcode gelinkt | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Einstellung](firmware/main/Kconfig.projbuild) |
+| USB-Befehle für Messungen und Tests, Admin-Seite | ❌ nicht vorhanden | Binary: Einstellung aus, weder Messcode noch Admin-Seite gelinkt | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Einstellung](firmware/main/Kconfig.projbuild) |
 | Schutz vor Speicherüberlauf (Stack-Schutz) | ✅ an | Binary: Einstellung `strong` | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [sdkconfig.defaults](firmware/sdkconfig.defaults) |
-| TF-Karte | ✅ nur das Akku-Log (`KUBOPWR.CSV`, nur wenn es im Admin-Menü eingeschaltet ist) und Firmware-Updates (`*.BIN` im Hauptordner, nur gelesen; eingespielt nur, wenn Eltern es im Eltern-Menü wählen) | Binary: keine anderen Dateinamen oder Endungen auf der Karte in der Firmware | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Akku-Log](firmware/main/powerlog.c), [Update](firmware/main/update.c), [ADR 0021](docs/adr/0021-updates.md) |
+| TF-Karte | ✅ nur Firmware-Updates (`*.BIN` im Hauptordner, nur gelesen; eingespielt nur, wenn Eltern es im Eltern-Menü wählen) | Binary: keine anderen Dateinamen oder Endungen auf der Karte in der Firmware | [Gate](tools/network-gate.sh), [Gate-Tests](tools/tests/test-network-gate.sh), [Update](firmware/main/update.c), [ADR 0021](docs/adr/0021-updates.md) |
 | Lautsprecher | ✅ an, Lautstärke im Eltern-Menü; Töne höchstens −12 dBFS, Lautstärke höchstens 100 (am Gerät erprobt) | Code: Grenzen beim Kompilieren geprüft | [board_audio.c](firmware/components/board/board_audio.c), [ADR 0014](docs/adr/0014-audio-codec-driver.md) |
 | Spielstand | ✅ im Flash, mit Prüfsumme in zwei Fächern; übersteht Stromausfall | Test: Format, Prüfsumme, Stromausfall an jedem Byte; Fuzzing des Lesers | [test_save.c](tests/test_save.c), [Fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-save-game-format.md) |
-| USB-Kabel | ✅ Uhr stellen, Zustand und Akku-Log lesen, PIN zurücksetzen, Absturz-Notiz | Code: Befehle zeilenweise, streng geprüft; Entwickler-Befehle siehe oben | [usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c) |
+| USB-Kabel | ✅ Uhr stellen, Zustand lesen, PIN zurücksetzen, Absturz-Notiz | Code: Befehle zeilenweise, streng geprüft; Entwickler-Befehle siehe oben | [usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c) |
 
 **Binary:** geprüft am gebauten Binary; die Ausgabe des Gates liegt jedem Release bei (`network-gate.txt`). **Test:** läuft bei jedem Build in der CI. **Code:** steht im Quelltext, beim Kompilieren geprüft. Weitere Prüfungen: [Sicherheitsbericht](docs/security-report.md).
 <!-- firmware-facts:end -->

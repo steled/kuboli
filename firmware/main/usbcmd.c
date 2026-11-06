@@ -270,6 +270,10 @@ static bool handle_dev(const char *line)
                  err == ESP_OK ? "OK" : "ERR", dcdc, ldo0, ldo1, pwm);
         return true;
     }
+    if (strcmp(line, "LOG") == 0) { /* developer builds only: the log is switched on there */
+        powerlog_dump();            /* the battery log from the TF card, line by line */
+        return true;
+    }
     if (strcmp(line, "LOG CLEAR") == 0) { /* next discharge test starts with an empty file */
         powerlog_clear();
         return true;
@@ -375,10 +379,6 @@ static void handle(const char *line)
         ESP_LOGI(TAG, "CRASH %s", crashinfo_last());
         ESP_LOGI(TAG, "CRASH backtrace %s", crashinfo_backtrace());
         ESP_LOGI(TAG, "OK CRASH");
-        return;
-    }
-    if (strcmp(line, "LOG") == 0) {
-        powerlog_dump(); /* the battery log from the TF card, line by line */
         return;
     }
     ESP_LOGW(TAG, "ERR unknown command");

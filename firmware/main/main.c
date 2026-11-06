@@ -200,6 +200,7 @@ static void lvgl_log(lv_log_level_t level, const char *buf)
 }
 
 /* Admin page: firmware, battery, memory and robustness at a glance. */
+#if CONFIG_KUBOLI_DEV_COMMANDS /* the admin page: developer builds only (user, 2026-11-06) */
 static void plat_diag_info(void *ctx, char *buf, size_t len)
 {
     (void)ctx;
@@ -217,6 +218,8 @@ static void plat_diag_info(void *ctx, char *buf, size_t len)
              crashinfo_last()[0] ? "\n" : "", crashinfo_last(),
              crashinfo_backtrace()[0] ? "\nBT " : "", crashinfo_backtrace());
 }
+
+#endif
 
 static void plat_brightness(void *ctx, uint8_t level)
 {
@@ -248,6 +251,7 @@ static void plat_still(void *ctx, bool still)
     power_still(still);
 }
 
+#if CONFIG_KUBOLI_DEV_COMMANDS
 static void plat_toggle_power_save(void *ctx)
 {
     (void)ctx;
@@ -259,6 +263,8 @@ static void plat_toggle_power_log(void *ctx)
     (void)ctx;
     powerlog_toggle(save_now); /* returns at once: the log task mounts the card */
 }
+
+#endif
 
 static void plat_state_changed(void *ctx, const pet_state_t *s)
 {
@@ -574,12 +580,9 @@ void app_main(void)
         .set_display_on = plat_display_on,
         .play_sound = plat_sound,
         .set_utc = plat_set_utc,
-        .diag_info = plat_diag_info,
         .set_volume = plat_volume,
         .state_changed = plat_state_changed,
         .settings_changed = plat_settings_changed,
-        .toggle_power_log = plat_toggle_power_log,
-        .toggle_power_save = plat_toggle_power_save,
         .trace = plat_trace,
         .set_still = plat_still,
         .firmware_version = plat_firmware_version,
@@ -590,6 +593,12 @@ void app_main(void)
         .update_keep = plat_update_keep,
         .update_tonight = plat_update_tonight,
         .update_switch = plat_update_switch,
+#if CONFIG_KUBOLI_DEV_COMMANDS
+        .admin_page = true,
+        .diag_info = plat_diag_info,
+        .toggle_power_log = plat_toggle_power_log,
+        .toggle_power_save = plat_toggle_power_save,
+#endif
     };
     const ui_settings_t settings =
         have_save ? from_save(&saved.settings) : (ui_settings_t)UI_SETTINGS_DEFAULT;

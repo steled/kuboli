@@ -8,7 +8,7 @@ A checklist for handing a device to a child. Everyday life with Kuboli is descri
 1. **Firmware:** install a tagged version, not some state in between.
    - Build afresh after tagging (`tools/release.sh` does it). ESP-IDF reads the version only when configuring; a cached build would otherwise still carry the commit hash.
    - Check before flashing: `esptool image-info firmware/build/kuboli.bin` shows "App version: v…".
-   - The version is in the start log and on the admin page ("FW v…").
+   - The version is in the start log and on the device page of the parents' menu.
    - Every version handed out has a frozen sample save game (`tests/fixtures/saves/`, [ADR 0021](adr/0021-updates.md)). So every later firmware loads the child's save game.
 2. **Memory layout with two app slots:** a prerequisite for updates from the TF card ([ADR 0021](adr/0021-updates.md)). Check: the start log says "app ota_0" or "app ota_1".
 3. **Backup:** back up the whole flash on the PC (`esptool read-flash 0 0x1000000 …`, not into the repository).

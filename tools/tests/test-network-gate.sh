@@ -89,6 +89,11 @@ elf measure 'void measure_start(void) {}'
 check "developer build with measurement passes" pass "$(gate measure devon)"
 check "measurement compiled although off fails" fail "$(gate measure off)"
 check "configuration without the developer switch fails" fail "$(gate clean devnone)"
+# the admin page (user, 2026-11-06): only in a developer build, its board functions not compiled
+# in a release
+elf admin 'void plat_toggle_power_save(void) {}'
+check "admin page compiled although off fails" fail "$(gate admin off)"
+check "developer build with the admin page passes" pass "$(gate admin devon)"
 
 # the facts for the README checklist
 config ssp '# CONFIG_KUBOLI_MICROPHONE is not set' '# CONFIG_KUBOLI_DEV_COMMANDS is not set

@@ -62,6 +62,9 @@ typedef struct {
     void (*state_changed)(void *ctx, const pet_state_t *s); /* persistence hook (phase 7) */
     void (*set_utc)(void *ctx, int64_t utc);                /* set the clock (parents' menu) */
     void (*settings_changed)(void *ctx, const ui_settings_t *s); /* persistence (phase 7) */
+    /* the admin page behind 5 taps on the title: only in a developer build (user, 2026-11-06:
+     * its +1 star, +1 day are cheats a child could reach without a PIN) */
+    bool admin_page;
     void (*diag_info)(void *ctx, char *buf, size_t len); /* admin page: firmware, battery ... */
     void (*set_volume)(void *ctx, uint8_t volume);       /* 0 (mute) .. 100 */
     void (*toggle_power_log)(void *ctx);  /* admin page: battery log on the TF card (phase 8) */
@@ -190,6 +193,8 @@ bool ui_debug_gift_wiggling(void);
 void ui_debug_reset_birthday(void);
 /* start the parents' timer for the given seconds; is its alarm ringing? */
 bool ui_debug_kids_is_open(void);
+/* simulator tests: a release build without the admin page */
+void ui_debug_set_admin_page(bool on);
 bool ui_debug_growing(void);     /* the birthday cake waits for a tap */
 uint8_t ui_debug_halo_opa(void); /* the glow behind Kuboli (38 normally) */
 /* the need bar (symbols and bars) */

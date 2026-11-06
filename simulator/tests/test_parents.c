@@ -473,6 +473,31 @@ SIM_TEST(parents_pin_page)
     EXPECT(find_text("Weiter") != NULL, "\"Zurück\" did not go to page 1");
 }
 
+/* a release build has no admin page (user, 2026-11-06): its buttons (+1 star, +1 day) are cheats a
+ * child could reach without a PIN; 5 taps on the title do nothing there */
+SIM_TEST(parents_no_admin_in_release)
+{
+    pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
+    set_pet(&s);
+    ui_debug_set_admin_page(false);
+    open_by_holding();
+    for (int i = 0; i < 5; i++) {
+        lv_obj_t *t = find_text("Eltern – Kuboli 15 Tage, groß");
+        EXPECT(t != NULL, "no title");
+        if (!t) {
+            break;
+        }
+        lv_area_t a;
+        lv_obj_get_coords(t, &a);
+        tap((a.x1 + a.x2) / 2, a.y2 + 12);
+        run_for(250);
+    }
+    EXPECT(find_text("+1 Stern") == NULL && find_text("Bedürfn. 25 %") == NULL,
+           "the admin page opened in a release build");
+    EXPECT(find_text("Weiter") != NULL, "the parents' menu is gone");
+    ui_debug_set_admin_page(true);
+}
+
 /* the admin page: each button does its job, the page updates itself, "< Eltern" goes back */
 SIM_TEST(parents_admin_page)
 {

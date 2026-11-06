@@ -83,8 +83,9 @@ fi
 # (measure_start stands for them); tools/build.sh --dev switches them on
 dev=""
 if grep -qx '# CONFIG_KUBOLI_DEV_COMMANDS is not set' "$SDKCONFIG"; then
-    if grep -qE ' [A-Za-z] measure_start$' <<<"$symbols"; then
-        echo "DEV COMMAND GATE FAIL: developer commands are compiled although switched off"
+    # plat_toggle_power_save stands for the admin page (user, 2026-11-06: developer builds only)
+    if grep -qE ' [A-Za-z] (measure_start|plat_toggle_power_save)$' <<<"$symbols"; then
+        echo "DEV COMMAND GATE FAIL: developer commands or the admin page are compiled although switched off"
         rc=1
     fi
 elif grep -qx 'CONFIG_KUBOLI_DEV_COMMANDS=y' "$SDKCONFIG"; then

@@ -323,6 +323,7 @@ static void plat_update_switch(void *ctx)
 }
 
 const ui_platform_t sim_platform = {
+    .admin_page = true, /* like a developer build; tests switch it off */
     .settings_changed = plat_settings_changed,
     .state_changed = plat_state_changed,
     .set_volume = plat_volume,

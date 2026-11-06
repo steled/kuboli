@@ -2238,9 +2238,10 @@ static void parents_open(void)
         .keep = update_keep,
         .switch_now = update_switch,
     };
-    ui_parents_open(now_utc(), &u.settings, &u.s, parents_done, parents_admin, parents_info,
-                    parents_volume, u.timer_end_utc, parents_timer, parents_pin_changed,
-                    parents_lang_changed, &update);
+    ui_parents_open(now_utc(), &u.settings, &u.s, parents_done,
+                    u.p.admin_page ? parents_admin : NULL, parents_info, parents_volume,
+                    u.timer_end_utc, parents_timer, parents_pin_changed, parents_lang_changed,
+                    &update);
 }
 
 /* The PIN in front of the parents' menu (user, 2026-10-21): three wrong tries lock it for a
@@ -3024,6 +3025,11 @@ void ui_debug_action(pet_action_t a)
 void ui_debug_blink(bool on)
 {
     ui_kuboli_set_blink(on);
+}
+
+void ui_debug_set_admin_page(bool on)
+{
+    u.p.admin_page = on;
 }
 
 bool ui_debug_kids_is_open(void)

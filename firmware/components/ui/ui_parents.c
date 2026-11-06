@@ -267,10 +267,14 @@ static void admin_open(void)
     lv_obj_set_hidden(p.page3, false);
 }
 
-/* Admin page behind 5 quick taps on the title (harder to reach than the parents' menu). */
+/* Admin page behind 5 quick taps on the title (harder to reach than the parents' menu); only in a
+ * developer build (no admin callback in a release). */
 static void title_cb(lv_event_t *e)
 {
     (void)e;
+    if (!p.admin) {
+        return; /* a release build: no admin page */
+    }
     p.title_taps = lv_tick_elaps(p.last_title_tap) <= ADMIN_TAP_GAP_MS ? p.title_taps + 1 : 1;
     p.last_title_tap = lv_tick_get();
     if (p.title_taps >= ADMIN_TAPS) {

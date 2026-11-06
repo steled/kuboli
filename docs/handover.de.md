@@ -8,7 +8,7 @@ Eine Checkliste für die Übergabe eines Geräts an ein Kind. Den Alltag mit Kub
 1. **Firmware:** Eine getaggte Version aufspielen, nicht einen beliebigen Zwischenstand.
    - Nach dem Taggen frisch bauen (`rm -rf firmware/build`, dann `tools/build.sh`). ESP-IDF liest die Version nur beim Konfigurieren; ein zwischengespeicherter Build trägt sonst noch den Commit-Hash.
    - Vor dem Flashen prüfen: `esptool image-info firmware/build/kuboli.bin` zeigt „App version: v…“.
-   - Die Version steht im Start-Log und auf der Admin-Seite („FW v…“).
+   - Die Version steht im Start-Log und auf der Geräteseite im Eltern-Menü.
    - Zu jeder ausgelieferten Version gibt es einen eingefrorenen Beispiel-Spielstand (`tests/fixtures/saves/`, [ADR 0021](adr/0021-updates.md)). So lädt jede spätere Firmware den Spielstand des Kindes.
 2. **Speicheraufteilung mit zwei App-Fächern:** Sie ist Voraussetzung für spätere Updates von der TF-Karte ([ADR 0021](adr/0021-updates.md)). Prüfen: Im Start-Log steht „app ota_0“ oder „app ota_1“.
 3. **Sicherung:** Den ganzen Flash auf dem PC sichern (`esptool read-flash 0 0x1000000 …`, nicht ins Repo).
