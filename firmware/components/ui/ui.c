@@ -1943,7 +1943,7 @@ static void kids_closed(void)
     lv_obj_set_hidden(u.root, false);
     refresh();
     if (u.s.theme != u.theme_before) {
-        ui_kuboli_react(UI_REACT_GREET); /* shows off its new look */
+        ui_kuboli_transform((pet_theme_t)u.theme_before); /* turns into its new look */
     }
 }
 

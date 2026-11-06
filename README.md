@@ -118,8 +118,8 @@ Built in phases ([docs/roadmap.md](docs/roadmap.md), [how to contribute](CONTRIB
 | English variant | 5 | 6 % |
 | **Total** | **81** | |
 
-- **Tested on every change:** 190 simulator tests, each in German and again in English, check every frame for cut-off, overlapping or corner problems; the save game survives a power cut at every single byte; the reader of the save game is fuzzed.
-- **131 texts** in two languages, and about one day on a battery charge (measured).
+- **Tested on every change:** 192 simulator tests, each in German and again in English, check every frame for cut-off, overlapping or corner problems; the save game survives a power cut at every single byte; the reader of the save game is fuzzed.
+- **132 texts** in two languages, and about one day on a battery charge (measured).
 
 ## What is in the device
 This list comes from checking the finished firmware. If it no longer matches the device, the build fails.

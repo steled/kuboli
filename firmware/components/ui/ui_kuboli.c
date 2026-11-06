@@ -22,6 +22,10 @@
 #define BOB_MS 1400
 #define BOB_SLEEP_MS 2400
 #define REACT_MS 1200
+#define SPIN_MS 2600      /* a new look: turning like a coin (user, 2026-11-06, mockup V1) */
+#define SPIN_SWAP_MS 1300 /* the new look at the fastest moment */
+#define SPIN_STARS 8
+#define SPIN_STARS_MS 900
 #define RING_BURST_MS                                                                              \
     2000 /* the alarm clock moves this long after each ring (user, 2026-11-06)                     \
           */
@@ -191,6 +195,10 @@ static struct {
     lv_obj_t *bell[2], *hammer, *ham_stick, *foot[2], *wave[2], *note[2], *glint[2];
     bool ringing, bursting; /* bursting: moving for RING_BURST_MS after each ring, then a rest */
     lv_timer_t *ring_rest;
+    /* turning into a new look: the target, the burst of stars */
+    bool transforming;
+    pet_theme_t spin_to;
+    lv_obj_t *spin_star[SPIN_STARS];
     int16_t ham_dx, ham_dy; /* the hammer's swing, on top of the body's own movement */
     int16_t ham_amp;        /* px: from the middle to touching a bell */
     /* growing up (user, 2026-10-21): a three-tier birthday cake beside Kuboli */
@@ -1433,8 +1441,9 @@ bool ui_kuboli_upside(void)
 
 void ui_kuboli_react(ui_react_t r)
 {
-    if (!k.initialized || k.gift || k.ringing) {
-        return; /* ringing: it keeps laughing until the alarm is switched off */
+    if (!k.initialized || k.gift || k.ringing || k.transforming) {
+        return; /* ringing: it keeps laughing until the alarm is switched off; turning: it shows
+                 * off its new look afterwards */
     }
     k.reacting = true;
     uint32_t duration = REACT_MS;
@@ -2494,6 +2503,177 @@ static void ring_motion(void)
     }
 }
 
+/* ---- a new look: turning like a coin (user, 2026-11-06, mockup V1) ---------------------- */
+
+/* The parts beside the body (ears, curl, hats) follow its narrowing edges: moved towards the
+ * middle by the share of the width it lost. Turning the whole figure would need a layer of its
+ * size, more than the board's LVGL heap has. */
+static void spin_follow(lv_obj_t *o, int32_t w)
+{
+    if (!o || lv_obj_is_hidden(o)) {
+        return;
+    }
+    const int32_t s = k.size;
+    const int32_t dx = lv_obj_get_x(o) + lv_obj_get_width(o) / 2 - (BODY_X + s / 2);
+    lv_obj_set_style_translate_x(o, -dx * (s - w) / s, 0);
+}
+
+/* the body's content scrolled by x px (LVGL also adjusts it when the width changes) */
+static void spin_scroll_to(int32_t x)
+{
+    lv_obj_scroll_by(k.body, lv_obj_get_scroll_x(k.body) - x, 0, LV_ANIM_OFF);
+}
+
+static void spin_width(int32_t w)
+{
+    const int32_t s = k.size;
+    w = LV_CLAMP(4, w & ~1, s);
+    lv_obj_set_width(k.body, w);
+    lv_obj_set_x(k.body, BODY_X + (s - w) / 2);
+    lv_obj_set_width(k.halo, w + 24);
+    lv_obj_set_x(k.halo, BODY_X - 12 + (s - w) / 2);
+    /* the face stays in the middle of the narrower body (cut at its edges, as seen from the
+     * side) */
+    spin_scroll_to((s - w) / 2);
+    for (int i = 0; i < 2; i++) {
+        spin_follow(k.ear_back[i], w);
+        spin_follow(k.ear_front[i], w);
+    }
+    spin_follow(k.curl, w);
+    spin_follow(k.hat, w);
+    for (int i = 0; i < WITCH_LAYERS; i++) {
+        spin_follow(k.witch[i], w);
+    }
+}
+
+static void spin_star_cb(void *obj, int32_t v)
+{
+    (void)obj;
+    const int32_t s = k.size, cx = BODY_X + s / 2, cy = BODY_Y + s / 2;
+    const int32_t r = s * 62 / 100 + s * 6 / 10 * v / 1000; /* from just outside the body */
+    for (int i = 0; i < SPIN_STARS; i++) {
+        lv_obj_t *o = k.spin_star[i];
+        if (!o) {
+            continue;
+        }
+        const int16_t a = (int16_t)(i * 360 / SPIN_STARS + 20);
+        const int32_t x = cx + r * lv_trigo_cos(a) / LV_TRIGO_SIN_MAX;
+        const int32_t y = cy + r * 85 / 100 * lv_trigo_sin(a) / LV_TRIGO_SIN_MAX;
+        lv_obj_set_pos(o, x - lv_obj_get_width(o) / 2, y - lv_obj_get_height(o) / 2);
+        lv_obj_set_style_image_opa(o, (lv_opa_t)(255 - 255 * v / 1000), 0);
+    }
+}
+
+static void spin_parts_delete(void)
+{
+    lv_anim_delete(k.spin_star, spin_star_cb);
+    for (int i = 0; i < SPIN_STARS; i++) {
+        if (k.spin_star[i]) {
+            lv_obj_delete(k.spin_star[i]);
+            k.spin_star[i] = NULL;
+        }
+    }
+}
+
+/* the new look and a burst of stars flying out */
+static void spin_swap(void)
+{
+    k.theme = k.spin_to;
+    apply_size();
+    apply_face();
+    for (int i = 0; i < SPIN_STARS; i++) {
+        lv_obj_t *o = k.spin_star[i] = lv_image_create(k.root);
+        lv_image_set_src(o, i % 2 ? &icon_star_24 : &icon_star_40);
+        lv_obj_set_style_image_recolor(o, lv_color_hex(UI_COLOR_ENERGY), 0);
+        lv_obj_set_style_image_recolor_opa(o, LV_OPA_COVER, 0);
+        lv_obj_set_clickable(o, false);
+        ui_mark_free(o, true); /* they fly out over the edges */
+    }
+    spin_star_cb(NULL, 0);
+    anim(k.spin_star, spin_star_cb, 0, 1000, SPIN_STARS_MS, 0, false, lv_anim_path_ease_out);
+}
+
+/* faster and faster up to the new look, then slower: degrees turned after ms */
+static int32_t spin_angle(int32_t ms)
+{
+    if (ms < SPIN_SWAP_MS) {
+        const int64_t u = ms; /* (ms / SWAP)^3 of 5 turns */
+        return (int32_t)(1800 * u * u * u / ((int64_t)SPIN_SWAP_MS * SPIN_SWAP_MS * SPIN_SWAP_MS));
+    }
+    const int64_t r = SPIN_MS - ms, d = SPIN_MS - SPIN_SWAP_MS; /* 2 turns, easing out */
+    return 1800 + (int32_t)(720 - 720 * r * r / (d * d));
+}
+
+static void spin_cb(void *obj, int32_t ms)
+{
+    (void)obj;
+    if (ms >= SPIN_SWAP_MS && k.theme != k.spin_to) {
+        spin_swap();
+    }
+    const int32_t c = LV_ABS(lv_trigo_cos((int16_t)(spin_angle(ms) % 360)));
+    spin_width(k.size * LV_MAX(60, c * 1000 / LV_TRIGO_SIN_MAX) / 1000);
+}
+
+static void spin_stop(void)
+{
+    if (!k.transforming) {
+        return;
+    }
+    lv_anim_delete(&k.transforming, spin_cb);
+    spin_parts_delete();
+    k.transforming = false;
+    k.reacting = false;
+    k.theme = k.spin_to;
+    for (int i = 0; i < WITCH_LAYERS; i++) {
+        lv_obj_set_style_translate_x(k.witch[i], 0, 0);
+    }
+    set_tx(k.body, 0); /* ears, curl and hat back in place */
+    apply_size();
+    spin_scroll_to(0);
+    apply_face();
+}
+
+static void spin_done(lv_anim_t *a)
+{
+    (void)a;
+    spin_stop();
+    ui_kuboli_react(UI_REACT_GREET); /* shows off its new look */
+}
+
+void ui_kuboli_transform(pet_theme_t from)
+{
+    if (!k.initialized || k.gift || k.ringing || k.transforming || from >= PET_THEME_COUNT ||
+        from == k.theme) {
+        ui_kuboli_react(UI_REACT_GREET);
+        return;
+    }
+    lv_timer_pause(k.react_end);
+    k.spin_to = k.theme;
+    k.theme = from; /* the old look first */
+    k.transforming = true;
+    k.reacting = true; /* no blinking or idle glances meanwhile */
+    lv_anim_delete(k.body, set_tx);
+    lv_anim_delete(k.body, set_ty);
+    set_tx(k.body, 0);
+    set_ty(k.body, 0);
+    apply_size();
+    apply_face();
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, &k.transforming);
+    lv_anim_set_exec_cb(&a, spin_cb);
+    lv_anim_set_values(&a, 0, SPIN_MS);
+    lv_anim_set_duration(&a, SPIN_MS);
+    lv_anim_set_path_cb(&a, lv_anim_path_linear);
+    lv_anim_set_completed_cb(&a, spin_done);
+    lv_anim_start(&a);
+}
+
+bool ui_kuboli_transforming(void)
+{
+    return k.transforming;
+}
+
 /* the rest between two rings (user, 2026-11-06: not ringing all the time): the clock stands still,
  * the waves and notes fade to a faint echo */
 static void ring_still(void)
@@ -2541,6 +2721,7 @@ void ui_kuboli_set_ringing(bool on)
     if (!k.initialized || on == k.ringing) {
         return;
     }
+    spin_stop(); /* the alarm comes first */
     k.ringing = on;
     k.bursting = false;
     lv_timer_pause(k.ring_rest);
@@ -2597,6 +2778,7 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .glint = {shown(k.glint[0]), shown(k.glint[1])},
         .cheek = {shown(k.cheek[0]), shown(k.cheek[1])},
         .ringing = k.ringing,
+        .transforming = k.transforming,
         .teeth_dirt = k.teeth_dirt,
         .buddy = {shown(k.bat[0]), shown(k.bat[1])},
         .costume = shown(k.witch[0]) ? k.costume : UI_COSTUME_NONE,
@@ -2609,6 +2791,9 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
     };
     for (int i = 0; i < 2; i++) { /* round and pointy ears sit behind, floppy ones in front */
         p->ear[i] = shown(k.ear_back[i]) ? k.ear_back[i] : shown(k.ear_front[i]);
+    }
+    for (int i = 0; i < SPIN_STARS; i++) {
+        p->spin_stars += shown(k.spin_star[i]) != NULL;
     }
     p->costume_area = (lv_area_t){INT32_MAX, INT32_MAX, INT32_MIN, INT32_MIN};
     for (int i = 0; i < WITCH_LAYERS; i++) {
@@ -2625,6 +2810,10 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
 
 void ui_kuboli_set_theme(pet_theme_t t)
 {
+    if (k.initialized && k.transforming && t < PET_THEME_COUNT) {
+        k.spin_to = t; /* worn from the fastest moment of the turn on */
+        return;
+    }
     if (!k.initialized || t >= PET_THEME_COUNT || t == k.theme) {
         return;
     }
@@ -2820,7 +3009,7 @@ static void greet(void)
 
 bool ui_kuboli_animating(void)
 {
-    return k.reacting || k.unwrapping || lv_anim_get(k.body, set_tip) != NULL ||
+    return k.reacting || k.transforming || k.unwrapping || lv_anim_get(k.body, set_tip) != NULL ||
            lv_anim_get(k.body, set_squash) != NULL;
 }
 

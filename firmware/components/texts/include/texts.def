@@ -45,8 +45,10 @@ TXT(TXT_UPDATE_SWITCH_FAILED, "Umschalten fehlgeschlagen: %s%s",
     "Switching failed: %s%s")
 
 /* children's menu: themes (ui_kids.c) */
-TXT(TXT_THEME_PRICE, "Dafür brauchst du %d Sterne.",
-    "You need %d stars for that.")
+TXT(TXT_THEME_MISSING, "Noch %d Sterne sammeln",
+    "Collect %d more stars")
+TXT(TXT_THEME_MISSING_ONE, "Noch 1 Stern sammeln",
+    "Collect 1 more star")
 TXT(TXT_THEME_NEW_TOMORROW, "Neu! Anziehen geht morgen.",
     "New! You can wear it tomorrow.")
 TXT(TXT_THEME_TOMORROW, "Erst morgen wieder!",

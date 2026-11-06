@@ -39,6 +39,11 @@ void ui_kuboli_react(ui_react_t r);
 void ui_kuboli_set_ringing(bool on);
 /* one ring: it hops and the hammer swings for a moment, then it rests until the next one */
 void ui_kuboli_ring_burst(void);
+/* A new look was put on (user, 2026-11-06): Kuboli, still in the old one (`from`), turns like a
+ * coin, faster and faster, wears the new one from the fastest moment with a burst of stars, slows
+ * down and shows it off. Without a change only the greeting. */
+void ui_kuboli_transform(pet_theme_t from);
+bool ui_kuboli_transforming(void);
 bool ui_kuboli_ringing(void);
 /* The variant of the next greeting (0 right wave, 1 left wave, 2 cheer, 3 jump with hearts,
  * 4 somersault); -1 = random again. Used by simulator scenes and for the hatching wave. */
@@ -134,6 +139,8 @@ typedef struct {
      * the laughing face's extra glint in each eye and the rosy cheeks */
     lv_obj_t *bell[2], *hammer, *foot[2], *wave[2], *note[2], *glint[2], *cheek[2];
     bool ringing;
+    bool transforming;      /* turning into a new look (user, 2026-11-06) */
+    uint8_t spin_stars;     /* the stars of its burst, shown */
     uint8_t teeth_dirt;     /* 255 dirty .. 0 clean */
     lv_area_t costume_area; /* all layers of the costume's hat together */
     ui_costume_t costume;   /* the one shown */

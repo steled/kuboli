@@ -131,8 +131,8 @@ Ideen und geplante Erweiterungen: [docs/backlog.md](docs/backlog.md).
 | Englische Variante | 5 | 6 % |
 | **Summe** | **81** | |
 
-- **Bei jeder Änderung getestet:** 190 Simulator-Tests, jeder auf Deutsch und noch einmal auf Englisch, prüfen jedes Bild auf Abgeschnittenes, Überlappungen und die runden Ecken; der Spielstand übersteht einen Stromausfall bei jedem einzelnen Byte; das Einlesen des Spielstands wird gefuzzt.
-- **131 Texte** in zwei Sprachen, und etwa ein Tag mit einer Akkuladung (gemessen).
+- **Bei jeder Änderung getestet:** 192 Simulator-Tests, jeder auf Deutsch und noch einmal auf Englisch, prüfen jedes Bild auf Abgeschnittenes, Überlappungen und die runden Ecken; der Spielstand übersteht einen Stromausfall bei jedem einzelnen Byte; das Einlesen des Spielstands wird gefuzzt.
+- **132 Texte** in zwei Sprachen, und etwa ein Tag mit einer Akkuladung (gemessen).
 
 ## Was im Gerät steckt
 Diese Liste entsteht aus der Prüfung der fertigen Firmware. Passt sie nicht mehr zum Gerät, bricht der Build ab.

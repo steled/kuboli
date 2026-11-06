@@ -14,7 +14,7 @@ As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 ## Next
 1. **Idle current** (only on device 2, user): 20–30 mA while dark, target ~5 mA; one consumer switched off per night, compared in mV/h (the battery percentage jumps between ~3.79 and ~3.67 V). A full charge lasts about one day today (measured on device 1, 2026-11-04).
 2. **Next release for device 1** (v0.14.0: language choice, text table, 16 KB layer chunks), when it is at the PC anyway; afterwards `tools/verify-release.sh` from a fresh clone if `firmware/build` holds a newer state.
-3. **Look preview in the children's menu** (the user's idea, mockup V1 approved): a tap on a locked look shows Kuboli in it with a buy button; after buying, Kuboli turns like a coin, faster and faster, and changes its look with a burst of stars (mockup in progress).
+3. **Admin page only in the developer build** (proposed 2026-11-06, waiting for the user's okay): its buttons (+1 star, +1 day, +1 hour) are cheats a child could reach without a PIN; on device 1 it is not needed (version on the device page, battery and crash note over USB).
 4. Ideas waiting for approval or a mockup: [backlog.md](backlog.md) (the visible timer alarm is done, 2026-11-06).
 5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), voice commands ([issue #25](https://github.com/steled/kuboli/issues/25), phase 13, after 1.0). Dropped (user, 2026-11-06): carnival costume, browser demo, Rust.
 

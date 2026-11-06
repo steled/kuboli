@@ -13,12 +13,25 @@
 #define CLOSE_AFTER_MS 1200 /* a new look: the menu closes by itself and Kuboli wears it */
 #define STAR_COLOR UI_COLOR_ENERGY
 #define LOCK_OPA 165 /* the dark picture of a locked theme (user: visible before unlocking) */
+#define TRY_SIZE 130 /* the body in the look preview */
+#define TRY_Y                                                                                      \
+    81 /* the preview's top (it has room for ears above the body): the body from y 120             \
+        */
+#define BUY_W 160
+#define BUY_H 58
+#define BUY_Y 268
+#define BUY_COLOR 0x3FBF6A
 
 static struct {
     ui_kids_t k;
     lv_obj_t *panel, *count, *hint, *tile[PET_THEME_COUNT], *lock[PET_THEME_COUNT];
     lv_timer_t *close_timer;
+    /* the look preview (user, 2026-11-06, mockup V1): Kuboli in a locked look and a buy button */
+    lv_obj_t *try_box, *buy, *buy_star, *buy_price;
+    int trying; /* the look shown, -1: the tiles */
 } m;
+
+static void try_end(void);
 
 static void sound(ui_sound_t s)
 {
@@ -83,32 +96,25 @@ static void close_cb(lv_timer_t *t)
 static void close_btn_cb(lv_event_t *e)
 {
     (void)e;
+    if (m.trying >= 0 && !m.close_timer) { /* from the preview back to all looks */
+        try_end();
+        hint("", UI_COLOR_MUTED);
+        return;
+    }
     ui_kids_close();
 }
 
-static void tile_cb(lv_event_t *e)
+static void show_tiles(bool on)
 {
-    if (m.close_timer) {
-        return; /* closing already */
+    for (int t = 0; t < PET_THEME_COUNT; t++) {
+        lv_obj_set_hidden(m.tile[t], !on);
     }
-    const pet_theme_t t = (pet_theme_t)(uintptr_t)lv_event_get_user_data(e);
+}
+
+/* puts on look t (unlocked: just bought), or says why not today */
+static void choose(pet_theme_t t, bool unlocked)
+{
     pet_state_t *s = m.k.pet;
-    bool unlocked = false;
-    if (!pet_theme_unlocked(s, t)) {
-        if (pet_unlock_theme(s, t) != PET_RESULT_OK) {
-            lv_label_set_text_fmt(m.hint, txt(TXT_THEME_PRICE), pet_theme_price(t));
-            lv_obj_set_style_text_color(m.hint, lv_color_hex(UI_COLOR_MUTED), 0);
-            shake(m.tile[t]);
-            shake(lv_obj_get_parent(m.count));
-            sound(UI_SOUND_NO);
-            return;
-        }
-        unlocked = true; /* the stars are spent (user: the counter goes down by the price) */
-        update();
-        if (m.k.changed) {
-            m.k.changed();
-        }
-    }
     if (t == s->theme) {
         ui_kids_close(); /* already wearing it */
         return;
@@ -132,6 +138,97 @@ static void tile_cb(lv_event_t *e)
     hint(txt(TXT_THEME_CHOSEN), STAR_COLOR);
     m.close_timer = lv_timer_create(close_cb, CLOSE_AFTER_MS, NULL);
     lv_timer_set_repeat_count(m.close_timer, 1);
+}
+
+static void try_end(void)
+{
+    if (m.try_box) {
+        lv_obj_delete(m.try_box);
+        m.try_box = m.buy = m.buy_star = m.buy_price = NULL;
+    }
+    m.trying = -1;
+    show_tiles(true);
+}
+
+static void buy_cb(lv_event_t *e)
+{
+    (void)e;
+    if (m.close_timer || m.trying < 0) {
+        return;
+    }
+    const pet_theme_t t = (pet_theme_t)m.trying;
+    if (pet_unlock_theme(m.k.pet, t) != PET_RESULT_OK) {
+        shake(m.buy); /* the missing stars are written below it */
+        shake(lv_obj_get_parent(m.count));
+        sound(UI_SOUND_NO);
+        return;
+    }
+    try_end(); /* the stars are spent (user: the counter goes down by the price) */
+    update();
+    if (m.k.changed) {
+        m.k.changed();
+    }
+    choose(t, true);
+}
+
+/* the preview of a locked look: Kuboli wearing it, the price on a buy button (green when the
+ * stars suffice, else grey with the stars still missing below it) */
+static void try_look(pet_theme_t t)
+{
+    const pet_state_t *s = m.k.pet;
+    const int price = pet_theme_price(t);
+    const bool enough = (int)s->stars >= price;
+    m.trying = t;
+    show_tiles(false);
+    m.try_box = lv_obj_create(m.panel);
+    lv_obj_remove_style_all(m.try_box);
+    lv_obj_set_scrollable(m.try_box, false);
+    lv_obj_set_clickable(m.try_box, false);
+    lv_obj_set_size(m.try_box, LV_PCT(100), BUY_Y + BUY_H);
+    lv_obj_t *pic = ui_kuboli_preview(m.try_box, t, pet_stage(s), TRY_SIZE);
+    lv_obj_align(pic, LV_ALIGN_TOP_MID, 0, TRY_Y);
+    m.buy = lv_button_create(m.try_box);
+    lv_obj_remove_style_all(m.buy);
+    lv_obj_set_size(m.buy, BUY_W, BUY_H);
+    lv_obj_align(m.buy, LV_ALIGN_TOP_MID, 0, BUY_Y);
+    lv_obj_set_style_radius(m.buy, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(m.buy, lv_color_hex(enough ? BUY_COLOR : UI_COLOR_LINE), 0);
+    lv_obj_set_style_bg_opa(m.buy, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(m.buy, lv_color_hex(UI_COLOR_PANEL), LV_STATE_PRESSED);
+    lv_obj_add_event_cb(m.buy, buy_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_set_flex_flow(m.buy, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(m.buy, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_column(m.buy, 8, 0);
+    m.buy_star = lv_image_create(m.buy);
+    lv_image_set_src(m.buy_star, &icon_star_24);
+    lv_obj_set_style_image_recolor(m.buy_star, lv_color_hex(enough ? 0xFFFFFF : UI_COLOR_MUTED), 0);
+    lv_obj_set_style_image_recolor_opa(m.buy_star, LV_OPA_COVER, 0);
+    m.buy_price = lv_label_create(m.buy);
+    lv_obj_set_style_text_font(m.buy_price, &kuboli_font_24, 0);
+    lv_obj_set_style_text_color(m.buy_price, lv_color_hex(enough ? 0xFFFFFF : UI_COLOR_MUTED), 0);
+    lv_label_set_text_fmt(m.buy_price, "%d", price);
+    const int missing = price - (int)s->stars;
+    if (enough) {
+        hint("", UI_COLOR_MUTED);
+    } else if (missing == 1) {
+        hint(txt(TXT_THEME_MISSING_ONE), UI_COLOR_MUTED);
+    } else {
+        lv_label_set_text_fmt(m.hint, txt(TXT_THEME_MISSING), missing);
+        lv_obj_set_style_text_color(m.hint, lv_color_hex(UI_COLOR_MUTED), 0);
+    }
+}
+
+static void tile_cb(lv_event_t *e)
+{
+    if (m.close_timer || m.trying >= 0) {
+        return; /* closing already, or the preview is shown */
+    }
+    const pet_theme_t t = (pet_theme_t)(uintptr_t)lv_event_get_user_data(e);
+    if (!pet_theme_unlocked(m.k.pet, t)) {
+        try_look(t); /* not bought at the first tap (user, 2026-11-06) */
+        return;
+    }
+    choose(t, false);
 }
 
 static lv_obj_t *star_count(lv_obj_t *parent, const lv_image_dsc_t *icon, int32_t gap)
@@ -160,6 +257,7 @@ void ui_kids_open(const ui_kids_t *k)
         return;
     }
     m.k = *k;
+    m.trying = -1;
     m.panel = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(m.panel);
     lv_obj_set_scrollable(m.panel, false);
@@ -242,7 +340,19 @@ void ui_kids_close(void)
     }
     lv_obj_delete(m.panel);
     m.panel = NULL;
+    m.try_box = m.buy = m.buy_star = m.buy_price = NULL;
+    m.trying = -1;
     if (m.k.closed) {
         m.k.closed();
     }
+}
+
+int ui_kids_debug_trying(void)
+{
+    return m.panel ? m.trying : -1;
+}
+
+lv_obj_t *ui_kids_debug_buy(void)
+{
+    return m.buy;
 }
