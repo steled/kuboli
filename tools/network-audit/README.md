@@ -1,6 +1,6 @@
 # Radio test: "Does Kuboli phone home?"
 
-Phase 11, item 3. The offline firmware must send **no** radio at all: no Wi-Fi frames (not even probe requests) and no Bluetooth advertising. The network gate proves on the binary that no radio code is compiled in ([ADR 0007](../../docs/adr/0007-kein-netzwerk.md)). This test proves it on the running device.
+Phase 11, item 3. The offline firmware must send **no** radio at all: no Wi-Fi frames (not even probe requests) and no Bluetooth advertising. The network gate proves on the binary that no radio code is compiled in ([ADR 0007](../../docs/adr/0007-no-network.md)). This test proves it on the running device.
 
 **State:** not done yet (see [security-report.md](../../docs/security-report.md), B6). The Wi-Fi card in the development laptop (Intel Wi-Fi 6E AX211) has no monitor mode under Windows, but does under Linux with `iwlwifi`. The way: boot the laptop from a Linux live USB stick (e.g. Ubuntu), install `iw` and `tcpdump`, run the script.
 

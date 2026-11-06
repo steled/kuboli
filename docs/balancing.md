@@ -1,6 +1,6 @@
 # Balancing: week simulation
 
-Generated with `make -C tests sim SCENARIO=<normal|forgotten|weekend_off|late_breakfast>` (source `tools/pet_sim/pet_sim.c`, core and values per [ADR 0015](adr/0015-spielkern-modell.md)). `./tests/build/pet_sim <scenario> --csv` gives the course in 15-minute steps. Tables regenerated on 2026-11-06 (now with the star column; the numbers are unchanged since 2026-10-22).
+Generated with `make -C tests sim SCENARIO=<normal|forgotten|weekend_off|late_breakfast>` (source `tools/pet_sim/pet_sim.c`, core and values per [ADR 0015](adr/0015-game-core-model.md)). `./tests/build/pet_sim <scenario> --csv` gives the course in 15-minute steps. Tables regenerated on 2026-11-06 (now with the star column; the numbers are unchanged since 2026-10-22).
 
 Assumptions of the simulation:
 - Local time CEST (UTC+2), night rest 19:30–07:00, the week from Monday 2026-10-19. Kuboli hatched the Sunday evening before.

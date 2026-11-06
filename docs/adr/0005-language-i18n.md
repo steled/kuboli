@@ -33,7 +33,7 @@ Until then the texts were spread over the code (~200 in `ui/*.c`, plus update me
 ## Amendment 2026-11-05 (3): choosing the language in the parents' menu
 - **Where (user, variant A, "DE and EN are enough"):** page "Gerät"/"Device", a row "Sprache"/"Language" with the buttons "DE" and "EN" below "Update …"; the chosen one in colour, the other grey. So that it also fits with an update waiting for tonight, the PIN hint on that page is now in the small font on one line (user: fine).
 - **Effect:** at once, and saved at once like the PIN. The menu is built again in the new language and opens on the device page again; changes not yet saved on the first two pages (clock, night rest, volume) are lost then.
-- **Saved** in byte 121 of the save game, reserved until then ([ADR 0018](0018-spielstand-format.md)): old saves (0 there) start in German; an unknown value counts as German instead of rejecting the save, so a later third language never costs a game after going back to an older firmware. Older firmware ignores the byte.
+- **Saved** in byte 121 of the save game, reserved until then ([ADR 0018](0018-save-game-format.md)): old saves (0 there) start in German; an unknown value counts as German instead of rejecting the save, so a later third language never costs a game after going back to an older firmware. Older firmware ignores the byte.
 - **Tests:** `tests/test_save.c` (round trip, old saves German, unknown value German; counter-checks fail it), simulator `test_language.c` (switching there and back, menu in English, Kuboli speaks English, saved; the same language again saves nothing; start with English saved). Checked on device 2 (user).
 
 ## Amendment 2026-11-06: English layout in the CI, repository language

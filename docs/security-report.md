@@ -23,7 +23,7 @@ The gate runs in the firmware build and stops it on a finding. It checks the bui
 - **No radio, no network:** no symbols of Wi-Fi, Bluetooth/BLE, lwIP and TCP/IP, HTTP, MQTT, TLS.
 - **No radio part:** no code for the PHY, RF calibration or coexistence in flash or RAM. Without it the chip cannot transmit. The entry points into the chip ROM (type `A` in the linker script) exist in every ESP32-S3; they only run if code from the firmware calls them.
 - **No foreign addresses:** no URLs, host names or IP addresses in the flashed data. Exceptions only with a reason in `tools/network-gate-allowlist.txt` (documentation links in ESP-IDF error messages, log names of `esp_lcd`).
-- **Microphone locked** ([ADR 0024](adr/0024-mikrofon-sperre.md)): Kconfig off, reading I²S blocked at link time, the real read function not linked, no ES7210 driver.
+- **Microphone locked** ([ADR 0024](adr/0024-microphone-lock.md)): Kconfig off, reading I²S blocked at link time, the real read function not linked, no ES7210 driver.
 - **Components:** the list of all compiled-in packages comes from the SBOM (`build/kuboli.spdx`, SPDX, `esp-idf-sbom` 1.4.0), in the release artefacts.
 
 The tests build small host ELFs with each violation on its own. Counter-check on the real firmware: without the link-time lock the gate fails.
@@ -72,15 +72,15 @@ For the decision, not done:
 - **Decision (user, 2026-10-29): not done.**
 
 ### 7. Child safety
-- **Microphone:** locked and proven on every build ([ADR 0024](adr/0024-mikrofon-sperre.md)).
+- **Microphone:** locked and proven on every build ([ADR 0024](adr/0024-microphone-lock.md)).
 - **No personal data:** no name, no recordings, no photos. Stored are Kuboli's state, the settings, the PIN and the star diary (when Kuboli was sad); everything stays on the device.
-- **Volume:** all sounds at most −12 dBFS, volume capped ([ADR 0014](adr/0014-audio-codec-treiber.md)).
+- **Volume:** all sounds at most −12 dBFS, volume capped ([ADR 0014](adr/0014-audio-codec-driver.md)).
 - **Battery:** charging only to 4.1 V. Battery safety notes are in the [README](../README.md) and the [hand-over checklist](handover.md).
 
 ## Findings
 | # | Finding | Severity | State |
 |---|---|---|---|
-| B1 | Microphone off in the source only: the ELF contained the I²S read path (through `esp_codec_dev`) | medium | ✔ fixed: three locks, checked by the gate ([ADR 0024](adr/0024-mikrofon-sperre.md)) |
+| B1 | Microphone off in the source only: the ELF contained the I²S read path (through `esp_codec_dev`) | medium | ✔ fixed: three locks, checked by the gate ([ADR 0024](adr/0024-microphone-lock.md)) |
 | B2 | The network gate reported OK when `objcopy` could not read the ELF (the URL search silently did nothing) | medium | ✔ fixed, with tests |
 | B3 | Stack protection off | low | ✔ fixed (strong) |
 | B4 | Developer USB commands in the release (`CHARGE 0` switches charging off until a restart, `ALDO1 0` the sound, `RAILS 0`, `SLEEPUSB`, `MEASURE`, `DEEP`) | low (needs a cable and a PC) | ✔ fixed (user, 2026-10-29): only in the developer build (`tools/build.sh --dev`, its own folder `build-dev`, Kconfig `KUBOLI_DEV_COMMANDS`); the gate checks that the normal build contains no measuring code. On the board: `CHARGE 0` is refused, `STATE` works. `LOG CLEAR` (2026-11-05) is developer-only too |

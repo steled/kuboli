@@ -3,11 +3,11 @@
 Kuboli is built in phases. Each phase ends with a short report (what was done, the acceptance criteria with proof, open points and risks, unverified assumptions, flash and RAM, decisions for the maintainer, a proposal for the next phase), and the next phase only starts after the maintainer's approval. This replaces the original project brief of 2026-10-09; its decisions are in the ADRs, its working rules in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Goals
-- **Offline first:** the pet works entirely without a network. Wi-Fi and Bluetooth are not compiled in, not just switched off ([ADR 0007](adr/0007-kein-netzwerk.md)).
-- **Time from the RTC:** needs develop while the device is off; on power-up the time passed is calculated with a cap and fairly. Only UTC is stored ([ADR 0015](adr/0015-spielkern-modell.md)).
-- **Interaction:** touch, motion, keys, sound; the microphone stays locked until phase 13 ([ADR 0024](adr/0024-mikrofon-sperre.md)).
-- **Robust:** the save game survives a power cut, an empty battery, firmware updates and damaged data ([ADR 0018](adr/0018-spielstand-format.md)).
-- **Child-friendly:** no advertising, no purchases, no data collection, a pleasant brightness, a night mode, a gentle difficulty ([ADR 0003](adr/0003-haertegrad-sanft.md), [ADR 0004](adr/0004-zielgruppe-kinder.md)).
+- **Offline first:** the pet works entirely without a network. Wi-Fi and Bluetooth are not compiled in, not just switched off ([ADR 0007](adr/0007-no-network.md)).
+- **Time from the RTC:** needs develop while the device is off; on power-up the time passed is calculated with a cap and fairly. Only UTC is stored ([ADR 0015](adr/0015-game-core-model.md)).
+- **Interaction:** touch, motion, keys, sound; the microphone stays locked until phase 13 ([ADR 0024](adr/0024-microphone-lock.md)).
+- **Robust:** the save game survives a power cut, an empty battery, firmware updates and damaged data ([ADR 0018](adr/0018-save-game-format.md)).
+- **Child-friendly:** no advertising, no purchases, no data collection, a pleasant brightness, a night mode, a gentle difficulty ([ADR 0003](adr/0003-gentle-difficulty.md), [ADR 0004](adr/0004-audience-children.md)).
 
 ## Phases
 | Phase | Content | State |
@@ -17,12 +17,12 @@ Kuboli is built in phases. Each phase ends with a short report (what was done, t
 | 2 | Reproducible toolchain and CI | ✅ [toolchain.md](toolchain.md) |
 | 3 | Back up the factory firmware, network baseline, check hardware facts | ✅ [flash-restore.md](flash-restore.md), [factory-firmware.md](factory-firmware.md), [hardware.md](hardware.md) |
 | 4 | Hardware bring-up (board HAL, diagnosis screen) | ✅ |
-| 5 | Game core `pet_core` | ✅ [ADR 0015](adr/0015-spielkern-modell.md), [balancing.md](balancing.md) |
-| 6 | UI, graphics, animation, PC simulator | ✅ [ADR 0016](adr/0016-ui-architektur.md) |
-| 7 | Persistence and robustness | ✅ [ADR 0018](adr/0018-spielstand-format.md) |
+| 5 | Game core `pet_core` | ✅ [ADR 0015](adr/0015-game-core-model.md), [balancing.md](balancing.md) |
+| 6 | UI, graphics, animation, PC simulator | ✅ [ADR 0016](adr/0016-ui-architecture.md) |
+| 7 | Persistence and robustness | ✅ [ADR 0018](adr/0018-save-game-format.md) |
 | 8 | Power | 🔄 [issue #26](https://github.com/steled/kuboli/issues/26), [power.md](power.md) |
 | 9 | Sound | 🔄 [issue #27](https://github.com/steled/kuboli/issues/27) (deferred by the user) |
-| 10 | Optional network functions | ❌ dropped for now ([ADR 0007](adr/0007-kein-netzwerk.md)) |
+| 10 | Optional network functions | ❌ dropped for now ([ADR 0007](adr/0007-no-network.md)) |
 | 11 | Security and privacy review | ✅ [security-report.md](security-report.md), [threat-model.md](threat-model.md) (B6, the radio test on the device, deferred) |
 | 12 | Release 1.0, documentation, case | ⏳ [issue #28](https://github.com/steled/kuboli/issues/28) |
 | 13 | Local voice commands (after 1.0, separate approval) | ⏳ [issue #25](https://github.com/steled/kuboli/issues/25) |
@@ -34,10 +34,10 @@ Light and deep sleep, screen off, waking by touch, key, motion or RTC alarm; bat
 **Done when:** the measured values are in [power.md](power.md) and the runtime targets agreed with the maintainer are met or consciously revised. State: everything implemented; a charge lasts about one day, the target was 3 days, so the idle current (20–30 mA, target ~5 mA) has to come down ([backlog.md](backlog.md)).
 
 ### Phase 9 – Sound ([#27](https://github.com/steled/kuboli/issues/27))
-Short sounds made by ourselves (e.g. synthetic or clean CC0 recordings), volume steps including mute, silent at night. No continuous tone, the level capped for children (at most −12 dBFS, [ADR 0014](adr/0014-audio-codec-treiber.md)). State: a local branch `sounds`, deferred by the user.
+Short sounds made by ourselves (e.g. synthetic or clean CC0 recordings), volume steps including mute, silent at night. No continuous tone, the level capped for children (at most −12 dBFS, [ADR 0014](adr/0014-audio-codec-driver.md)). State: a local branch `sounds`, deferred by the user.
 
 ### Phase 12 – Release 1.0, documentation, case ([#28](https://github.com/steled/kuboli/issues/28))
-- Versioning by SemVer, CHANGELOG, release through the CI with checksums (done, [ADR 0022](adr/0022-versionen-releases.md)).
+- Versioning by SemVer, CHANGELOG, release through the CI with checksums (done, [ADR 0022](adr/0022-versions-releases.md)).
 - A flashing guide for laypeople, including restoring the factory firmware.
 - A child-friendly **user guide** (one page, with pictures).
 - Optional: a simple 3D-printable case (parametric, e.g. OpenSCAD) with openings for USB-C, keys, speaker and battery. The board currently sits in Waveshare's case.

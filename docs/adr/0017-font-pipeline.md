@@ -27,4 +27,4 @@ Option 1:
 - Real umlauts in all texts. The built-in Montserrat 24 is switched off; Montserrat 14 stays as LVGL's default font.
 - Flash: app 875,520 → 911,072 B (+35 KB) compared with the built-in ASCII Montserrat 24 (measured 2026-10-18). The built-in Montserrat 14 stays linked as LVGL's default font (about 10 KB).
 - A new dependency for the pipeline: Docker with the Node image (network only when first fetching the image and the npm packages).
-- More sizes or characters: change `SIZES` or `RANGE` in `tools/assets/build_fonts.sh` and generate again. English needs no further characters (Latin-1 covers it, [ADR 0005](0005-sprache-i18n.md)).
+- More sizes or characters: change `SIZES` or `RANGE` in `tools/assets/build_fonts.sh` and generate again. English needs no further characters (Latin-1 covers it, [ADR 0005](0005-language-i18n.md)).

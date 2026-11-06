@@ -5,7 +5,7 @@ Status: accepted (2026-10-29)
 ## Context
 - Phase 11 requires: the microphone stays off in the release until phase 13 is done and reviewed, "provable by Kconfig and binary audit" (the original project brief, phase 11, item 7; [roadmap.md](../roadmap.md)).
 - The two microphones are analogue, on the ES7210 (I²C 0x40). Their data would only reach the ESP32-S3 through I²S DIN (GPIO 10) ([hardware.md](../hardware.md)). The ES7210 hangs on ALDO1, which also supplies playback; so its supply cannot be switched off.
-- Until then `board_audio` only set up the I²S transmit channel ([ADR 0014](0014-audio-codec-treiber.md)). That was a statement about the source code.
+- Until then `board_audio` only set up the I²S transmit channel ([ADR 0014](0014-audio-codec-driver.md)). That was a statement about the source code.
 - **Finding (2026-10-29):** the finished ELF still contained `i2s_channel_read` and `es8311_set_mic_gain`. `esp_codec_dev`'s I²S data interface refers to the read path, even if we only play. A plain symbol check would have said "microphone not provably off".
 
 ## Decision

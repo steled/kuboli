@@ -3,7 +3,7 @@
 Status: accepted (2026-10-17; frame and numbers confirmed by the user)
 
 ## Context
-Phase 5 requires a platform-independent, deterministic state model with needs, life stages, moods and events. Time is passed in from outside, in UTC. Frame: a gentle difficulty with at most 8 h of offline decay ([ADR 0003](0003-haertegrad-sanft.md)), children from 5 ([ADR 0004](0004-zielgruppe-kinder.md)), interactions per the project prompt (feeding, playing, stroking, shaking, later "good night"/"good morning") and the user's idea that strong shaking confuses Kuboli briefly.
+Phase 5 requires a platform-independent, deterministic state model with needs, life stages, moods and events. Time is passed in from outside, in UTC. Frame: a gentle difficulty with at most 8 h of offline decay ([ADR 0003](0003-gentle-difficulty.md)), children from 5 ([ADR 0004](0004-audience-children.md)), interactions per the project prompt (feeding, playing, stroking, shaking, later "good night"/"good morning") and the user's idea that strong shaking confuses Kuboli briefly.
 
 Decided by the user on 2026-10-17:
 - **Care 3–4 times a day.** A need falls from full to "needs something" in about 4–6 h.
@@ -80,7 +80,7 @@ An integer model with steps of a minute:
 
 **Lunchtime hunger at the weekend** (user, 2026-10-22): on Saturday and Sunday between 10:30 and 12:00 (local time) a line falls from 100 % to 50 % satiety; awake and above it, satiety falls by up to 30 %/h more (`lunch_*` in `pet_balance.c`) until it reaches the line. So a late breakfast still makes Kuboli hungry at lunchtime, an early one changes nothing. Tests: `test_lunch_hunger`.
 
-**Nap** (user, 2026-10-21): if Kuboli sleeps by day (moon button or from exhaustion), it refuses feeding, washing, brushing teeth and playing (`PET_RESULT_NAPPING`, also `pet_wash()`), instead of waking from them. Only "good morning" (moon button) wakes it; stroking stays allowed and does not wake it. The UI shows "Shhh, I'm sleeping." with the moon, without a head shake and without a sound. Since 2026-11-04 the night light by day also puts Kuboli to sleep; switching it off by hand wakes it ([ADR 0016](0016-ui-architektur.md), CHANGELOG).
+**Nap** (user, 2026-10-21): if Kuboli sleeps by day (moon button or from exhaustion), it refuses feeding, washing, brushing teeth and playing (`PET_RESULT_NAPPING`, also `pet_wash()`), instead of waking from them. Only "good morning" (moon button) wakes it; stroking stays allowed and does not wake it. The UI shows "Shhh, I'm sleeping." with the moon, without a head shake and without a sound. Since 2026-11-04 the night light by day also puts Kuboli to sleep; switching it off by hand wakes it ([ADR 0016](0016-ui-architecture.md), CHANGELOG).
 
 **Comfort bonus** (user's wish, 2026-10-17): attention (feeding, playing, washing, stroking) for a sad Kuboli gives fun +20 % extra, at most once in 2 h. "Sad" refers to the needs, even if Kuboli is asleep at the moment.
 

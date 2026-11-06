@@ -10,9 +10,9 @@ Status: way B implemented (2026-11-01): installing from the TF card in the paren
 - Occasion: the first device goes to a child soon. After that new firmware only reaches the device through the parents.
 
 Frame:
-- **No radio:** no Wi-Fi and no Bluetooth ([ADR 0007](0007-kein-netzwerk.md)), so no update over the network.
-- **No secure boot** ([ADR 0008](0008-kein-secure-boot.md)). Whoever holds the device can flash over USB anyway. A signature would protect against nothing more here; a check value against broken files is enough.
-- **Save game:** it is in its own partition `save` at 0x410000 ([ADR 0009](0009-persistenz-eigene-partition.md), [ADR 0018](0018-spielstand-format.md)).
+- **No radio:** no Wi-Fi and no Bluetooth ([ADR 0007](0007-no-network.md)), so no update over the network.
+- **No secure boot** ([ADR 0008](0008-no-secure-boot.md)). Whoever holds the device can flash over USB anyway. A signature would protect against nothing more here; a check value against broken files is enough.
+- **Save game:** it is in its own partition `save` at 0x410000 ([ADR 0009](0009-persistence-own-partition.md), [ADR 0018](0018-save-game-format.md)).
   - Flashing over USB (`write-flash @flash_args`) only writes the bootloader, the partition table and the app, and leaves `save` alone. Checked on the board (ADR 0009, amendment).
   - New fields are appended; older save games keep loading.
 - **Time:** the clock (PCF85063) keeps running on the battery. Kuboli recalculates the decay since the last save from `last_utc` at the start. So a restart costs Kuboli no time.
