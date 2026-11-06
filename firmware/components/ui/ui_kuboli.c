@@ -22,6 +22,9 @@
 #define BOB_MS 1400
 #define BOB_SLEEP_MS 2400
 #define REACT_MS 1200
+#define RING_BURST_MS                                                                              \
+    2000 /* the alarm clock moves this long after each ring (user, 2026-11-06)                     \
+          */
 #define HEARTS 3
 #define HEART_RISE_PX 80
 #define HEART_MS 900
@@ -186,7 +189,8 @@ static struct {
     /* the alarm clock (user, 2026-11-06, mockup A3): two bells on the head, a hammer between
      * them, little feet, sound waves and notes beside it, an extra glint in each eye */
     lv_obj_t *bell[2], *hammer, *ham_stick, *foot[2], *wave[2], *note[2], *glint[2];
-    bool ringing;
+    bool ringing, bursting; /* bursting: moving for RING_BURST_MS after each ring, then a rest */
+    lv_timer_t *ring_rest;
     int16_t ham_dx, ham_dy; /* the hammer's swing, on top of the body's own movement */
     int16_t ham_amp;        /* px: from the middle to touching a bell */
     /* growing up (user, 2026-10-21): a three-tier birthday cake beside Kuboli */
@@ -220,6 +224,8 @@ static void greet(void);
 static void arm_up(int side);
 static void show(lv_obj_t *o, bool on);
 static void ring_motion(void);
+static void ring_still(void);
+static void ring_rest_cb(lv_timer_t *t);
 
 /* the baby curl sits behind the body and moves with it */
 static void set_ty(void *obj, int32_t v)
@@ -606,7 +612,11 @@ static void apply_face(void)
         layout_eyes(EYES_OPEN);
         layout_mouth(MOUTH_LAUGH);
         lv_obj_set_hidden(k.bubble, true);
-        ring_motion();
+        if (k.bursting) {
+            ring_motion();
+        } else {
+            ring_still();
+        }
         return;
     }
     if (k.upside && m != PET_MOOD_SLEEPING) { /* "whoa, upside down!" */
@@ -1354,6 +1364,8 @@ lv_obj_t *ui_kuboli_create(lv_obj_t *parent)
     k.blink = lv_timer_create(blink_cb, 3000, NULL);
     k.react_end = lv_timer_create(react_end_cb, REACT_MS, NULL);
     lv_timer_pause(k.react_end);
+    k.ring_rest = lv_timer_create(ring_rest_cb, RING_BURST_MS, NULL);
+    lv_timer_pause(k.ring_rest);
     k.glide = lv_timer_create(glide_cb, 16, NULL);
     lv_timer_pause(k.glide);
 
@@ -2455,6 +2467,8 @@ static void ring_opa(void *obj, int32_t v)
  * and notes pulse */
 static void ring_motion(void)
 {
+    lv_anim_delete(k.root, set_ty); /* the hop instead of the idle bob */
+    set_ty(k.root, 0);
     lv_anim_delete(k.body, set_ty);
     lv_anim_delete(k.body, set_tx);
     lv_anim_delete(k.hammer, hammer_swing);
@@ -2480,12 +2494,56 @@ static void ring_motion(void)
     }
 }
 
+/* the rest between two rings (user, 2026-11-06: not ringing all the time): the clock stands still,
+ * the waves and notes fade to a faint echo */
+static void ring_still(void)
+{
+    lv_anim_delete(k.root, set_ty); /* no idle bob either: it really rests */
+    set_ty(k.root, 0);
+    lv_anim_delete(k.body, set_ty);
+    lv_anim_delete(k.body, set_tx);
+    if (k.hammer) {
+        lv_anim_delete(k.hammer, hammer_swing);
+    }
+    k.ham_dx = k.ham_dy = 0;
+    set_tx(k.body, 0);
+    set_ty(k.body, 0);
+    for (int i = 0; i < 2 && k.wave[i]; i++) {
+        lv_anim_delete(k.wave[i], ring_opa);
+        lv_anim_delete(k.note[i], ring_opa);
+        lv_obj_set_style_opa(k.wave[i], LV_OPA_30, 0);
+        lv_obj_set_style_opa(k.note[i], LV_OPA_30, 0);
+    }
+}
+
+static void ring_rest_cb(lv_timer_t *t)
+{
+    lv_timer_pause(t);
+    k.bursting = false;
+    if (k.ringing && !k.gift) {
+        ring_still();
+    }
+}
+
+void ui_kuboli_ring_burst(void)
+{
+    if (!k.initialized || !k.ringing) {
+        return;
+    }
+    k.bursting = true;
+    lv_timer_reset(k.ring_rest);
+    lv_timer_resume(k.ring_rest);
+    apply_face();
+}
+
 void ui_kuboli_set_ringing(bool on)
 {
     if (!k.initialized || on == k.ringing) {
         return;
     }
     k.ringing = on;
+    k.bursting = false;
+    lv_timer_pause(k.ring_rest);
     lv_timer_pause(k.react_end);
     k.reacting = false;
     if (on) {

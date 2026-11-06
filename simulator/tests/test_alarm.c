@@ -173,6 +173,48 @@ SIM_TEST(alarm_rhythm)
     expect_clock("after 7 minutes");
 }
 
+/* does Kuboli move (hop or hammer) during these ms? (always lets them all pass) */
+static bool moving(uint32_t ms)
+{
+    bool moved = false;
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    lv_area_t a, b;
+    lv_obj_get_coords(p.body, &a);
+    lv_obj_get_coords(p.hammer, &b);
+    for (uint32_t t = 0; t < ms; t += 50) {
+        run_for(50);
+        lv_area_t a2, b2;
+        lv_obj_get_coords(p.body, &a2);
+        lv_obj_get_coords(p.hammer, &b2);
+        moved |= a2.y1 != a.y1 || b2.x1 != b.x1;
+    }
+    return moved;
+}
+
+/* it rings in bursts with a short rest between them (user, 2026-11-06, on the device): moving
+ * for 2 s after each ring, then still; after 5 minutes the same, only silent */
+SIM_TEST(alarm_pauses_between_rings)
+{
+    pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
+    set_pet(&s);
+    ring_now();
+    EXPECT(moving(1000), "no movement right after the ring");
+    run_for(1300); /* the burst is over (2 s), the next ring at 5 s */
+    EXPECT(!moving(1200), "no rest between the rings");
+    expect_clock("resting");
+    run_for(1000); /* past the next ring */
+    EXPECT(moving(1000), "no movement after the next ring");
+    run_for(300000); /* silent after 5 minutes, still in bursts */
+    bool rested = false, moved = false;
+    for (int i = 0; i < 25; i++) {
+        const bool m = moving(400);
+        rested |= !m;
+        moved |= m;
+    }
+    EXPECT(moved && rested, "silent: not in bursts (moved %d, rested %d)", moved, rested);
+}
+
 /* tapping Kuboli switches it off; then everything is as before the alarm */
 SIM_TEST(alarm_off_restores)
 {

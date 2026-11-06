@@ -37,6 +37,8 @@ void ui_kuboli_react(ui_react_t r);
  * in its look's darker colour (bells, hammer, feet, waves, notes) and hops until switched off;
  * reactions wait meanwhile. */
 void ui_kuboli_set_ringing(bool on);
+/* one ring: it hops and the hammer swings for a moment, then it rests until the next one */
+void ui_kuboli_ring_burst(void);
 bool ui_kuboli_ringing(void);
 /* The variant of the next greeting (0 right wave, 1 left wave, 2 cheer, 3 jump with hearts,
  * 4 somersault); -1 = random again. Used by simulator scenes and for the hatching wave. */

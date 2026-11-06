@@ -1419,6 +1419,7 @@ static void ring(void)
     if (u.p.play_sound && alarm_due(u.alarm_rings) < ALARM_QUIET_MS) {
         u.p.play_sound(u.p.ctx, UI_SOUND_ALARM); /* parents set it: also during night rest */
     }
+    ui_kuboli_ring_burst(); /* also when silent: then only visibly */
     u.alarm_rings++;
 }
 
@@ -1429,9 +1430,9 @@ static void alarm_start(void)
     u.alarm_rings = 0;
     ui_games_close(); /* the time is up: also for a game (ADR 0020) */
     ui_kids_close();  /* the children's menu too: it covered Kuboli, which could not be tapped */
+    ui_kuboli_set_ringing(true);
     ring();
     controls_show(false); /* the clock's feet in full view; the first tap switches it off */
-    ui_kuboli_set_ringing(true);
     say_icon(txt(TXT_TIME_UP), &icon_alarm_64, UI_COLOR_ENERGY, 0, false);
     if (u.speech_timer) { /* the note stays until the alarm is switched off (user) */
         lv_timer_delete(u.speech_timer);
