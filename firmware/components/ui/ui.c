@@ -1570,6 +1570,15 @@ static void nl_tick(int64_t now)
         return;
     }
     const bool critical = u.batt_known && !u.battery.usb && u.battery.pct <= BATT_CRITICAL_PCT;
+    if (critical) {
+        /* the warning first: it switches the screen on and ends the night light; going dark
+         * here and on again for it in the same tick showed a grey picture on the board
+         * (monkey test, 2026-11-06) */
+        battery_critical(now);
+    }
+    if (!u.nl_level) {
+        return;
+    }
     if ((!pet_is_night(&u.cfg, now) && !u.nl_forced && !u.nl_day) || critical) {
         nl_off(critical ? "nightlight off (battery)" : "nightlight off (morning)", true);
         return;
