@@ -1,52 +1,52 @@
-# ADR 0013: Display- und Touch-Treiber: Einzelkomponenten statt Waveshare-BSP
+# ADR 0013: Display and touch drivers: single components instead of the Waveshare BSP
 
-Status: akzeptiert (2026-10-16)
+Status: accepted (2026-10-16), amended 2026-11-01 and 2026-11-05
 
-## Kontext
-Für Display (CO5300, QSPI, 480 × 480) und Touch (CST9220, I²C 0x5A) braucht Phase 4 Treiber und eine Anbindung an LVGL 9.5 ([ADR 0012](0012-lvgl-v9.md)). Die bisherigen Board-Treiber (I²C, AXP2101, Tasten, RTC, IMU) sind eigene, schlanke Implementierungen nach Datenblatt in `components/board/`.
+## Context
+For the display (CO5300, QSPI, 480 × 480) and touch (CST9220, I²C 0x5A), phase 4 needs drivers and an integration with LVGL 9.5 ([ADR 0012](0012-lvgl-v9.md)). The other board drivers so far (I²C, AXP2101, keys, RTC, IMU) are our own slim implementations after the datasheets in `components/board/`.
 
-Geprüft am 2026-10-16 (Pakete aus der ESP Component Registry heruntergeladen, Lizenzdateien gelesen):
+Checked on 2026-10-16 (packages downloaded from the ESP Component Registry, licence files read):
 
-| Komponente | Herkunft | Version | Lizenz |
+| Component | Origin | Version | Licence |
 |---|---|---|---|
-| `waveshare/esp32_s3_touch_amoled_2_16` (BSP) | Waveshare | 2.0.1 (04.07.2026) | Apache-2.0 |
-| `espressif/esp_lcd_co5300` | Espressif, esp-iot-solution | 2.2.0 (10.09.2026) | Apache-2.0 |
-| `waveshare/esp_lcd_touch_cst9217` | Waveshare | 2.0.0 (18.06.2026) | Apache-2.0 |
-| `espressif/esp_lcd_touch` | Espressif, esp-bsp | 1.2.1 (10.12.2025) | Apache-2.0 |
-| `espressif/esp_lvgl_port` | Espressif, esp-bsp | 2.9.0 (07.08.2026); 2.7.2 (25.02.2026) | Apache-2.0 |
+| `waveshare/esp32_s3_touch_amoled_2_16` (BSP) | Waveshare | 2.0.1 (2026-07-04) | Apache-2.0 |
+| `espressif/esp_lcd_co5300` | Espressif, esp-iot-solution | 2.2.0 (2026-09-10) | Apache-2.0 |
+| `waveshare/esp_lcd_touch_cst9217` | Waveshare | 2.0.0 (2026-06-18) | Apache-2.0 |
+| `espressif/esp_lcd_touch` | Espressif, esp-bsp | 1.2.1 (2025-12-10) | Apache-2.0 |
+| `espressif/esp_lvgl_port` | Espressif, esp-bsp | 2.9.0 (2026-08-07); 2.7.2 (2026-02-25) | Apache-2.0 |
 | `lvgl/lvgl` | LVGL | 9.5.0 | MIT |
 
-Die BSP bringt außerdem `espressif/esp_lvgl_adapter ~0.6` (Version 0.x, seit Juni 2026), `esp_codec_dev`, SPIFFS/FAT und LEDC mit. Sie initialisiert den I²C-Bus selbst, was mit unserem `board_i2c` kollidiert. Das Panel-spezifische Wissen steckt in einer Init-Sequenz aus 15 Befehlen (`lcd_init_cmds` in `esp32_s3_touch_amoled_2_16.c`) und in den Touch-Flags (`swap_xy = 1`, `mirror_y = 1`).
+The BSP also brings `espressif/esp_lvgl_adapter ~0.6` (version 0.x, since June 2026), `esp_codec_dev`, SPIFFS/FAT and LEDC. It initialises the I²C bus itself, which collides with our `board_i2c`. The panel-specific knowledge is in an init sequence of 15 commands (`lcd_init_cmds` in `esp32_s3_touch_amoled_2_16.c`) and in the touch flags (`swap_xy = 1`, `mirror_y = 1`).
 
-## Optionen
-1. **Komplette Waveshare-BSP.** Am schnellsten lauffähig. Nachteile: viele Abhängigkeiten, darunter eine junge 0.x-Komponente; doppelte Bus- und Geräteverwaltung neben `board`; Code, den wir nicht brauchen, auch im Kinderprodukt.
-2. **Einzelkomponenten plus eigene dünne Schicht.** `esp_lcd_co5300` (Espressif) und `esp_lcd_touch_cst9217` (Waveshare) als gepinnte Treiber, `esp_lvgl_port` für die Anbindung an LVGL. Die Init-Sequenz und die Touch-Ausrichtung werden mit Quellen- und Lizenzhinweis übernommen; `board_display`/`board_touch` nutzen unseren gemeinsamen I²C-Bus.
-3. **Alles selbst schreiben** (QSPI-Panel-Treiber, Touch-Protokoll). Volle Kontrolle, aber hoher Aufwand. Für den CST9220 gibt es kein öffentliches Datenblatt (siehe [hardware.md](../hardware.md)), wir müssten also ohnehin Waveshares Code nachbauen.
+## Options
+1. **The complete Waveshare BSP.** Running fastest. Drawbacks: many dependencies, among them a young 0.x component; duplicate bus and device management next to `board`; code we do not need, also in the children's product.
+2. **Single components plus a thin layer of our own.** `esp_lcd_co5300` (Espressif) and `esp_lcd_touch_cst9217` (Waveshare) as pinned drivers, `esp_lvgl_port` for the LVGL integration. The init sequence and the touch orientation are taken over with a source and licence notice; `board_display`/`board_touch` use our shared I²C bus.
+3. **Write everything ourselves** (QSPI panel driver, touch protocol). Full control, but a lot of work. There is no public datasheet for the CST9220 (see [hardware.md](../hardware.md)), so we would have to rebuild Waveshare's code anyway.
 
-## Entscheidung
-**Option 2.** Gepinnt:
+## Decision
+**Option 2.** Pinned:
 - `espressif/esp_lcd_co5300` 2.2.0
-- `waveshare/esp_lcd_touch_cst9217` 2.0.0, dazu `espressif/esp_lcd_touch` 1.2.1
-- `espressif/esp_lvgl_port` 2.7.2, weil sie seit acht Monaten verfügbar ist; 2.8 und 2.9 bringen nur RGB-, MIPI- und USB-Neuerungen, die das Board nicht nutzt
-- `lvgl/lvgl` 9.5.0
+- `waveshare/esp_lcd_touch_cst9217` 2.0.0, plus `espressif/esp_lcd_touch` 1.2.1
+- `espressif/esp_lvgl_port` 2.7.2, because it has been available for eight months; 2.8 and 2.9 only bring RGB, MIPI and USB features the board does not use (later updated to 2.9.0 by Renovate)
+- `lvgl/lvgl` 9.5.0 (later 9.6.0)
 
-Alle Versionen stehen exakt (`==`) im Manifest, `dependencies.lock` wird eingecheckt.
+All versions are exact (`==`) in the manifest, `dependencies.lock` is checked in.
 
-## Konsequenzen
-- Die übernommene Init-Sequenz steht in `board_display.c` mit Herkunft (Waveshare-BSP 2.0.1, Apache-2.0) und Copyright-Hinweis. Im Repo kommt eine Datei `THIRD_PARTY_NOTICES.md` dazu, die alle eingebundenen Fremdkomponenten mit Lizenz auflistet. Apache-2.0 verlangt bei Weitergabe den Lizenztext und Hinweise auf Änderungen.
-- Die Netzwerk-Prüfung und die SBOM-Prüfung decken die neuen Komponenten automatisch mit ab.
-- Updates der IDF-Komponenten: Ob Renovate den IDF Component Manager unterstützt, ist nicht geprüft. Bis das geklärt ist, gibt es eine manuelle Prüfung pro Phase (offener Punkt in [STATUS.md](../STATUS.md)).
-- Ein späterer Wechsel auf die BSP bleibt möglich, weil `board_display`/`board_touch` eine eigene schmale Schnittstelle haben.
+## Consequences
+- The init sequence taken over is in `board_display.c` with its origin (Waveshare BSP 2.0.1, Apache-2.0) and the copyright notice. The repository gets a file `THIRD_PARTY_NOTICES.md` listing all included third-party components with their licences. Apache-2.0 requires the licence text and notices of changes when redistributing.
+- The network check and the SBOM check cover the new components automatically.
+- Updates of the IDF components: Renovate maintains them (the lock file is regenerated in the IDF container, [ADR 0011](0011-toolchain-ci.md)).
+- Switching to the BSP later stays possible, because `board_display`/`board_touch` have a narrow interface of their own.
 
-## Nachtrag 2026-11-01: LVGL zeichnet mit zwei Threads
-Der Board-Selbsttest (ADR 0019 Schritt 9, Teil 3) zeigte: Zeichnen kostet 410–740 ns je Pixel, LVGL hält die Display-Sperre 56–86 % der Zeit. Gemessen am zweiten Gerät, je drei Läufe aller Abläufe:
-- **Gewählt: `LV_OS_FREERTOS` mit zwei Zeicheneinheiten** (`LV_DRAW_SW_DRAW_UNIT_CNT=2`): LVGL zeichnet in zwei Threads, einer je Kern. Zeit je Pixel −23 bis −38 %, längstes Bild 73–86 statt 87–101 ms, Bildrate beim Umfallen 14,6 statt 11,9/s. LVGL nutzt die gewonnene Zeit für mehr Bilder, der Anteil mit gehaltener Sperre bleibt etwa gleich. Die Threads (Priorität 3, unter LVGL-Task und Eingabe) brauchen ~1,8 KB Stapel; sie bekommen 12 KB wie der LVGL-Task. Light Sleep bei dunklem Bildschirm unverändert. Alle Sperren laufen weiter über `lvgl_port_lock()`; LVGLs eigene Sperre sitzt darin. Drei unbenutzte Hilfsfunktionen aus `freertos/atomic.h` warnen in `lv_freertos.c`; nur dort abgeschaltet (`firmware/CMakeLists.txt`).
-- Verworfen: 64 KB Daten-Cache mit 64-Byte-Zeilen: allein ~8 %, zusätzlich zu den Threads nichts messbar; er kostet 32 KB internes RAM.
-- Nicht möglich: die SIMD-Routinen von esp_lvgl_port (nur für LVGL 9.1); Schatten-Cache (Kuboli hat keinen echten Schatten mehr).
-- Nicht gewählt: Zeichenpuffer als Streifen im internen RAM; man sah dann, wie Kuboli Streifen für Streifen neu gezeichnet wird (Nutzer, Phase 6).
+## Amendment 2026-11-01: LVGL draws with two threads
+The board self-test (ADR 0019 step 9, part 3) showed: drawing costs 410–740 ns per pixel, LVGL holds the display lock 56–86 % of the time. Measured on the second device, three runs of every sequence:
+- **Chosen: `LV_OS_FREERTOS` with two draw units** (`LV_DRAW_SW_DRAW_UNIT_CNT=2`): LVGL draws in two threads, one per core. Time per pixel −23 to −38 %, longest frame 73–86 instead of 87–101 ms, frame rate while falling over 14.6 instead of 11.9/s. LVGL uses the time gained for more frames, the share with the lock held stays about the same. The threads (priority 3, below the LVGL task and the input) need ~1.8 KB of stack; they get 12 KB like the LVGL task. Light sleep with a dark screen unchanged. All locking still goes through `lvgl_port_lock()`; LVGL's own lock sits inside it. Three unused helpers from `freertos/atomic.h` warn in `lv_freertos.c`; switched off only there (`firmware/CMakeLists.txt`).
+- Rejected: a 64 KB data cache with 64-byte lines: ~8 % alone, nothing measurable on top of the threads; it costs 32 KB of internal RAM.
+- Not possible: the SIMD routines of esp_lvgl_port (only for LVGL 9.1); the shadow cache (Kuboli has no real shadow any more).
+- Not chosen: draw buffers as strips in internal RAM; one could then see Kuboli redrawn strip by strip (user, phase 6).
 
-## Nachtrag 2026-11-05: Zwischenpuffer für halbtransparente Teile 16 statt 24 KB
-Gerät 1 erreichte nach einem Tag im Alltag eine Spitze von 80 der 90 KB im LVGL-Heap, der 32-Bit-Simulator in keinem seiner 182 Tests mehr als 62,5 KB. Wahrscheinliche Ursache (nicht direkt gemessen): Teile mit `style_opa` < 255 zeichnet LVGL in Stücken über einen „einfachen Layer“ (`LV_DRAW_LAYER_SIMPLE_BUF_SIZE`, Standard 24 KB) aus dem eigenen Heap; mit zwei Zeicheneinheiten können zwei solche Puffer gleichzeitig belegt sein, im Simulator (eine Einheit) nur einer. 62,5 + 24 KB ließen im schlimmsten Fall ~3,5 KB frei; reicht der Heap nicht, lässt LVGL Teile weg (das Speicher-Assert ist aus).
-- **Gewählt (Nutzer):** Puffer 16 KB (`CONFIG_LV_DRAW_LAYER_SIMPLE_BUF_SIZE=16384`, im Simulator gleich). Board-Selbsttest auf Gerät 2, zwei Läufe: Zeit je Pixel nicht schlechter (Füttern 512 → 485/344 ns, Waschen 695 → 430/278 ns, übrige ähnlich), alle Prüfungen bestanden. Simulator-Bilder unverändert.
-- **Wächter:** Der 32-Bit-Simulator prüft nach jedem Test, dass Spitze + ein zweiter Puffer + 4 KB Reserve in den Heap passen (`simulator/sim.c`, `LVGL_HEAP_SPARE`); mit 24 KB schlugen 7 Tests an (PIN-Seiten), mit 16 KB keiner.
-- Nicht gewählt: LVGL-Heap um 16 KB vergrößern (Tiefstwert internes RAM mit TF-Karte 54 → ~38 KB); zusätzlicher Heap im PSRAM (größter Umbau, Objekte dort zeichnen langsamer). `LV_DRAW_LAYER_MAX_MEMORY` begrenzen hätte die Threads beim Zeichnen gegenseitig warten lassen und muss für gedrehte Teile so groß sein wie das größte Objekt.
+## Amendment 2026-11-05: chunks for semi-transparent parts 16 instead of 24 KB
+After a day of everyday use device 1 reached a peak of 80 of 90 KB in the LVGL heap, the 32-bit simulator no more than 62.5 KB in any of its 182 tests. Probable cause (not measured directly): LVGL draws parts with `style_opa` < 255 in chunks through a "simple layer" (`LV_DRAW_LAYER_SIMPLE_BUF_SIZE`, default 24 KB) from its own heap; with two draw units two such buffers can be held at the same time, in the simulator (one unit) only one. 62.5 + 24 KB would leave ~3.5 KB free in the worst case; if the heap is not enough, LVGL leaves parts out (the memory assert is off).
+- **Chosen (user):** 16 KB chunks (`CONFIG_LV_DRAW_LAYER_SIMPLE_BUF_SIZE=16384`, the same in the simulator). Board self-test on device 2, two runs: time per pixel not worse (feeding 512 → 485/344 ns, washing 695 → 430/278 ns, the others similar), all checks passed. Simulator images unchanged.
+- **Guard:** after every test the 32-bit simulator checks that the peak + a second chunk + 4 KB reserve fit into the heap (`simulator/sim.c`, `LVGL_HEAP_SPARE`); with 24 KB 7 tests failed (the PIN pages), with 16 KB none.
+- Not chosen: enlarging the LVGL heap by 16 KB (lowest internal RAM with a TF card 54 → ~38 KB); an additional heap in PSRAM (the biggest change, objects there draw more slowly). Limiting `LV_DRAW_LAYER_MAX_MEMORY` would have made the threads wait for each other and has to be as large as the largest object for rotated parts.
