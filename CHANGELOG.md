@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- All ADRs and docs/balancing.md translated into English; `tools/pet_sim` prints English (the balancing tables were regenerated and now show the star column).
 - Translated into English: ASSETS.md, SECURITY.md, THIRD_PARTY_NOTICES.md (versions updated to the lock file), tools/network-audit/README.md, security-report.md, power.md, toolchain.md, setup-wsl.md, flash-restore.md, factory-firmware.md, threat-model.md; the hand-over checklist is now docs/handover.md (German: docs/handover.de.md, was docs/uebergabe.md), both brought up to date (language, updates from the TF card, night light by day).
 - docs/hardware.md translated into English. The board facts and measurements without Kuboli specifics now also live in their own repository, [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (private), for later projects.
 - README: "Fun facts" / "Wissenswertes" with the estimated work time by topic (`tools/worktime.py`, from the commit history, with tests) and a few numbers.
