@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Translated into English: power.md, toolchain.md, setup-wsl.md, flash-restore.md, factory-firmware.md, threat-model.md; the hand-over checklist is now docs/handover.md (German: docs/handover.de.md, was docs/uebergabe.md), both brought up to date (language, updates from the TF card, night light by day).
 - docs/hardware.md translated into English. The board facts and measurements without Kuboli specifics now also live in their own repository, [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (private), for later projects.
 - README: "Fun facts" / "Wissenswertes" with the estimated work time by topic (`tools/worktime.py`, from the commit history, with tests) and a few numbers.
 - No machine names, personal paths or device MACs in the documents any more; the devices are "device 1 (Non-Dev)" and "device 2 (Dev)". `docs/setup-wsl.md` is now `docs/setup-wsl.md`. docs/STATUS.md rewritten in English as a short hand-over, with a checklist for going public. Voice commands filed as [issue #25](https://github.com/steled/kuboli/issues/25).
@@ -119,7 +120,7 @@ Alle Änderungen nach [SemVer](https://semver.org/).
   - Fix nach dem Board-Test: Die Taste ließ Kuboli neu starten (Stapelüberlauf in der Eingabe-Aufgabe, weil sie das erste Bild selbst zeichnete). Szene und Bilder entstehen jetzt nur noch in der LVGL-Aufgabe. Der Simulator meldet ab sofort jedes Bild, das außerhalb der LVGL-Aufgabe gezeichnet wird.
   - Tests: 9 Simulator-Tests (Stufen, stehendes Bild, Ausdimmen, Pixel-Shift, Mondbahn und -phasen, Sternwechsel, andere Taste und Tag, Morgen und Akku, Speicher); der Zufallstest drückt die Taste mit.
 - Tests: Eingefrorener Beispiel-Spielstand je ausgelieferter Version (`tests/fixtures/saves/`, erzeugt mit `make -C tests fixture VERSION=…`). Jede neue Firmware muss ihn mit unveränderten Werten laden und seine Bytes beim Speichern unverändert lassen (Gegenprobe: zwei vertauschte Felder in Schreib- und Lesecode, die die bisherigen Tests nicht bemerken).
-- Doku: Checkliste zur Übergabe eines Geräts an ein Kind ([docs/uebergabe.md](docs/uebergabe.md)).
+- Doku: Checkliste zur Übergabe eines Geräts an ein Kind ([docs/handover.de.md](docs/handover.de.md)).
 - Speicheraufteilung für Updates von der TF-Karte (ADR 0021): zwei App-Fächer und ein Auswahlfach, Rückfall auf die vorige Firmware im Bootloader an; der Spielstand bleibt an seinem Platz (am Board geprüft). Neue Prüfung `tools/check-partitions.py` bei jedem Firmware-Build. NVS 16 statt 24 KB (ungenutzt).
 - Doku: Vorlage für Firmware-Updates durch Eltern ([ADR 0021](docs/adr/0021-updates.md)).
 - Spiele nach dem Board-Test (Nutzer, 2026-10-23):

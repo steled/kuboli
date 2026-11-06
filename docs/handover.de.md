@@ -1,5 +1,7 @@
 # Kuboli übergeben
 
+[English](handover.md) · **Deutsch**
+
 Eine Checkliste für die Übergabe eines Geräts an ein Kind. Den Alltag mit Kuboli beschreibt der Eltern-Teil im [Vorlesetext](read-aloud.de.md).
 
 ## Vor der Übergabe (Entwickler)
@@ -19,13 +21,14 @@ Das Eltern-Menü öffnet sich, wenn man drei Sekunden lang auf die Leiste mit de
 1. **Uhr und Datum** stellen, **Sommerzeit automatisch** anlassen (Deutschland).
 2. **Nachtruhe** an den Alltag des Kindes anpassen (Standard 19:30 bis 7:00 Uhr). In der Nachtruhe schläft Kuboli, es gibt keine Töne, und Spiele gehen nicht.
 3. **Lautstärke** einstellen.
-4. **PIN** (Seite 1, Zahnrad „Gerät“), wenn das Kind das Eltern-Menü nicht öffnen soll.
+4. **Sprache** (Seite 1, Zahnrad „Gerät“): „DE“ oder „EN“. Gilt sofort und bleibt gespeichert.
+5. **PIN** (Seite 1, Zahnrad „Gerät“), wenn das Kind das Eltern-Menü nicht öffnen soll.
    - Eine PIN wählen, die das Kind nicht errät.
    - Vergessen: Kuboli per USB an einen PC mit dem Projekt hängen und `tools/pin-reset.py` ausführen.
-5. **Neues Kuboli** (Seite 2): Damit beginnt das Kind mit einem frischen Kuboli im Geschenkpaket und packt es selbst aus. Die Einstellungen bleiben dabei erhalten. Ohne diesen Schritt übernimmt das Kind das Kuboli aus der Testphase.
+6. **Neues Kuboli** (Seite 2): Damit beginnt das Kind mit einem frischen Kuboli im Geschenkpaket und packt es selbst aus. Die Einstellungen bleiben dabei erhalten. Ohne diesen Schritt übernimmt das Kind das Kuboli aus der Testphase.
 
 ## Nachtlicht
-- Die rechte Taste oben am Gerät schaltet in der Nachtruhe Mond und Sterne ein: schwach, mittel, hell, aus. Nach 30 Minuten dunkelt es von selbst aus.
+- Die rechte Taste oben am Gerät schaltet Mond und Sterne ein, in der Nachtruhe und auch am Tag (dann schläft Kuboli dabei): schwach, mittel, hell, aus. Nach 30 Minuten dunkelt es von selbst aus.
 - Am Board testen, welche Stufe im Kinderzimmer passt.
 
 ## Dem Kind zeigen
@@ -40,4 +43,4 @@ Das Eltern-Menü öffnet sich, wenn man drei Sekunden lang auf die Leiste mit de
 ## Wenn etwas ist
 - **Uhr falsch** (nach leerem Akku): im Eltern-Menü neu stellen.
 - **Kuboli reagiert nicht:** die PWR-Taste lange drücken. Nach 4 Sekunden schaltet Kuboli aus, ein kurzer Druck startet es wieder. Der Spielstand bleibt.
-- **Updates:** Bis die Updates von der TF-Karte fertig sind, nur per USB durch die Entwickler.
+- **Updates:** Firmware-Datei (`*.BIN`) in den Hauptordner der TF-Karte legen, Karte einstecken, im Eltern-Menü unter „Gerät“ → „Update …“ wählen, dann „Jetzt“ oder „Heute Nacht“. Kuboli behält dabei seinen Spielstand ([ADR 0021](adr/0021-updates.md)).

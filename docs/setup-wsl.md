@@ -1,8 +1,8 @@
-# Einrichtung des Entwicklungslaptops (Windows 11 + WSL2)
+# Setting up a development machine (Windows 11 + WSL2)
 
-Ziel: derselbe Arbeitsstand wie auf dem Hauptrechner, Board per USB nutzbar. Die Befehle sind nicht auf einem frischen Rechner getestet; bei Abweichungen bitte die offizielle Doku der jeweiligen Tools prüfen.
+Goal: the same working state on another machine, with the board usable over USB. The commands have not been tested on a fresh machine; if something differs, check the tools' official documentation.
 
-## 1. Windows-Seite (Administrator-PowerShell)
+## 1. Windows (administrator PowerShell)
 ```
 wsl --install -d Ubuntu-24.04
 winget install --id Git.Git
@@ -10,38 +10,40 @@ winget install --id GitHub.cli
 winget install --id Microsoft.VisualStudioCode
 winget install usbipd
 ```
-Neustart, dann Ubuntu einmal starten und Benutzer anlegen. In VS Code die Erweiterung „WSL“ installieren.
+Restart, then start Ubuntu once and create a user. Install the "WSL" extension in VS Code.
 
 ## 2. Ubuntu (WSL)
-Systemd aktivieren, damit Docker als Dienst läuft: in `/etc/wsl.conf`
+Enable systemd so that Docker runs as a service: in `/etc/wsl.conf`
 ```
 [boot]
 systemd=true
 ```
-danach in PowerShell `wsl --shutdown`.
+then `wsl --shutdown` in PowerShell.
 ```
 sudo apt update && sudo apt install -y git gh pre-commit python3-pip python3-venv make gcc
 curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER      # danach wsl --shutdown, neu starten
-gh auth login                       # GitHub-Account steled
+sudo usermod -aG docker $USER      # then wsl --shutdown and start again
+gh auth login
 git config --global user.name  "steled"
 git config --global user.email "34886888+steled@users.noreply.github.com"
 ```
 
-## 3. Repo klonen (im WSL-Dateisystem, nicht auf NTFS)
+## 3. Clone the repository (in the WSL file system, not on NTFS)
 ```
-mkdir -p ~/repositories/github && cd ~/repositories/github
+mkdir -p ~/repos && cd ~/repos
 git clone https://github.com/steled/kuboli.git
-cd kuboli && pre-commit install   # pre-commit- und commit-msg-Hook (ADR 0022)
-tools/build.sh        # erster lokaler Build, sollte grün sein
+cd kuboli && pre-commit install   # pre-commit and commit-msg hooks (ADR 0022)
+tools/build.sh        # first local build, should be green
 make -C tests test
 ```
-Auf dem Laptop gilt damit Option B aus ADR 0010 (natives WSL-Dateisystem, deutlich schneller).
+This is option B of ADR 0010 (native WSL file system, much faster).
+
+For the simulator: `sudo apt install -y cmake ninja-build libsdl2-dev zlib1g-dev gcc-multilib libcairo2` (the same packages as the CI's simulator job).
 
 ## 4. Claude Code
-Claude Code in WSL installieren (Anleitung: https://docs.claude.com/en/docs/claude-code/setup), im Repo `claude` starten und als Erstes schreiben: „Lies CLAUDE.md und docs/STATUS.md und mach bei Phase 3 weiter.“ Frühere Sitzungen und Memory liegen lokal pro Rechner und werden nicht übertragen; die Übergabe läuft über [STATUS.md](STATUS.md).
+Install Claude Code in WSL (https://docs.claude.com/en/docs/claude-code/setup), start `claude` in the repository and first write: "Read CLAUDE.md and docs/STATUS.md and continue." Earlier sessions and memory are local to each machine and do not move along; the hand-over goes through [STATUS.md](STATUS.md).
 
-## 5. Board anschließen (Phase 3)
-Siehe [toolchain.md](toolchain.md) (usbipd). Hinweis: Das Board wechselt beim Reset in den Bootloader-Modus und meldet sich dabei mit anderer USB-ID; `usbipd attach` ggf. wiederholen (`usbipd attach --wsl --auto-attach --busid <BUSID>` hilft). Für das reine Flash-Backup ist alternativ `esptool` direkt unter Windows (`pip install esptool`) robuster als der Umweg über WSL.
+## 5. Connecting the board
+See [toolchain.md](toolchain.md) (usbipd). Note: on a reset the board may switch to bootloader mode and show up with another USB ID; repeat `usbipd attach` if needed (`usbipd attach --wsl --auto-attach --busid <BUSID>` helps). For a plain flash backup, `esptool` directly on Windows (`pip install esptool`) is more robust than the way through WSL.
 
-**Serielle Aufzeichnung** für Board-Tests (ohne Reset, mit UTC-Zeitstempeln): `~/.venvs/esptool/bin/python tools/serial-log.py /dev/ttyACM0 log.txt [Sekunden]`.
+**Serial recording** for board tests (no reset, with UTC time stamps): `~/.venvs/esptool/bin/python tools/serial-log.py /dev/ttyACM0 log.txt [seconds]`.

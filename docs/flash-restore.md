@@ -1,43 +1,43 @@
-# Werks-Firmware sichern und wiederherstellen
+# Backing up and restoring the factory firmware
 
-Gilt für das Waveshare ESP32-S3-Touch-AMOLED-2.16 (16 MB Flash). Das Image ist urheberrechtlich geschützt (Waveshare) und liegt **nie** im Repo.
+Applies to the Waveshare ESP32-S3-Touch-AMOLED-2.16 (16 MB flash). The image is copyrighted (Waveshare) and is **never** in the repository.
 
-## Referenz
-- Image: `factory-flash-1.bin`, 16.777.216 Bytes, gesichert am 2026-10-16
+## Reference
+- Image: `factory-flash-1.bin`, 16,777,216 bytes, backed up on 2026-10-16
 - SHA-256: `0f1dafad34e60825d421c546d8d0b111fa5807206073ff1ddb959aff4cee6b8b`
-- Ablage: außerhalb des Repos auf dem Entwicklungsrechner, plus eine Kopie an zweitem Ort
-- Werkzeug: `esptool` v5.4.0 in einem venv außerhalb des Repos
-- Chip-Zustand beim Sichern: Secure Boot und Flash-Verschlüsselung aus, Key-Blöcke leer (`esptool get-security-info`). Nur unter dieser Voraussetzung gilt die Anleitung unten.
+- Storage: outside the repository on the development machine, plus a copy in a second place
+- Tool: `esptool` v5.4.0 in a venv outside the repository
+- Chip state when backed up: secure boot and flash encryption off, key blocks empty (`esptool get-security-info`). The steps below only apply under this condition.
 
-Ersatzquelle, falls die eigene Sicherung verloren geht: Waveshares Recovery-Image (siehe [factory-firmware.md](factory-firmware.md)). Es ist bis auf NVS und otadata identisch, bootet aber in die `factory`-App statt in xiaozhi.
+A fallback if our own backup is lost: Waveshare's recovery image (see [factory-firmware.md](factory-firmware.md)). It is identical except for NVS and otadata, but boots into the `factory` app instead of xiaozhi.
 
-## Vorbereitung
+## Preparation
 ```
 python3 -m venv ~/.venvs/esptool
 ~/.venvs/esptool/bin/pip install esptool==5.4.0
 ```
-Board per usbipd in WSL einbinden (siehe [toolchain.md](toolchain.md)), Port meist `/dev/ttyACM0`.
+Attach the board to WSL with usbipd (see [toolchain.md](toolchain.md)); the port is usually `/dev/ttyACM0`.
 
-## Sichern (nur lesend)
+## Backup (read only)
 ```
 ~/.venvs/esptool/bin/esptool --port /dev/ttyACM0 read-flash 0 ALL factory-flash-1.bin
 ~/.venvs/esptool/bin/esptool --port /dev/ttyACM0 read-flash 0 ALL factory-flash-2.bin
-sha256sum factory-flash-*.bin    # beide Werte müssen gleich sein
+sha256sum factory-flash-*.bin    # both values must be equal
 ```
-Dauer je Lesevorgang etwa 2 Minuten.
+Each read takes about 2 minutes.
 
-## Wiederherstellen (überschreibt den gesamten Flash)
+## Restore (overwrites the whole flash)
 ```
-sha256sum factory-flash-1.bin    # muss dem Referenzwert entsprechen
+sha256sum factory-flash-1.bin    # must match the reference value
 ~/.venvs/esptool/bin/esptool --port /dev/ttyACM0 write-flash \
     --flash-mode keep --flash-freq keep --flash-size keep 0 factory-flash-1.bin
 ```
-`keep` verhindert, dass esptool den Bootloader-Header des Images verändert. esptool prüft nach dem Schreiben selbst den Hash („Hash of data verified.“), Dauer etwa 80 Sekunden. Zusätzlich gegenprüfen:
+`keep` stops esptool from changing the image's bootloader header. esptool checks the hash itself after writing ("Hash of data verified."), about 80 seconds. Check again:
 ```
 ~/.venvs/esptool/bin/esptool --port /dev/ttyACM0 read-flash 0 ALL verify.bin
 cmp verify.bin factory-flash-1.bin
 ```
-Reagiert das Board nicht: BOOT halten, RESET drücken, BOOT loslassen (Bootloader-Modus), ggf. `usbipd attach` wiederholen.
+If the board does not respond: hold BOOT, press RESET, release BOOT (bootloader mode), and repeat `usbipd attach` if needed.
 
-## Getestet
-2026-10-16: Image zurückgeschrieben, Hash von esptool bestätigt, erneut ausgelesen, Byte für Byte identisch mit der Sicherung. Board startet danach wie gewohnt.
+## Tested
+2026-10-16: image written back, hash confirmed by esptool, read again, byte for byte identical to the backup. The board starts as usual afterwards.

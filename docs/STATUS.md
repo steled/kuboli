@@ -14,7 +14,7 @@ As of 2026-11-06. Purpose: a new Claude Code session reads [CLAUDE.md](../CLAUDE
 ## Next
 1. **Idle current** (only on device 2, user): 20–30 mA while dark, target ~5 mA; one consumer switched off per night, compared in mV/h (the battery percentage jumps between ~3.79 and ~3.67 V). A full charge lasts about one day today (measured on device 1, 2026-11-04).
 2. **Next release for device 1** (v0.14.0: language choice, text table, 16 KB layer chunks), when it is at the PC anyway; afterwards `tools/verify-release.sh` from a fresh clone if `firmware/build` holds a newer state.
-3. **Translate the remaining German documents** (user: soon, in any case before going public). Done: README (English first, German in README.de.md), read-aloud text, ADR 0005, this file, hardware.md, power.md. Board findings also go into [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (private).
+3. **Translate the remaining German documents** (user: soon, in any case before going public). Done: README (English first, German in README.de.md), read-aloud text, ADR 0005, this file, hardware.md, power.md, toolchain.md, setup-wsl.md, flash-restore.md, factory-firmware.md, threat-model.md, the hand-over checklist (handover.md, German in handover.de.md). Board findings also go into [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (private).
 4. Ideas waiting for approval or a mockup: [backlog.md](backlog.md) (e.g. a louder, visible timer alarm).
 5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), carnival costume, browser demo, voice commands ([issue #25](https://github.com/steled/kuboli/issues/25), phase 13, after 1.0).
 

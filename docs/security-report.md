@@ -75,7 +75,7 @@ Zur Entscheidung, nicht umgesetzt:
 - **Mikrofon:** gesperrt und bei jedem Build nachgewiesen ([ADR 0024](adr/0024-mikrofon-sperre.md)).
 - **Keine personenbezogenen Daten:** kein Name, keine Aufnahmen, keine Fotos. Gespeichert werden Kubolis Zustand, Einstellungen, PIN und das Stern-Tagebuch (wann Kuboli traurig war); alles bleibt auf dem Gerät.
 - **Lautstärke:** Pegel aller Klänge höchstens −12 dBFS, Lautstärke nach oben begrenzt ([ADR 0014](adr/0014-audio-codec-treiber.md)).
-- **Akku:** Laden nur bis 4,1 V. Hinweise zur Akkusicherheit stehen in [README](../README.md) und [Übergabe-Checkliste](uebergabe.md).
+- **Akku:** Laden nur bis 4,1 V. Hinweise zur Akkusicherheit stehen in [README](../README.md) und [Übergabe-Checkliste](handover.md).
 
 ## Befunde
 | # | Befund | Schwere | Stand |

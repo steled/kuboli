@@ -63,7 +63,7 @@ Kuboli ist ein virtuelles Haustier für das Waveshare ESP32-S3-Touch-AMOLED-2.16
   - „Neues Kuboli“.
 - **Update von der TF-Karte:** Firmware-Datei auf die Karte legen, im Eltern-Menü auswählen, dann „Jetzt“ oder „Heute Nacht“ wählen. Kuboli behält dabei alles, was es erlebt hat. Startet die neue Firmware nicht, kehrt das Gerät von selbst zur alten zurück ([ADR 0021](docs/adr/0021-updates.md)).
 - **Akku:** Spielstand und Einstellungen überstehen Ausschalten und leeren Akku. Kuboli sagt, wann es geladen werden möchte (mit den verbleibenden Prozent) und wann es voll ist; beim Laden zeigt oben eine Batterie den Füllstand.
-- **Zum Weitergeben:** ein [Vorlesetext](docs/read-aloud.de.md) ([englisch](docs/read-aloud.md)), mit dem Eltern Kuboli ihren Kindern vorstellen, und eine [Checkliste für die Übergabe](docs/uebergabe.md).
+- **Zum Weitergeben:** ein [Vorlesetext](docs/read-aloud.de.md) ([englisch](docs/read-aloud.md)), mit dem Eltern Kuboli ihren Kindern vorstellen, und eine [Checkliste für die Übergabe](docs/handover.de.md) ([englisch](docs/handover.md)).
 
 ## Hardware
 [Waveshare ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16): ESP32-S3 mit 8 MB PSRAM und 16 MB Flash, 480 × 480 AMOLED mit Touch, Lagesensor, Uhr, Lautsprecher, LiPo-Akku mit Ladechip. Details und Quellen: [docs/hardware.md](docs/hardware.md).
