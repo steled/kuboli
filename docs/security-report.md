@@ -1,6 +1,6 @@
 # Security and privacy report
 
-Phase 11 ([PROJEKT-PROMPT.md](PROJEKT-PROMPT.md)). Threats and interfaces: [threat-model.md](threat-model.md).
+Phase 11 ([roadmap.md](roadmap.md)). Threats and interfaces: [threat-model.md](threat-model.md).
 
 ## State
 - **Date:** 2026-10-29, closed 2026-11-03

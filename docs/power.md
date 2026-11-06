@@ -1,6 +1,6 @@
 # Power: targets and measurements (phase 8)
 
-As of 2026-11-06. This is the phase's definition-of-done file ([PROJEKT-PROMPT.md](PROJEKT-PROMPT.md)). The board-generic numbers are also in [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes).
+As of 2026-11-06. This is the phase's definition-of-done file ([roadmap.md](roadmap.md)). The board-generic numbers are also in [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes).
 
 ## Battery
 LiPo 3.7 V, 1000 mAh according to the label, MX1.25 connector ([hardware.md](hardware.md)). With a charge limit of about 80 % (battery care, backlog) roughly 800 mAh are usable, without a limit roughly 950 mAh.

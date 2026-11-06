@@ -1,6 +1,6 @@
 # Project status and hand-over
 
-As of 2026-11-06. Purpose: a new Claude Code session reads [CLAUDE.md](../CLAUDE.md), this file and [PROJEKT-PROMPT.md](PROJEKT-PROMPT.md) first. Details of every change are in the [CHANGELOG](../CHANGELOG.md), decisions in [docs/adr/](adr/), ideas and plans in [backlog.md](backlog.md).
+As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.local.md` (loaded automatically, not in the repository), this file, [roadmap.md](roadmap.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) first. Details of every change are in the [CHANGELOG](../CHANGELOG.md), decisions in [docs/adr/](adr/), ideas and plans in [backlog.md](backlog.md).
 
 ## Devices
 - **Device 1 (Non-Dev)**, the child's: release **v0.13.0** since 2026-11-04 (normal build, save game kept). Only release builds go here (`tools/release.sh`, [ADR 0022](adr/0022-versionen-releases.md)). Its clock was set on 2026-11-03 and was exact to the second after 24 h.
@@ -14,14 +14,15 @@ As of 2026-11-06. Purpose: a new Claude Code session reads [CLAUDE.md](../CLAUDE
 ## Next
 1. **Idle current** (only on device 2, user): 20–30 mA while dark, target ~5 mA; one consumer switched off per night, compared in mV/h (the battery percentage jumps between ~3.79 and ~3.67 V). A full charge lasts about one day today (measured on device 1, 2026-11-04).
 2. **Next release for device 1** (v0.14.0: language choice, text table, 16 KB layer chunks), when it is at the PC anyway; afterwards `tools/verify-release.sh` from a fresh clone if `firmware/build` holds a newer state.
-3. **Translate the remaining German documents** (user: soon, in any case before going public). Done: README (English first, German in README.de.md), read-aloud text and hand-over checklist (both also in German), all ADRs, this file, hardware.md, power.md, balancing.md (with `tools/pet_sim` output), toolchain, setup, restore, factory firmware, threat model, security report, ASSETS, SECURITY, THIRD_PARTY_NOTICES, the radio test. Left: backlog.md, CHANGELOG.md, and the user's own PROJEKT-PROMPT.md and CLAUDE.md (ask first). Board findings also go into [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (private).
+3. **Translate the remaining German documents** (user: soon, in any case before going public). Done: README (English first, German in README.de.md), read-aloud text and hand-over checklist (both also in German), all ADRs, this file, hardware.md, power.md, balancing.md (with `tools/pet_sim` output), toolchain, setup, restore, factory firmware, threat model, security report, ASSETS, SECURITY, THIRD_PARTY_NOTICES, the radio test. Left: backlog.md, CHANGELOG.md, (PROJEKT-PROMPT.md was replaced by [roadmap.md](roadmap.md) and issues #26–#28, CLAUDE.md by [CONTRIBUTING.md](../CONTRIBUTING.md) plus a local CLAUDE.local.md). Board findings also go into [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (private).
 4. Ideas waiting for approval or a mockup: [backlog.md](backlog.md) (e.g. a louder, visible timer alarm).
 5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), carnival costume, browser demo, voice commands ([issue #25](https://github.com/steled/kuboli/issues/25), phase 13, after 1.0).
 
 ## Before the repository goes public
 - [ ] All documents in English (German only as `*.de.md` alternatives).
 - [ ] Review and refine issue #25 with the user.
-- [ ] Remove the `IDEAS.md` hook (`.claude/settings.json`, `tools/claude-hooks/`; user, [backlog.md](backlog.md) #17).
+- [ ] Remove `docs/PROJEKT-PROMPT.md` and `CLAUDE.md` from the git history too (user, 2026-11-06), in the same history rewrite as the machine specifics.
+- [x] Remove the `IDEAS.md` hook and CLAUDE.md from the repository (2026-11-06: now local, `CLAUDE.local.md` and `.claude/settings.local.json`, both git-ignored).
 - [ ] No machine names, personal paths or device MACs in the files (cleaned 2026-11-06; the git history still contains them, rewriting it would need the user's consent).
 - [ ] Check private vulnerability reporting ([SECURITY.md](../SECURITY.md)) and branch protection (both only effective on a public repository with GitHub Free).
 - [ ] B6, the radio test on the device, deferred ([security-report.md](security-report.md)).
@@ -34,10 +35,10 @@ As of 2026-11-06. Purpose: a new Claude Code session reads [CLAUDE.md](../CLAUDE
 - **Measurements and backups** (factory flash images, battery logs) are kept outside the repository; the factory images are Waveshare's copyright. Restore: [flash-restore.md](flash-restore.md).
 
 ## Constraints and knowledge
-- No irreversible actions without consent (CLAUDE.md), in particular no flash erase before a backup.
+- No irreversible actions without consent ([CONTRIBUTING.md](../CONTRIBUTING.md) rule 2), in particular no flash erase before a backup.
 - Code MIT, assets CC BY 4.0. Commits as `steled <34886888+steled@users.noreply.github.com>` with the `Co-Authored-By` trailer.
 - CI: [ci.yml](../.github/workflows/ci.yml) with change filters; Renovate instead of Dependabot (secret `RENOVATE_TOKEN`). The repository is private on GitHub Free.
-- The ideas source `IDEAS.md` is local (not in the repository) and read regularly (CLAUDE.md rule 10).
+- The ideas source `IDEAS.md` is local (not in the repository) and read regularly; a local hook shows it (`.claude/settings.local.json`, not in the repository).
 - A Raspberry Pi is available as an access point for a traffic test (phase 11, B6).
 - Open hardware points ([hardware.md](hardware.md)): fuel gauge jumps and power-on behaviour (phase 8), CPU at 160 MHz and flash in DIO mode, LVGL buffers in PSRAM. Done: display corner radius (~78 px), battery connector (MX1.25), RTC drift (0 s in 24 h), free heap at run time (with TF card: lowest 54 KB internal, LVGL peak 80 of 90 KB, now with 16 KB layer chunks).
 - Star diary (2026-10-29): after a few days look at the reasons with the user and decide whether to relax the star rule (user: diary first, then the rule).

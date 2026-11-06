@@ -1,4 +1,4 @@
-# Pinned asset pipeline packages (CLAUDE.md rule 6); install: python3 -m venv ~/.venvs/kuboli-assets && ~/.venvs/kuboli-assets/bin/pip install -r tools/assets/requirements.txt
+# Pinned asset pipeline packages (CONTRIBUTING.md rule 6); install: python3 -m venv ~/.venvs/kuboli-assets && ~/.venvs/kuboli-assets/bin/pip install -r tools/assets/requirements.txt
 cairocffi==1.7.1
 CairoSVG==2.9.1
 cffi==2.1.1

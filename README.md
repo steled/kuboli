@@ -94,7 +94,7 @@ sim-build/kuboli_sim --scenes out    # reference images as PNG
 ```
 
 ## Status
-Built in phases ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md), German); decisions as ADRs in [docs/adr/](docs/adr/), current state in [docs/STATUS.md](docs/STATUS.md), changes in the [CHANGELOG](CHANGELOG.md).
+Built in phases ([docs/roadmap.md](docs/roadmap.md), [how to contribute](CONTRIBUTING.md)); decisions as ADRs in [docs/adr/](docs/adr/), current state in [docs/STATUS.md](docs/STATUS.md), changes in the [CHANGELOG](CHANGELOG.md).
 
 - ✅ Phases 0–7: decisions, repo, toolchain and CI, hardware, game core, user interface, save game
 - 🔄 Phase 8: power (power saving, battery notes, runtime measurement)

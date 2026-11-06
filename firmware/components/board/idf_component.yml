@@ -1,4 +1,4 @@
-## Display stack per ADR 0013, all versions pinned exactly (CLAUDE.md rule 6).
+## Display stack per ADR 0013, all versions pinned exactly (CONTRIBUTING.md rule 6).
 dependencies:
   idf: ">=5.5"
   espressif/esp_lcd_co5300: "==2.2.0"

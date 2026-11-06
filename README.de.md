@@ -105,7 +105,7 @@ Teststrategie: [ADR 0019](docs/adr/0019-teststrategie.md). Vor dem Push alle CI-
 Versionen folgen [SemVer](https://semver.org/) und ergeben sich aus den [Conventional Commits](https://www.conventionalcommits.org/): `feat` erhöht die Minor-, `fix` die Patch-Version. Ein Release entsteht bewusst, wenn Firmware auf ein Gerät geht: `tools/release.sh` setzt Version, CHANGELOG und Tag; die CI baut beim Tag das GitHub-Release ([ADR 0022](docs/adr/0022-versionen-releases.md)).
 
 ## Projektstand
-Entwickelt in Phasen ([docs/PROJEKT-PROMPT.md](docs/PROJEKT-PROMPT.md)); Entscheidungen als ADRs in [docs/adr/](docs/adr/), aktueller Stand in [docs/STATUS.md](docs/STATUS.md), Änderungen im [CHANGELOG](CHANGELOG.md).
+Entwickelt in Phasen ([docs/roadmap.md](docs/roadmap.md), englisch; [Mitarbeit](CONTRIBUTING.md)); Entscheidungen als ADRs in [docs/adr/](docs/adr/), aktueller Stand in [docs/STATUS.md](docs/STATUS.md), Änderungen im [CHANGELOG](CHANGELOG.md).
 
 - ✅ Phase 0–7: Entscheidungen, Repo, Toolchain und CI, Hardware, Spielkern, Oberfläche, Spielstand
 - 🔄 Phase 8: Energie (Stromsparen, Akku-Hinweise, Laufzeitmessung)

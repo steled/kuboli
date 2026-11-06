@@ -30,7 +30,7 @@ Parents plug Kuboli into the PC, open a web page and click "Update".
 - **Hosting:**
   - A page of our own with a button would need a public HTTPS address.
   - GitHub Pages for private repositories only comes with a paid plan according to community answers; I found no official confirmation.
-  - A public repository or page would need the user's explicit consent (CLAUDE.md rule 2).
+  - A public repository or page would need the user's explicit consent ([CONTRIBUTING.md](../../CONTRIBUTING.md) rule 2).
 - **Without a page of our own:** Espressif's general demo page (espressif.github.io/esptool-js) flashes a local file to a typed-in address. A merged file (`esptool merge-bin`) from 0x0 ends before `save` and would leave the save game alone.
   - Risk: the page has an "Erase Flash" button. It erases the save game too.
   - A mistyped address can make the device unusable until we rescue it over USB.

@@ -41,7 +41,7 @@ This is option B of ADR 0010 (native WSL file system, much faster).
 For the simulator: `sudo apt install -y cmake ninja-build libsdl2-dev zlib1g-dev gcc-multilib libcairo2` (the same packages as the CI's simulator job).
 
 ## 4. Claude Code
-Install Claude Code in WSL (https://docs.claude.com/en/docs/claude-code/setup), start `claude` in the repository and first write: "Read CLAUDE.md and docs/STATUS.md and continue." Earlier sessions and memory are local to each machine and do not move along; the hand-over goes through [STATUS.md](STATUS.md).
+Install Claude Code in WSL (https://docs.claude.com/en/docs/claude-code/setup), start `claude` in the repository and first write: "Read docs/STATUS.md and continue." Personal rules go into a local `CLAUDE.local.md` (git-ignored, loaded automatically); the shared rules are in [CONTRIBUTING.md](../CONTRIBUTING.md). Earlier sessions and memory are local to each machine and do not move along; the hand-over goes through [STATUS.md](STATUS.md).
 
 ## 5. Connecting the board
 See [toolchain.md](toolchain.md) (usbipd). Note: on a reset the board may switch to bootloader mode and show up with another USB ID; repeat `usbipd attach` if needed (`usbipd attach --wsl --auto-attach --busid <BUSID>` helps). For a plain flash backup, `esptool` directly on Windows (`pip install esptool`) is more robust than the way through WSL.

@@ -7,7 +7,7 @@ The Montserrat fonts built into LVGL contain only ASCII (0x20–0x7F) and the LV
 - Montserrat in 14 px (admin info) and 24 px (menus, speech bubble, diagnosis) as before
 - Latin-1 (ä ö ü Ä Ö Ü ß, °, ·), plus German quotation marks, the en dash, the ellipsis, €
 - the LVGL symbols as before (`LV_SYMBOL_LEFT` etc.)
-- reproducible and from a clean source (CLAUDE.md rules 6 and 8)
+- reproducible and from a clean source ([CONTRIBUTING.md](../../CONTRIBUTING.md) rules 6 and 8)
 
 ## Options
 1. **`lv_font_conv`** (the official LVGL converter, Node.js) generates C files in LVGL's format; the font is in flash, rasterised.

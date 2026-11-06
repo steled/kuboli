@@ -11,7 +11,7 @@ Status: accepted (2026-10-24)
 - Kuboli is different:
   - The firmware goes onto a device by cable or card ([ADR 0021](0021-updates.md)), not automatically onto a server.
   - Runner minutes are scarce ([ADR 0011](0011-toolchain-ci.md)); a full CI run costs about 23 minutes.
-  - Commits already follow Conventional Commits (CLAUDE.md rule 4).
+  - Commits already follow Conventional Commits ([CONTRIBUTING.md](../../CONTRIBUTING.md) rule 4).
 
 ## Decision (user, 2026-10-24)
 - **Release deliberately, when we ship,** not on every push.

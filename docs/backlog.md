@@ -78,7 +78,7 @@ Stand: 2026-10-18 (IDEAS.md zuletzt gelesen: 2026-10-18, Änderungsstand 11:34).
 
 ## Offene Frage: Urheber-Nachweis (Idee des Nutzers, 2026-10-18)
 Eine nicht dokumentierte, nur für uns auflösbare Signatur im Code, die die Urheberschaft belegt, z. B. verschlüsselt oder als unauffälliger „Pseudo-Code“, den nur wir mit einer Chiffre entschlüsseln können (Nutzer, ergänzt 2026-10-18). Vor der Umsetzung als ADR klären:
-- Ein geheimer Schlüssel darf nie ins Repo (CLAUDE.md Regel 7). Möglich wäre z. B. ein HMAC über Projektdaten mit einem Schlüssel außerhalb des Repos, oder signierte Commits/Tags und Releases.
+- Ein geheimer Schlüssel darf nie ins Repo ([CONTRIBUTING.md](../CONTRIBUTING.md) rule 7). Möglich wäre z. B. ein HMAC über Projektdaten mit einem Schlüssel außerhalb des Repos, oder signierte Commits/Tags und Releases.
 - In einem öffentlichen Open-Source-Repo ist „versteckt“ nur bedingt möglich: Der Quelltext ist lesbar; nachweisbar ist vor allem, wer den Schlüssel besitzt.
 - Rechtlich zählen vor allem Copyright-Hinweise, Lizenz und die Git-Historie.
 

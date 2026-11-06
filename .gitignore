@@ -14,5 +14,6 @@ managed_components/
 
 # local notes and Claude Code personal settings
 IDEAS.md
+CLAUDE.local.md
 .claude/settings.local.json
 __pycache__/

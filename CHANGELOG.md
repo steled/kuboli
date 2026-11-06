@@ -3,6 +3,7 @@
 Alle Änderungen nach [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- The original project brief (docs/PROJEKT-PROMPT.md) is replaced by [docs/roadmap.md](docs/roadmap.md) and issues for the open phases ([#26](https://github.com/steled/kuboli/issues/26) power, [#27](https://github.com/steled/kuboli/issues/27) sounds, [#28](https://github.com/steled/kuboli/issues/28) release 1.0; [#25](https://github.com/steled/kuboli/issues/25) voice commands). The shared working rules moved from CLAUDE.md to [CONTRIBUTING.md](CONTRIBUTING.md); personal instructions and the IDEAS.md hook are now local and git-ignored (`CLAUDE.local.md`, `.claude/settings.local.json`).
 - All ADRs and docs/balancing.md translated into English; `tools/pet_sim` prints English (the balancing tables were regenerated and now show the star column).
 - Translated into English: ASSETS.md, SECURITY.md, THIRD_PARTY_NOTICES.md (versions updated to the lock file), tools/network-audit/README.md, security-report.md, power.md, toolchain.md, setup-wsl.md, flash-restore.md, factory-firmware.md, threat-model.md; the hand-over checklist is now docs/handover.md (German: docs/handover.de.md, was docs/uebergabe.md), both brought up to date (language, updates from the TF card, night light by day).
 - docs/hardware.md translated into English. The board facts and measurements without Kuboli specifics now also live in their own repository, [steled/esp32-s3-touch-amoled-2.16-notes](https://github.com/steled/esp32-s3-touch-amoled-2.16-notes) (private), for later projects.
