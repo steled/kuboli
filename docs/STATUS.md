@@ -20,7 +20,7 @@ As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 
 ## Before the repository goes public
 - [x] All documents in English (German only as `*.de.md` alternatives; 2026-11-06, also the ADR file names). German stays where it is the product: the device's texts, the tests that check them, the admin page.
-- [ ] Review and refine issue #25 with the user.
+- [x] Review and refine issue #25 with the user (2026-11-06: key press only, German and English, a parents' switch; spoken answers split off as #31).
 - [ ] **A fresh repository with a cleaned history** (user, 2026-11-06): the git history still holds machine names, personal paths, device MACs, COM ports, `docs/PROJEKT-PROMPT.md` and `CLAUDE.md`, and GitHub keeps old PR refs (#8–#17) that a force push cannot remove. So at publication: back up a mirror clone; rewrite a fresh clone with `git filter-repo` (replace the specifics in files and messages, drop the two files, all branches and tags); check that every tag still builds bit-identical firmware; rename today's repository to `kuboli-private` and archive it; create a new public `kuboli` from the rewritten history (main, tags, releases rebuilt by the CI); move the open issues over with `gh issue transfer`. Each step with the user's consent.
 - [x] Remove the `IDEAS.md` hook and CLAUDE.md from the repository (2026-11-06: now local, `CLAUDE.local.md` and `.claude/settings.local.json`, both git-ignored).
 - [x] No machine names, personal paths or device MACs in the files (cleaned 2026-11-06).
