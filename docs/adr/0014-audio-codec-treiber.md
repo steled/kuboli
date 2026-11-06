@@ -1,21 +1,22 @@
-# ADR 0014: Audio-Codec-Treiber: esp_codec_dev 1.5.11
+# ADR 0014: Audio codec driver: esp_codec_dev
 
-Status: akzeptiert (2026-10-16)
+Status: accepted (2026-10-16), updated to 1.6.2 (Renovate)
 
-## Kontext
-Wiedergabe läuft über den ES8311 (I²C 0x18, I²S MCLK 42, BCLK 9, LRCK 45, DOUT 8) und den Verstärker NS4150B (Enable GPIO46). Aufnahme läuft später über den ES7210 (Phase 13), siehe [hardware.md](../hardware.md). Laut [ADR 0013](0013-display-touch-treiber.md) übernehmen wir gepflegte Einzelkomponenten statt der kompletten Waveshare-BSP.
+## Context
+Playback goes through the ES8311 (I²C 0x18, I²S MCLK 42, BCLK 9, LRCK 45, DOUT 8) and the NS4150B amplifier (enable GPIO46). Recording would later go through the ES7210 (phase 13), see [hardware.md](../hardware.md). According to [ADR 0013](0013-display-touch-treiber.md) we take maintained single components instead of the complete Waveshare BSP.
 
-`espressif/esp_codec_dev` (Espressif, esp-adf, Apache-2.0, keine weiteren Abhängigkeiten) bringt Treiber für ES8311 und ES7210. Versionen in der ESP Component Registry, Stand 2026-10-16: 2.0.0-beta1 bis beta5 (ab 29.07.2026), 1.6.2 (23.07.2026), 1.5.11 (03.07.2026). Die Waveshare-BSP v2.0.1 verlangt `~1.5`.
+`espressif/esp_codec_dev` (Espressif, esp-adf, Apache-2.0, no further dependencies) has drivers for the ES8311 and the ES7210. Versions in the ESP Component Registry as of 2026-10-16: 2.0.0-beta1 to beta5 (from 2026-07-29), 1.6.2 (2026-07-23), 1.5.11 (2026-07-03). The Waveshare BSP v2.0.1 requires `~1.5`.
 
-## Optionen
-- **A: `esp_codec_dev`**, gepinnt
-- **B:** eigener ES8311-Treiber nach Datenblatt
+## Options
+- **A: `esp_codec_dev`**, pinned
+- **B:** an own ES8311 driver after the datasheet
 
-## Entscheidung
-**A, `espressif/esp_codec_dev` 1.5.11, exakt gepinnt.** Das ist die stabile Reihe, gegen die die Waveshare-BSP gebaut ist. 1.6 bringt Referenzzählung für gemeinsam genutzte Codecs und Fehlerkorrekturen bei der Wiederverwendung von Instanzen, beides brauchen wir derzeit nicht. Die 2.0-Reihe ist noch Beta. Entschieden vom Nutzer am 2026-10-16.
+## Decision
+**A, `espressif/esp_codec_dev` 1.5.11, pinned exactly.** That is the stable line the Waveshare BSP is built against. 1.6 adds reference counting for shared codecs and fixes for reusing instances, neither of which we need at present. The 2.0 line is still beta. Decided by the user on 2026-10-16. Later updated to 1.6.2 by Renovate (pre-releases excluded, 2.0.0-beta5 rejected).
 
-## Konsequenzen
-- I²S und ES8311 werden in `board_audio` gekapselt. Die ES8311-Parameter folgen der Waveshare-BSP (Slave-Modus, externer MCLK, PA nicht invertiert). Abweichend davon setzen wir `pa_voltage` auf 3,3 V, weil der NS4150B laut Schaltplan an VCC3V3 hängt (BSP: 5,0 V).
-- **Kinderschutz:** Die Lautstärke wird in `board_audio` nach oben begrenzt (am Gerät festgelegt: Obergrenze 100 bei Klängen mit höchstens −12 dBFS, siehe [hardware.md](../hardware.md)). Die Lautstärke ist seit 2026-10-17 im Eltern-Menü einstellbar (0 = stumm bis 100), Standard 60, weil 90 dem Nutzer im Alltag zu laut war.
-- Zunächst wird nur der I²S-Sendekanal eingerichtet. Für das Mikrofon (ES7210, Phase 13) wird `board_audio` um den Empfangskanal erweitert.
-- Eintrag in `THIRD_PARTY_NOTICES.md`.
+## Consequences
+- I²S and the ES8311 are wrapped in `board_audio`. The ES8311 parameters follow the Waveshare BSP (slave mode, external MCLK, PA not inverted). Unlike it, we set `pa_voltage` to 3.3 V, because according to the schematic the NS4150B hangs on VCC3V3 (BSP: 5.0 V).
+- **Child protection:** `board_audio` caps the volume (fixed on the device: upper limit 100 with sounds at most −12 dBFS, see [hardware.md](../hardware.md)). Since 2026-10-17 the volume is adjustable in the parents' menu (0 = mute to 100), default 60, because 90 was too loud for the user in everyday use.
+- Only the I²S transmit channel is set up. For the microphone (ES7210, phase 13) `board_audio` would get the receive channel; until then it is locked ([ADR 0024](0024-mikrofon-sperre.md)).
+- Audio is open only while sounds play: an enabled I²S channel holds a power lock and keeps the chip out of light sleep ([power.md](../power.md)).
+- Listed in `THIRD_PARTY_NOTICES.md`.
