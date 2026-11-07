@@ -1289,6 +1289,14 @@ static void confetti_y(void *obj, int32_t v)
     lv_obj_set_style_translate_y(obj, v, 0);
 }
 
+static void confetti_stop(void)
+{
+    for (int i = 0; i < CONFETTI; i++) {
+        lv_anim_delete(u.confetti[i], NULL);
+        lv_obj_set_hidden(u.confetti[i], true);
+    }
+}
+
 /* a burst of coloured paper bits falling across the screen */
 static void confetti(void)
 {
@@ -1351,8 +1359,10 @@ static void birthday_tick(int64_t now)
         }
         ui_kuboli_set_costume(c);
     }
-    if (months == 0 || months == HATCH_DAY || !u.screen_on || u.s.asleep || menu_open()) {
-        return; /* on the hatching day the hat is enough: it said hello when it hatched */
+    if (months == 0 || months == HATCH_DAY || !u.screen_on || u.s.asleep || menu_open() ||
+        u.alarm) {
+        return; /* on the hatching day the hat is enough: it said hello when it hatched; while
+                 * the alarm rings it has the stage (user, 2026-11-07: both drew slowly) */
     }
     const int64_t off = (int64_t)u.cfg.utc_offset_min * 60;
     const timeutil_civil_t t = timeutil_from_utc(now + off);
@@ -1433,6 +1443,7 @@ static void alarm_start(void)
     ui_games_close(); /* the time is up: also for a game (ADR 0020) */
     ui_kids_close();  /* the children's menu too: it covered Kuboli, which could not be tapped */
     ui_kuboli_set_ringing(true);
+    confetti_stop(); /* the alarm has the stage: drawing both was too slow (user, 2026-11-07) */
     ring();
     controls_show(false); /* the clock's feet in full view; the first tap switches it off */
     say_icon(txt(TXT_TIME_UP), &icon_alarm_64, UI_COLOR_ENERGY, 0, false);
@@ -3033,6 +3044,15 @@ void ui_debug_action(pet_action_t a)
 void ui_debug_blink(bool on)
 {
     ui_kuboli_set_blink(on);
+}
+
+int ui_debug_confetti_shown(void)
+{
+    int n = 0;
+    for (int i = 0; i < CONFETTI; i++) {
+        n += !lv_obj_is_hidden(u.confetti[i]);
+    }
+    return n;
 }
 
 void ui_debug_set_admin_page(bool on)

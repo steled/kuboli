@@ -2467,9 +2467,16 @@ static void hammer_swing(void *obj, int32_t v)
     lv_obj_set_style_translate_y(k.ham_stick, ty + k.ham_dy, 0);
 }
 
+/* The waves and notes pulse through the arc's and the text's own opacity: an object opacity
+ * below cover makes LVGL draw the object into an extra layer first (user, 2026-11-07: the alarm
+ * drew slowly, 24 frames/s on the board) */
 static void ring_opa(void *obj, int32_t v)
 {
-    lv_obj_set_style_opa(obj, (lv_opa_t)v, 0);
+    if (lv_obj_check_type(obj, &lv_arc_class)) {
+        lv_obj_set_style_arc_opa(obj, (lv_opa_t)v, LV_PART_INDICATOR);
+    } else {
+        lv_obj_set_style_text_opa(obj, (lv_opa_t)v, 0);
+    }
 }
 
 /* hops up from the floor (away from it when fallen over), shakes, the hammer swings, the waves
@@ -2691,8 +2698,8 @@ static void ring_still(void)
     for (int i = 0; i < 2 && k.wave[i]; i++) {
         lv_anim_delete(k.wave[i], ring_opa);
         lv_anim_delete(k.note[i], ring_opa);
-        lv_obj_set_style_opa(k.wave[i], LV_OPA_30, 0);
-        lv_obj_set_style_opa(k.note[i], LV_OPA_30, 0);
+        ring_opa(k.wave[i], LV_OPA_30);
+        ring_opa(k.note[i], LV_OPA_30);
     }
 }
 

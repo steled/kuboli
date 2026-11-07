@@ -215,6 +215,39 @@ SIM_TEST(alarm_pauses_between_rings)
     EXPECT(moved && rested, "silent: not in bursts (moved %d, rested %d)", moved, rested);
 }
 
+/* on a birthday the alarm drew slowly (user, 2026-11-07, on device 2: 24 frames/s and 78 %
+ * busy with the alarm alone): no confetti while it rings, it has the stage like without the party
+ * hat; the waves and notes pulse without a layer (no object opacity, which LVGL draws into an
+ * extra buffer first) */
+SIM_TEST(alarm_light_to_draw)
+{
+    pet_state_t s = pet_with(92, 80, 80, 80, 80, false);
+    s.hatch_utc = SCENE_T0 - 92 * DAY; /* three months old today */
+    set_pet(&s);
+    ui_debug_reset_birthday();
+    ui_input_activity();
+    run_for(400); /* the birthday's confetti is falling */
+    EXPECT(ui_debug_confetti_shown() > 0, "no birthday confetti to begin with");
+    ring_now();
+    run_for(300);
+    EXPECT(ui_debug_confetti_shown() == 0, "the confetti goes on while it rings");
+    bool layer = false;
+    for (int t = 0; t < 60000; t += 100) {
+        run_for(100);
+        EXPECT(ui_debug_confetti_shown() == 0, "confetti while it rings (after %d ms)", t);
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        for (int i = 0; i < 2; i++) {
+            layer |= p.wave[i] && lv_obj_get_style_opa(p.wave[i], 0) != LV_OPA_COVER;
+            layer |= p.note[i] && lv_obj_get_style_opa(p.note[i], 0) != LV_OPA_COVER;
+        }
+        if (layer || ui_debug_confetti_shown()) {
+            break;
+        }
+    }
+    EXPECT(!layer, "the waves or notes pulse with the object opacity (an extra layer)");
+}
+
 /* tapping Kuboli switches it off; then everything is as before the alarm */
 SIM_TEST(alarm_off_restores)
 {

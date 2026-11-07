@@ -3,6 +3,7 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Faster alarm clock drawing (user: with the birthday confetti it looked slow): no confetti while the alarm rings (it has the stage, like without the party hat), and the waves and notes pulse through the arc's and the text's opacity instead of the object's, which made LVGL draw them into an extra layer first. Test written failing first.
 - Fixed: turned back from its head (after it had fallen onto it), Kuboli now shows the surprised "ooh" again before it gets back onto its feet, as on the way onto its head (user). Test written failing first.
 - The charging indicator now shows in the night rest too, like every other symbol, but only while the screen is on anyway: charging never switches the screen on at night (user). Never with the night light. Test adjusted first.
 - Night with the TF card mounted and the battery log off on device 2: 15.5 mV/h, as without the card; the extra drain came from the battery log's writing, not from the card ([power.md](docs/power.md), [issue #26](https://github.com/steled/kuboli/issues/26)).
