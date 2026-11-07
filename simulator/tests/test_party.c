@@ -1,4 +1,6 @@
 /* Birthdays and growing up. */
+#include <stdio.h>
+
 #include "sim.h"
 #include "ui_kuboli.h"
 
@@ -136,4 +138,52 @@ SIM_TEST(growing_cake_gone_with_new_kuboli)
         run_for(1000);
     }
     shot("45g-neues-kuboli-statt-torte");
+}
+
+/* the birthday confetti falls to the real floor (user, 2026-11-07): lying on a side, it falls
+ * towards that side, not to the screen's lower edge */
+SIM_TEST(confetti_falls_to_the_floor)
+{
+    static const int8_t k_dx[4] = {0, -1, 0, 1}, k_dy[4] = {1, 0, -1, 0}; /* floor per orient */
+    static const int16_t k_tilt[4][2] = {{0, 1000}, {1000, 0}, {0, -1000}, {-1000, 0}};
+    for (int o = 0; o < 4; o++) {
+        pet_state_t s = pet_with(92, 80, 80, 80, 80, false);
+        s.hatch_utc = SCENE_T0 - 92 * DAY; /* three months old today */
+        set_pet(&s);
+        tilt_for(k_tilt[o][0], k_tilt[o][1], 0, 4000);
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        EXPECT(p.orient == o, "not lying on side %d (%d)", o, p.orient);
+        ui_debug_reset_birthday();
+        tilt_for(k_tilt[o][0], k_tilt[o][1], 0, 1400); /* the burst starts, pieces on their way */
+        int32_t along = 0, across = 0, n = 0;
+        /* measure all pieces over 400 ms */
+        lv_area_t before[12];
+        bool seen[12];
+        for (int i = 0; i < 12; i++) {
+            seen[i] = !lv_obj_is_hidden(ui_debug_confetti(i));
+            n += seen[i];
+            lv_obj_get_coords(ui_debug_confetti(i), &before[i]);
+        }
+        tilt_for(k_tilt[o][0], k_tilt[o][1], 0, 400);
+        for (int i = 0; i < 12; i++) {
+            if (!seen[i] || lv_obj_is_hidden(ui_debug_confetti(i))) {
+                continue;
+            }
+            lv_area_t a;
+            lv_obj_get_coords(ui_debug_confetti(i), &a);
+            const int32_t dx = a.x1 - before[i].x1, dy = a.y1 - before[i].y1;
+            along += dx * k_dx[o] + dy * k_dy[o];
+            across += LV_ABS(dx * k_dy[o] - dy * k_dx[o]);
+        }
+        EXPECT(n > 0, "side %d: no confetti", o);
+        EXPECT(along > 2 * across && along > 0,
+               "side %d: the confetti does not fall to the floor (along %d, across %d)", o,
+               (int)along, (int)across);
+        char name[40];
+        snprintf(name, sizeof(name), "07e-konfetti-seite-%d", o);
+        if (o) {
+            shot(name);
+        }
+    }
 }

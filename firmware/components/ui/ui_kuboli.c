@@ -1490,6 +1490,11 @@ bool ui_kuboli_busy(void)
     return k.reacting || k.upside;
 }
 
+uint8_t ui_kuboli_orient(void)
+{
+    return k.orient;
+}
+
 bool ui_kuboli_upside(void)
 {
     return k.upside;

@@ -55,6 +55,8 @@ bool ui_kuboli_busy(void);
 bool ui_kuboli_animating(void);
 /* true while it is held upside down (its own surprised face) */
 bool ui_kuboli_upside(void);
+/* fallen over: the face turned by this many quarter turns clockwise (0 upright) */
+uint8_t ui_kuboli_orient(void);
 /* Where Kuboli looks: x -1000 (left) .. 1000 (right), y -1000 (up) .. 1000 (down), and how far
  * it slides (px) towards the low side. */
 void ui_kuboli_set_gaze(int16_t gaze, int16_t gaze_y, int16_t slide_x, int16_t slide_y);

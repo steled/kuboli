@@ -1283,14 +1283,31 @@ static void confetti_done(lv_anim_t *a)
     lv_obj_set_hidden(a->var, true);
 }
 
+/* The confetti falls to the real floor (user, 2026-11-07): lying on a side, towards that side.
+ * Each piece's fall and its sway across it are kept apart and added up. */
+static const int8_t k_floor_dx[4] = {0, -1, 0, 1}, k_floor_dy[4] = {1, 0, -1, 0};
+static int16_t s_fall[CONFETTI], s_sway[CONFETTI];
+static uint8_t s_confetti_orient;
+
+static void confetti_move(lv_obj_t *c)
+{
+    const int i = (int)(uintptr_t)lv_obj_get_user_data(c);
+    const int32_t fx = k_floor_dx[s_confetti_orient], fy = k_floor_dy[s_confetti_orient];
+    /* the sway runs across the fall, (fy, -fx): upright as before, sideways on the screen */
+    lv_obj_set_style_translate_x(c, fx * s_fall[i] + fy * s_sway[i], 0);
+    lv_obj_set_style_translate_y(c, fy * s_fall[i] - fx * s_sway[i], 0);
+}
+
 static void confetti_x(void *obj, int32_t v)
 {
-    lv_obj_set_style_translate_x(obj, v, 0);
+    s_sway[(int)(uintptr_t)lv_obj_get_user_data(obj)] = (int16_t)v;
+    confetti_move(obj);
 }
 
 static void confetti_y(void *obj, int32_t v)
 {
-    lv_obj_set_style_translate_y(obj, v, 0);
+    s_fall[(int)(uintptr_t)lv_obj_get_user_data(obj)] = (int16_t)v;
+    confetti_move(obj);
 }
 
 static void confetti_stop(void)
@@ -1301,19 +1318,24 @@ static void confetti_stop(void)
     }
 }
 
-/* a burst of coloured paper bits falling across the screen */
+/* a burst of coloured paper bits falling across the screen, from the edge above Kuboli's head */
 static void confetti(void)
 {
     static const uint32_t k_col[] = {UI_COLOR_SATIETY, UI_COLOR_FUN,   UI_COLOR_HYGIENE,
                                      UI_COLOR_ENERGY,  UI_COLOR_HEART, UI_COLOR_BODY_TOP};
+    const uint8_t o = s_confetti_orient = ui_kuboli_orient() & 3;
     for (int i = 0; i < CONFETTI; i++) {
         lv_obj_t *c = u.confetti[i];
         lv_anim_delete(c, NULL);
         lv_obj_set_style_bg_color(c, lv_color_hex(k_col[i % 6]), 0);
-        lv_obj_set_size(c, (i & 1) ? 10 : 7, (i & 1) ? 6 : 11);
-        lv_obj_set_pos(c, (int32_t)lv_rand(60, 420), -12);
-        confetti_x(c, 0);
-        confetti_y(c, 0);
+        const int32_t w = (i & 1) ? 10 : 7, h = (i & 1) ? 6 : 11;
+        lv_obj_set_size(c, o & 1 ? h : w, o & 1 ? w : h);
+        const int32_t along = (int32_t)lv_rand(60, 420); /* across the fall, on the far edge */
+        static const int16_t k_start[4][2] = {{-1, -12}, {492, -1}, {-1, 492}, {-12, -1}};
+        lv_obj_set_pos(c, k_start[o][0] < 0 ? along : k_start[o][0],
+                       k_start[o][1] < 0 ? along : k_start[o][1]);
+        s_fall[i] = s_sway[i] = 0;
+        confetti_move(c);
         lv_obj_set_hidden(c, false);
         lv_anim_t a;
         lv_anim_init(&a);
@@ -1325,15 +1347,15 @@ static void confetti(void)
         lv_anim_set_path_cb(&a, lv_anim_path_linear);
         lv_anim_set_completed_cb(&a, confetti_done);
         lv_anim_start(&a);
-        lv_anim_t w; /* a gentle sway while falling */
-        lv_anim_init(&w);
-        lv_anim_set_var(&w, c);
-        lv_anim_set_exec_cb(&w, confetti_x);
-        lv_anim_set_values(&w, -14, 14);
-        lv_anim_set_duration(&w, lv_rand(350, 600));
-        lv_anim_set_reverse_duration(&w, lv_rand(350, 600));
-        lv_anim_set_repeat_count(&w, 3);
-        lv_anim_start(&w);
+        lv_anim_t w2; /* a gentle sway while falling */
+        lv_anim_init(&w2);
+        lv_anim_set_var(&w2, c);
+        lv_anim_set_exec_cb(&w2, confetti_x);
+        lv_anim_set_values(&w2, -14, 14);
+        lv_anim_set_duration(&w2, lv_rand(350, 600));
+        lv_anim_set_reverse_duration(&w2, lv_rand(350, 600));
+        lv_anim_set_repeat_count(&w2, 3);
+        lv_anim_start(&w2);
     }
 }
 
@@ -2587,7 +2609,8 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     for (int i = 0; i < CONFETTI; i++) { /* birthday confetti, behind Kuboli */
         lv_obj_t *c = u.confetti[i] = lv_obj_create(u.root);
         lv_obj_remove_style_all(c);
-        ui_mark_free(c, true); /* falls in from above the screen */
+        lv_obj_set_user_data(c, (void *)(uintptr_t)i); /* its fall and sway */
+        ui_mark_free(c, true);                         /* falls in from above the screen */
         lv_obj_set_scrollable(c, false);
         lv_obj_set_clickable(c, false);
         lv_obj_set_style_bg_opa(c, LV_OPA_COVER, 0);
@@ -3057,6 +3080,11 @@ int ui_debug_confetti_shown(void)
         n += !lv_obj_is_hidden(u.confetti[i]);
     }
     return n;
+}
+
+lv_obj_t *ui_debug_confetti(int i)
+{
+    return u.confetti[LV_CLAMP(0, i, CONFETTI - 1)];
 }
 
 void ui_debug_set_admin_page(bool on)
