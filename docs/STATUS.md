@@ -3,8 +3,8 @@
 As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.local.md` (loaded automatically, not in the repository), this file, [roadmap.md](roadmap.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) first. Details of every change are in the [CHANGELOG](../CHANGELOG.md), decisions in [docs/adr/](adr/), ideas and plans in [backlog.md](backlog.md).
 
 ## Devices
-- **Device 1 (Non-Dev)**, the child's: release **v0.14.0** since 2026-11-06 (normal build, save game kept): language choice, alarm clock, look preview, no admin page. Only release builds go here (`tools/release.sh`, [ADR 0022](adr/0022-versions-releases.md)); `tools/verify-release.sh v0.14.0` once the tag is pushed.
-- **Device 2 (Dev)**: a developer build (`tools/build.sh --dev`) of `e287955` (the alarm clock with rests between the rings, checked by the user; 2026-11-06). New features, sounds, the board self-test and power experiments go here first.
+- **Device 1 (Non-Dev)**, the child's: release **v0.15.0** since 2026-11-07 (normal build, save game kept): the alarm clock's rest with a closed mouth, no confetti or buttons while it rings, the charging indicator in the night rest, confetti to the real floor, the surprise when turned back from its head. v0.14.0 is bit-identical to its GitHub release (checked from a fresh clone). Only release builds go here (`tools/release.sh`, [ADR 0022](adr/0022-versions-releases.md)).
+- **Device 2 (Dev)**: a developer build of v0.15.0 (2026-11-07). New features, sounds, the board self-test and power experiments go here first. Night test 2026-11-07/08: `RAILS 0` (unused PMU outputs off) right before unplugging; a restart switches them on again.
 - Check which device is connected before every flash (its MAC address; kept outside the repository).
 
 ## Now
@@ -13,7 +13,7 @@ As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 
 ## Next
 1. **Idle current** (only on device 2, user): 20–30 mA while dark, target ~5 mA; one consumer switched off per night, compared in mV/h (the battery percentage jumps between ~3.79 and ~3.67 V). A full charge lasts about one day today (measured on device 1, 2026-11-04).
-2. **Push v0.14.0** (with the bundled commits, then the tag: the CI builds the GitHub release), then `tools/verify-release.sh v0.14.0` from a fresh clone.
+2. **Push the tag v0.15.0** (the CI builds the GitHub release), then `tools/verify-release.sh v0.15.0` (from a fresh clone if `firmware/build` holds a newer state).
 3. Check on device 1 that 5 taps on the parents' menu title do nothing (no admin page in a release).
 4. Ideas waiting for approval or a mockup: [backlog.md](backlog.md) (the visible timer alarm is done, 2026-11-06).
 5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), voice commands ([issue #25](https://github.com/steled/kuboli/issues/25), phase 13, after 1.0). Dropped (user, 2026-11-06): carnival costume, browser demo, Rust.
