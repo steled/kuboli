@@ -2940,7 +2940,13 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
     /* upside down: wide eyes while held so, a giggle when turned back. Upside down is meant
      * from Kuboli's view: fallen onto one side and turned onto the opposite one, it stands on
      * its head as well (user, 2026-10-19). */
-    const bool on_head = orient == 0 ? y_mg < UPSIDE_MG : now_o != 0 && ((now_o - orient) & 3) == 2;
+    /* fallen onto its head and turned back upright, it stands on its head from its view too: the
+     * surprise before it gets back up (user, 2026-11-07: it was missing on the way back, since
+     * now_o is 0 for upright as well as for no edge at all) */
+    const bool upright = active && LV_ABS(z_mg) < FALL_FLAT_MG && y_mg > FALL_MG;
+    const bool on_head =
+        orient == 0 ? y_mg < UPSIDE_MG
+                    : (now_o != 0 && ((now_o - orient) & 3) == 2) || (orient == 2 && upright);
     const bool off_head = orient == 0 ? y_mg > 0 : ((now_o - orient) & 3) != 2;
     if (active && on_head) {
         if (!upside_held) {

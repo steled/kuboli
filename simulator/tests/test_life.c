@@ -205,6 +205,38 @@ SIM_TEST(turning_keeps_screen_on)
     EXPECT(p.orient == 2, "it did not fall onto its head");
 }
 
+/* Turned back from its head (user, 2026-11-07): seen from its face it stands on its head again,
+ * so the surprised "ooh" comes before it falls back onto its feet, as when it was turned onto
+ * its head in the first place (it was missing on the way back). */
+SIM_TEST(head_back_surprise)
+{
+    pet_state_t s = pet_with(15, 80, 60, 65, 80, false);
+    set_pet(&s);
+    run_for(1500);
+    tilt_for(0, -1000, 0, 3000); /* onto its head, fallen */
+    for (int t = 0; t < 5000 && !kuboli_settled(); t += 100) {
+        tilt_for(0, -1000, 0, 100);
+    }
+    ui_kuboli_parts_t p;
+    ui_kuboli_debug_parts(&p);
+    EXPECT(p.orient == 2 && !ui_kuboli_upside(), "not settled on its head");
+    trace_clear();
+    bool surprised = false;
+    for (int t = 0; t < 900 && !traced("fell over 0"); t += 50) {
+        tilt_for(0, 1000, 0, 50); /* turned back: upright again */
+        surprised |= ui_kuboli_upside();
+    }
+    EXPECT(surprised, "no surprised ooh before it falls back onto its feet");
+    for (int t = 0; t < 3000 && !traced("fell over 0"); t += 100) {
+        tilt_for(0, 1000, 0, 100);
+    }
+    EXPECT(traced("fell over 0"), "it did not get back onto its feet");
+    for (int t = 0; t < 3000 && !kuboli_settled(); t += 100) {
+        tilt_for(0, 1000, 0, 100);
+    }
+    EXPECT(!ui_kuboli_upside(), "still surprised after landing");
+}
+
 /* Back on its feet after falling onto its head (user, 2026-10-31): the plop, then the relieved
  * "ooh" as when turned back before the fall. */
 SIM_TEST(head_back_relief)
