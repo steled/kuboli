@@ -14,7 +14,7 @@ As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 ## Next
 1. **Idle current** (only on device 2, user): 20–30 mA while dark, target ~5 mA; one consumer switched off per night, compared in mV/h (the battery percentage jumps between ~3.79 and ~3.67 V). A full charge lasts about one day today (measured on device 1, 2026-11-04).
 2. **Push the tag v0.15.0** (the CI builds the GitHub release), then `tools/verify-release.sh v0.15.0` (from a fresh clone if `firmware/build` holds a newer state).
-3. Check on device 1 that 5 taps on the parents' menu title do nothing (no admin page in a release).
+3. ✔ 2026-11-07: on device 1 (v0.15.0) 5 taps on the parents' menu title do nothing, no admin page (user).
 4. Ideas waiting for approval or a mockup: [backlog.md](backlog.md) (the visible timer alarm is done, 2026-11-06).
 5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), voice commands ([issue #25](https://github.com/steled/kuboli/issues/25), phase 13, after 1.0). Dropped (user, 2026-11-06): carnival costume, browser demo, Rust.
 
