@@ -93,7 +93,7 @@ enum { ARM_WAVE = 0, ARM_CHEER, ARM_SLOW, ARM_TIRED };
 #define GAZE_EYE_MAX_Y 50  /* and up to 5 % up or down */
 #define UPSIDE_SLIDE_PX 20 /* upside down: slides towards the (now lower) top edge */
 
-typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING } eyes_t;
+typedef enum { EYES_OPEN, EYES_HALF, EYES_CLOSED, EYES_RING, EYES_HAPPY } eyes_t;
 typedef enum {
     MOUTH_SMILE,
     MOUTH_BIG,
@@ -102,6 +102,7 @@ typedef enum {
     MOUTH_O,
     MOUTH_TEETH,
     MOUTH_LAUGH, /* the alarm clock: wide open, the tongue, no teeth */
+    MOUTH_REST,  /* the alarm clock's rest: a closed smile as wide as the laughing mouth */
 } mouth_t;
 
 static const int32_t k_body_size[PET_STAGE_COUNT] = {150, 185, 215};
@@ -193,6 +194,7 @@ static struct {
     /* the alarm clock (user, 2026-11-06, mockup A3): two bells on the head, a hammer between
      * them, little feet, sound waves and notes beside it, an extra glint in each eye */
     lv_obj_t *bell[2], *hammer, *ham_stick, *foot[2], *wave[2], *note[2], *glint[2];
+    lv_obj_t *happy_eye[2]; /* the laughing eyes of the rest (user, 2026-11-07, mockup P3) */
     bool ringing, bursting; /* bursting: moving for RING_BURST_MS after each ring, then a rest */
     lv_timer_t *ring_rest;
     /* turning into a new look: the target, the burst of stars */
@@ -375,9 +377,20 @@ static void layout_eyes(eyes_t e)
         const int32_t gy = REL(s, GAZE_EYE_MAX_Y) * k.gaze_y / 1000;
         place_part(k.eye[i], REL(s, i ? EYE_X_R : EYE_X_L) - w / 2 + gx, REL(s, EYE_Y) - h / 2 + gy,
                    w, h);
-        const bool ring = e == EYES_RING;
+        const bool ring = e == EYES_RING, happy = e == EYES_HAPPY && k.happy_eye[i];
         lv_obj_set_style_bg_opa(k.eye[i], ring ? LV_OPA_TRANSP : LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(k.eye[i], ring ? LV_MAX(3, w / 5) : 0, 0);
+        /* laughing eyes (the alarm clock's rest): an arc instead of the eye, turned with the
+         * face */
+        show(k.eye[i], !happy);
+        if (k.happy_eye[i]) {
+            const int32_t d = w * 13 / 10;
+            place_part(k.happy_eye[i], REL(s, i ? EYE_X_R : EYE_X_L) - d / 2 + gx,
+                       REL(s, EYE_Y) - d / 4 + gy, d, d);
+            lv_obj_set_style_arc_width(k.happy_eye[i], LV_MAX(3, w / 4), LV_PART_INDICATOR);
+            arc_angles(k.happy_eye[i], 205, 335);
+            show(k.happy_eye[i], happy);
+        }
         /* sparkle only on open eyes */
         const int32_t sp = REL(s, 50);
         place_part(k.spark[i], REL(s, i ? EYE_X_R : EYE_X_L) + REL(s, 25) - sp / 2 + gx,
@@ -458,6 +471,29 @@ static void grin_dirt(void)
     }
 }
 
+/* The alarm clock's laughing mouth (mockup A3, sized per stage; user: the baby's was too big),
+ * clear below the eyes and a theme's nose, not into the round lower corners: its width and
+ * height, the top (body coordinates). The closed smile of the rest uses the same width (user,
+ * 2026-11-07). */
+static void laugh_box(int32_t *w, int32_t *h, int32_t *y)
+{
+    static const int16_t k_laugh[PET_STAGE_COUNT][2] = {{290, 190}, {350, 230}, {400, 250}};
+    const int32_t s = k.size;
+    *w = REL(s, k_laugh[k.stage][0]);
+    *h = REL(s, k_laugh[k.stage][1]);
+    *y = REL(s, EYE_Y + EYE_H / 2 + 80);
+    if (k_theme[k.theme].nose) {
+        int32_t ny, nw, nh;
+        nose_box(&ny, &nw, &nh);
+        *y = LV_MAX(*y, REL(s, ny) + nh / 2 + REL(s, 20));
+    }
+    const int32_t room = REL(s, 930) - *y;
+    if (*h > room) {
+        *w = *w * room / *h;
+        *h = room;
+    }
+}
+
 /* The teeth while brushing (user, 2026-11-03, mockup B): both rows four teeth wide in a rounded
  * frame; the baby grins open with two little teeth and its tongue (mockup A, user: children
  * should not be put off). Centred on the mouth, below a theme's nose, turned with the face; the
@@ -486,21 +522,22 @@ static void layout_grin(bool on, bool laugh)
     }
     const int32_t s = k.size;
     const bool open = laugh || k.stage == PET_STAGE_BABY;
-    /* the laughing mouth per stage (user: the baby's was too big), clear below the eyes */
-    static const int16_t k_laugh[PET_STAGE_COUNT][2] = {{290, 190}, {350, 230}, {400, 250}};
-    int32_t w = REL(s, laugh ? k_laugh[k.stage][0] : k_face[k.stage].grin_w);
-    int32_t h = REL(s, laugh ? k_laugh[k.stage][1] : k_face[k.stage].grin_h);
+    int32_t w = REL(s, k_face[k.stage].grin_w), h = REL(s, k_face[k.stage].grin_h);
     const int32_t b = open ? 0 : LV_MAX(2, REL(s, 9)); /* the frame around the rows */
-    int32_t y = laugh ? REL(s, EYE_Y + EYE_H / 2 + 80) : REL(s, MOUTH_Y) - h / 2 - b;
-    if (k_theme[k.theme].nose) {
-        int32_t ny, nw, nh;
-        nose_box(&ny, &nw, &nh);
-        y = LV_MAX(y, REL(s, ny) + nh / 2 + REL(s, 20));
-    }
-    const int32_t room = REL(s, 930) - y - 2 * b; /* not into the round lower corners */
-    if (h > room) {
-        w = w * room / h;
-        h = room;
+    int32_t y = REL(s, MOUTH_Y) - h / 2 - b;
+    if (laugh) {
+        laugh_box(&w, &h, &y);
+    } else {
+        if (k_theme[k.theme].nose) {
+            int32_t ny, nw, nh;
+            nose_box(&ny, &nw, &nh);
+            y = LV_MAX(y, REL(s, ny) + nh / 2 + REL(s, 20));
+        }
+        const int32_t room = REL(s, 930) - y - 2 * b; /* not into the round lower corners */
+        if (h > room) {
+            w = w * room / h;
+            h = room;
+        }
     }
     const int32_t x = s / 2 - w / 2, ty = y + b; /* the teeth inside the frame */
     place_part(k.grin, x - b, y, w + 2 * b, h + 2 * b);
@@ -567,6 +604,23 @@ static void layout_mouth(mouth_t m)
     lv_obj_set_style_arc_width(k.mouth, LV_MAX(4, REL(s, 45)), LV_PART_INDICATOR);
     layout_grin(m == MOUTH_TEETH || m == MOUTH_LAUGH, m == MOUTH_LAUGH);
     switch (m) {
+    case MOUTH_REST: {
+        /* a smile arc whose drawn width, round ends included, is the laughing mouth's width:
+         * the ends at 25 degrees below the middle line, so half the width = r * cos 25 + t / 2
+         * on the stroke's middle radius r (checked on the drawn pixels, test_alarm.c) */
+        int32_t lw, lh, ly;
+        laugh_box(&lw, &lh, &ly);
+        const int32_t t = LV_MAX(4, REL(s, 45));
+        const int32_t r = (lw / 2 - t / 2) * 1000 / 906;
+        const int32_t d = 2 * r + t;
+        const int32_t end_y = ly + lh * 3 / 10;    /* where the corners of the mouth are */
+        const int32_t cy = end_y - r * 423 / 1000; /* sin 25 */
+        lv_obj_set_style_arc_width(k.mouth, t, LV_PART_INDICATOR);
+        arc_angles(k.mouth, 25, 155);
+        place_part(k.mouth, s / 2 - d / 2, cy - d / 2, d, d);
+        layout_under_mouth(-1);
+        return;
+    }
     case MOUTH_LAUGH:
     case MOUTH_TEETH:
         lv_obj_set_hidden(k.mouth, true);
@@ -617,12 +671,14 @@ static void apply_face(void)
     set_tx(k.body, 0);
     lv_obj_set_hidden(k.zzz, true);
     if (k.ringing) { /* the alarm clock: laughs and rings, whatever the mood */
-        layout_eyes(EYES_OPEN);
-        layout_mouth(MOUTH_LAUGH);
         lv_obj_set_hidden(k.bubble, true);
         if (k.bursting) {
+            layout_eyes(EYES_OPEN);
+            layout_mouth(MOUTH_LAUGH);
             ring_motion();
-        } else {
+        } else { /* the rest: laughing eyes, the mouth closed (user, 2026-11-07, mockup P3) */
+            layout_eyes(EYES_HAPPY);
+            layout_mouth(MOUTH_REST);
             ring_still();
         }
         return;
@@ -2374,17 +2430,26 @@ static void ring_create(void)
     for (size_t i = 0; i < sizeof(behind) / sizeof(behind[0]); i++) {
         lv_obj_move_to_index(behind[i], lv_obj_get_index(k.body));
     }
-    for (int i = 0; i < 2; i++) { /* the extra glint in each eye */
+    for (int i = 0; i < 2; i++) { /* the extra glint in each eye; the laughing eyes of the rest */
         k.glint[i] = plain(k.body, 0xFFFFFF);
         lv_obj_set_style_radius(k.glint[i], LV_RADIUS_CIRCLE, 0);
+        lv_obj_t *a = k.happy_eye[i] = lv_arc_create(k.body);
+        lv_obj_remove_style_all(a);
+        lv_obj_set_clickable(a, false);
+        lv_obj_set_style_arc_color(a, lv_color_hex(UI_COLOR_FACE), LV_PART_INDICATOR);
+        lv_obj_set_style_arc_rounded(a, true, LV_PART_INDICATOR);
+        lv_obj_set_style_arc_opa(a, LV_OPA_COVER, LV_PART_INDICATOR);
+        lv_arc_set_bg_angles(a, 0, 0);
+        lv_obj_set_hidden(a, true);
     }
 }
 
 static void ring_delete(void)
 {
-    lv_obj_t **const parts[] = {&k.bell[0],   &k.bell[1], &k.foot[0],  &k.foot[1],
-                                &k.ham_stick, &k.hammer,  &k.wave[0],  &k.wave[1],
-                                &k.note[0],   &k.note[1], &k.glint[0], &k.glint[1]};
+    lv_obj_t **const parts[] = {&k.bell[0],      &k.bell[1],     &k.foot[0],  &k.foot[1],
+                                &k.ham_stick,    &k.hammer,      &k.wave[0],  &k.wave[1],
+                                &k.note[0],      &k.note[1],     &k.glint[0], &k.glint[1],
+                                &k.happy_eye[0], &k.happy_eye[1]};
     for (size_t i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
         lv_obj_delete(*parts[i]);
         *parts[i] = NULL;
@@ -2708,7 +2773,7 @@ static void ring_rest_cb(lv_timer_t *t)
     lv_timer_pause(t);
     k.bursting = false;
     if (k.ringing && !k.gift) {
-        ring_still();
+        apply_face(); /* the rest: still, the mouth closed */
     }
 }
 
@@ -2765,7 +2830,8 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .body = gift ? NULL : shown(k.body),
         .hat = shown(k.hat),
         .curl = shown(k.curl),
-        .eye = {shown(k.eye[0]), shown(k.eye[1])},
+        .eye = {shown(k.eye[0]) ? k.eye[0] : shown(k.happy_eye[0]),
+                shown(k.eye[1]) ? k.eye[1] : shown(k.happy_eye[1])},
         .mouth = shown(k.mouth)     ? k.mouth
                  : shown(k.mouth_o) ? k.mouth_o
                                     : shown(k.grin),
@@ -2786,6 +2852,7 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .cheek = {shown(k.cheek[0]), shown(k.cheek[1])},
         .ringing = k.ringing,
         .transforming = k.transforming,
+        .eyes_happy = k.eyes == EYES_HAPPY,
         .teeth_dirt = k.teeth_dirt,
         .buddy = {shown(k.bat[0]), shown(k.bat[1])},
         .costume = shown(k.witch[0]) ? k.costume : UI_COSTUME_NONE,

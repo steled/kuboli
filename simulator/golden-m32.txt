@@ -317,10 +317,10 @@ i-verwirrt-hold 60f0e6d6d56235fa
 i-verwirrt-play 0219a8253845ff8f
 i-verwirrt-stroke 40efe08cfaf8d12a
 i-verwirrt-wash 2af3a5ff0e49da89
-i-wecker-brush eccf499511a9da4a
-i-wecker-feed b091988cd8c117fd
+i-wecker-brush f67e03754a0c7984
+i-wecker-feed 5a592ad7e4f037d7
 i-wecker-hold 3336d3aceedbaf04
-i-wecker-play 388f645095324d38
+i-wecker-play 65db61c0278d0078
 i-wecker-stroke 3c32602f335c1766
 i-wecker-wash 9f6a102123b7b7bb
 m-baby-blau-froh-aufrecht 7d396c6dffb509eb
@@ -979,4 +979,7 @@ wecker-2-3 4a336f1715c4efaa
 wecker-2-4 173417b32b86eaab
 wecker-2-5 d4d2177fab3978a9
 wecker-2-6 b222a4c41d3debaf
+wecker-pause-0 c3f0f89aa0a17a13
+wecker-pause-1 589104127dedb027
+wecker-pause-2 51b09af1f63f4e64
 wecker-umgefallen f1c2da71421ee019

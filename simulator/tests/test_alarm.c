@@ -248,6 +248,64 @@ SIM_TEST(alarm_light_to_draw)
     EXPECT(!layer, "the waves or notes pulse with the object opacity (an extra layer)");
 }
 
+/* the drawn width of the dark mouth (upright): the laughing mouth over its whole box (widest at
+ * the top), the smile only in the lower half of its square arc box (it reaches up to the eyes) */
+static int32_t mouth_width(lv_obj_t *mouth, bool arc)
+{
+    sim_refr_now();
+    lv_area_t a;
+    lv_obj_get_coords(mouth, &a);
+    int32_t x1 = INT32_MAX, x2 = INT32_MIN;
+    for (int32_t y = LV_MAX(arc ? (a.y1 + a.y2) / 2 : a.y1, 0); y <= LV_MIN(a.y2, 479); y++) {
+        for (int32_t x = LV_MAX(a.x1, 0); x <= LV_MIN(a.x2, 479); x++) {
+            if (luma(sim_pixel(x, y)) < 60 * 1000) {
+                x1 = LV_MIN(x1, x);
+                x2 = LV_MAX(x2, x);
+            }
+        }
+    }
+    return x1 <= x2 ? x2 - x1 + 1 : 0;
+}
+
+/* in the rest between the rings the mouth closes (user, 2026-11-07, mockup P3): laughing eyes
+ * (arcs) and a closed smile exactly as wide as the open laughing mouth, in every stage and look */
+SIM_TEST(alarm_rest_face)
+{
+    static const int ages[3] = {1, 9, 40};
+    for (int a = 0; a < 3; a++) {
+        for (int t = 0; t < PET_THEME_COUNT; t++) {
+            pet_state_t s = pet_with(ages[a], 80, 80, 80, 80, false);
+            s.themes = 0x7E;
+            s.theme = (uint8_t)t;
+            set_pet(&s);
+            ring_now();
+            run_for(600);
+            char ctx[48];
+            snprintf(ctx, sizeof(ctx), "stage %d theme %d", a, t);
+            ui_kuboli_parts_t p;
+            ui_kuboli_debug_parts(&p);
+            EXPECT(p.mouth && p.mouth == p.teeth && !p.eyes_happy,
+                   "%s: not laughing while it rings", ctx);
+            const int32_t open = p.mouth ? mouth_width(p.mouth, false) : 0;
+            run_for(2000); /* the rest */
+            ui_kuboli_debug_parts(&p);
+            EXPECT(p.mouth && p.mouth != p.teeth && p.eyes_happy && !p.glint[0],
+                   "%s: no closed smile and laughing eyes in the rest", ctx);
+            const int32_t closed = p.mouth ? mouth_width(p.mouth, true) : 0;
+            EXPECT(open > 0 && LV_ABS(closed - open) <= 3,
+                   "%s: the closed mouth is %d px wide, the open one %d px", ctx, (int)closed,
+                   (int)open);
+            if (t == 0) {
+                char name[48];
+                snprintf(name, sizeof(name), "wecker-pause-%d", a);
+                shot(name);
+            }
+            tap(240, 240);
+            run_for(1500);
+        }
+    }
+}
+
 /* tapping Kuboli switches it off; then everything is as before the alarm */
 SIM_TEST(alarm_off_restores)
 {

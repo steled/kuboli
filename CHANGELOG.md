@@ -3,6 +3,7 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- The alarm clock closes its mouth in the rest between the rings (the user's idea, mockup P3, (not public)): laughing eyes as arcs and a closed smile exactly as wide as the open laughing mouth, in every stage and look (user); while it rings the open laughing mouth as before. Test on the drawn pixels, written failing first.
 - Faster alarm clock drawing (user: with the birthday confetti it looked slow): no confetti while the alarm rings (it has the stage, like without the party hat), and the waves and notes pulse through the arc's and the text's opacity instead of the object's, which made LVGL draw them into an extra layer first. Test written failing first.
 - Fixed: turned back from its head (after it had fallen onto it), Kuboli now shows the surprised "ooh" again before it gets back onto its feet, as on the way onto its head (user). Test written failing first.
 - The charging indicator now shows in the night rest too, like every other symbol, but only while the screen is on anyway: charging never switches the screen on at night (user). Never with the night light. Test adjusted first.

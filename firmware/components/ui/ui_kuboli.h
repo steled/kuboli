@@ -140,6 +140,7 @@ typedef struct {
     lv_obj_t *bell[2], *hammer, *foot[2], *wave[2], *note[2], *glint[2], *cheek[2];
     bool ringing;
     bool transforming;      /* turning into a new look (user, 2026-11-06) */
+    bool eyes_happy;        /* laughing eyes (arcs): the alarm clock's rest */
     uint8_t spin_stars;     /* the stars of its burst, shown */
     uint8_t teeth_dirt;     /* 255 dirty .. 0 clean */
     lv_area_t costume_area; /* all layers of the costume's hat together */
