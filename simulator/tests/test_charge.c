@@ -1,6 +1,7 @@
 /* The charging indicator (user, 2026-11-03, mockup B2): while the cable is in, a battery at the
  * left edge fills up, the percent in white inside it, a bolt beside it; at the charge
- * limit it says 100 % and the bolt goes. Not in the night rest, not with the night light. The
+ * limit it says 100 % and the bolt goes. In the night rest only while the screen is on anyway
+ * (user, 2026-11-07), never with the night light. The
  * "I need power" bubbles say how much is left. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -84,7 +85,9 @@ SIM_TEST(charging_indicator)
     expect_no_charge("unplugged");
 }
 
-/* not in the night rest, not with the night light (user, 2026-11-03) */
+/* in the night rest like every other symbol: shown while the screen is on, but it never switches
+ * the screen on itself (user, 2026-11-07; hidden in the night rest before); never with the night
+ * light (user, 2026-11-03) */
 SIM_TEST(charging_indicator_night)
 {
     at(NIGHT_22);
@@ -94,8 +97,27 @@ SIM_TEST(charging_indicator_night)
     plug(50, true, false);
     run_for(6000);
     EXPECT(ui_screen_is_on(), "the screen went off too early");
-    expect_no_charge("night rest");
+    expect_charge("night rest, screen on", 50, true);
     run_for(UI_SCREEN_TIMEOUT_MS);
+    EXPECT(!ui_screen_is_on(), "the screen stayed on in the night rest");
+    plug(60, true, false); /* charging on: nothing wakes the screen at night */
+    run_for(5000);
+    plug(80, true, true);
+    run_for(5000);
+    EXPECT(!ui_screen_is_on(), "charging switched the screen on in the night rest");
+    ui_input_nightlight_key(); /* the night light from the dark: it alone is shown */
+    run_for(1000);
+    EXPECT(ui_nightlight_level() == 1, "no night light");
+    expect_no_charge("night light at night");
+    for (int i = 0; i < 4 && ui_nightlight_level(); i++) {
+        ui_input_nightlight_key();
+        run_for(500);
+    }
+    run_for(UI_SCREEN_TIMEOUT_MS + 2000);
+    plug(50, false, false);
+    run_for(2000);
+    plug(50, true, false);
+    run_for(UI_SCREEN_TIMEOUT_MS + 2000);
     ui_input_nightlight_key();
     run_for(1000);
     EXPECT(ui_nightlight_level() == 1, "no night light");

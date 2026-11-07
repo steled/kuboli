@@ -347,7 +347,7 @@ static void refresh(void)
         u.brightness_set = true;
         brightness();
     }
-    charge_hud(); /* the night rest hides it */
+    charge_hud();
     for (int n = 0; n < PET_NEED_COUNT; n++) {
         const uint8_t pct = pet_need_percent(&u.s, (pet_need_t)n);
         lv_bar_set_value(u.need_bar[n], pct, LV_ANIM_ON);
@@ -563,12 +563,14 @@ void ui_set_battery(const ui_battery_t *b)
     battery_note();
 }
 
-/* The charging indicator (user, 2026-11-03, mockup B2): while the cable is in, but not in the
- * night rest (the night light hides the whole screen anyway), and out of a bubble's way like the
- * low battery. The charge limit counts as full: 100 %, no bolt. */
+/* The charging indicator (user, 2026-11-03, mockup B2): while the cable is in, also in the night
+ * rest since 2026-11-07 (the night light hides the whole screen anyway), and out of a bubble's way
+ * like the low battery. The charge limit counts as full: 100 %, no bolt. */
 static void charge_hud(void)
 {
-    const bool show = u.batt_known && u.battery.usb && !u.night && !u.speech_on;
+    /* also in the night rest, like every symbol: only while the screen is on anyway (user,
+     * 2026-11-07); it never switches the screen on itself */
+    const bool show = u.batt_known && u.battery.usb && !u.speech_on;
     if (show == lv_obj_is_hidden(u.charge_hud)) {
         lv_obj_set_hidden(u.charge_hud, !show);
     }
