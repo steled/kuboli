@@ -306,6 +306,30 @@ SIM_TEST(alarm_rest_face)
     }
 }
 
+/* picked up or a key pressed while it rings: the buttons stay hidden (user, 2026-11-07: picking it
+ * up sometimes showed them); the first tap still switches it off and shows them */
+SIM_TEST(alarm_no_buttons_while_ringing)
+{
+    pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
+    set_pet(&s);
+    ring_now();
+    run_for(500);
+    EXPECT(!ui_controls_shown(), "the buttons show when it starts ringing");
+    ui_input_pickup();
+    run_for(300);
+    EXPECT(!ui_controls_shown(), "picking it up showed the buttons while it rings");
+    ui_input_activity();
+    run_for(300);
+    EXPECT(!ui_controls_shown(), "a key showed the buttons while it rings");
+    EXPECT(ui_debug_timer_ringing(), "picking it up switched the alarm off");
+    tap(240, 240);
+    run_for(500);
+    EXPECT(!ui_debug_timer_ringing(), "the tap did not switch it off");
+    ui_input_activity();
+    run_for(300);
+    EXPECT(ui_controls_shown(), "no buttons after the alarm");
+}
+
 /* tapping Kuboli switches it off; then everything is as before the alarm */
 SIM_TEST(alarm_off_restores)
 {

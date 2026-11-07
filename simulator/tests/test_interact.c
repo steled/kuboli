@@ -61,7 +61,8 @@ static int scrub(int btn, lv_point_t at, int32_t dx, const char *want)
     return i;
 }
 
-static bool gesture(gesture_t g)
+/* alarm: the alarm rings, its buttons are hidden (the counts of strokes do not apply) */
+static bool gesture(gesture_t g, bool alarm)
 {
     ui_input_activity(); /* the buttons are shown */
     run_for(200);
@@ -76,12 +77,14 @@ static bool gesture(gesture_t g)
     }
     case G_WASH: {
         const int n = scrub(2, body_centre(), 45, "action wash ok");
-        EXPECT(n <= WASH_STROKES * 5 / 4, "washing took %d strokes (calm: %d)", n, WASH_STROKES);
+        EXPECT(alarm || n <= WASH_STROKES * 5 / 4, "washing took %d strokes (calm: %d)", n,
+               WASH_STROKES);
         return traced("action wash ok");
     }
     case G_BRUSH: {
         const int n = scrub(2, ui_kuboli_mouth(), 40, "action brush ok");
-        EXPECT(n <= BRUSH_STROKES * 5 / 4, "brushing took %d strokes (calm: %d)", n, BRUSH_STROKES);
+        EXPECT(alarm || n <= BRUSH_STROKES * 5 / 4, "brushing took %d strokes (calm: %d)", n,
+               BRUSH_STROKES);
         return traced("action brush ok");
     }
     case G_PLAY: /* hide and seek, played to the end (ADR 0020) */
@@ -178,12 +181,12 @@ static void interact(disturb_t d, const char *name)
         trace_clear();
         char shot_name[64];
         snprintf(shot_name, sizeof(shot_name), "i-%s-%s", name, k_gesture[g]);
-        bool ok = gesture((gesture_t)g);
-        /* by design a tap on Kuboli switches the alarm off or lets it grow first */
-        if (g == G_PLAY && d == D_ALARM) { /* the time is up: no game while the alarm rings */
-            ok = traced("game refused (alarm)") && !traced("game chooser");
-        } else if (g == G_STROKE && d == D_ALARM) {
-            ok = traced("alarm off");
+        bool ok = gesture((gesture_t)g, d == D_ALARM);
+        /* by design a tap on Kuboli switches the alarm off or lets it grow first; while the
+         * alarm rings the buttons are hidden (user, 2026-11-07), so the first touch of any care
+         * switches it off, and no game starts */
+        if (d == D_ALARM && g != G_HOLD) {
+            ok = traced("alarm off") && !traced("game chooser");
         } else if (g == G_STROKE && d == D_CAKE) {
             ok = traced("grow tapped");
         }

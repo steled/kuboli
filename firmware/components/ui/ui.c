@@ -300,6 +300,10 @@ static void update_cells(void)
 
 static void controls_show(bool show)
 {
+    if (show && u.alarm) {
+        return; /* while it rings the buttons stay hidden: picking it up or a key showed them
+                 * (user, 2026-11-07); the first tap switches the alarm off, then they show */
+    }
     if (show == u.controls_shown) {
         return;
     }
