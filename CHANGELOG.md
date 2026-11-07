@@ -3,6 +3,7 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Night with the TF card mounted and the battery log off on device 2: 15.5 mV/h, as without the card; the extra drain came from the battery log's writing, not from the card ([power.md](docs/power.md), [issue #26](https://github.com/steled/kuboli/issues/26)).
 
 ## [0.14.0] - 2026-11-06
 - **Admin page only in developer builds** (user): its +1 star, +1 day and +1 hour buttons were cheats a child could reach without a PIN (5 taps on the title). A release build has neither the page nor the battery log (USB commands `LOG` and `LOG CLEAR` are developer commands now); power saving is on in every build anyway. The network gate fails if the admin page is compiled into a release; the README checklist says so, and that the firmware only reads updates from the TF card. Tests: the simulator (5 taps do nothing in a release) and the gate, written failing first. Release app 1,625,200 B (−3.1 KB), DIRAM 210,631 B.

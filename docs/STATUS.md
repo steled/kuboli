@@ -9,7 +9,7 @@ As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 
 ## Now
 - **Not pushed yet:** the commits since `8bc7432` (English layout check, English README first, read-aloud text in English, the alarm clock, the night without the TF card, the work time with planning). Bundle them with the next results; `tools/test-all.sh` first.
-- **Idle current, night test running** (issue #26): device 2 with the TF card in (mounted) and the battery log **off**, from the evening of 2026-11-06. Without the card it drew 16 mV/h, with card and log 27 mV/h: about 16 means the log's writing costs it, about 27 the card itself (then unmount it or cut its power in deep sleep). Read `tools/usbcmd.py EVENTS` in the morning.
+- **Idle current** (issue #26): the night of 2026-11-06/07 settled it: the battery log's writing cost ~10 mA, not the TF card (15.5 mV/h with the card mounted and the log off, 16 without the card, 27 with card and log). A release has no log since v0.14.0. Next: the remaining consumers in deep sleep (target ~5 mA).
 
 ## Next
 1. **Idle current** (only on device 2, user): 20–30 mA while dark, target ~5 mA; one consumer switched off per night, compared in mV/h (the battery percentage jumps between ~3.79 and ~3.67 V). A full charge lasts about one day today (measured on device 1, 2026-11-04).
