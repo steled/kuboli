@@ -505,6 +505,7 @@ static const char *const k_fixtures[] = {
     "fixtures/saves/v0.12.0.bin",
     "fixtures/saves/v0.13.0.bin",
     "fixtures/saves/v0.14.0.bin",
+    "fixtures/saves/v0.15.0.bin",
 };
 /* clang-format on */
 

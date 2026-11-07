@@ -3,6 +3,8 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.15.0] - 2026-11-07
 - The birthday confetti falls to the real floor (user): lying on a side, it comes from the edge above Kuboli's head and falls towards the side it lies on, swaying across; upright as before. Test for all four sides, written failing first.
 - Fixed: picking Kuboli up or pressing a key while the alarm rings showed the buttons (user: sometimes, when the pickup was detected); they now stay hidden until the alarm is switched off, so the first touch always switches it off. Test written failing first; the interaction test with the alarm expects that first touch to switch it off.
 - The alarm clock closes its mouth in the rest between the rings (the user's idea, mockup P3, (not public)): laughing eyes as arcs and a closed smile exactly as wide as the open laughing mouth, in every stage and look (user); while it rings the open laughing mouth as before. Test on the drawn pixels, written failing first.
