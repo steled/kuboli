@@ -9,7 +9,7 @@ As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 
 ## Now
 - **Not pushed yet:** the commits since `8bc7432` (English layout check, English README first, read-aloud text in English, the alarm clock, the night without the TF card, the work time with planning). Bundle them with the next results; `tools/test-all.sh` first.
-- **Idle current** (issue #26): the night of 2026-11-06/07 settled it: the battery log's writing cost ~10 mA, not the TF card (15.5 mV/h with the card mounted and the log off, 16 without the card, 27 with card and log). A release has no log since v0.14.0. Next: the remaining consumers in deep sleep (target ~5 mA).
+- **Idle current** (issue #26): the battery log's writing cost ~10 mA (settled 2026-11-07). The night test with `RAILS 0` (2026-11-07/08) failed: the battery was empty in the morning. Next, on the cable: does it still charge with `RAILS 0`, does the voltage hold; only then a new night test.
 
 ## Next
 1. **Idle current** (only on device 2, user): 20–30 mA while dark, target ~5 mA; one consumer switched off per night, compared in mV/h (the battery percentage jumps between ~3.79 and ~3.67 V). A full charge lasts about one day today (measured on device 1, 2026-11-04).
