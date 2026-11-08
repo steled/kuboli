@@ -35,9 +35,10 @@ void ui_games_close(void);
 
 /* simulator checks: where things are */
 typedef struct {
-    bool open, chooser, hide, waiting, ball, ball_ready, catching, maze, maze_goal_open;
+    bool open, chooser, hide, waiting, ball, ball_ready, catching, maze, maze_goal_open, memory;
     uint8_t round, hits, kuboli_place, throws, caught, spawned;
-    lv_point_t tile_hide, tile_ball, tile_catch, tile_maze, bush[3], close; /* centres */
+    lv_point_t tile_hide, tile_ball, tile_catch, tile_maze, tile_memory, bush[3],
+        close;                    /* centres */
     lv_point_t ball_pos, kub_pos; /* ball: drawn centre; Kuboli: where the rules have it */
     lv_point_t kub_drawn;         /* Kuboli as drawn, with its hops */
     pet_stage_t kub_stage;        /* the look the game's Kuboli was drawn in */
@@ -50,5 +51,8 @@ void ui_games_debug(ui_games_debug_t *d);
 void ui_games_debug_kuboli_shown(bool on);
 /* the marble maze's rules while it runs (NULL otherwise): the tests steer along its ways */
 const mg_maze_t *ui_games_debug_maze(void);
+/* memory's rules while it runs (NULL otherwise), and the centre of card i ({-1, -1}: none) */
+const mg_memory_t *ui_games_debug_memory(void);
+lv_point_t ui_games_debug_card(int i);
 
 #endif

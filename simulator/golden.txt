@@ -147,7 +147,7 @@
 45e-wachsen-funken-kind f4d736689cb608ea
 45f-gewachsen-gross f6afda94005825f3
 45g-neues-kuboli-statt-torte 5c357cddd8b1be62
-50a-spiele-auswahl a3e860d6b20ebb56
+50a-spiele-auswahl 6221c981fd5e4fea
 50b-verstecken-start 23c1f9f9f798eea4
 50c-verstecken-runde-1 6f12ff975ac47c09
 50c-verstecken-runde-2 3395c315ca970a19
@@ -156,12 +156,12 @@
 50c-verstecken-runde-5 c02febc8489c4209
 50d-verstecken-gefunden 4d4ae432f0c67ffa
 50e-verstecken-ende 84e7abd04f8b7c34
-51a-spiele-auswahl-zwei a3e860d6b20ebb56
+51a-spiele-auswahl-zwei 6221c981fd5e4fea
 51b-ball-start f4d035165bf1f44a
 51c-ball-fliegt 51087931fd26a8f3
 51d-ball-ende da28ccdc261a7aee
 51e-ball-nach-schubs 9c9bb99c092daa7a
-52a-spiele-auswahl-drei a3e860d6b20ebb56
+52a-spiele-auswahl-drei 6221c981fd5e4fea
 52b-herzen-fangen dc1d3906abd343a0
 52c-nach-dem-fangen 66abab52a379cfa4
 53a-labyrinth-runde-1 80049db15b786280
@@ -170,6 +170,10 @@
 53b-nach-dem-spiel-nacht eb46ec1713a79383
 53c-labyrinth-runde-2 200e035ba60ef348
 53d-labyrinth-schatzkiste 2b8543351cb8b354
+54-spiele-auswahl-fuenf 6221c981fd5e4fea
+54a-memory-runde-1 13849487c6ba30e1
+54b-memory-falsch 5d26cdc8be09c0dd
+54c-memory-alle-gefunden 4bd754669ba0b439
 60a-nachtlicht d1200a2ef67a34b7
 60b-nachtlicht-verschoben 71b82880e0f18d79
 60c-nachtlicht-naechste-nacht 86e7b177498d9417

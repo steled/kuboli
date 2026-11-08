@@ -33,8 +33,8 @@ void expect_game_look(int st, int th)
 {
     ui_games_debug_t d;
     ui_games_debug(&d);
-    EXPECT(d.open && (d.hide || d.ball || d.catching || d.maze), "stage %d theme %d: no game runs",
-           st, th);
+    EXPECT(d.open && (d.hide || d.ball || d.catching || d.maze || d.memory),
+           "stage %d theme %d: no game runs", st, th);
     ui_kuboli_parts_t p;
     ui_kuboli_debug_parts(&p);
     EXPECT(

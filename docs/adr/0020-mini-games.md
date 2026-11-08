@@ -11,11 +11,12 @@ The user (IDEAS.md, 2026-10-21): "Extend playing, not just tapping the ball." Un
 Draft with sketches: artifact "Kuboli's play corner" (2026-10-22).
 
 ## Decision (user, 2026-10-22)
-- **Three games** (a fourth since 2026-11-08), implemented in this order and each tried on the board on its own:
+- **Three games** (a fourth and a fifth since 2026-11-08), implemented in this order and each tried on the board on its own:
   1. **Hide and seek:** Kuboli hides behind one of three bushes. From round 3 two bushes swap places, in round 5 twice. 5 rounds. Tapping the wrong one is no mistake: Kuboli peeks out of the right bush.
   2. **Ball throwing:** flick the ball away, it bounces off the edges, Kuboli catches it and brings it back. 5 throws.
   3. **Catching hearts:** hearts instead of stars, so that nothing gets mixed up with the reward stars. 30 s. Kuboli slides when tilted and follows the finger at the same time (since 2026-10-23: a swipe anywhere, see below).
   4. **Marble maze** (added 2026-11-08, the user's idea): tilting rolls Kuboli through three random mazes (4×4, 5×5, 6×6) to a door, and in the last round a treasure chest; hearts on the way (1, 2, 3) open the goal. The tilt counts from how the device was held at the start; no time limit.
+  5. **Memory** (added 2026-11-08, the user's idea): pairs of cards with Kuboli in costumes (witch hat, Santa hat, bunny ears, party hat) or as a blue or green Kuboli; three rounds with 3, 4 and 6 pairs; a card turns like a coin. Each card is one object drawing its picture, to spare the LVGL heap.
 - **Choice:** the ball button opens the choice with large picture tiles without text; ✕ closes.
 - **When "play" is not possible right now** (night rest, nap, too tired, play break), no choice opens. Kuboli says so as before.
 - **Reward:**

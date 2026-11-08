@@ -25,7 +25,7 @@
 #define DOTS_Y 30
 #define DOT 16
 #define TILE 132
-#define TILES_Y1 70 /* the chooser's two rows of tiles, clear of the close button */
+#define TILES_Y1 64 /* the chooser: three tiles above, two below, clear of the close button */
 #define TILES_Y2 222
 #define HOP_MS 520
 #define SWAP_MS 760
@@ -39,8 +39,8 @@ static const int16_t k_place_x[MG_HIDE_BUSHES] = {96, 240, 384};
 
 static struct {
     ui_games_ctx_t ctx;
-    lv_obj_t *panel, *chooser, *tile_hide, *tile_ball, *tile_catch, *tile_maze, *close, *kub,
-        *bush[MG_HIDE_BUSHES], *ball;
+    lv_obj_t *panel, *chooser, *tile_hide, *tile_ball, *tile_catch, *tile_maze, *tile_memory,
+        *close, *kub, *bush[MG_HIDE_BUSHES], *ball;
     lv_obj_t *heart[MG_CATCH_HEARTS], *count, *time_bar;
     mg_catch_t catchg;
     bool catch_on;
@@ -73,6 +73,11 @@ static struct {
     int32_t maze_tilt_base, maze_s, maze_leaf_w;
     lv_obj_t *maze_field, *maze_goal, *maze_light, *maze_leaf, *maze_lock, *maze_gold;
     lv_obj_t *maze_heart[MG_MAZE_ROUNDS], *maze_hud[MG_MAZE_ROUNDS], *maze_dot[MG_MAZE_ROUNDS];
+    /* memory: the rules, the round's cards (rebuilt each round), which side each one shows */
+    mg_memory_t mem;
+    bool mem_on;
+    lv_obj_t *mem_field, *mem_card[MG_MEMORY_MAX_CARDS], *mem_dot[MG_MEMORY_ROUNDS];
+    bool mem_face[MG_MEMORY_MAX_CARDS];
 } g;
 
 static void trace(const char *fmt, int a, int b)
@@ -876,6 +881,310 @@ static void maze_start(void)
     trace("game maze start", 0, 0);
 }
 
+/* ---- memory (user, 2026-11-08, mockup M1) ---------------------------------------------------- */
+
+#define MEM_X1 40 /* the cards' area, under the round dots, above the close button */
+#define MEM_Y1 48
+#define MEM_W 400
+#define MEM_H 322
+#define MEM_GAP 14
+#define MEM_TURN_MS 160  /* half a turn: narrowing, then the other side widening */
+#define MEM_SHOW_MS 1100 /* two different cards shown, then they turn back */
+#define MEM_NEXT_MS 1500 /* all pairs found, then the next round */
+#define MEM_BACK 0x3A2F6B
+#define MEM_BACK_LINE 0x6B5BB8
+#define MEM_GOLD 0xFFD84A
+
+enum { MOTIF_WITCH, MOTIF_SANTA, MOTIF_BUNNY, MOTIF_PARTY, MOTIF_BLUE, MOTIF_GREEN };
+
+static int32_t mem_card_size(void)
+{
+    const int32_t cols = g.mem.cols, rows = g.mem.rows;
+    return LV_MIN((MEM_W - (cols - 1) * MEM_GAP) / cols, (MEM_H - (rows - 1) * MEM_GAP) / rows);
+}
+
+/* the top left corner of card i */
+static lv_point_t mem_card_at(int i)
+{
+    const int32_t s = mem_card_size(), cols = g.mem.cols, rows = g.mem.rows;
+    const int32_t w = cols * s + (cols - 1) * MEM_GAP, h = rows * s + (rows - 1) * MEM_GAP;
+    return (lv_point_t){MEM_X1 + (MEM_W - w) / 2 + (i % cols) * (s + MEM_GAP),
+                        MEM_Y1 + (MEM_H - h) / 2 + (i / cols) * (s + MEM_GAP)};
+}
+
+static void fill_rect(lv_layer_t *l, int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t c,
+                      int32_t radius)
+{
+    lv_draw_rect_dsc_t d;
+    lv_draw_rect_dsc_init(&d);
+    d.bg_color = lv_color_hex(c);
+    d.radius = radius;
+    const lv_area_t a = {x1, y1, x2, y2};
+    lv_draw_rect(l, &d, &a);
+}
+
+static void fill_tri(lv_layer_t *l, int32_t ax, int32_t ay, int32_t bx, int32_t by, int32_t cx,
+                     int32_t cy, uint32_t c)
+{
+    lv_draw_triangle_dsc_t d;
+    lv_draw_triangle_dsc_init(&d);
+    d.color = lv_color_hex(c);
+    d.p[0] = (lv_point_precise_t){ax, ay};
+    d.p[1] = (lv_point_precise_t){bx, by};
+    d.p[2] = (lv_point_precise_t){cx, cy};
+    lv_draw_triangle(l, &d);
+}
+
+/* Kuboli in a costume, in the box (x, y, w x w) squeezed to the card's current width: the card
+ * turning narrows it like a coin. Numbers are permille of the box, as in the mockup. */
+static void mem_draw_motif(lv_layer_t *l, int32_t x, int32_t y, int32_t w, int32_t h, uint8_t m)
+{
+#define PX(v) (x + w * (v) / 1000)
+#define PY(v) (y + h * (v) / 1000)
+    static const uint32_t k_body[3][2] = {
+        {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM}, {0x9AD8FF, 0x4A9CFF}, {0xB6F08A, 0x4FC46B}};
+    const int body = m == MOTIF_BLUE ? 1 : m == MOTIF_GREEN ? 2 : 0;
+    if (m == MOTIF_BUNNY) { /* the ears behind the head */
+        for (int i = 0; i < 2; i++) {
+            const int32_t cx = i ? 620 : 380;
+            fill_rect(l, PX(cx - 70), PY(30), PX(cx + 70), PY(400), 0xFFFFFF, w);
+            fill_rect(l, PX(cx - 35), PY(70), PX(cx + 35), PY(330), 0xFFB3C7, w);
+        }
+    }
+    lv_draw_rect_dsc_t d;
+    lv_draw_rect_dsc_init(&d);
+    d.bg_color = lv_color_hex(k_body[body][0]);
+    d.bg_grad.dir = LV_GRAD_DIR_VER;
+    d.bg_grad.stops[0].color = lv_color_hex(k_body[body][0]);
+    d.bg_grad.stops[1].color = lv_color_hex(k_body[body][1]);
+    d.bg_grad.stops[0].opa = LV_OPA_COVER; /* a stop's opacity is 0 unless set */
+    d.bg_grad.stops[1].opa = LV_OPA_COVER;
+    d.bg_grad.stops[1].frac = 255;
+    d.bg_grad.stops_count = 2;
+    d.radius = w * 160 / 1000;
+    const lv_area_t b = {PX(220), PY(380), PX(780), PY(940)};
+    lv_draw_rect(l, &d, &b);
+    for (int i = 0; i < 2; i++) { /* eyes with their shine, a smile */
+        const int32_t ex = i ? 600 : 400;
+        fill_rect(l, PX(ex - 45), PY(560), PX(ex + 45), PY(680), UI_COLOR_FACE, w);
+        fill_rect(l, PX(ex - 5), PY(578), PX(ex + 25), PY(608), 0xFFFFFF, w);
+    }
+    lv_draw_arc_dsc_t a;
+    lv_draw_arc_dsc_init(&a);
+    a.color = lv_color_hex(UI_COLOR_FACE);
+    a.width = LV_MAX(2, h * 30 / 1000);
+    a.rounded = 1;
+    a.center = (lv_point_t){PX(500), PY(700)};
+    a.radius = (uint16_t)LV_MAX(3, h * 80 / 1000);
+    a.start_angle = 30;
+    a.end_angle = 150;
+    lv_draw_arc(l, &a);
+    switch (m) {
+    case MOTIF_WITCH: /* a black witch hat with a purple band */
+        fill_tri(l, PX(300), PY(420), PX(520), PY(40), PX(700), PY(420), 0x2B2140);
+        fill_rect(l, PX(220), PY(380), PX(780), PY(450), 0x2B2140, h * 30 / 1000);
+        fill_rect(l, PX(340), PY(340), PX(660), PY(390), 0xA46BFF, 0);
+        break;
+    case MOTIF_SANTA: /* a red Santa hat, white trim and bobble */
+        fill_tri(l, PX(260), PY(420), PX(740), PY(420), PX(740), PY(160), 0xE53935);
+        fill_rect(l, PX(220), PY(370), PX(780), PY(460), 0xFFFFFF, h * 45 / 1000);
+        fill_rect(l, PX(700), PY(100), PX(820), PY(220), 0xFFFFFF, w);
+        break;
+    case MOTIF_BUNNY:
+        fill_rect(l, PX(260), PY(360), PX(740), PY(410), UI_COLOR_HEART, h * 25 / 1000);
+        break;
+    case MOTIF_PARTY: /* a pink party hat with yellow stripes and a bobble */
+        fill_tri(l, PX(360), PY(400), PX(500), PY(60), PX(640), PY(400), UI_COLOR_HEART);
+        fill_rect(l, PX(420), PY(280), PX(580), PY(310), MEM_GOLD, 0);
+        fill_rect(l, PX(455), PY(180), PX(545), PY(205), MEM_GOLD, 0);
+        fill_rect(l, PX(460), PY(30), PX(540), PY(110), MEM_GOLD, w);
+        break;
+    default:
+        break;
+    }
+#undef PX
+#undef PY
+}
+
+/* the card's picture: its back (dots), or Kuboli in its costume */
+static void mem_card_draw(lv_event_t *e)
+{
+    lv_obj_t *o = lv_event_get_target_obj(e);
+    const int i = (int)(uintptr_t)lv_obj_get_user_data(o);
+    lv_area_t c;
+    lv_obj_get_coords(o, &c);
+    const int32_t w = lv_area_get_width(&c), h = lv_area_get_height(&c);
+    if (w < 6) {
+        return;
+    }
+    lv_layer_t *l = lv_event_get_layer(e);
+    if (!g.mem_face[i]) {
+        const int32_t cx = (c.x1 + c.x2) / 2, cy = (c.y1 + c.y2) / 2, r = LV_MIN(w, h) / 5;
+        fill_rect(l, cx - r * w / h, cy - r, cx + r * w / h, cy + r, MEM_BACK_LINE,
+                  LV_RADIUS_CIRCLE);
+        fill_rect(l, cx - r * w / (2 * h), cy - r / 2, cx + r * w / (2 * h), cy + r / 2, MEM_BACK,
+                  LV_RADIUS_CIRCLE);
+        return;
+    }
+    const int32_t m = LV_MIN(w, h) / 12;
+    mem_draw_motif(l, c.x1 + m, c.y1 + m, w - 2 * m, h - 2 * m, g.mem.motif[i]);
+}
+
+static void mem_card_style(int i)
+{
+    lv_obj_t *o = g.mem_card[i];
+    const bool face = g.mem_face[i], found = g.mem.card[i] == MG_CARD_MATCHED;
+    lv_obj_set_style_bg_color(o, lv_color_hex(face ? UI_COLOR_PANEL : MEM_BACK), 0);
+    lv_obj_set_style_border_color(o,
+                                  lv_color_hex(found  ? MEM_GOLD
+                                               : face ? UI_COLOR_FUN
+                                                      : MEM_BACK_LINE),
+                                  0);
+}
+
+static void mem_set_w(void *o, int32_t v)
+{
+    const int i = (int)(uintptr_t)lv_obj_get_user_data(o);
+    const lv_point_t at = mem_card_at(i);
+    const int32_t s = mem_card_size();
+    lv_obj_set_width(o, LV_MAX(1, v));
+    lv_obj_set_x(o, at.x + (s - v) / 2);
+}
+
+static void mem_turned_half(lv_anim_t *a)
+{
+    lv_obj_t *o = a->var;
+    const int i = (int)(uintptr_t)lv_obj_get_user_data(o);
+    g.mem_face[i] = !g.mem_face[i];
+    mem_card_style(i);
+    lv_anim_t b;
+    lv_anim_init(&b);
+    lv_anim_set_var(&b, o);
+    lv_anim_set_exec_cb(&b, mem_set_w);
+    lv_anim_set_values(&b, 1, mem_card_size());
+    lv_anim_set_duration(&b, MEM_TURN_MS);
+    lv_anim_set_path_cb(&b, lv_anim_path_ease_out);
+    lv_anim_start(&b);
+}
+
+/* turns card i over (narrowing to its edge, the other side widening) */
+static void mem_turn(int i)
+{
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, g.mem_card[i]);
+    lv_anim_set_exec_cb(&a, mem_set_w);
+    lv_anim_set_values(&a, mem_card_size(), 1);
+    lv_anim_set_duration(&a, MEM_TURN_MS);
+    lv_anim_set_path_cb(&a, lv_anim_path_ease_in);
+    lv_anim_set_completed_cb(&a, mem_turned_half);
+    lv_anim_start(&a);
+}
+
+static void mem_round_begin(void);
+
+static void mem_finish(void)
+{
+    trace("game memory done %d", g.rounds_played, 0);
+    ui_games_close();
+}
+
+static void mem_next(void)
+{
+    if (mg_memory_next(&g.mem)) {
+        mem_round_begin();
+        return;
+    }
+    sound(UI_GAME_SOUND_DONE);
+    after(1200, mem_finish);
+}
+
+static void mem_cover(void)
+{
+    const int a = g.mem.first, b = g.mem.second;
+    mg_memory_cover(&g.mem);
+    if (a >= 0 && b >= 0) {
+        mem_turn(a);
+        mem_turn(b);
+    }
+}
+
+static void mem_card_cb(lv_event_t *e)
+{
+    const int i = (int)(uintptr_t)lv_obj_get_user_data(lv_event_get_target_obj(e));
+    const mg_memory_result_t r = mg_memory_tap(&g.mem, i);
+    if (r == MG_MEMORY_INVALID) {
+        return;
+    }
+    mem_turn(i);
+    sound(UI_GAME_SOUND_TAP);
+    if (r == MG_MEMORY_MATCH) {
+        for (int k = 0; k < g.mem.pairs * 2; k++) {
+            mem_card_style(k); /* the pair's gold edge (the second card gets it as it turns) */
+        }
+        sound(UI_GAME_SOUND_HIT);
+        trace("game memory pair %d", g.mem.found, 0);
+        if (g.mem.round_won) {
+            g.rounds_played++;
+            trace("game memory round %d won", g.mem.round + 1, 0);
+            after(MEM_NEXT_MS, mem_next);
+        }
+    } else if (r == MG_MEMORY_MISMATCH) {
+        sound(UI_GAME_SOUND_MISS);
+        trace("game memory miss", 0, 0);
+        after(MEM_SHOW_MS, mem_cover);
+    }
+}
+
+/* a round's cards, face down, and the round dots */
+static void mem_round_begin(void)
+{
+    if (g.mem_field) {
+        lv_obj_delete(g.mem_field);
+    }
+    lv_obj_t *f = g.mem_field = lv_obj_create(g.panel);
+    lv_obj_remove_style_all(f);
+    lv_obj_set_scrollable(f, false);
+    lv_obj_set_clickable(f, false);
+    lv_obj_set_size(f, LV_PCT(100), LV_PCT(100));
+    const int32_t s = mem_card_size();
+    memset(g.mem_card, 0, sizeof(g.mem_card));
+    memset(g.mem_face, 0, sizeof(g.mem_face));
+    for (int i = 0; i < g.mem.pairs * 2; i++) {
+        lv_obj_t *c = g.mem_card[i] = lv_button_create(f);
+        lv_obj_remove_style_all(c);
+        lv_obj_set_scrollable(c, false);
+        const lv_point_t at = mem_card_at(i);
+        lv_obj_set_pos(c, at.x, at.y);
+        lv_obj_set_size(c, s, s);
+        lv_obj_set_style_radius(c, s / 7, 0);
+        lv_obj_set_style_bg_opa(c, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(c, 3, 0);
+        lv_obj_set_user_data(c, (void *)(uintptr_t)i);
+        lv_obj_add_event_cb(c, mem_card_draw, LV_EVENT_DRAW_MAIN_END, NULL);
+        lv_obj_add_event_cb(c, mem_card_cb, LV_EVENT_CLICKED, NULL);
+        mem_card_style(i);
+    }
+    for (int i = 0; i < MG_MEMORY_ROUNDS; i++) {
+        lv_obj_set_style_bg_opa(g.mem_dot[i], i <= g.mem.round ? LV_OPA_COVER : LV_OPA_30, 0);
+    }
+    lv_obj_move_foreground(g.close);
+    trace("game memory round %d begin", g.mem.round + 1, 0);
+}
+
+static void memory_start(void)
+{
+    mg_memory_init(&g.mem, g.ctx.seed);
+    g.mem_on = true;
+    for (int i = 0; i < MG_MEMORY_ROUNDS; i++) {
+        g.mem_dot[i] =
+            blob(g.panel, UI_COLOR_ENERGY, 240 - 30 + i * 30 - DOT / 2, DOTS_Y - DOT / 2, DOT, DOT);
+        lv_obj_set_style_radius(g.mem_dot[i], LV_RADIUS_CIRCLE, 0);
+    }
+    mem_round_begin();
+    trace("game memory start", 0, 0);
+}
+
 bool ui_games_tilt(int32_t lateral_mg, int32_t vertical_mg)
 {
     if (g.maze_on) { /* both ways, measured from how it was held when the game began */
@@ -906,7 +1215,7 @@ static void tile_catch_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = g.tile_memory = NULL;
     catch_start();
 }
 
@@ -916,7 +1225,7 @@ static void tile_ball_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = g.tile_memory = NULL;
     ball_start();
 }
 
@@ -926,7 +1235,7 @@ static void tile_hide_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = g.tile_memory = NULL;
     hide_start();
 }
 
@@ -936,8 +1245,18 @@ static void tile_maze_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = g.tile_memory = NULL;
     maze_start();
+}
+
+static void tile_memory_cb(lv_event_t *e)
+{
+    (void)e;
+    sound(UI_GAME_SOUND_TAP);
+    lv_obj_delete(g.chooser);
+    g.chooser = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = g.tile_memory = NULL;
+    memory_start();
 }
 
 static void close_cb(lv_event_t *e)
@@ -971,7 +1290,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_scrollable(g.chooser, false);
     lv_obj_set_size(g.chooser, LV_PCT(100), LV_PCT(100));
     lv_obj_t *t = g.tile_hide = round_button(g.chooser, TILE);
-    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18) / 2, TILES_Y1);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18), TILES_Y1);
     lv_obj_add_event_cb(t, tile_hide_cb, LV_EVENT_CLICKED, NULL);
     lv_obj_t *mini = kuboli(t, 46); /* peeks out of a bush */
     lv_obj_set_pos(mini, (TILE - 8 - 69) / 2, 0);
@@ -980,7 +1299,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_clickable(mini, false);
     lv_obj_set_clickable(b, false);
     t = g.tile_ball = round_button(g.chooser, TILE); /* Kuboli and its ball */
-    lv_obj_align(t, LV_ALIGN_TOP_MID, (TILE + 18) / 2, TILES_Y1);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, TILES_Y1);
     lv_obj_add_event_cb(t, tile_ball_cb, LV_EVENT_CLICKED, NULL);
     mini = kuboli(t, 46);
     lv_obj_set_pos(mini, 4, 24);
@@ -991,7 +1310,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_style_image_recolor_opa(ball, LV_OPA_COVER, 0);
     lv_obj_set_pos(ball, TILE - 8 - 40 - 8, TILE - 8 - 40 - 10);
     t = g.tile_catch = round_button(g.chooser, TILE); /* a heart falls onto Kuboli */
-    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18) / 2, TILES_Y2);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, TILE + 18, TILES_Y1);
     lv_obj_add_event_cb(t, tile_catch_cb, LV_EVENT_CLICKED, NULL);
     mini = kuboli(t, 46);
     lv_obj_set_pos(mini, (TILE - 8 - 69) / 2, 34);
@@ -1002,7 +1321,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_style_image_recolor_opa(heart, LV_OPA_COVER, 0);
     lv_obj_set_pos(heart, (TILE - 8 - 40) / 2, 4);
     t = g.tile_maze = round_button(g.chooser, TILE); /* a little maze with Kuboli and a door */
-    lv_obj_align(t, LV_ALIGN_TOP_MID, (TILE + 18) / 2, TILES_Y2);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18) / 2, TILES_Y2);
     lv_obj_add_event_cb(t, tile_maze_cb, LV_EVENT_CLICKED, NULL);
     static const int16_t k_wall[][4] = {{14, 14, 96, 5},  {14, 14, 5, 96}, {14, 105, 96, 5},
                                         {105, 14, 5, 96}, {46, 14, 5, 60}, {78, 46, 5, 64},
@@ -1017,6 +1336,20 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_clickable(mini, false);
     lv_obj_t *door = maze_box(t, MAZE_WOOD, 86, 78, 16, 24, 8);
     lv_obj_set_clickable(door, false);
+    t = g.tile_memory = round_button(g.chooser, TILE); /* two cards: one face down, one up */
+    lv_obj_align(t, LV_ALIGN_TOP_MID, (TILE + 18) / 2, TILES_Y2);
+    lv_obj_add_event_cb(t, tile_memory_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *back = maze_box(t, MEM_BACK, 10, 22, 50, 70, 8);
+    lv_obj_set_style_border_width(back, 3, 0);
+    lv_obj_set_style_border_color(back, lv_color_hex(MEM_BACK_LINE), 0);
+    lv_obj_set_clickable(back, false);
+    lv_obj_t *front = maze_box(t, UI_COLOR_PANEL, 64, 22, 50, 70, 8);
+    lv_obj_set_style_border_width(front, 3, 0);
+    lv_obj_set_style_border_color(front, lv_color_hex(MEM_GOLD), 0);
+    lv_obj_set_clickable(front, false);
+    mini = kuboli(front, 28);
+    lv_obj_set_pos(mini, 1, 2);
+    lv_obj_set_clickable(mini, false);
 
     g.close = round_button(g.panel, 72);
     lv_obj_align(g.close, LV_ALIGN_BOTTOM_MID, 0, -26);
@@ -1037,7 +1370,7 @@ bool ui_games_is_open(void)
 
 bool ui_games_playing(void)
 {
-    return g.panel != NULL && (g.hide_on || g.ball_on || g.catch_on || g.maze_on);
+    return g.panel != NULL && (g.hide_on || g.ball_on || g.catch_on || g.maze_on || g.mem_on);
 }
 
 void ui_games_close(void)
@@ -1095,6 +1428,13 @@ void ui_games_debug(ui_games_debug_t *d)
     if (g.tile_maze) {
         d->tile_maze = centre(g.tile_maze);
     }
+    if (g.tile_memory) {
+        d->tile_memory = centre(g.tile_memory);
+    }
+    d->memory = g.mem_on;
+    if (g.mem_on) {
+        d->round = g.mem.round;
+    }
     if (g.kub) {
         d->kub_drawn = centre(g.kub);
         d->kub_stage = g.ctx.stage;
@@ -1150,4 +1490,19 @@ void ui_games_debug_kuboli_shown(bool on)
 const mg_maze_t *ui_games_debug_maze(void)
 {
     return g.maze_on ? &g.maze : NULL;
+}
+
+const mg_memory_t *ui_games_debug_memory(void)
+{
+    return g.mem_on ? &g.mem : NULL;
+}
+
+lv_point_t ui_games_debug_card(int i)
+{
+    if (!g.mem_on || i < 0 || i >= MG_MEMORY_MAX_CARDS || !g.mem_card[i]) {
+        return (lv_point_t){-1, -1};
+    }
+    const lv_point_t at = mem_card_at(i);
+    const int32_t s = mem_card_size();
+    return (lv_point_t){at.x + s / 2, at.y + s / 2};
 }
