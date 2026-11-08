@@ -872,8 +872,140 @@ static void test_maze_solvable(void)
     }
 }
 
+/* ---- memory (user, 2026-11-08) ------------------------------------------------------------ */
+
+static int mem_cards(const mg_memory_t *m)
+{
+    return m->pairs * 2;
+}
+
+/* the partner of card i (same motif) */
+static int mem_partner(const mg_memory_t *m, int i)
+{
+    for (int j = 0; j < mem_cards(m); j++) {
+        if (j != i && m->motif[j] == m->motif[i]) {
+            return j;
+        }
+    }
+    return -1;
+}
+
+/* each round: 3, 4, 6 pairs in 3x2, 4x2, 4x3; every motif twice or not at all; all face down;
+ * whoever knows the pairs finds them all without a mistake */
+static void test_memory_rounds(void)
+{
+    static const uint8_t k_pairs[MG_MEMORY_ROUNDS] = {3, 4, 6};
+    static const uint8_t k_cols[MG_MEMORY_ROUNDS] = {3, 4, 4};
+    for (uint32_t seed = 1; seed <= 200; seed++) {
+        mg_memory_t m;
+        mg_memory_init(&m, seed);
+        for (int r = 0; r < MG_MEMORY_ROUNDS; r++) {
+            CHECK(m.round == r && !mg_memory_done(&m));
+            CHECK(m.pairs == k_pairs[r] && m.cols == k_cols[r] && m.cols * m.rows == mem_cards(&m));
+            int count[MG_MEMORY_MOTIFS] = {0};
+            for (int i = 0; i < mem_cards(&m); i++) {
+                CHECK(m.motif[i] < MG_MEMORY_MOTIFS && m.card[i] == MG_CARD_DOWN);
+                count[m.motif[i]]++;
+            }
+            int used = 0;
+            for (int k = 0; k < MG_MEMORY_MOTIFS; k++) {
+                CHECK(count[k] == 0 || count[k] == 2);
+                used += count[k] == 2;
+            }
+            CHECK(used == m.pairs);
+            for (int i = 0; i < mem_cards(&m); i++) {
+                if (m.card[i] != MG_CARD_DOWN) {
+                    continue;
+                }
+                const int j = mem_partner(&m, i);
+                CHECK(mg_memory_tap(&m, i) == MG_MEMORY_FIRST);
+                CHECK(mg_memory_tap(&m, j) == MG_MEMORY_MATCH);
+                CHECK(m.card[i] == MG_CARD_MATCHED && m.card[j] == MG_CARD_MATCHED);
+            }
+            CHECK(m.round_won && m.found == m.pairs);
+            CHECK(mg_memory_next(&m) == (r < MG_MEMORY_ROUNDS - 1));
+        }
+        CHECK(mg_memory_done(&m));
+        CHECK(mg_memory_tap(&m, 0) == MG_MEMORY_INVALID);
+    }
+}
+
+/* two different cards stay open until covered; meanwhile no tap counts; then both are down */
+static void test_memory_mismatch_and_invalid(void)
+{
+    mg_memory_t m;
+    mg_memory_init(&m, 5);
+    int a = 0, b = 1;
+    while (m.motif[b] == m.motif[a]) {
+        b++;
+    }
+    CHECK(mg_memory_tap(&m, -1) == MG_MEMORY_INVALID);
+    CHECK(mg_memory_tap(&m, mem_cards(&m)) == MG_MEMORY_INVALID);
+    CHECK(mg_memory_tap(&m, a) == MG_MEMORY_FIRST);
+    CHECK(mg_memory_tap(&m, a) == MG_MEMORY_INVALID); /* the same card again */
+    CHECK(mg_memory_tap(&m, b) == MG_MEMORY_MISMATCH);
+    CHECK(m.card[a] == MG_CARD_OPEN && m.card[b] == MG_CARD_OPEN);
+    const int c = mem_partner(&m, a);
+    CHECK(mg_memory_tap(&m, c) == MG_MEMORY_INVALID); /* while the mismatch is shown */
+    mg_memory_cover(&m);
+    CHECK(m.card[a] == MG_CARD_DOWN && m.card[b] == MG_CARD_DOWN && m.first < 0 && m.second < 0);
+    CHECK(mg_memory_tap(&m, a) == MG_MEMORY_FIRST);
+    CHECK(mg_memory_tap(&m, c) == MG_MEMORY_MATCH);
+    CHECK(mg_memory_tap(&m, a) == MG_MEMORY_INVALID); /* found already */
+    CHECK(!mg_memory_next(&m) && m.round == 0);       /* not won yet: no next round */
+}
+
+/* the same seed deals the same, other seeds differ; every motif turns up */
+static void test_memory_seed(void)
+{
+    mg_memory_t a, b;
+    mg_memory_init(&a, 9);
+    mg_memory_init(&b, 9);
+    CHECK(memcmp(a.motif, b.motif, sizeof(a.motif)) == 0);
+    int differ = 0, seen[MG_MEMORY_MOTIFS] = {0};
+    for (uint32_t seed = 10; seed < 60; seed++) {
+        mg_memory_init(&b, seed);
+        differ += memcmp(a.motif, b.motif, sizeof(a.motif)) != 0;
+        for (int i = 0; i < 6; i++) {
+            seen[b.motif[i]]++;
+        }
+    }
+    CHECK(differ >= 40);
+    for (int k = 0; k < MG_MEMORY_MOTIFS; k++) {
+        CHECK(seen[k] > 0);
+    }
+}
+
+/* a child tapping at random finishes every round */
+static void test_memory_random_child(void)
+{
+    for (uint32_t seed = 1; seed <= 50; seed++) {
+        mg_memory_t m;
+        mg_memory_init(&m, seed);
+        uint32_t r = seed * 2654435761u;
+        int taps = 0;
+        while (!mg_memory_done(&m) && taps < 5000) {
+            if (m.round_won) {
+                mg_memory_next(&m);
+                continue;
+            }
+            r = r * 1103515245u + 12345u;
+            const mg_memory_result_t res = mg_memory_tap(&m, (int)((r >> 16) % 12));
+            taps++;
+            if (res == MG_MEMORY_MISMATCH) {
+                mg_memory_cover(&m);
+            }
+        }
+        CHECK(mg_memory_done(&m));
+    }
+}
+
 void test_games(void)
 {
+    test_memory_rounds();
+    test_memory_mismatch_and_invalid();
+    test_memory_seed();
+    test_memory_random_child();
     test_maze_perfect();
     test_maze_seed();
     test_maze_walls();

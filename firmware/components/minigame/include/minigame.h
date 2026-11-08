@@ -182,4 +182,40 @@ uint8_t mg_maze_hearts_left(const mg_maze_t *m);
 bool mg_maze_next(mg_maze_t *m);
 bool mg_maze_done(const mg_maze_t *m);
 
+/* ---- memory: pairs of Kuboli cards in costumes (user, 2026-11-08, mockup M1) --------------- */
+
+#define MG_MEMORY_ROUNDS 3 /* 3, 4 and 6 pairs */
+#define MG_MEMORY_MOTIFS 6 /* witch hat, Santa hat, bunny ears, party hat, blue, green */
+#define MG_MEMORY_MAX_CARDS 12
+
+typedef enum { MG_CARD_DOWN = 0, MG_CARD_OPEN, MG_CARD_MATCHED } mg_card_t;
+
+typedef enum {
+    MG_MEMORY_FIRST = 0, /* the first card of a pair turned */
+    MG_MEMORY_MATCH,     /* the second one, the same motif: both stay open */
+    MG_MEMORY_MISMATCH,  /* the second one, another motif: both turn back after mg_memory_cover() */
+    MG_MEMORY_INVALID,   /* no such card, already open or found, or a mismatch still shown */
+} mg_memory_result_t;
+
+typedef struct {
+    uint32_t rng;
+    uint8_t round; /* 0 .. MG_MEMORY_ROUNDS (done) */
+    uint8_t pairs, cols, rows;
+    uint8_t motif[MG_MEMORY_MAX_CARDS]; /* 0 .. MG_MEMORY_MOTIFS - 1, row by row */
+    uint8_t card[MG_MEMORY_MAX_CARDS];  /* mg_card_t */
+    int8_t first;                       /* the open card waiting for its partner, -1: none */
+    int8_t second;                      /* a mismatched second card still shown, -1: none */
+    uint8_t found;                      /* pairs found this round */
+    bool round_won;
+} mg_memory_t;
+
+/* A new game; the seed makes it reproducible. Deals round 1: 3 pairs face down. */
+void mg_memory_init(mg_memory_t *m, uint32_t seed);
+mg_memory_result_t mg_memory_tap(mg_memory_t *m, int card);
+/* After a mismatch was shown: both cards turn back. */
+void mg_memory_cover(mg_memory_t *m);
+/* After a round is won: the next deal. False when all rounds are played. */
+bool mg_memory_next(mg_memory_t *m);
+bool mg_memory_done(const mg_memory_t *m);
+
 #endif
