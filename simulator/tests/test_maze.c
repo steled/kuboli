@@ -187,3 +187,32 @@ SIM_TEST(maze_every_look)
         }
     }
 }
+
+/* held tilted towards the child at the start (user, 2026-11-08: rolling down needed the device
+ * held too far down, then the screen could not be seen and Kuboli stopped): 20 degrees further
+ * down rolls as strongly as 20 degrees up, and beyond upright it still rolls down */
+SIM_TEST(maze_tilt_down)
+{
+    pet_state_t s = pet_with(15, 80, 80, 50, 80, false);
+    set_pet(&s);
+    ui_input_activity();
+    run_for(300);
+    tap(BALL_BTN_X, BALL_BTN_Y);
+    run_for(400);
+    const ui_games_debug_t c = game();
+    tap(c.tile_maze.x, c.tile_maze.y);
+    tilt_for(0, 643, 766, 300); /* 40 degrees towards the child: the start */
+    tilt_for(0, 866, 500, 200); /* 60 degrees: 20 further down */
+    const mg_maze_t *m = ui_games_debug_maze();
+    const int32_t down = m ? m->tilt_y : 0;
+    tilt_for(0, 342, 940, 200); /* 20 degrees: 20 further up */
+    m = ui_games_debug_maze();
+    const int32_t up = m ? m->tilt_y : 0;
+    EXPECT(down >= 400, "20 degrees down rolls only weakly (%d)", (int)down);
+    EXPECT(up <= -400, "20 degrees up rolls only weakly (%d)", (int)up);
+    EXPECT(down + up < 120 && down + up > -120, "down %d and up %d not alike", (int)down, (int)up);
+    tilt_for(0, 940, -342, 200); /* 110 degrees: past upright, screen facing up and away */
+    m = ui_games_debug_maze();
+    EXPECT(m && m->tilt_y >= 900, "past upright it no longer rolls down (%d)",
+           m ? (int)m->tilt_y : 0);
+}

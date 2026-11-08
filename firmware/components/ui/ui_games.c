@@ -3,6 +3,7 @@
  * where Kuboli is. The rules are in components/minigame; this file draws and times. */
 #include "ui_games.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -1185,14 +1186,24 @@ static void memory_start(void)
     trace("game memory start", 0, 0);
 }
 
-bool ui_games_tilt(int32_t lateral_mg, int32_t vertical_mg)
+/* up and down: the angle the device is tilted by from how it was held when the maze began,
+ * full speed at MAZE_TILT_FULL_DEG either way (user, 2026-11-08: measured in mg along the screen,
+ * rolling down needed it held too far down when it started tilted towards the child, and past
+ * upright the value fell again and Kuboli stopped) */
+#define MAZE_TILT_FULL_DEG 45
+
+bool ui_games_tilt(int32_t lateral_mg, int32_t vertical_mg, int32_t z_mg)
 {
-    if (g.maze_on) { /* both ways, measured from how it was held when the game began */
+    if (g.maze_on) {
+        const int32_t pitch = (int32_t)(atan2f((float)vertical_mg, (float)z_mg) * 1800.0f /
+                                        3.14159265f); /* tenths of a degree */
         if (!g.maze_tilt_base_set) {
-            g.maze_tilt_base = vertical_mg;
+            g.maze_tilt_base = pitch;
             g.maze_tilt_base_set = true;
         }
-        const int32_t v = vertical_mg - g.maze_tilt_base;
+        int32_t d = pitch - g.maze_tilt_base;
+        d = d > 1800 ? d - 3600 : d < -1800 ? d + 3600 : d;
+        const int32_t v = LV_CLAMP(-1000, d * 100 / MAZE_TILT_FULL_DEG, 1000);
         mg_maze_tilt(&g.maze, lateral_mg, v);
         return LV_ABS(lateral_mg) > 120 || LV_ABS(v) > 120;
     }

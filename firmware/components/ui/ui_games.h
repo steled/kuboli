@@ -26,10 +26,11 @@ void ui_games_open(const ui_games_ctx_t *ctx);
 bool ui_games_is_open(void);
 /* A game runs (not just the chooser): the screen stays on (user, 2026-10-22). */
 bool ui_games_playing(void);
-/* The accelerometer while a game runs: sideways (mg, > 0: right side down) and along the screen
- * (mg, > 0: lower edge down; the maze measures it from where it was held at its start). True
- * when it steers (tilting is playing: the screen stays on). */
-bool ui_games_tilt(int32_t lateral_mg, int32_t vertical_mg);
+/* The accelerometer while a game runs: sideways (mg, > 0: right side down), along the screen
+ * (mg, > 0: lower edge down) and through it (mg); the maze turns the last two into the angle the
+ * device is tilted by from how it was held at its start. True when it steers (tilting is
+ * playing: the screen stays on). */
+bool ui_games_tilt(int32_t lateral_mg, int32_t vertical_mg, int32_t z_mg);
 /* Ends whatever is open (screen off, alarm, critical battery); calls done(). */
 void ui_games_close(void);
 

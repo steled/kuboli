@@ -166,10 +166,10 @@
 52c-nach-dem-fangen 66abab52a379cfa4
 53a-labyrinth-runde-1 80049db15b786280
 53a-spiel-in-die-nacht 1ce59f2d7e943162
-53b-labyrinth-tuer-offen c06aa8d95b2ef98b
+53b-labyrinth-tuer-offen ce1d2f349601b550
 53b-nach-dem-spiel-nacht eb46ec1713a79383
 53c-labyrinth-runde-2 200e035ba60ef348
-53d-labyrinth-schatzkiste 2b8543351cb8b354
+53d-labyrinth-schatzkiste 50cd3af56d32bcac
 54-spiele-auswahl-fuenf 6221c981fd5e4fea
 54a-memory-runde-1 13849487c6ba30e1
 54b-memory-falsch 5d26cdc8be09c0dd

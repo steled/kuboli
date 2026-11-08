@@ -3,6 +3,7 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Maze: rolling up and down now follows the angle the device is tilted by from how it was held at the start, full speed at 45° either way (user: rolling down needed the device held too far down, the screen could no longer be seen, and past upright Kuboli stopped). Test written failing first.
 
 ## [0.16.0] - 2026-11-08
 - **A fifth game: memory** (the user's idea, mockup M1): pairs of cards showing Kuboli with a witch hat, a Santa hat, bunny ears, a party hat, or as a blue or green Kuboli; three rounds with 3, 4 and 6 pairs. A card turns like a coin; two of a kind stay open with a golden edge, two different ones turn back after a moment; no time limit, no counting of misses; a finished game counts as one play. Each card is one object that draws its picture itself (the board's LVGL heap). The chooser shows five tiles, three above and two below. Rules in `components/minigame/memory.c` with host tests; simulator tests for a whole game with a miss in each round, closing early and the screen checks while cards turn.
