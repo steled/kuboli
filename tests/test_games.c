@@ -662,8 +662,223 @@ static void test_ball_kick_rolls_back(void)
     CHECK(b.kx > 300 * 16); /* it stepped back */
 }
 
+/* ---- the marble maze (user, 2026-11-08) ---------------------------------------------------- */
+
+static int maze_fx(const mg_maze_t *m, int32_t v, int32_t origin)
+{
+    return (int)((v / 16 - origin) / mg_maze_cell(m));
+}
+
+/* number of fields reachable from the start, and the open passages */
+static int maze_reach(const mg_maze_t *m, int *passages)
+{
+    bool seen[MG_MAZE_MAX][MG_MAZE_MAX] = {{false}};
+    int qx[MG_MAZE_MAX * MG_MAZE_MAX], qy[MG_MAZE_MAX * MG_MAZE_MAX], h = 0, t = 0;
+    static const int d[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    seen[0][0] = true;
+    qx[t] = 0, qy[t++] = 0;
+    while (h < t) {
+        const int x = qx[h], y = qy[h++];
+        for (int i = 0; i < 4; i++) {
+            const int a = x + d[i][0], b = y + d[i][1];
+            if (a >= 0 && b >= 0 && a < m->n && b < m->n && !seen[b][a] &&
+                mg_maze_open(m, x, y, d[i][0], d[i][1])) {
+                seen[b][a] = true;
+                qx[t] = a, qy[t++] = b;
+            }
+        }
+    }
+    *passages = 0;
+    for (int y = 0; y < m->n; y++) {
+        for (int x = 0; x < m->n; x++) {
+            *passages += mg_maze_open(m, x, y, 1, 0) + mg_maze_open(m, x, y, 0, 1);
+            CHECK(!mg_maze_open(m, x, y, x == m->n - 1 ? 1 : 0, y == m->n - 1 ? 1 : 0) ||
+                  (x < m->n - 1 && y < m->n - 1)); /* never out of the maze */
+        }
+    }
+    return t;
+}
+
+/* every maze, for many seeds and all sizes, is perfect: all fields reachable, no loops */
+static void test_maze_perfect(void)
+{
+    for (uint32_t seed = 1; seed <= 300; seed++) {
+        mg_maze_t m;
+        mg_maze_init(&m, seed);
+        for (int r = 0; r < MG_MAZE_ROUNDS; r++) {
+            CHECK(m.round == r && m.n == 4 + r);
+            int passages = 0;
+            CHECK(maze_reach(&m, &passages) == m.n * m.n);
+            CHECK(passages == m.n * m.n - 1); /* a tree: exactly one way between two fields */
+            CHECK(!mg_maze_open(&m, 0, 0, -1, 0) && !mg_maze_open(&m, 0, 0, 0, -1));
+            /* hearts: 1, 2, 3, on different fields, not on the start or the goal */
+            CHECK(m.hearts == r + 1 && mg_maze_hearts_left(&m) == r + 1);
+            for (int i = 0; i < m.hearts; i++) {
+                CHECK(m.heart_x[i] < m.n && m.heart_y[i] < m.n);
+                CHECK(!(m.heart_x[i] == 0 && m.heart_y[i] == 0));
+                CHECK(!(m.heart_x[i] == m.n - 1 && m.heart_y[i] == m.n - 1));
+                for (int j = 0; j < i; j++) {
+                    CHECK(m.heart_x[i] != m.heart_x[j] || m.heart_y[i] != m.heart_y[j]);
+                }
+            }
+            /* Kuboli on the start field, still */
+            CHECK(maze_fx(&m, m.x, MG_MAZE_X1) == 0 && maze_fx(&m, m.y, MG_MAZE_Y1) == 0);
+            CHECK(m.vx == 0 && m.vy == 0 && !m.round_won);
+            m.round_won = true;
+            CHECK(mg_maze_next(&m) == (r < MG_MAZE_ROUNDS - 1));
+        }
+        CHECK(mg_maze_done(&m));
+    }
+}
+
+/* the same seed gives the same mazes, other seeds others */
+static void test_maze_seed(void)
+{
+    mg_maze_t a, b, c;
+    mg_maze_init(&a, 7);
+    mg_maze_init(&b, 7);
+    CHECK(memcmp(a.open_r, b.open_r, sizeof(a.open_r)) == 0 &&
+          memcmp(a.open_d, b.open_d, sizeof(a.open_d)) == 0 && a.heart_x[0] == b.heart_x[0] &&
+          a.heart_y[0] == b.heart_y[0]);
+    int differ = 0;
+    for (uint32_t seed = 8; seed < 40; seed++) {
+        mg_maze_init(&c, seed);
+        differ += memcmp(a.open_r, c.open_r, sizeof(a.open_r)) != 0 ||
+                  memcmp(a.open_d, c.open_d, sizeof(a.open_d)) != 0;
+    }
+    CHECK(differ >= 28);
+}
+
+/* wild tilting for a long time: Kuboli only ever moves to a neighbouring field through an open
+ * passage, and never leaves the maze */
+static void test_maze_walls(void)
+{
+    for (uint32_t seed = 1; seed <= 20; seed++) {
+        mg_maze_t m;
+        mg_maze_init(&m, seed);
+        uint32_t r = seed * 2654435761u;
+        int fx = 0, fy = 0, moves = 0;
+        for (int t = 0; t < 60000; t += 20) {
+            if (t % 300 == 0) {
+                r = r * 1103515245u + 12345u;
+                mg_maze_tilt(&m, (int32_t)(r >> 16) % 2001 - 1000, (int32_t)(r >> 4) % 2001 - 1000);
+            }
+            mg_maze_step(&m, 20);
+            m.heart_on = 0x7; /* keep it rolling: the goal stays locked */
+            const int nx = maze_fx(&m, m.x, MG_MAZE_X1), ny = maze_fx(&m, m.y, MG_MAZE_Y1);
+            CHECK(m.x / 16 >= MG_MAZE_X1 && m.y / 16 >= MG_MAZE_Y1);
+            CHECK(m.x / 16 < MG_MAZE_X1 + MG_MAZE_SIZE && m.y / 16 < MG_MAZE_Y1 + MG_MAZE_SIZE);
+            if (nx != fx || ny != fy) {
+                CHECK(ABS(nx - fx) + ABS(ny - fy) == 1);
+                CHECK(mg_maze_open(&m, fx, fy, nx - fx, ny - fy));
+                moves++;
+            }
+            fx = nx, fy = ny;
+        }
+        CHECK(moves > 0); /* it does roll */
+    }
+}
+
+/* hearts are collected on their field; the goal opens only when none are left */
+static void test_maze_hearts_and_goal(void)
+{
+    mg_maze_t m;
+    mg_maze_init(&m, 3);
+    mg_maze_next(&m); /* not won: stays in round 1 */
+    CHECK(m.round == 0);
+    const int32_t cell = mg_maze_cell(&m);
+    m.x = (MG_MAZE_X1 + m.heart_x[0] * cell + cell / 2) * 16;
+    m.y = (MG_MAZE_Y1 + m.heart_y[0] * cell + cell / 2) * 16;
+    mg_maze_step(&m, 20);
+    CHECK(mg_maze_hearts_left(&m) == 0 && m.collected_now == 1);
+    mg_maze_step(&m, 20);
+    CHECK(m.collected_now == 0);
+    m.heart_on = 1; /* a heart left: the goal stays shut */
+    m.x = m.y = 0;
+    m.x = (MG_MAZE_X1 + (m.n - 1) * cell + cell / 2) * 16;
+    m.y = (MG_MAZE_Y1 + (m.n - 1) * cell + cell / 2) * 16;
+    mg_maze_step(&m, 20);
+    CHECK(!m.round_won);
+    m.heart_on = 0;
+    mg_maze_step(&m, 20);
+    CHECK(m.round_won);
+}
+
+/* a test child that only tilts: along the shortest way to the next heart, then the goal; every
+ * round is done in reasonable time, so the game can be played by tilting alone */
+static void test_maze_solvable(void)
+{
+    for (uint32_t seed = 1; seed <= 30; seed++) {
+        mg_maze_t m;
+        mg_maze_init(&m, seed);
+        for (int round = 0; round < MG_MAZE_ROUNDS; round++) {
+            int t = 0;
+            for (; t < 90000 && !m.round_won; t += 20) {
+                const int32_t cell = mg_maze_cell(&m);
+                const int fx = maze_fx(&m, m.x, MG_MAZE_X1), fy = maze_fx(&m, m.y, MG_MAZE_Y1);
+                /* target: the nearest heart left, else the goal */
+                int tx = m.n - 1, ty = m.n - 1;
+                for (int i = 0; i < m.hearts; i++) {
+                    if (m.heart_on & (1u << i)) {
+                        tx = m.heart_x[i], ty = m.heart_y[i];
+                        break;
+                    }
+                }
+                /* the first step of the shortest way (breadth-first search from the target) */
+                int dist[MG_MAZE_MAX][MG_MAZE_MAX];
+                for (int y = 0; y < m.n; y++) {
+                    for (int x = 0; x < m.n; x++) {
+                        dist[y][x] = -1;
+                    }
+                }
+                int qx[36], qy[36], h = 0, e = 0;
+                static const int d[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                dist[ty][tx] = 0;
+                qx[e] = tx, qy[e++] = ty;
+                while (h < e) {
+                    const int x = qx[h], y = qy[h++];
+                    for (int i = 0; i < 4; i++) {
+                        const int a = x + d[i][0], b = y + d[i][1];
+                        if (a >= 0 && b >= 0 && a < m.n && b < m.n && dist[b][a] < 0 &&
+                            mg_maze_open(&m, x, y, d[i][0], d[i][1])) {
+                            dist[b][a] = dist[y][x] + 1;
+                            qx[e] = a, qy[e++] = b;
+                        }
+                    }
+                }
+                int nx = fx, ny = fy;
+                for (int i = 0; i < 4; i++) {
+                    const int a = fx + d[i][0], b = fy + d[i][1];
+                    if (a >= 0 && b >= 0 && a < m.n && b < m.n &&
+                        mg_maze_open(&m, fx, fy, d[i][0], d[i][1]) &&
+                        dist[b][a] == dist[fy][fx] - 1) {
+                        nx = a, ny = b;
+                    }
+                }
+                const int32_t cx = (MG_MAZE_X1 + nx * cell + cell / 2) * 16;
+                const int32_t cy = (MG_MAZE_Y1 + ny * cell + cell / 2) * 16;
+                /* about half a g for one field away, at most 0.7 g (some 45 degrees) */
+                int32_t ax = (cx - m.x) / 2, ay = (cy - m.y) / 2;
+                ax = ax > 700 ? 700 : ax < -700 ? -700 : ax;
+                ay = ay > 700 ? 700 : ay < -700 ? -700 : ay;
+                mg_maze_tilt(&m, ax, ay);
+                mg_maze_step(&m, 20);
+            }
+            CHECK(m.round_won);
+            CHECK(t < 60000); /* within a minute per round */
+            mg_maze_next(&m);
+        }
+        CHECK(mg_maze_done(&m));
+    }
+}
+
 void test_games(void)
 {
+    test_maze_perfect();
+    test_maze_seed();
+    test_maze_walls();
+    test_maze_hearts_and_goal();
+    test_maze_solvable();
     test_ball_kick_rolls_back();
     test_ball_kick_then_fetch();
     test_ball_no_overlap();

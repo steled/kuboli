@@ -138,4 +138,47 @@ void mg_catch_release(mg_catch_t *c, int32_t tap_x);
 void mg_catch_tilt(mg_catch_t *c, int32_t lateral_mg);
 void mg_catch_step(mg_catch_t *c, uint32_t dt_ms);
 
+/* ---- the marble maze: tilting rolls Kuboli through a labyrinth (user, 2026-11-08) ---------- */
+
+#define MG_MAZE_ROUNDS 3 /* 4 x 4, 5 x 5, 6 x 6 fields; 1, 2, 3 hearts */
+#define MG_MAZE_MAX 6
+/* the maze on the screen (px), clear of the round corners and the close button below */
+#define MG_MAZE_X1 64
+#define MG_MAZE_Y1 40
+#define MG_MAZE_SIZE 352
+#define MG_MAZE_R_PERMILLE 300 /* Kuboli's half size, of a field */
+
+typedef struct {
+    uint32_t rng;
+    uint8_t round;               /* 0 .. MG_MAZE_ROUNDS (done) */
+    uint8_t n;                   /* fields per side this round */
+    uint8_t open_r[MG_MAZE_MAX]; /* bit x of row y: the wall right of field (x, y) is open */
+    uint8_t open_d[MG_MAZE_MAX]; /* bit x of row y: the wall below field (x, y) is open */
+    uint8_t hearts;              /* hearts this round */
+    uint8_t heart_x[MG_MAZE_ROUNDS], heart_y[MG_MAZE_ROUNDS];
+    uint8_t heart_on;       /* bit i: heart i still lies there */
+    uint8_t collected_now;  /* hearts collected in the last step (sound) */
+    int32_t x, y;           /* Kuboli's centre, 1/16 px on the screen */
+    int32_t vx, vy;         /* 1/16 px per second */
+    int32_t tilt_x, tilt_y; /* mg, > 0: right side down, lower side down */
+    bool round_won;         /* the open goal reached; mg_maze_next() goes on */
+} mg_maze_t;
+
+/* A new game; the seed makes it reproducible. Plans round 1: a maze of 4 x 4 fields, its hearts,
+ * Kuboli on the start field (top left); the goal is the field at the bottom right. */
+void mg_maze_init(mg_maze_t *m, uint32_t seed);
+/* Is there a passage from field (x, y) to its neighbour in direction (dx, dy)? */
+bool mg_maze_open(const mg_maze_t *m, int x, int y, int dx, int dy);
+/* The size of one field this round, px. */
+int32_t mg_maze_cell(const mg_maze_t *m);
+/* The accelerometer along the screen (mg): Kuboli rolls the way the device leans. */
+void mg_maze_tilt(mg_maze_t *m, int32_t x_mg, int32_t y_mg);
+/* Rolls Kuboli by dt_ms: speed from the tilt, slowed by friction, stopped by the walls; collects
+ * hearts; reaches the goal once all hearts are collected. */
+void mg_maze_step(mg_maze_t *m, uint32_t dt_ms);
+uint8_t mg_maze_hearts_left(const mg_maze_t *m);
+/* After a round is won: the next, bigger maze. False when all rounds are played. */
+bool mg_maze_next(mg_maze_t *m);
+bool mg_maze_done(const mg_maze_t *m);
+
 #endif
