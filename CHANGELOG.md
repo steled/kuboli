@@ -3,6 +3,8 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.16.1] - 2026-11-08
 - Maze: rolling up and down now follows the angle the device is tilted by from how it was held at the start, full speed at 45° either way (user: rolling down needed the device held too far down, the screen could no longer be seen, and past upright Kuboli stopped). Test written failing first.
 
 ## [0.16.0] - 2026-11-08
