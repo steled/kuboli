@@ -142,9 +142,10 @@ void mg_catch_step(mg_catch_t *c, uint32_t dt_ms);
 
 #define MG_MAZE_ROUNDS 3 /* 4 x 4, 5 x 5, 6 x 6 fields; 1, 2, 3 hearts */
 #define MG_MAZE_MAX 6
-/* the maze on the screen (px), clear of the round corners and the close button below */
+/* the maze on the screen (px), clear of the round corners and the close button below (from
+ * y 382); the hearts left of it, the round dots right of it */
 #define MG_MAZE_X1 64
-#define MG_MAZE_Y1 40
+#define MG_MAZE_Y1 24
 #define MG_MAZE_SIZE 352
 #define MG_MAZE_R_PERMILLE 300 /* Kuboli's half size, of a field */
 

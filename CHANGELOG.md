@@ -3,6 +3,7 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **A fourth game: the marble maze** (the user's idea, mockups L2 with three rounds and the goals): tilting the device rolls Kuboli through three random mazes, 4×4, 5×5 and 6×6 fields. Hearts lie on the way (1, 2, 3), shown left of the maze, filled when collected; the goal opens once all are collected: a door in a stone arch in rounds 1 and 2, a treasure chest in round 3 (no star: it could be mixed up with the daily stars). The tilt counts from how the device was held at the start. No time limit; a finished game counts as one play, closed early it does not. The chooser now shows four tiles, two by two. Rules in `components/minigame/maze.c` with host tests (perfect mazes, walls, hearts and goal, a test child that only tilts solves every round); simulator tests for a whole game, closing early and every stage and look. Small figures' eye sparkle is at least 3 px now (a 2 px dot turned grey).
 
 ## [0.15.0] - 2026-11-07
 - The birthday confetti falls to the real floor (user): lying on a side, it comes from the edge above Kuboli's head and falls towards the side it lies on, swaying across; upright as before. Test for all four sides, written failing first.

@@ -2907,7 +2907,7 @@ void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
         return;
     }
     if (ui_games_is_open()) { /* the tilt steers the game; no falling over meanwhile (ADR 0020) */
-        if (ui_games_tilt(-TILT_SIGN_X * (int32_t)x_mg)) {
+        if (ui_games_tilt(-TILT_SIGN_X * (int32_t)x_mg, (int32_t)y_mg)) {
             lv_display_trigger_activity(lv_display_get_default());
         }
         return;

@@ -25,6 +25,8 @@
 #define DOTS_Y 30
 #define DOT 16
 #define TILE 132
+#define TILES_Y1 70 /* the chooser's two rows of tiles, clear of the close button */
+#define TILES_Y2 222
 #define HOP_MS 520
 #define SWAP_MS 760
 #define REVEAL_MS 1500
@@ -37,7 +39,7 @@ static const int16_t k_place_x[MG_HIDE_BUSHES] = {96, 240, 384};
 
 static struct {
     ui_games_ctx_t ctx;
-    lv_obj_t *panel, *chooser, *tile_hide, *tile_ball, *tile_catch, *close, *kub,
+    lv_obj_t *panel, *chooser, *tile_hide, *tile_ball, *tile_catch, *tile_maze, *close, *kub,
         *bush[MG_HIDE_BUSHES], *ball;
     lv_obj_t *heart[MG_CATCH_HEARTS], *count, *time_bar;
     mg_catch_t catchg;
@@ -64,6 +66,13 @@ static struct {
     uint8_t trail_n;
     bool can_tap; /* Kuboli is hidden and the swaps are shown: the child may tap */
     uint8_t rounds_played;
+    /* the marble maze: the rules, the round's field (rebuilt each round), its goal's parts, the
+     * hearts in it and left of it, the round dots; the tilt measured from where it was held */
+    mg_maze_t maze;
+    bool maze_on, maze_open, maze_tilt_base_set;
+    int32_t maze_tilt_base, maze_s, maze_leaf_w;
+    lv_obj_t *maze_field, *maze_goal, *maze_light, *maze_leaf, *maze_lock, *maze_gold;
+    lv_obj_t *maze_heart[MG_MAZE_ROUNDS], *maze_hud[MG_MAZE_ROUNDS], *maze_dot[MG_MAZE_ROUNDS];
 } g;
 
 static void trace(const char *fmt, int a, int b)
@@ -385,6 +394,7 @@ static void ball_finish(void)
 }
 
 static void catch_frame(uint32_t dt);
+static void maze_frame(uint32_t dt);
 
 static void frame_cb(lv_timer_t *t)
 {
@@ -393,6 +403,10 @@ static void frame_cb(lv_timer_t *t)
     g.last_frame = lv_tick_get();
     if (g.catch_on) {
         catch_frame(dt > 100 ? 100 : dt);
+        return;
+    }
+    if (g.maze_on) {
+        maze_frame(dt > 100 ? 100 : dt);
         return;
     }
     if (g.dragging || mg_ball_done(&g.ballg)) {
@@ -645,8 +659,234 @@ static void catch_start(void)
     trace("game catch start", 0, 0);
 }
 
-bool ui_games_tilt(int32_t lateral_mg)
+/* ---- the marble maze (user, 2026-11-08, mockup L2 with three rounds) ---------------------- */
+
+#define MAZE_WALL 6         /* wall thickness, px */
+#define MAZE_STONE 0x6B6F8A /* the door's stone arch */
+#define MAZE_WOOD 0xB8662A  /* door leaf and chest */
+#define MAZE_WOOD_DARK 0x8A4A1C
+#define MAZE_LIGHT 0xFFE9A8 /* behind the open door */
+#define MAZE_GOLD 0xFFD84A
+#define MAZE_OPEN_MS 500  /* the door swings open, the chest's lid goes up */
+#define MAZE_NEXT_MS 1500 /* the open goal shown, then the next round */
+#define MAZE_HUD_X 10     /* the round's hearts, left of the maze */
+#define MAZE_DOTS_X 448   /* the round dots, right of it */
+
+static lv_obj_t *maze_box(lv_obj_t *parent, uint32_t color, int32_t x, int32_t y, int32_t w,
+                          int32_t h, int32_t radius)
 {
+    lv_obj_t *o = blob(parent, color, x, y, w, h);
+    lv_obj_set_style_radius(o, radius, 0);
+    return o;
+}
+
+/* Kuboli's body centre at (x, y) px: the wrapper of kuboli() has its body at (s/4, body_y) */
+static void maze_kub_place(void)
+{
+    const int32_t s = g.maze_s;
+    lv_obj_set_pos(g.kub, mg_ball_px(g.maze.x) - s * 3 / 4,
+                   mg_ball_px(g.maze.y) - (s / 2 + s * 3 / 10) - s / 2);
+}
+
+/* The goal on the bottom right field: a door in a stone arch (rounds 1 and 2), a treasure chest
+ * in the last round (user: no star, it could be mixed up with the daily stars). Its parts are
+ * cut by its box, which gives the arch its straight lower end. */
+static void maze_goal(int32_t x, int32_t y, int32_t c)
+{
+    lv_obj_t *box = g.maze_goal = lv_obj_create(g.maze_field);
+    lv_obj_remove_style_all(box);
+    lv_obj_set_scrollable(box, false);
+    lv_obj_set_clickable(box, false);
+    lv_obj_set_pos(box, x, y);
+    lv_obj_set_size(box, c, c - c / 10);
+    const bool chest = g.maze.round == MG_MAZE_ROUNDS - 1;
+    if (!chest) {
+        const int32_t w = c * 66 / 100, t = LV_MAX(3, c / 14), top = c / 10;
+        /* the arch: rounded shapes taller than the box, which cuts off their lower ends */
+        ui_mark_free(maze_box(box, MAZE_STONE, (c - w) / 2, top, w, c + w, w / 2), true);
+        g.maze_light = maze_box(box, MAZE_LIGHT, (c - w) / 2 + t, top + t, w - 2 * t, c + w, w / 2);
+        g.maze_leaf = maze_box(box, MAZE_WOOD, (c - w) / 2 + t, top + t, w - 2 * t, c + w, w / 2);
+        ui_mark_free(g.maze_light, true);
+        ui_mark_free(g.maze_leaf, true);
+        g.maze_lock = maze_box(g.maze_leaf, UI_COLOR_HEART, (w - 2 * t) * 62 / 100, c * 38 / 100,
+                               LV_MAX(5, c / 9), LV_MAX(5, c / 9), LV_RADIUS_CIRCLE);
+        g.maze_leaf_w = w - 2 * t;
+        return;
+    }
+    const int32_t w = c * 72 / 100, h = c * 40 / 100, bx = (c - w) / 2, by = c * 78 / 100 - h;
+    g.maze_gold = maze_box(box, MAZE_GOLD, bx + w / 10, by - h / 5, w * 8 / 10, h / 2, h / 4);
+    lv_obj_set_hidden(g.maze_gold, true);
+    maze_box(box, MAZE_WOOD, bx, by, w, h, LV_MAX(3, c / 16));
+    maze_box(box, MAZE_WOOD_DARK, bx, by, w, LV_MAX(3, h / 6), 0);
+    g.maze_leaf =
+        maze_box(box, MAZE_WOOD, bx, by - h * 6 / 10, w, h * 8 / 10, h * 4 / 10); /* lid */
+    g.maze_lock = maze_box(box, UI_COLOR_HEART, c / 2 - LV_MAX(6, c / 8) / 2, by + h / 3,
+                           LV_MAX(6, c / 8), LV_MAX(6, c / 8), LV_RADIUS_CIRCLE);
+}
+
+static void maze_leaf_w(void *o, int32_t v)
+{
+    lv_obj_set_width(o, v);
+}
+
+static void maze_lid_y(void *o, int32_t v)
+{
+    lv_obj_set_y(o, v);
+}
+
+/* all hearts collected: the door swings open (narrower towards its hinge on the left, the light
+ * behind it), or the chest's lid goes up and the gold shows */
+static void maze_goal_open(void)
+{
+    g.maze_open = true;
+    lv_obj_set_hidden(g.maze_lock, true);
+    const int32_t c = mg_maze_cell(&g.maze);
+    if (g.maze.round == MG_MAZE_ROUNDS - 1) {
+        lv_obj_set_hidden(g.maze_gold, false);
+        lv_obj_set_style_bg_color(g.maze_leaf, lv_color_hex(MAZE_WOOD_DARK), 0); /* its inside */
+        const int32_t y = lv_obj_get_y(g.maze_leaf);
+        move(g.maze_leaf, maze_lid_y, y, LV_MAX(0, y - c / 8), MAZE_OPEN_MS);
+        return;
+    }
+    move(g.maze_leaf, maze_leaf_w, g.maze_leaf_w, LV_MAX(4, g.maze_leaf_w / 5), MAZE_OPEN_MS);
+}
+
+/* a round's field: the walls, its hearts, the goal, Kuboli on the start */
+static void maze_round_begin(void)
+{
+    if (g.maze_field) {
+        lv_obj_delete(g.maze_field);
+    }
+    g.maze_open = false;
+    const int32_t c = mg_maze_cell(&g.maze), n = g.maze.n, x0 = MG_MAZE_X1, y0 = MG_MAZE_Y1;
+    lv_obj_t *f = g.maze_field = lv_obj_create(g.panel);
+    lv_obj_remove_style_all(f);
+    lv_obj_set_scrollable(f, false);
+    lv_obj_set_clickable(f, false);
+    lv_obj_set_size(f, LV_PCT(100), LV_PCT(100));
+    maze_box(f, UI_COLOR_PANEL, x0 - 8, y0 - 8, MG_MAZE_SIZE + 16, MG_MAZE_SIZE + 16, 18);
+    maze_goal(x0 + (n - 1) * c, y0 + (n - 1) * c, c);
+    const int32_t t = MAZE_WALL, wc = UI_COLOR_FUN;
+    maze_box(f, wc, x0 - t / 2, y0 - t / 2, n * c + t, t, t / 2); /* the border */
+    maze_box(f, wc, x0 - t / 2, y0 + n * c - t / 2, n * c + t, t, t / 2);
+    maze_box(f, wc, x0 - t / 2, y0 - t / 2, t, n * c + t, t / 2);
+    maze_box(f, wc, x0 + n * c - t / 2, y0 - t / 2, t, n * c + t, t / 2);
+    for (int y = 0; y < n; y++) {
+        for (int x = 0; x < n; x++) {
+            if (x < n - 1 && !mg_maze_open(&g.maze, x, y, 1, 0)) {
+                maze_box(f, wc, x0 + (x + 1) * c - t / 2, y0 + y * c - t / 2, t, c + t, t / 2);
+            }
+            if (y < n - 1 && !mg_maze_open(&g.maze, x, y, 0, 1)) {
+                maze_box(f, wc, x0 + x * c - t / 2, y0 + (y + 1) * c - t / 2, c + t, t, t / 2);
+            }
+        }
+    }
+    for (int i = 0; i < MG_MAZE_ROUNDS; i++) { /* in the maze, and the round's ones on the left */
+        g.maze_heart[i] = NULL;
+        lv_obj_set_hidden(g.maze_hud[i], i >= g.maze.hearts);
+        lv_obj_set_style_image_opa(g.maze_hud[i], LV_OPA_40, 0);
+        if (i < g.maze.hearts) {
+            lv_obj_t *h = g.maze_heart[i] = lv_image_create(f);
+            lv_image_set_src(h, &icon_heart_40);
+            lv_obj_set_style_image_recolor(h, lv_color_hex(UI_COLOR_HEART), 0);
+            lv_obj_set_style_image_recolor_opa(h, LV_OPA_COVER, 0);
+            lv_obj_set_clickable(h, false);
+            lv_obj_set_pos(h, x0 + g.maze.heart_x[i] * c + c / 2 - 20,
+                           y0 + g.maze.heart_y[i] * c + c / 2 - 20);
+        }
+    }
+    for (int i = 0; i < MG_MAZE_ROUNDS; i++) {
+        lv_obj_set_style_bg_opa(g.maze_dot[i], i <= g.maze.round ? LV_OPA_COVER : LV_OPA_30, 0);
+    }
+    g.maze_s = c * 2 * MG_MAZE_R_PERMILLE / 1000; /* the body as wide as Kuboli in the rules */
+    g.kub = kuboli(f, g.maze_s);
+    maze_kub_place();
+    lv_obj_move_foreground(g.close);
+    trace("game maze round %d begin", g.maze.round + 1, 0);
+}
+
+static void maze_finish(void)
+{
+    trace("game maze done %d", g.rounds_played, 0);
+    ui_games_close();
+}
+
+static void maze_next(void)
+{
+    if (mg_maze_next(&g.maze)) {
+        maze_round_begin();
+        return;
+    }
+    move(g.kub, set_y, lv_obj_get_y(g.kub), lv_obj_get_y(g.kub) - 40, HOP_MS); /* joy */
+    sound(UI_GAME_SOUND_DONE);
+    after(HOP_MS + 1200, maze_finish);
+}
+
+static void maze_frame(uint32_t dt)
+{
+    if (g.maze.round_won || mg_maze_done(&g.maze)) {
+        return; /* the goal opens, the next round follows */
+    }
+    mg_maze_step(&g.maze, dt);
+    maze_kub_place();
+    if (g.maze.collected_now) {
+        for (int i = 0; i < g.maze.hearts; i++) {
+            const bool on = g.maze.heart_on & (1u << i);
+            lv_obj_set_hidden(g.maze_heart[i], !on);
+        }
+        const int got = g.maze.hearts - mg_maze_hearts_left(&g.maze);
+        for (int i = 0; i < got; i++) {
+            lv_obj_set_style_image_opa(g.maze_hud[i], LV_OPA_COVER, 0);
+        }
+        sound(UI_GAME_SOUND_HIT);
+        trace("game maze heart %d", got, 0);
+        if (mg_maze_hearts_left(&g.maze) == 0) {
+            maze_goal_open();
+        }
+    }
+    if (g.maze.round_won) {
+        /* a hop for joy, up out of the goal: the open door or chest shows below it */
+        const int32_t c = mg_maze_cell(&g.maze);
+        move(g.kub, set_y, lv_obj_get_y(g.kub), lv_obj_get_y(g.kub) - c * 45 / 100, HOP_MS);
+        g.rounds_played++;
+        sound(UI_GAME_SOUND_HIT);
+        trace("game maze round %d won", g.maze.round + 1, 0);
+        after(MAZE_NEXT_MS, maze_next);
+    }
+}
+
+static void maze_start(void)
+{
+    mg_maze_init(&g.maze, g.ctx.seed);
+    g.maze_on = true;
+    g.maze_tilt_base_set = false;
+    for (int i = 0; i < MG_MAZE_ROUNDS; i++) {
+        lv_obj_t *h = g.maze_hud[i] = lv_image_create(g.panel);
+        lv_image_set_src(h, &icon_heart_40);
+        lv_obj_set_style_image_recolor(h, lv_color_hex(UI_COLOR_HEART), 0);
+        lv_obj_set_style_image_recolor_opa(h, LV_OPA_COVER, 0);
+        lv_obj_set_clickable(h, false);
+        lv_obj_set_pos(h, MAZE_HUD_X, 240 - 70 + i * 50);
+        g.maze_dot[i] = maze_box(g.panel, UI_COLOR_ENERGY, MAZE_DOTS_X, 240 - 40 + i * 30 - DOT / 2,
+                                 DOT, DOT, LV_RADIUS_CIRCLE);
+    }
+    maze_round_begin();
+    g.last_frame = lv_tick_get();
+    g.frame = lv_timer_create(frame_cb, FRAME_MS, NULL);
+    trace("game maze start", 0, 0);
+}
+
+bool ui_games_tilt(int32_t lateral_mg, int32_t vertical_mg)
+{
+    if (g.maze_on) { /* both ways, measured from how it was held when the game began */
+        if (!g.maze_tilt_base_set) {
+            g.maze_tilt_base = vertical_mg;
+            g.maze_tilt_base_set = true;
+        }
+        const int32_t v = vertical_mg - g.maze_tilt_base;
+        mg_maze_tilt(&g.maze, lateral_mg, v);
+        return LV_ABS(lateral_mg) > 120 || LV_ABS(v) > 120;
+    }
     if (!g.catch_on) {
         return false;
     }
@@ -666,7 +906,7 @@ static void tile_catch_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = g.tile_ball = g.tile_catch = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = NULL;
     catch_start();
 }
 
@@ -676,7 +916,7 @@ static void tile_ball_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = g.tile_ball = g.tile_catch = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = NULL;
     ball_start();
 }
 
@@ -686,8 +926,18 @@ static void tile_hide_cb(lv_event_t *e)
     sound(UI_GAME_SOUND_TAP);
     lv_obj_delete(g.chooser);
     g.chooser = NULL;
-    g.tile_hide = g.tile_ball = g.tile_catch = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = NULL;
     hide_start();
+}
+
+static void tile_maze_cb(lv_event_t *e)
+{
+    (void)e;
+    sound(UI_GAME_SOUND_TAP);
+    lv_obj_delete(g.chooser);
+    g.chooser = NULL;
+    g.tile_hide = g.tile_ball = g.tile_catch = g.tile_maze = NULL;
+    maze_start();
 }
 
 static void close_cb(lv_event_t *e)
@@ -721,7 +971,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_scrollable(g.chooser, false);
     lv_obj_set_size(g.chooser, LV_PCT(100), LV_PCT(100));
     lv_obj_t *t = g.tile_hide = round_button(g.chooser, TILE);
-    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18), 150);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18) / 2, TILES_Y1);
     lv_obj_add_event_cb(t, tile_hide_cb, LV_EVENT_CLICKED, NULL);
     lv_obj_t *mini = kuboli(t, 46); /* peeks out of a bush */
     lv_obj_set_pos(mini, (TILE - 8 - 69) / 2, 0);
@@ -730,7 +980,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_clickable(mini, false);
     lv_obj_set_clickable(b, false);
     t = g.tile_ball = round_button(g.chooser, TILE); /* Kuboli and its ball */
-    lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 150);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, (TILE + 18) / 2, TILES_Y1);
     lv_obj_add_event_cb(t, tile_ball_cb, LV_EVENT_CLICKED, NULL);
     mini = kuboli(t, 46);
     lv_obj_set_pos(mini, 4, 24);
@@ -741,7 +991,7 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_style_image_recolor_opa(ball, LV_OPA_COVER, 0);
     lv_obj_set_pos(ball, TILE - 8 - 40 - 8, TILE - 8 - 40 - 10);
     t = g.tile_catch = round_button(g.chooser, TILE); /* a heart falls onto Kuboli */
-    lv_obj_align(t, LV_ALIGN_TOP_MID, TILE + 18, 150);
+    lv_obj_align(t, LV_ALIGN_TOP_MID, -(TILE + 18) / 2, TILES_Y2);
     lv_obj_add_event_cb(t, tile_catch_cb, LV_EVENT_CLICKED, NULL);
     mini = kuboli(t, 46);
     lv_obj_set_pos(mini, (TILE - 8 - 69) / 2, 34);
@@ -751,6 +1001,22 @@ void ui_games_open(const ui_games_ctx_t *ctx)
     lv_obj_set_style_image_recolor(heart, lv_color_hex(UI_COLOR_HEART), 0);
     lv_obj_set_style_image_recolor_opa(heart, LV_OPA_COVER, 0);
     lv_obj_set_pos(heart, (TILE - 8 - 40) / 2, 4);
+    t = g.tile_maze = round_button(g.chooser, TILE); /* a little maze with Kuboli and a door */
+    lv_obj_align(t, LV_ALIGN_TOP_MID, (TILE + 18) / 2, TILES_Y2);
+    lv_obj_add_event_cb(t, tile_maze_cb, LV_EVENT_CLICKED, NULL);
+    static const int16_t k_wall[][4] = {{14, 14, 96, 5},  {14, 14, 5, 96}, {14, 105, 96, 5},
+                                        {105, 14, 5, 96}, {46, 14, 5, 60}, {78, 46, 5, 64},
+                                        {14, 74, 32, 5}};
+    for (size_t i = 0; i < sizeof(k_wall) / sizeof(k_wall[0]); i++) {
+        lv_obj_t *w =
+            maze_box(t, UI_COLOR_FUN, k_wall[i][0], k_wall[i][1], k_wall[i][2], k_wall[i][3], 2);
+        lv_obj_set_clickable(w, false);
+    }
+    mini = kuboli(t, 22);
+    lv_obj_set_pos(mini, 18, 10);
+    lv_obj_set_clickable(mini, false);
+    lv_obj_t *door = maze_box(t, MAZE_WOOD, 86, 78, 16, 24, 8);
+    lv_obj_set_clickable(door, false);
 
     g.close = round_button(g.panel, 72);
     lv_obj_align(g.close, LV_ALIGN_BOTTOM_MID, 0, -26);
@@ -771,7 +1037,7 @@ bool ui_games_is_open(void)
 
 bool ui_games_playing(void)
 {
-    return g.panel != NULL && (g.hide_on || g.ball_on || g.catch_on);
+    return g.panel != NULL && (g.hide_on || g.ball_on || g.catch_on || g.maze_on);
 }
 
 void ui_games_close(void)
@@ -826,13 +1092,22 @@ void ui_games_debug(ui_games_debug_t *d)
     if (g.tile_catch) {
         d->tile_catch = centre(g.tile_catch);
     }
+    if (g.tile_maze) {
+        d->tile_maze = centre(g.tile_maze);
+    }
     if (g.kub) {
         d->kub_drawn = centre(g.kub);
         d->kub_stage = g.ctx.stage;
-        d->kub_size = g.catch_on ? CATCH_S : KUB_S;
+        d->kub_size = g.catch_on ? CATCH_S : g.maze_on ? g.maze_s : KUB_S;
         d->kub_theme = g.ctx.theme;
     }
     d->catching = g.catch_on;
+    d->maze = g.maze_on;
+    if (g.maze_on) {
+        d->kub_pos = (lv_point_t){mg_ball_px(g.maze.x), mg_ball_px(g.maze.y)};
+        d->round = g.maze.round;
+        d->maze_goal_open = g.maze_open;
+    }
     if (g.catch_on) {
         d->kub_pos = (lv_point_t){mg_ball_px(g.catchg.kx), MG_CATCH_KUBOLI_Y};
         d->caught = g.catchg.caught;
@@ -870,4 +1145,9 @@ void ui_games_debug_kuboli_shown(bool on)
     if (g.kub) {
         lv_obj_set_hidden(g.kub, !on);
     }
+}
+
+const mg_maze_t *ui_games_debug_maze(void)
+{
+    return g.maze_on ? &g.maze : NULL;
 }

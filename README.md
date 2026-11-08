@@ -118,7 +118,7 @@ Built in phases ([docs/roadmap.md](docs/roadmap.md), [how to contribute](CONTRIB
 | English variant | 5 | 6 % |
 | **Total** | **81** | |
 
-- **Tested on every change:** 198 simulator tests, each in German and again in English, check every frame for cut-off, overlapping or corner problems; the save game survives a power cut at every single byte; the reader of the save game is fuzzed.
+- **Tested on every change:** 201 simulator tests, each in German and again in English, check every frame for cut-off, overlapping or corner problems; the save game survives a power cut at every single byte; the reader of the save game is fuzzed.
 - **132 texts** in two languages, and about one day on a battery charge (measured).
 
 ## What is in the device

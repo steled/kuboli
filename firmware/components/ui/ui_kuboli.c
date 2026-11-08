@@ -2977,7 +2977,9 @@ lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, 
         lv_obj_set_size(eye, w, h);
         lv_obj_set_pos(eye, bx + REL(s, i ? EYE_X_R : EYE_X_L) - w / 2,
                        by + REL(s, k_face[stage].eye_y) - h / 2);
-        const int32_t sp = LV_MAX(2, REL(s, 50)); /* the sparkle, as on the big Kuboli */
+        /* the sparkle, as on the big Kuboli; at least 3 px: a round 2 px dot is grey after the
+         * smoothing, small figures (the maze) had no shine in their eyes */
+        const int32_t sp = LV_MAX(3, REL(s, 50));
         lv_obj_t *spark = plain(c, 0xFFFFFF);
         lv_obj_set_style_radius(spark, LV_RADIUS_CIRCLE, 0);
         lv_obj_set_size(spark, sp, sp);
