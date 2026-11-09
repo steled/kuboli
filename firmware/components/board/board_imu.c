@@ -114,13 +114,14 @@ esp_err_t board_imu_read(board_imu_sample_t *out)
 static esp_err_t ctrl9(uint8_t cmd)
 {
     esp_err_t err = write_reg(REG_CTRL9, cmd);
-    for (int i = 0; err == ESP_OK && i < 100; i++) {
+    /* up to 200 ms; one tick each (pdMS_TO_TICKS(1) is 0 at 100 Hz: no wait at all) */
+    for (int i = 0; err == ESP_OK && i < 20; i++) {
         uint8_t st = 0;
         err = read_regs(REG_STATUSINT, &st, 1);
         if (err == ESP_OK && (st & STATUSINT_CMD_DONE)) {
             return write_reg(REG_CTRL9, CTRL9_CMD_ACK);
         }
-        vTaskDelay(pdMS_TO_TICKS(1));
+        vTaskDelay(1);
     }
     return err == ESP_OK ? ESP_ERR_TIMEOUT : err;
 }

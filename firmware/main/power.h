@@ -22,6 +22,8 @@ void power_deep_soon(void);
 void power_toggle_save(void);
 bool power_saving(void);
 uint32_t power_input_period_ms(void); /* sensor polling: slower while the screen is off */
+/* long darkness (panel deep standby, touch asleep): the input task waits for interrupts */
+bool power_deep(void);
 const char *power_status(void);
 
 /* Event memory for tests on battery (no console): the last events with a timestamp, printed to

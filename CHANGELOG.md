@@ -3,6 +3,8 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **Long darkness without polling** ([issue #26](https://github.com/steled/kuboli/issues/26)): in the deep sleep (panel in deep standby, after 30 min dark or 2 min in the night rest) the IMU watches for movement itself (Wake on Motion, 100 mg) and the input task sleeps until the IMU's INT2 line or one of the three keys changes, instead of reading keys and IMU 10 times a second. After a wake it measures normally for 4 s (a real pick-up greets as before), then WoM again; the screen coming on ends it. Device 2 on the cable: awake about 2 % of the time instead of about 12 %; picking up and each key (BOOT, KEY3, PWR) woke it, the screen on after about 1.5 s as before; self-test passed. App +1.5 KB.
+- Fixed: the IMU's command handshake (CTRL9) waited `pdMS_TO_TICKS(1)` between polls, which is 0 at the 100 Hz tick, so it gave up after a few fast reads; entering WoM failed at times. It now waits one tick (10 ms) up to 20 times.
 
 ## [0.16.1] - 2026-11-08
 - Maze: rolling up and down now follows the angle the device is tilted by from how it was held at the start, full speed at 45° either way (user: rolling down needed the device held too far down, the screen could no longer be seen, and past upright Kuboli stopped). Test written failing first.

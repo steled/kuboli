@@ -161,6 +161,11 @@ bool power_saving(void)
     return s_save;
 }
 
+bool power_deep(void)
+{
+    return s_deep && s_save;
+}
+
 uint32_t power_input_period_ms(void)
 {
     return s_screen_on || !s_save ? INPUT_ON_MS : INPUT_OFF_MS;

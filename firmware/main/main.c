@@ -8,11 +8,13 @@
 #include "board_i2c.h"
 #include "board_imu.h"
 #include "board_keys.h"
+#include "board_pins.h"
 #include "board_pmu.h"
 #include "board_rtc.h"
 #include "board_touch.h"
 #include "boardcheck.h"
 #include "crashinfo.h"
+#include "driver/gpio.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
@@ -44,6 +46,11 @@ static const char *TAG = "kuboli";
 #define REST_DEV_MG 60     /* |a| within 1 g +- this counts as lying still */
 #define REST_MIN_MS 20000  /* still for this long, then ... */
 #define PICKUP_DEV_MG 150  /* ... a movement above this is "picked up" */
+/* long darkness (issue #26): the IMU signals a movement itself (Wake on Motion) and the keys
+ * wake the chip, instead of polling them 10 times a second */
+#define WOM_MG 100        /* a movement this strong (slope, mg) wakes the input task */
+#define WOM_AWAKE_MS 4000 /* after a wake: measure normally this long, then WoM again */
+#define WOM_WAIT_MS 2000  /* the longest sleep of the input task (its watchdog) */
 
 volatile uint32_t g_shakes;
 volatile uint32_t g_key_presses[BOARD_KEY_COUNT];
@@ -364,6 +371,59 @@ static void sound_task(void *arg)
     }
 }
 
+/* ---- Wake on Motion while long dark (issue #26) ---------------------------------------- */
+
+static TaskHandle_t s_input_handle;
+static volatile int s_wake_pin = -1; /* which source woke it last (event log) */
+/* the wake sources: the IMU's INT2 (toggles at each movement), and the three keys */
+static const gpio_num_t k_wake_pin[] = {
+    (gpio_num_t)BOARD_IMU_INT2_GPIO, (gpio_num_t)BOARD_KEY_BOOT_GPIO, (gpio_num_t)BOARD_KEY_3_GPIO,
+    (gpio_num_t)BOARD_KEY_PWR_GPIO};
+#define WAKE_PINS (sizeof(k_wake_pin) / sizeof(k_wake_pin[0]))
+
+/* a wake source fired: off until armed again (a level stays), the input task goes on */
+static void wake_isr(void *arg)
+{
+    gpio_intr_disable((gpio_num_t)(uintptr_t)arg);
+    s_wake_pin = (int)(uintptr_t)arg;
+    BaseType_t woken = pdFALSE;
+    vTaskNotifyGiveFromISR(s_input_handle, &woken);
+    portYIELD_FROM_ISR(woken);
+}
+
+static void wake_setup(void)
+{
+    const gpio_config_t io = {.pin_bit_mask = 1ULL << BOARD_IMU_INT2_GPIO, .mode = GPIO_MODE_INPUT};
+    gpio_config(&io);
+    const esp_err_t err = gpio_install_isr_service(0);
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) { /* another driver installed it */
+        ESP_LOGE(TAG, "gpio isr service: %s", esp_err_to_name(err));
+    }
+    for (size_t i = 0; i < WAKE_PINS; i++) {
+        gpio_intr_disable(k_wake_pin[i]);
+        gpio_isr_handler_add(k_wake_pin[i], wake_isr, (void *)(uintptr_t)k_wake_pin[i]);
+    }
+}
+
+/* Each source on the level that means "something happened": INT2 the opposite of now (it only
+ * toggles, hardware.md), BOOT and key 3 low, PWR high. Interrupt and light-sleep wake alike. */
+static void wake_arm(bool on)
+{
+    for (size_t i = 0; i < WAKE_PINS; i++) {
+        const gpio_num_t p = k_wake_pin[i];
+        if (!on) {
+            gpio_intr_disable(p);
+            gpio_wakeup_disable(p);
+            continue;
+        }
+        const bool high = i == 0 ? gpio_get_level(p) == 0 : p == BOARD_KEY_PWR_GPIO;
+        const gpio_int_type_t t = high ? GPIO_INTR_HIGH_LEVEL : GPIO_INTR_LOW_LEVEL;
+        gpio_set_intr_type(p, t);
+        gpio_wakeup_enable(p, t);
+        gpio_intr_enable(p);
+    }
+}
+
 /* Keys and IMU at 50 Hz: counters for the diagnostic mode, events for the game. */
 static void input_task(void *arg)
 {
@@ -377,7 +437,45 @@ static void input_task(void *arg)
     uint32_t still_since = (uint32_t)(esp_timer_get_time() / 1000);
     esp_task_wdt_add(NULL); /* a stuck input loop restarts the board (phase 7) */
     bool armed = false;     /* lay still long enough: the next real movement is a pick-up */
+    s_input_handle = xTaskGetCurrentTaskHandle();
+    wake_setup();
+    bool wom = false;
+    uint32_t awake_until = 0;
     for (;;) {
+        /* long dark: the IMU in Wake on Motion, the task asleep until a movement or a key */
+        const uint32_t t_ms = (uint32_t)(esp_timer_get_time() / 1000);
+        if (s_game && power_deep() && (int32_t)(t_ms - awake_until) >= 0) {
+            if (!wom) {
+                const esp_err_t err = board_imu_wom(true, WOM_MG);
+                wom = err == ESP_OK;
+                power_event("wom: %s", esp_err_to_name(err));
+                if (!wom) { /* measure normally, try again in a while */
+                    board_imu_wom(false, 0);
+                    awake_until = t_ms + WOM_AWAKE_MS;
+                } else {
+                    ulTaskNotifyTake(pdTRUE, 0);
+                    wake_arm(true);
+                }
+            }
+            if (wom) {
+                esp_task_wdt_reset();
+                if (ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(WOM_WAIT_MS)) == 0) {
+                    continue; /* nothing happened: sleep on */
+                }
+                /* a movement or a key: measure normally for a while; it lay still before, so
+                 * a real pick-up greets at once */
+                wake_arm(false);
+                board_imu_wom(false, 0);
+                wom = false;
+                armed = true;
+                power_event("wom: woken by GPIO %d", s_wake_pin);
+                awake_until = (uint32_t)(esp_timer_get_time() / 1000) + WOM_AWAKE_MS;
+            }
+        } else if (wom) { /* the screen came on (or power saving off): measure normally */
+            wake_arm(false);
+            board_imu_wom(false, 0);
+            wom = false;
+        }
         for (int k = 0; k < BOARD_KEY_COUNT; k++) {
             bool p = board_key_pressed((board_key_t)k) || inject_key_pressed(k);
             if (p && !was_pressed[k]) {
