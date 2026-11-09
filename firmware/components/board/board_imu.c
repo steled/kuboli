@@ -3,6 +3,8 @@
 #include "board_i2c.h"
 #include "board_pins.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 
 /* QST QMI8658A Datasheet Rev A: register map, Table 22 (CTRL1/2/7), sensitivity table (LSB/g) */
 #define REG_WHO_AM_I 0x00
@@ -14,6 +16,20 @@
 #define CTRL2_AODR_125HZ 0x06
 #define REG_CTRL7 0x08
 #define CTRL7_AEN 0x01
+/* Wake on Motion, datasheet section 12 (Table 39) and 5.10 (CTRL9 protocol) */
+#define CTRL1_INT2_EN 0x10
+#define CTRL2_AODR_LP_21HZ 0x0D /* low power, 21 Hz, 58 % duty */
+#define REG_CTRL9 0x0A
+#define REG_CAL1_L 0x0B /* WoM threshold, mg; 0 = WoM off */
+#define REG_CAL1_H 0x0C /* [7:6] pin and initial level, [5:0] blanking samples */
+#define CAL1_H_INT2_LOW (0x1 << 6)
+#define WOM_BLANKING 16
+#define CTRL9_CMD_ACK 0x00
+#define CTRL9_CMD_WRITE_WOM 0x08
+#define REG_STATUSINT 0x2D
+#define STATUSINT_CMD_DONE 0x80
+#define REG_STATUS1 0x2F
+#define STATUS1_WOM 0x04
 #define REG_TEMP_L 0x33 /* TEMP_L, TEMP_H, AX_L .. AZ_H follow */
 #define LSB_PER_G_4G 8192
 
@@ -92,4 +108,57 @@ esp_err_t board_imu_read(board_imu_sample_t *out)
     out->y_mg = to_mg(&r[4]);
     out->z_mg = to_mg(&r[6]);
     return ESP_OK;
+}
+
+/* the CTRL9 protocol (5.10.1): write the command, wait for STATUSINT.CmdDone, acknowledge */
+static esp_err_t ctrl9(uint8_t cmd)
+{
+    esp_err_t err = write_reg(REG_CTRL9, cmd);
+    for (int i = 0; err == ESP_OK && i < 100; i++) {
+        uint8_t st = 0;
+        err = read_regs(REG_STATUSINT, &st, 1);
+        if (err == ESP_OK && (st & STATUSINT_CMD_DONE)) {
+            return write_reg(REG_CTRL9, CTRL9_CMD_ACK);
+        }
+        vTaskDelay(pdMS_TO_TICKS(1));
+    }
+    return err == ESP_OK ? ESP_ERR_TIMEOUT : err;
+}
+
+esp_err_t board_imu_wom(bool on, uint8_t threshold_mg)
+{
+    if (!s_dev) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    /* enter (Figure 26) and exit (12.6) both start with all sensors off */
+    esp_err_t err = write_reg(REG_CTRL7, 0);
+    if (err == ESP_OK && on) {
+        err = write_reg(REG_CTRL2, CTRL2_AFS_4G | CTRL2_AODR_LP_21HZ);
+    }
+    if (err == ESP_OK) {
+        err = write_reg(REG_CAL1_L, on ? threshold_mg : 0);
+    }
+    if (err == ESP_OK) {
+        err = write_reg(REG_CAL1_H, on ? (CAL1_H_INT2_LOW | WOM_BLANKING) : 0);
+    }
+    if (err == ESP_OK) {
+        err = ctrl9(CTRL9_CMD_WRITE_WOM);
+    }
+    if (err != ESP_OK) {
+        return err;
+    }
+    if (on) { /* the accelerometer on, the WoM interrupt on INT2 (low until a motion) */
+        err = write_reg(REG_CTRL7, CTRL7_AEN);
+        if (err == ESP_OK) {
+            err = write_reg(REG_CTRL1, CTRL1_ADDR_AI | CTRL1_INT2_EN);
+        }
+        return err;
+    }
+    return board_imu_init(); /* back to normal measuring */
+}
+
+bool board_imu_wom_event(void)
+{
+    uint8_t st = 0;
+    return s_dev && read_regs(REG_STATUS1, &st, 1) == ESP_OK && (st & STATUS1_WOM);
 }

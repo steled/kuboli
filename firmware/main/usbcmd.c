@@ -7,10 +7,13 @@
 #include <string.h>
 
 #include "board_display.h"
+#include "board_imu.h"
 #include "board_keys.h"
+#include "board_pins.h"
 #include "board_pmu.h"
 #include "boardcheck.h"
 #include "crashinfo.h"
+#include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
 #include "driver/usb_serial_jtag_vfs.h"
 #include "esp_heap_caps.h"
@@ -259,6 +262,24 @@ static bool handle_dev(const char *line)
         board_pmu_rails(&dcdc, &ldo0, &ldo1);
         ESP_LOGI(TAG, "%s %s: DCDC 0x%02x LDO 0x%02x 0x%02x", err == ESP_OK ? "OK" : "ERR", line,
                  dcdc, ldo0, ldo1);
+        return true;
+    }
+    /* idle current test (issue #26): the IMU's Wake on Motion. WOM 1 on (100 mg), WOM 0 off,
+     * WOM? the INT2 line, whether a movement was seen (reading it sets INT2 low again) */
+    if (strcmp(line, "WOM 1") == 0 || strcmp(line, "WOM 0") == 0) {
+        const gpio_config_t io = {.pin_bit_mask = 1ULL << BOARD_IMU_INT2_GPIO,
+                                  .mode = GPIO_MODE_INPUT};
+        gpio_config(&io);
+        const esp_err_t err = board_imu_wom(line[4] == '1', 100);
+        ESP_LOGI(TAG, "%s WOM %c: %s, INT2 %d", err == ESP_OK ? "OK" : "ERR", line[4],
+                 esp_err_to_name(err), gpio_get_level(BOARD_IMU_INT2_GPIO));
+        return true;
+    }
+    if (strcmp(line, "WOM?") == 0) {
+        const int before = gpio_get_level(BOARD_IMU_INT2_GPIO);
+        const bool moved = board_imu_wom_event();
+        ESP_LOGI(TAG, "OK WOM? INT2 %d, moved %d, INT2 now %d", before, moved,
+                 gpio_get_level(BOARD_IMU_INT2_GPIO));
         return true;
     }
     if (strcmp(line, "RAILS 0") == 0) { /* phase 8 test: unused PMU outputs off */

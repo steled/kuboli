@@ -41,6 +41,10 @@
 #define BOARD_KEY_PWR_GPIO 16
 #define BOARD_KEY_3_GPIO 18
 
+/* IMU interrupt lines (QMI8658A INT1 / INT2) [S] */
+#define BOARD_IMU_INT1_GPIO 17
+#define BOARD_IMU_INT2_GPIO 21
+
 /* 7-bit I2C addresses */
 #define BOARD_I2C_ADDR_ES8311 0x18
 #define BOARD_I2C_ADDR_AXP2101 0x34
