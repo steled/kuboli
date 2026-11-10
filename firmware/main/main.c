@@ -444,7 +444,7 @@ static void input_task(void *arg)
     for (;;) {
         /* long dark: the IMU in Wake on Motion, the task asleep until a movement or a key */
         const uint32_t t_ms = (uint32_t)(esp_timer_get_time() / 1000);
-        if (s_game && power_deep() && (int32_t)(t_ms - awake_until) >= 0) {
+        if (s_game && power_deep() && power_wom_sleep() && (int32_t)(t_ms - awake_until) >= 0) {
             if (!wom) {
                 const esp_err_t err = board_imu_wom(true, WOM_MG);
                 wom = err == ESP_OK;

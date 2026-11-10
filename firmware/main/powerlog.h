@@ -9,7 +9,8 @@
  * so the last line survives the battery running empty. Off after every restart. */
 
 #define POWERLOG_FILE "/sdcard/KUBOPWR.CSV"
-#define POWERLOG_PERIOD_S 300
+/* every 30 min: writing and syncing every 5 min cost ~10 mA itself (2026-11-07) */
+#define POWERLOG_PERIOD_S 1800
 
 void powerlog_toggle(int64_t (*now_utc)(void));
 bool powerlog_enabled(void);

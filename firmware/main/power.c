@@ -161,6 +161,18 @@ bool power_saving(void)
     return s_save;
 }
 
+static volatile bool s_wom_sleep = true;
+
+void power_set_wom_sleep(bool on)
+{
+    s_wom_sleep = on;
+}
+
+bool power_wom_sleep(void)
+{
+    return s_wom_sleep;
+}
+
 bool power_deep(void)
 {
     return s_deep && s_save;

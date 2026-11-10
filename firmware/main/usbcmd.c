@@ -295,6 +295,18 @@ static bool handle_dev(const char *line)
         powerlog_dump();            /* the battery log from the TF card, line by line */
         return true;
     }
+    if (strcmp(line, "LOG ON") == 0) { /* a discharge curve without the admin page */
+        if (!powerlog_enabled()) {
+            powerlog_toggle(s_now_utc);
+        }
+        ESP_LOGI(TAG, "OK LOG ON");
+        return true;
+    }
+    if (strcmp(line, "WOMSLEEP 0") == 0 || strcmp(line, "WOMSLEEP 1") == 0) { /* issue #26 */
+        power_set_wom_sleep(line[9] == '1');
+        ESP_LOGI(TAG, "OK WOMSLEEP %c", line[9]);
+        return true;
+    }
     if (strcmp(line, "LOG CLEAR") == 0) { /* next discharge test starts with an empty file */
         powerlog_clear();
         return true;

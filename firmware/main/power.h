@@ -24,6 +24,10 @@ bool power_saving(void);
 uint32_t power_input_period_ms(void); /* sensor polling: slower while the screen is off */
 /* long darkness (panel deep standby, touch asleep): the input task waits for interrupts */
 bool power_deep(void);
+/* Tests (USB command WOMSLEEP 0): the input task polls in the deep sleep as before the IMU's
+ * Wake on Motion, for comparing nights (issue #26). On again after a restart. */
+void power_set_wom_sleep(bool on);
+bool power_wom_sleep(void);
 const char *power_status(void);
 
 /* Event memory for tests on battery (no console): the last events with a timestamp, printed to
