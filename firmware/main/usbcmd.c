@@ -13,6 +13,7 @@
 #include "board_pmu.h"
 #include "boardcheck.h"
 #include "crashinfo.h"
+#include "deepexp.h"
 #include "driver/gpio.h"
 #include "driver/usb_serial_jtag.h"
 #include "driver/usb_serial_jtag_vfs.h"
@@ -306,6 +307,23 @@ static bool handle_dev(const char *line)
         power_set_wom_sleep(line[9] == '1');
         ESP_LOGI(TAG, "OK WOMSLEEP %c", line[9]);
         return true;
+    }
+    if (strncmp(line, "DEEPEXP", 7) == 0) { /* issue #26: the ESP32's real deep sleep */
+        const char *arg = line + 7;
+        uint32_t period_s = 0; /* DEEPEXP: every 30 min; DEEPEXP 60: a quick test */
+        if (*arg == ' ') {
+            char *end = NULL;
+            const unsigned long v = strtoul(arg + 1, &end, 10);
+            if (end == arg + 1 || *end != '\0' || v < 10 || v > 86400) {
+                ESP_LOGW(TAG, "ERR DEEPEXP: 10..86400 s");
+                return true;
+            }
+            period_s = (uint32_t)v;
+        } else if (*arg != '\0') {
+            return false;
+        }
+        ESP_LOGW(TAG, "ERR DEEPEXP: %s", esp_err_to_name(deepexp_start(period_s)));
+        return true; /* only reached when refused */
     }
     if (strcmp(line, "LOG CLEAR") == 0) { /* next discharge test starts with an empty file */
         powerlog_clear();
