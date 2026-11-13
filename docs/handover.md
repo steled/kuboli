@@ -32,7 +32,7 @@ The parents' menu opens when you press the bar with the symbols at the top for t
 - Try on the board which level suits the child's room.
 
 ## Showing the child
-- Read the [read-aloud text](read-aloud.md) together.
+- Read the [read-aloud text](read-aloud.md) together; the [children's page](kids.md) can lie next to Kuboli.
 - Feed, wash and play a game together once.
 - Say that Kuboli cannot die and is happy about breaks too.
 

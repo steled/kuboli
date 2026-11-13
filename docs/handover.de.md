@@ -32,7 +32,7 @@ Das Eltern-Menü öffnet sich, wenn man drei Sekunden lang auf die Leiste mit de
 - Am Board testen, welche Stufe im Kinderzimmer passt.
 
 ## Dem Kind zeigen
-- Den [Vorlesetext](read-aloud.de.md) gemeinsam lesen.
+- Den [Vorlesetext](read-aloud.de.md) gemeinsam lesen; die [Kinderseite](kids.de.md) kann neben Kuboli liegen.
 - Einmal zusammen füttern, waschen und ein Spiel spielen.
 - Sagen, dass Kuboli nicht sterben kann und sich auch über Pausen freut.
 
