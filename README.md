@@ -76,6 +76,8 @@ tools/build.sh                 # firmware, size report, network check, SBOM
 make -C tests                  # host tests (with sanitizers)
 ```
 
+**Without programming experience:** install Kuboli in the browser, step by step in [docs/install.md](docs/install.md).
+
 **Note:** flashing replaces the board's factory firmware. Back up the flash first; how to do that and how to restore it is in [docs/flash-restore.md](docs/flash-restore.md).
 
 ```sh

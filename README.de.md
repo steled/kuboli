@@ -76,6 +76,8 @@ tools/build.sh                 # Firmware bauen, Größenbericht, Netzwerk-Prüf
 make -C tests                  # Tests auf dem PC (mit Sanitizern)
 ```
 
+**Ohne Programmiererfahrung:** Kuboli im Browser installieren, Schritt für Schritt in [docs/install.de.md](docs/install.de.md).
+
 **Achtung:** Das Flashen ersetzt die Werks-Firmware des Boards. Vorher den Flash sichern; wie das geht und wie man zurückkommt, steht in [docs/flash-restore.md](docs/flash-restore.md).
 
 ```sh

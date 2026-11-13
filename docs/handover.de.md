@@ -2,7 +2,7 @@
 
 [English](handover.md) · **Deutsch**
 
-Eine Checkliste für die Übergabe eines Geräts an ein Kind. Den Alltag mit Kuboli beschreibt der Eltern-Teil im [Vorlesetext](read-aloud.de.md).
+Eine Checkliste für die Übergabe eines Geräts an ein Kind. Den Alltag mit Kuboli beschreibt der Eltern-Teil im [Vorlesetext](read-aloud.de.md). Kuboli auf ein neues Board bringen: [install.de.md](install.de.md).
 
 ## Vor der Übergabe (Entwickler)
 1. **Firmware:** Eine getaggte Version aufspielen, nicht einen beliebigen Zwischenstand.

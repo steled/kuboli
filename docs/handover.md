@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](handover.de.md)
 
-A checklist for handing a device to a child. Everyday life with Kuboli is described in the parents' part of the [read-aloud text](read-aloud.md).
+A checklist for handing a device to a child. Putting Kuboli on a new board: [install.md](install.md). Everyday life with Kuboli is described in the parents' part of the [read-aloud text](read-aloud.md).
 
 ## Before the hand-over (developers)
 1. **Firmware:** install a tagged version, not some state in between.

@@ -59,6 +59,9 @@ if [[ "$B" == build ]]; then
         exit 1
     fi
 fi
+# one file from address 0 for flashing in the browser (docs/install.md, user 2026-11-13); it
+# ends with the app, so the save game further up is not touched
+(cd "$B" && esptool.py --chip esp32s3 merge_bin -o kuboli-full.bin @flash_args)
 /work/tools/size-budget.sh "$B/kuboli.bin" | tee -a "$B/size-report.txt"
 python3 /work/tools/check-partitions.py /work/firmware "$B" | tee -a "$B/size-report.txt"
 

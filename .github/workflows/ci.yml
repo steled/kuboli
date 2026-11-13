@@ -179,6 +179,7 @@ jobs:
             firmware/build/partition_table/partition-table.bin
             firmware/build/ota_data_initial.bin
             firmware/build/flash_args
+            firmware/build/kuboli-full.bin
             firmware/build/size-report.txt
             firmware/build/network-gate.txt
             firmware/build/kuboli.spdx
@@ -232,7 +233,7 @@ jobs:
       - run: |
           prev=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${GITHUB_REF_NAME}^" 2>/dev/null || git rev-list --max-parents=0 HEAD)
           tools/release-notes.sh "$prev" "$GITHUB_REF_NAME" > dist/NOTES.md
-          printf '## 📦 Flashen\n\n```bash\nesptool write-flash @flash_args\n```\n' >> dist/NOTES.md
+          printf '## 📦 Flashing\n\nIn the browser: `kuboli-full.bin` at address 0x0, step by step in [docs/install.md](https://github.com/%s/blob/%s/docs/install.md). With esptool:\n\n```bash\nesptool write-flash @flash_args\n```\n' "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> dist/NOTES.md
           # what this firmware was checked to hold (phase 11, network-gate.txt in the release)
           { printf '\n## 🔒 Checked on the binary\n\n```\n'; find dist -name network-gate.txt -exec sed -n '/^FACT /p' {} + | sort -u; printf '```\n'; } >> dist/NOTES.md
       - env:
