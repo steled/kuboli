@@ -1,14 +1,15 @@
 # Project status and hand-over
 
-As of 2026-11-06. Purpose: a new Claude Code session reads the local `CLAUDE.local.md` (loaded automatically, not in the repository), this file, [roadmap.md](roadmap.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) first. Details of every change are in the [CHANGELOG](../CHANGELOG.md), decisions in [docs/adr/](adr/), ideas and plans in [backlog.md](backlog.md).
+As of 2026-11-13. Purpose: a new Claude Code session reads the local `CLAUDE.local.md` (loaded automatically, not in the repository), this file, [roadmap.md](roadmap.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) first. Details of every change are in the [CHANGELOG](../CHANGELOG.md), decisions in [docs/adr/](adr/), ideas and plans in [backlog.md](backlog.md).
 
 ## Devices
 - **Device 1 (Non-Dev)**, the child's: release **v0.16.1** since 2026-11-08 (normal build, save game kept): the marble maze (rolling by the tilt angle) and memory, besides everything of v0.15.0. Only release builds go here (`tools/release.sh`, [ADR 0022](adr/0022-versions-releases.md)).
-- **Device 2 (Dev)**: a developer build of `ed42ff4` (memory and maze; 2026-11-08). New features, sounds, the board self-test and power experiments go here first.
+- **Device 2 (Dev)**: a developer build of `4fbfad1` (the night's real deep sleep, ADR 0025; 2026-11-13). New features, sounds, the board self-test and power experiments go here first.
 - Check which device is connected before every flash (its MAC address; kept outside the repository).
 
 ## Now
-- **Not pushed yet:** the commits since `8bc7432` (English layout check, English README first, read-aloud text in English, the alarm clock, the night without the TF card, the work time with planning). Bundle them with the next results; `tools/test-all.sh` first.
+- **Not pushed yet:** the commits since `8bc7432` and the tags v0.15.0, v0.16.0, v0.16.1 (bundled, user).
+- **Release 1.0** ([issue #28](https://github.com/steled/kuboli/issues/28)): the browser installation guide ([install.md](install.md), tested by the user 2026-11-13) and the children's page ([kids.md](kids.md)) are done; open: closing phase 8 (power) or revising its target, deciding what of the backlog belongs in 1.0, the case (optional). Bundle them with the next results; `tools/test-all.sh` first.
 - **Idle current** (issue #26): the battery log's writing cost ~10 mA (2026-11-07). `ALDO1 0` gave no clear gain (night 2026-11-08/09). Start and end voltage alone cannot compare nights in different voltage ranges; a discharge curve is needed. The IMU's Wake on Motion replaces the 10 Hz polling in the deep sleep (2026-11-09, device 2: awake ~2 % instead of ~12 %; pickup and all keys wake it); the night 2026-11-09/10 showed 14.3 mV/h against 15.5, but 2.4 %/h against 6.4 %/h by the gauge; two discharge curves (2026-11-10/11, battery log every 30 min) showed only ~5 % gain from WoM (19.0 against 19.9 mV/h): the light sleep's floor is the big consumer. `RAILS 0` gave no gain either (2026-11-12, 18.9 against 19.0 mV/h). An experiment with the ESP32's real deep sleep (2026-11-12/13, `DEEPEXP`) lost about 2 mV/h and 0.26 %/h instead of ~18 mV/h and ~2.5 %/h: ten times less, the light sleep is the consumer. The real deep sleep in the night rest is built ([ADR 0025](adr/0025-deep-sleep-at-night.md), 2026-11-13) and works on device 2 with a short night rest; next a whole night on battery, then remove `DEEPEXP`. The PMU keeps its settings over an ESP32 restart; only a complete switch-off (power key ~10 s) resets them.
 
 ## Next
