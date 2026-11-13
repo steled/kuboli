@@ -18,6 +18,10 @@ fails=0
 for f in kuboli.bin bootloader/bootloader.bin partition_table/partition-table.bin \
     ota_data_initial.bin kuboli-full.bin; do
     want="$(awk -v n="$(basename "$f")" '$2 == n {print $1}' "$sums")"
+    if [[ -z "$want" && "$f" == kuboli-full.bin ]]; then
+        echo "absent   $f  (releases before v0.17 do not have it)"
+        continue
+    fi
     have="$(sha256sum "$build/$f" | cut -d' ' -f1)"
     if [[ -n "$want" && "$want" == "$have" ]]; then
         echo "same     $f  $have"

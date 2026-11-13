@@ -86,11 +86,12 @@ check "notes: docs under maintenance" "yes" "$d"
 # ---- verify-release.sh: the local build against the release's SHA256SUMS ----
 build="$work/build"
 mkdir -p "$build/bootloader" "$build/partition_table"
-for f in kuboli.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin; do
+for f in kuboli.bin bootloader/bootloader.bin partition_table/partition-table.bin ota_data_initial.bin \
+    kuboli-full.bin; do
     echo "$f" >"$build/$f"
 done
 sums="$work/SHA256SUMS"
-(cd "$build" && sha256sum kuboli.bin ota_data_initial.bin && cd bootloader && sha256sum bootloader.bin \
+(cd "$build" && sha256sum kuboli.bin ota_data_initial.bin kuboli-full.bin && cd bootloader && sha256sum bootloader.bin \
     && cd ../partition_table && sha256sum partition-table.bin) >"$sums"
 echo "0000  kuboli.spdx" >>"$sums" # not part of the firmware: not compared
 verify() { "$tools/verify-release.sh" v9.9.9 "$sums" "$build" >/dev/null 2>&1 && echo same || echo differs; }
@@ -101,6 +102,11 @@ echo kuboli.bin >"$build/kuboli.bin"
 echo changed >>"$build/bootloader/bootloader.bin"
 check "verify: the bootloader differs" "differs" "$(verify)"
 echo bootloader/bootloader.bin >"$build/bootloader/bootloader.bin"
+echo changed >>"$build/kuboli-full.bin"
+check "verify: the browser file differs" "differs" "$(verify)"
+grep -v kuboli-full "$sums" >"$sums.old" && cp "$sums" "$sums.new" && cp "$sums.old" "$sums"
+check "verify: a release before the browser file (v0.16) still verifies" "same" "$(verify)"
+cp "$sums.new" "$sums" && echo kuboli-full.bin >"$build/kuboli-full.bin"
 grep -v partition-table "$sums" >"$sums.short" && mv "$sums.short" "$sums"
 check "verify: a file missing in the sums" "differs" "$(verify)"
 
