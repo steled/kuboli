@@ -15,6 +15,11 @@ cd "$(dirname "$0")/.."
 version="${1:-$(tools/next-version.sh)}"
 [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release: bad version '$version'"; exit 1; }
 ! git rev-parse -q --verify "refs/tags/$version" >/dev/null || { echo "release: $version exists"; exit 1; }
+# tags are signed with the maintainer's SSH key (ADR 0026)
+[[ "$(git config --get gpg.format)" == ssh && -f "$(git config --get user.signingkey)" ]] || {
+    echo "release: no SSH signing key (git config gpg.format ssh, user.signingkey; ADR 0026)"
+    exit 1
+}
 echo "release: $version"
 
 # 2. changelog, sample save, commit
@@ -42,7 +47,7 @@ git commit -q -m "chore(release): $version"
 
 # 3. all CI jobs locally on exactly this commit, then the tag
 tools/test-all.sh
-git tag -a "$version" -m "$version"
+git tag -s "$version" -m "$version"
 
 # 4. fresh build: ESP-IDF reads the version only when it configures
 rm -rf firmware/build
@@ -51,4 +56,5 @@ built="$(python3 -c "import json; print(json.load(open('firmware/build/project_d
 [[ "$built" == "$version" ]] || { echo "release: the firmware says $built, not $version"; exit 1; }
 echo "release: $version tagged and built (firmware/build). Next: tools/push.sh, then"
 echo "  git push origin $version   (full CI run: builds the GitHub release), then"
-echo "  tools/verify-release.sh $version   (bit-identical to the CI build?)"
+echo "  tools/verify-release.sh $version   (bit-identical to the CI build?), then"
+echo "  tools/sign-release.sh $version     (SHA256SUMS.sig on the release, ADR 0026)"

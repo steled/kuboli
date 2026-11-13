@@ -224,6 +224,8 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: write
+      id-token: write # the build attestation (ADR 0026)
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0, persist-credentials: false }
@@ -245,3 +247,11 @@ jobs:
           sha256sum *.bin *.spdx flash_args network-gate.txt > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --notes-file NOTES.md \
             *.bin *.spdx flash_args network-gate.txt SHA256SUMS
+      # proof that the CI built exactly these files from this commit (Sigstore; ADR 0026). Free on
+      # public repositories only: skipped while the repository is private
+      - if: github.event.repository.visibility == 'public'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.bin
+            dist/flash_args

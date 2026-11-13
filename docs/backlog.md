@@ -77,7 +77,8 @@ All planned and proposed extensions with their state. The sources are the conver
 | ✔ Extend playing, not just tapping the ball (the user's idea, 2026-10-21) | **Decided (user, 2026-10-22, [ADR 0020](adr/0020-mini-games.md)):** the ball button opens a choice of three games: hide and seek, ball throwing and catching hearts (tilting and finger); all tested on the board |
 | ✔ 2026-10-23 Games: the screen should not go off during a game; the nudge/hint animation after 15 s "untidy"; all themes in all games? Catching hearts: Kuboli too small, covered by the finger (user, 2026-10-22/23) | Nudging without jumps, all themes in all games, the screen stays on during a game (forgotten: ends after 2 min), catching hearts with a larger Kuboli and swiping anywhere ([ADR 0020](adr/0020-mini-games.md)); tested on the board 2026-10-23: fine (user) |
 
-## Open question: proof of authorship (the user's idea, 2026-10-18)
+## ✔ 2026-11-13 Proof of authorship (the user's idea, 2026-10-18)
+**Decided (user, 2026-11-13): signed tags, signed checksums and build attestations, [ADR 0026](adr/0026-signed-releases.md); no hidden watermark.** The considerations before:
 An undocumented signature in the code that only we can resolve and that proves authorship, e.g. encrypted or as inconspicuous "pseudo code" that only we can decrypt with a cipher (user, added 2026-10-18). To settle as an ADR before building it:
 - A secret key must never be in the repository ([CONTRIBUTING.md](../CONTRIBUTING.md) rule 7). Possible would be e.g. an HMAC over project data with a key outside the repository, or signed commits/tags and releases.
 - In a public open source repository "hidden" is only possible to a degree: the source is readable; what can be proven is mainly who holds the key.

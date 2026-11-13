@@ -110,5 +110,22 @@ cp "$sums.new" "$sums" && echo kuboli-full.bin >"$build/kuboli-full.bin"
 grep -v partition-table "$sums" >"$sums.short" && mv "$sums.short" "$sums"
 check "verify: a file missing in the sums" "differs" "$(verify)"
 
+# ---- sign-release.sh: SHA256SUMS signed with the maintainer's SSH key (ADR 0026) ----
+ssh-keygen -q -t ed25519 -N "" -C test -f "$work/key"
+ssh-keygen -q -t ed25519 -N "" -C other -f "$work/other"
+printf 'tester@example.org namespaces="kuboli-release" %s\n' "$(cut -d' ' -f1,2 "$work/key.pub")" \
+    >"$work/allowed"
+signed() { ALLOWED_SIGNERS="$work/allowed" SIGNER=tester@example.org \
+    "$tools/sign-release.sh" v9.9.9 --key "$1" --sums "$sums" --no-upload >/dev/null 2>&1 \
+    && echo signed || echo refused; }
+check "sign: the maintainer's key" "signed" "$(signed "$work/key")"
+valid() { ssh-keygen -Y verify -f "$work/allowed" -I tester@example.org -n kuboli-release \
+    -s "$sums.sig" <"$1" >/dev/null 2>&1 && echo valid || echo invalid; }
+check "sign: the signature verifies" "valid" "$(valid "$sums")"
+cp "$sums" "$work/sums.changed" && echo "0000  extra.bin" >>"$work/sums.changed"
+check "sign: a changed SHA256SUMS fails" "invalid" "$(valid "$work/sums.changed")"
+rm -f "$sums.sig"
+check "sign: another key is refused" "refused" "$(signed "$work/other")"
+
 echo "$fails failed"
 [[ $fails -eq 0 ]]
