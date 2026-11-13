@@ -22,6 +22,36 @@ static void new_pet(pet_state_t *s, const pet_config_t *c, int64_t t)
     pet_action(s, c, PET_ACTION_HATCH, t);
 }
 
+/* seconds left of the night rest: the deep sleep's timer wakes the board at its end (ADR 0025) */
+static void test_night_left(void)
+{
+    pet_config_t c = pet_default_config(); /* 19:30-07:00, offset 0 */
+    CHECK(pet_night_left_s(&c, AT(12, 0)) == 0);
+    CHECK(pet_night_left_s(&c, AT(19, 29)) == 0);
+    CHECK(pet_night_left_s(&c, AT(19, 30)) == 11 * HOUR + 30 * MIN);
+    CHECK(pet_night_left_s(&c, AT(22, 30)) == 8 * HOUR + 30 * MIN);
+    CHECK(pet_night_left_s(&c, AT(22, 30) + 17) == 8 * HOUR + 30 * MIN - 17); /* seconds count */
+    CHECK(pet_night_left_s(&c, AT(0, 0)) == 7 * HOUR);
+    CHECK(pet_night_left_s(&c, AT(6, 59) + 30) == 30);
+    CHECK(pet_night_left_s(&c, AT(7, 0)) == 0);
+    /* local time: UTC+1, 07:00 local = 06:00 UTC */
+    c.utc_offset_min = 60;
+    CHECK(pet_night_left_s(&c, AT(5, 0)) == HOUR);
+    CHECK(pet_night_left_s(&c, AT(6, 0)) == 0);
+    c.utc_offset_min = -300; /* 19:30 local = 00:30 UTC */
+    CHECK(pet_night_left_s(&c, AT(0, 30)) == 11 * HOUR + 30 * MIN);
+    /* a window not wrapping midnight */
+    pet_config_t d = {.utc_offset_min = 0, .night_start_min = 60, .night_end_min = 120};
+    CHECK(pet_night_left_s(&d, AT(1, 15)) == 45 * MIN);
+    CHECK(pet_night_left_s(&d, AT(2, 0)) == 0);
+    d.night_end_min = 60; /* empty window */
+    CHECK(pet_night_left_s(&d, AT(1, 0)) == 0);
+    CHECK(pet_night_left_s(NULL, AT(1, 0)) == 0);
+    /* before 1970 and at the limits: no crash, never negative */
+    CHECK(pet_night_left_s(&c, -DAY + 20 * HOUR) >= 0);
+    CHECK(pet_night_left_s(&c, INT64_MIN) >= 0 && pet_night_left_s(&c, INT64_MAX) >= 0);
+}
+
 static void test_night_window(void)
 {
     pet_config_t c = pet_default_config();
@@ -1095,6 +1125,7 @@ void test_pet(void)
     test_lunch_hunger();
     test_odd_inputs();
     test_night_window();
+    test_night_left();
     test_init_and_percent();
     test_awake_decay_and_remainder();
     test_need_low_event();

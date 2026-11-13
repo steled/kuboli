@@ -28,6 +28,7 @@
 #include "freertos/task.h"
 #include "gesture_shake.h"
 #include "inject.h"
+#include "nightsleep.h"
 #include "perf.h"
 #include "persist.h"
 #include "pet_core.h"
@@ -375,6 +376,7 @@ static void sound_task(void *arg)
 /* ---- Wake on Motion while long dark (issue #26) ---------------------------------------- */
 
 static TaskHandle_t s_input_handle;
+static volatile int s_wake_key = -1; /* the key that woke the board from the night (ADR 0025) */
 static volatile int s_wake_pin = -1; /* which source woke it last (event log) */
 /* the wake sources: the IMU's INT2 (toggles at each movement), and the three keys */
 static const gpio_num_t k_wake_pin[] = {
@@ -479,6 +481,10 @@ static void input_task(void *arg)
         }
         for (int k = 0; k < BOARD_KEY_COUNT; k++) {
             bool p = board_key_pressed((board_key_t)k) || inject_key_pressed(k);
+            if (s_ui_ready && k == s_wake_key) {
+                s_wake_key = -1; /* pressed before the start: once now (or still held) */
+                p = true;
+            }
             if (p && !was_pressed[k]) {
                 g_key_presses[k]++;
                 if (s_game && !ui_screen_is_on()) {
@@ -634,7 +640,8 @@ void app_main(void)
         ESP_LOGI(TAG, "pmu power: on_src=0x%02x off_src=0x%02x on=%u ms off=%u ms irq=%u ms",
                  pi.pwron_src, pi.pwroff_src, pi.on_level_ms, pi.off_level_ms, pi.irq_level_ms);
     }
-    deepexp_boot(); /* issue #26 experiment: a timer wake only logs and sleeps again */
+    deepexp_boot();    /* issue #26 experiment: a timer wake only logs and sleeps again */
+    nightsleep_boot(); /* woken from the night's deep sleep? (ADR 0025) */
     ESP_ERROR_CHECK(board_keys_init());
     power_init();
     ESP_ERROR_CHECK(board_rtc_init());
@@ -648,6 +655,11 @@ void app_main(void)
     g_boardcheck_boot.audio = board_audio_init(16000);
     ESP_LOGI(TAG, "audio init: %s", esp_err_to_name(g_boardcheck_boot.audio));
 
+    update_boot(); /* what the last firmware left: an update's result, a quiet start */
+    /* the panel stays dark until the first picture is drawn (no white flash), on a quiet start
+     * until a key (ADR 0021/0025) */
+    const bool quiet = update_quiet_start() || nightsleep_quiet_start();
+    board_display_start_dark(true);
     lv_display_t *disp = NULL;
     err = board_display_init(&disp);
     ESP_LOGI(TAG, "display init: %s", esp_err_to_name(err));
@@ -663,7 +675,11 @@ void app_main(void)
     }
 #endif
 
-    const bool diag = board_key_pressed(BOARD_KEY_3); /* hold KEY3 while booting */
+    /* hold KEY3 while booting; not when KEY3 woke it from the night (a child holding it) */
+    const bool diag = board_key_pressed(BOARD_KEY_3) && !nightsleep_woken_by_key();
+    if (diag && err == ESP_OK) {
+        board_display_set_on(true);
+    }
     s_game = !diag && err == ESP_OK;
     s_sounds = xQueueCreate(4, sizeof(ui_sound_t));
     xTaskCreate(sound_task, "sound", 4096, NULL, 4, NULL); /* 3 KB overflowed opening audio */
@@ -673,7 +689,6 @@ void app_main(void)
         diag_run(terr == ESP_OK);
     }
 
-    update_boot(); /* what the last firmware left: an update's result, a quiet start */
     const ui_platform_t platform = {
         .now_utc = plat_now,
         .set_brightness = plat_brightness,
@@ -709,14 +724,22 @@ void app_main(void)
             const save_settings_t s = to_save(&settings);
             persist_settings_changed(&s);
         }
-        if (update_quiet_start()) { /* after an update Kuboli sleeps on (ADR 0021) */
+        /* after an update Kuboli sleeps on (ADR 0021); after the night's deep sleep the timer
+         * wakes him quietly (ADR 0025) */
+        if (quiet) {
             ui_set_screen_on(false);
+        } else {
+            board_display_set_on(true); /* lit once the first picture is drawn */
         }
+        s_wake_key = nightsleep_take_key(); /* the key that woke it counts as pressed */
         s_ui_ready = true;
         board_display_unlock();
     }
     persist_start();
     power_start();
+    if (nightsleep_wake_note()) {
+        power_event("%s", nightsleep_wake_note());
+    }
     usbcmd_start(set_utc_from_usb, save_now);
     /* the save game is loaded and the UI runs: a freshly updated app confirms itself here, else
      * the bootloader returns to the previous one after a reset (ADR 0021); harmless otherwise */

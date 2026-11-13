@@ -2840,6 +2840,33 @@ uint32_t ui_deep_sleep_after_ms(void)
                                                       : UI_DEEP_AFTER_DAY_MS;
 }
 
+/* ADR 0025: tonight's update goes first, unless it cannot come tonight (update_tick()) */
+bool ui_night_deep_sleep_ok(void)
+{
+    const ui_battery_t *b = ui_battery();
+    if (!u.ready || !b || b->usb || u.screen_on || menu_open() || ui_timer_active() ||
+        ui_nightlight_level() > 0 || !pet_is_night(&u.cfg, now_utc())) {
+        return false;
+    }
+    return !(update_tonight() && b->pct >= 50);
+}
+
+int64_t ui_night_left_s(void)
+{
+    const int64_t now = now_utc();
+    pet_config_t c = u.cfg;
+    int64_t left = pet_night_left_s(&c, now);
+    if (left > 0 && u.settings.auto_dst) {
+        /* the end in the time valid then: summer time may begin or end in the night */
+        c.utc_offset_min = timeutil_cet_offset_min(now + left);
+        const int64_t at_end = pet_night_left_s(&c, now);
+        if (at_end > 0) {
+            left = at_end;
+        }
+    }
+    return left;
+}
+
 bool ui_screen_is_on(void)
 {
     return u.screen_on;

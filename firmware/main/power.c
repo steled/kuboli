@@ -14,6 +14,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "nightsleep.h"
 #include "ui.h"
 
 static const char *TAG = "power";
@@ -278,6 +279,17 @@ static void power_task(void *arg)
                     deep_sleep();
                 }
                 board_display_unlock();
+            }
+        }
+        /* in the night rest: the ESP32's real deep sleep (ADR 0025); does not return */
+        if (s_deep && s_save && !s_usb && nightsleep_app_confirmed() && board_display_lock(1000)) {
+            const bool ok = ui_night_deep_sleep_ok();
+            const int64_t left = ok ? ui_night_left_s() : 0;
+            const int64_t now = ok ? ui_pet_state()->last_utc : 0;
+            board_display_unlock();
+            if (ok && left > 0) {
+                power_event("night sleep for %lld s", (long long)left);
+                nightsleep_enter(now, left);
             }
         }
         since_tick += CHECK_MS;

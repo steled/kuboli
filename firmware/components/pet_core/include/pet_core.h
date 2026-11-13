@@ -174,6 +174,8 @@ pet_stage_t pet_stage_due(const pet_state_t *s, const pet_config_t *cfg, int64_t
 /* The child tapped: one stage up if due. PET_RESULT_INVALID otherwise. */
 pet_result_t pet_grow(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
 bool pet_is_night(const pet_config_t *cfg, int64_t utc);
+/* Seconds until the night rest ends, 0 outside it (ADR 0025: the deep sleep's wake timer). */
+int64_t pet_night_left_s(const pet_config_t *cfg, int64_t utc);
 
 /* Need as rounded percent 0..100. */
 uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n);

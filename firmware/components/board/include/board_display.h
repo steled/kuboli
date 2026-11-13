@@ -11,6 +11,9 @@
 
 /* Initializes panel, LVGL and the LVGL task. Returns the LVGL display. */
 esp_err_t board_display_init(lv_display_t **out);
+/* Before board_display_init(): the panel stays dark until board_display_set_on(true). That
+ * lights it only after the next picture LVGL draws (no white or old picture first). */
+void board_display_start_dark(bool dark);
 
 /* LVGL is not thread-safe: wrap every LVGL call outside the LVGL task in lock/unlock.
  * timeout_ms = 0 waits forever. Returns false on timeout. */

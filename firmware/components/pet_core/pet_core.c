@@ -76,6 +76,24 @@ bool pet_is_night(const pet_config_t *cfg, int64_t utc)
     return m >= cfg->night_start_min || m < cfg->night_end_min; /* wraps midnight */
 }
 
+int64_t pet_night_left_s(const pet_config_t *cfg, int64_t utc)
+{
+    if (!pet_is_night(cfg, utc)) {
+        return 0;
+    }
+    /* as pet_is_night(): reduce first, floor modulo */
+    int64_t sec_of_day =
+        (utc % SECONDS_PER_DAY + (int64_t)cfg->utc_offset_min * 60) % SECONDS_PER_DAY;
+    if (sec_of_day < 0) {
+        sec_of_day += SECONDS_PER_DAY;
+    }
+    int64_t left = (int64_t)cfg->night_end_min * 60 - sec_of_day;
+    if (left <= 0) {
+        left += SECONDS_PER_DAY; /* the window wraps midnight: the end is tomorrow */
+    }
+    return left;
+}
+
 static int32_t clamp_need(int64_t v)
 {
     if (v < 0) {

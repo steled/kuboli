@@ -157,6 +157,12 @@ bool ui_controls_shown(void);
 #define UI_DEEP_AFTER_DAY_MS (30u * 60 * 1000)
 #define UI_DEEP_AFTER_NIGHT_MS (2u * 60 * 1000)
 uint32_t ui_deep_sleep_after_ms(void);
+/* The ESP32's real deep sleep (ADR 0025): allowed by the UI only in the night rest with a dark
+ * screen, on battery (known), with no parents' timer or alarm, nothing open and no update that
+ * can still be installed tonight. The board adds its own conditions (the app confirmed). */
+bool ui_night_deep_sleep_ok(void);
+/* Seconds until the night rest ends in local time (summer time included), 0 by day. */
+int64_t ui_night_left_s(void);
 
 /* Battery state from the platform (phase 8); call when it changes. Kuboli says when it needs
  * power, thanks for the cable and says when the cable may come off. */

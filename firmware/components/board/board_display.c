@@ -51,6 +51,30 @@ static const co5300_lcd_init_cmd_t k_init_cmds[] = {
     {0x29, (uint8_t[]){0x00}, 0, 600}, /* display on */
 };
 
+/* Starting dark: the same commands without "display on", so the panel shows nothing before the
+ * first picture is drawn (a white flash at every wake from the night, ADR 0025) or at all on a
+ * quiet start (ADR 0021); board_display_set_on(true) switches it on. */
+static bool s_start_dark;
+#define INIT_CMDS (sizeof(k_init_cmds) / sizeof(k_init_cmds[0]))
+static co5300_lcd_init_cmd_t s_dark_cmds[INIT_CMDS];
+
+void board_display_start_dark(bool dark)
+{
+    s_start_dark = dark;
+}
+
+static size_t dark_cmds(void)
+{
+    size_t n = 0;
+    for (size_t i = 0; i < INIT_CMDS; i++) {
+        if (k_init_cmds[i].cmd == 0x29) {
+            continue; /* display on */
+        }
+        s_dark_cmds[n++] = k_init_cmds[i];
+    }
+    return n;
+}
+
 /* The CO5300 needs areas starting on even and ending on odd coordinates. */
 static void rounder_cb(lv_area_t *area)
 {
@@ -82,8 +106,8 @@ static esp_err_t panel_init(void)
         return err;
     }
     co5300_vendor_config_t vendor = {
-        .init_cmds = k_init_cmds,
-        .init_cmds_size = sizeof(k_init_cmds) / sizeof(k_init_cmds[0]),
+        .init_cmds = s_start_dark ? s_dark_cmds : k_init_cmds,
+        .init_cmds_size = s_start_dark ? dark_cmds() : INIT_CMDS,
         .flags = {.use_qspi_interface = 1},
     };
     const esp_lcd_panel_dev_config_t panel_cfg = {
@@ -99,7 +123,7 @@ static esp_err_t panel_init(void)
     if (err == ESP_OK) {
         err = esp_lcd_panel_init(s_panel);
     }
-    if (err == ESP_OK) {
+    if (err == ESP_OK && !s_start_dark) {
         err = esp_lcd_panel_disp_on_off(s_panel, true);
     }
     return err;
@@ -127,6 +151,21 @@ static void flush_wait_cb(lv_display_t *disp)
             return;
         }
         vTaskDelay(1);
+    }
+}
+
+/* The panel shows its memory as soon as it is switched on. After a start, a quiet start or the
+ * deep standby that memory is empty (white) or old: so "display on" waits for the first
+ * picture drawn after board_display_set_on(true) (white flashes, ADR 0025). Runs in the LVGL
+ * task, after the refresh; the command queues behind the picture's transfers. */
+static volatile bool s_light_pending;
+
+static void refr_ready_cb(lv_event_t *e)
+{
+    (void)e;
+    if (s_light_pending && s_panel) {
+        s_light_pending = false;
+        esp_lcd_panel_disp_on_off(s_panel, true);
     }
 }
 
@@ -173,6 +212,7 @@ esp_err_t board_display_init(lv_display_t **out)
     }
     lv_tick_set_cb(tick_ms);
     lv_display_set_flush_wait_cb(disp, flush_wait_cb);
+    lv_display_add_event_cb(disp, refr_ready_cb, LV_EVENT_REFR_READY, NULL);
     if (out) {
         *out = disp;
     }
@@ -221,10 +261,11 @@ esp_err_t board_display_set_on(bool on)
     if (!s_panel || !s_io) {
         return ESP_ERR_INVALID_STATE;
     }
-    if (on && s_deep) { /* reset and full init by the driver, then on */
+    if (on && s_deep) { /* reset and full init by the driver; on after the next picture */
         s_deep = false;
         const esp_err_t err = esp_lcd_panel_disp_sleep(s_panel, false);
-        return err == ESP_OK ? esp_lcd_panel_disp_on_off(s_panel, true) : err;
+        s_light_pending = err == ESP_OK;
+        return err;
     }
     if (on) {
         const int64_t since_ms = (esp_timer_get_time() - s_slept_us) / 1000;
@@ -233,8 +274,10 @@ esp_err_t board_display_set_on(bool on)
         }
         esp_err_t err = panel_cmd(CMD_SLPOUT);
         vTaskDelay(pdMS_TO_TICKS(SLEEP_SETTLE_MS));
-        return err == ESP_OK ? esp_lcd_panel_disp_on_off(s_panel, true) : err;
+        s_light_pending = err == ESP_OK; /* on after the next picture */
+        return err;
     }
+    s_light_pending = false;
     esp_err_t err = esp_lcd_panel_disp_on_off(s_panel, false);
     if (err == ESP_OK) {
         err = panel_cmd(CMD_SLPIN);
