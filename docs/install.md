@@ -32,11 +32,11 @@ If the board does not appear in the list: unplug the cable, **hold the BOOT key*
 2. Under "Program", click **Add File** if there is no row yet.
 3. In the row, set **Flash Address** to **`0x0`**. The page suggests `0x1000`; that is wrong for this board, and Kuboli would not start.
 4. Choose `kuboli-full.bin` as the file.
-5. Leave "Flash Mode", "Flash Frequency" and "Flash Size" as they are (keep, keep, detect).
-6. Click **Program**. A bar runs to 100 % (about a minute). Do not unplug the cable meanwhile.
+5. Leave "Flash Mode", "Flash Frequency" and "Flash Size" at **keep**; leave the box **"Erase all" empty**.
+6. Click **Program**. Below, "Writing at …" counts up to 100 % (about 10 to 30 seconds). Do not unplug the cable meanwhile. At the end it says **"Hash of data verified."**: everything arrived correctly, and the board restarts by itself.
 7. Click **Disconnect**.
 
-**Installing again later** (for example to repair a device): do the same **without "Erase Flash"**. Kuboli then keeps its save game: the file ends before the place where Kuboli keeps it. "Erase Flash" would start a brand new Kuboli.
+**Installing again later** (for example to repair a device): do the same **without "Erase Flash"** (and with "Erase all" empty). Kuboli then keeps its save game: the file ends before the place where Kuboli keeps it. "Erase Flash" would start a brand new Kuboli.
 
 ## 4. The first start
 1. If the screen stays dark: hold the **PWR** key for about 4 seconds until the board is off, then press it briefly.
@@ -49,5 +49,5 @@ Waveshare publishes a recovery image of the board's software: [`ESP32-S3-Touch-A
 ## If it does not work
 - **No device in the list:** another cable (one that carries data), another USB port, or the BOOT key while plugging in (step 2).
 - **An error when connecting:** click "Disconnect", unplug the cable, plug it in again, "Connect".
-- **The bar stops:** start again from "Connect". Nothing can break: the chip's own loader cannot be overwritten, so the board can always be flashed again.
+- **"Writing at …" stops:** start again from "Connect". Nothing can break: the chip's own loader cannot be overwritten, so the board can always be flashed again.
 - **Kuboli does not start after "Program":** check the address. It must be `0x0`.

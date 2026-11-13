@@ -32,11 +32,11 @@ Erscheint das Board nicht in der Liste: Kabel abziehen, die **BOOT-Taste** (an d
 2. Unter „Program“ **Add File** klicken, falls noch keine Zeile da ist.
 3. In der Zeile **Flash Address** auf **`0x0`** setzen. Die Seite schlägt `0x1000` vor; das ist für dieses Board falsch, und Kuboli würde nicht starten.
 4. Als Datei `kuboli-full.bin` wählen.
-5. „Flash Mode“, „Flash Frequency“ und „Flash Size“ so lassen, wie sie sind (keep, keep, detect).
-6. **Program** klicken. Ein Balken läuft bis 100 % (etwa eine Minute). Das Kabel währenddessen nicht abziehen.
+5. „Flash Mode“, „Flash Frequency“ und „Flash Size“ auf **keep** lassen; das Kästchen **„Erase all“ leer** lassen.
+6. **Program** klicken. Unten läuft „Writing at …“ bis 100 % (etwa 10 bis 30 Sekunden). Das Kabel währenddessen nicht abziehen. Am Ende steht **„Hash of data verified.“**: Dann ist alles richtig angekommen, und das Board startet von selbst neu.
 7. **Disconnect** klicken.
 
-**Später noch einmal installieren** (z. B. um ein Gerät zu reparieren): genauso, aber **ohne „Erase Flash“**. Kuboli behält dann seinen Spielstand: Die Datei endet vor der Stelle, an der Kuboli ihn aufbewahrt. „Erase Flash“ würde mit einem ganz neuen Kuboli beginnen.
+**Später noch einmal installieren** (z. B. um ein Gerät zu reparieren): genauso, aber **ohne „Erase Flash“** (und „Erase all“ leer lassen). Kuboli behält dann seinen Spielstand: Die Datei endet vor der Stelle, an der Kuboli ihn aufbewahrt. „Erase Flash“ würde mit einem ganz neuen Kuboli beginnen.
 
 ## 4. Der erste Start
 1. Bleibt der Bildschirm dunkel: die **PWR**-Taste etwa 4 Sekunden halten, bis das Board aus ist, dann kurz drücken.
@@ -49,5 +49,5 @@ Waveshare stellt ein Wiederherstellungs-Image der Board-Software bereit: [`ESP32
 ## Wenn es nicht klappt
 - **Kein Gerät in der Liste:** ein anderes Kabel (eines, das Daten überträgt), ein anderer USB-Anschluss, oder die BOOT-Taste beim Einstecken (Schritt 2).
 - **Ein Fehler beim Verbinden:** „Disconnect“ klicken, Kabel abziehen, wieder einstecken, „Connect“.
-- **Der Balken bleibt stehen:** wieder bei „Connect“ anfangen. Kaputt gehen kann nichts: Der eingebaute Lader des Chips lässt sich nicht überschreiben, das Board kann also immer wieder geflasht werden.
+- **„Writing at …“ bleibt stehen:** wieder bei „Connect“ anfangen. Kaputt gehen kann nichts: Der eingebaute Lader des Chips lässt sich nicht überschreiben, das Board kann also immer wieder geflasht werden.
 - **Kuboli startet nach „Program“ nicht:** die Adresse prüfen. Sie muss `0x0` sein.
