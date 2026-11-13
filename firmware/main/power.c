@@ -26,6 +26,9 @@ static const char *TAG = "power";
 #define BG_TICK_TIMER_MS 5000 /* ... while the parents' timer runs: the alarm comes within 5 s */
 #define INPUT_ON_MS 20        /* 50 Hz, as gesture_shake was tuned */
 #define INPUT_OFF_MS 100      /* 10 Hz while dark: pick-up still wakes, sleep fits in between */
+/* the night's deep sleep only once the cable has been off this long: a PC waking up switched
+ * its USB port off for a moment, and the board slept on the cable all night (2026-11-13) */
+#define NIGHT_USB_OFF_MS 60000
 
 static esp_pm_lock_handle_t s_screen_lock; /* full speed and no sleep while the screen is on */
 #define EVENTS 24
@@ -249,6 +252,7 @@ static void power_task(void *arg)
 {
     (void)arg;
     uint32_t since_tick = 0;
+    uint32_t usb_off_ms = 0; /* how long the cable has been off */
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(CHECK_MS));
         board_pmu_status_t pmu = {0};
@@ -282,7 +286,9 @@ static void power_task(void *arg)
             }
         }
         /* in the night rest: the ESP32's real deep sleep (ADR 0025); does not return */
-        if (s_deep && s_save && !s_usb && nightsleep_app_confirmed() && board_display_lock(1000)) {
+        usb_off_ms = s_usb ? 0 : usb_off_ms < NIGHT_USB_OFF_MS ? usb_off_ms + CHECK_MS : usb_off_ms;
+        if (s_deep && s_save && usb_off_ms >= NIGHT_USB_OFF_MS && nightsleep_app_confirmed() &&
+            board_display_lock(1000)) {
             const bool ok = ui_night_deep_sleep_ok();
             const int64_t left = ok ? ui_night_left_s() : 0;
             const int64_t now = ok ? ui_pet_state()->last_utc : 0;
