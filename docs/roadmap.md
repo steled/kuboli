@@ -24,7 +24,7 @@ Kuboli is built in phases. Each phase ends with a short report (what was done, t
 | 9 | Sound | 🔄 [issue #27](https://github.com/steled/kuboli/issues/27) (deferred by the user) |
 | 10 | Optional network functions | ❌ dropped for now ([ADR 0007](adr/0007-no-network.md)) |
 | 11 | Security and privacy review | ✅ [security-report.md](security-report.md), [threat-model.md](threat-model.md) (B6, the radio test on the device, deferred) |
-| 12 | Release 1.0, documentation, case | ⏳ [issue #28](https://github.com/steled/kuboli/issues/28) |
+| 12 | Release 1.0, documentation | ⏳ [issue #28](https://github.com/steled/kuboli/issues/28) |
 | 13 | Local voice commands (after 1.0, separate approval) | ⏳ [issue #25](https://github.com/steled/kuboli/issues/25) |
 
 ## Open phases
@@ -36,11 +36,11 @@ Light and deep sleep, screen off, waking by touch, key, motion or RTC alarm; bat
 ### Phase 9 – Sound ([#27](https://github.com/steled/kuboli/issues/27))
 Short sounds made by ourselves (e.g. synthetic or clean CC0 recordings), volume steps including mute, silent at night. No continuous tone, the level capped for children (at most −12 dBFS, [ADR 0014](adr/0014-audio-codec-driver.md)). State: a local branch `sounds`, deferred by the user.
 
-### Phase 12 – Release 1.0, documentation, case ([#28](https://github.com/steled/kuboli/issues/28))
+### Phase 12 – Release 1.0, documentation ([#28](https://github.com/steled/kuboli/issues/28))
 - Versioning by SemVer, CHANGELOG, release through the CI with checksums (done, [ADR 0022](adr/0022-versions-releases.md)).
-- A flashing guide for laypeople, including restoring the factory firmware.
-- A child-friendly **user guide** (one page, with pictures).
-- Optional: a simple 3D-printable case (parametric, e.g. OpenSCAD) with openings for USB-C, keys, speaker and battery. The board currently sits in Waveshare's case.
+- A flashing guide for laypeople, including restoring the factory firmware (done 2026-11-13, [install.md](install.md)).
+- A child-friendly **user guide** (one page, with pictures; done 2026-11-13, [kids.md](kids.md)).
+- ~~Optional: a 3D-printable case~~: dropped (user, 2026-10-29), the board sits in Waveshare's case.
 - `SECURITY.md` with a reporting path (done).
 
 **Done when:** a tagged release 1.0.0, all CI gates green, the security report up to date.
