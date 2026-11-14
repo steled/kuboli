@@ -42,4 +42,4 @@ Status: accepted (2026-11-13)
 - About 0.3 %/h instead of about 2.5 %/h for the night rest (11.5 h). A day with 12 h rest and a night would cost about a third of a charge instead of about 60 %.
 - At night a key takes 3–4 s to the picture.
 - The daytime idle stays at about 2.5 %/h; deep sleep by day can follow later with its own decisions (pick-up wake, alarm, calls).
-- The experiment `DEEPEXP` stays in developer builds for measurements until this is built, then goes.
+- The experiment `DEEPEXP` was removed once this was built and a whole night on battery confirmed it (2026-11-14).

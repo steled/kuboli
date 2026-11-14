@@ -14,7 +14,6 @@
 #include "board_touch.h"
 #include "boardcheck.h"
 #include "crashinfo.h"
-#include "deepexp.h"
 #include "driver/gpio.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
@@ -640,7 +639,6 @@ void app_main(void)
         ESP_LOGI(TAG, "pmu power: on_src=0x%02x off_src=0x%02x on=%u ms off=%u ms irq=%u ms",
                  pi.pwron_src, pi.pwroff_src, pi.on_level_ms, pi.off_level_ms, pi.irq_level_ms);
     }
-    deepexp_boot();    /* issue #26 experiment: a timer wake only logs and sleeps again */
     nightsleep_boot(); /* woken from the night's deep sleep? (ADR 0025) */
     ESP_ERROR_CHECK(board_keys_init());
     power_init();
