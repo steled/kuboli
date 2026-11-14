@@ -3,6 +3,8 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.17.0] - 2026-11-14
 - The experiment `DEEPEXP` is removed again: the night's real deep sleep is built and a whole night on battery confirmed it ([ADR 0025](docs/adr/0025-deep-sleep-at-night.md)).
 - The birthday confetti is spread evenly (user, 2026-11-14: it trickled from left to right, seen in a video): each of the 12 pieces starts in its own stripe of the width, and the start delays are shuffled with a stride of 5, so that place and moment never go together. Before, both came straight one after the other from LVGL's simple random generator; about one burst in twelve had nearly all pieces on one side even in theory. Simulator test over 10 bursts (six pieces on each half, |r| ≤ 0.4 between place and start), written failing first; the old random place fails it.
 - **Signed releases** ([ADR 0026](docs/adr/0026-signed-releases.md), the user's question of 2026-10-18 about proving authorship, decided 2026-11-13): tags are signed with the maintainer's SSH key (`tools/release.sh` refuses without one); `tools/sign-release.sh` signs a release's `SHA256SUMS` after `verify-release` and attaches `SHA256SUMS.sig`, checked against `docs/signing/allowed_signers`; the CI attests the released files (Sigstore) once the repository is public. [docs/verify.md](docs/verify.md) shows how anyone can check a release. A hidden watermark was considered and left out. Tests with throw-away keys written first, with a counter-check; a real signature checked with the command from `verify.md`.
