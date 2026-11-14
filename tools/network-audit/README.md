@@ -4,6 +4,8 @@ Phase 11, item 3. The offline firmware must send **no** radio at all: no Wi-Fi f
 
 **State:** done 2026-11-14 with v0.17.0, passed ([security-report.md](../../docs/security-report.md), B6), with a Raspberry Pi 4 as below.
 
+**When to repeat it:** when a release build's `radio-check.txt` (and its release notes) say "CHANGED": a new bootloader, another ESP-IDF, or changed radio rules in the gate (`tools/radio-check.sh`). After a passed test: `tools/radio-check.sh firmware/build tools/radio-baseline.txt --record vX.Y.Z DATE` and commit the baseline.
+
 ## The way that worked: Raspberry Pi 4 with Kali and Nexmon
 The Pi's built-in Wi-Fi (Broadcom) has no monitor mode with the normal driver; Kali packages the Nexmon patches ([Kali blog, 2025-07-22](https://www.kali.org/blog/raspberry-pi-wi-fi-glow-up/)).
 1. Kali "Raspberry Pi 4 (64-bit)" from kali.org onto a card (Raspberry Pi Imager, own image), the Pi on Ethernet (the Wi-Fi is for listening). Log in, change the default password, `sudo systemctl enable --now ssh`.

@@ -1,0 +1,6 @@
+# The radio test on the device (B6) passed with this build; tools/radio-check.sh
+# compares every build with it. Written with --record after a passed test.
+tested=v0.17.0 2026-11-14
+bootloader=5e30f58b37679a82ce38327eca3bdcb622a9b6e38b4fa89d44f95d949fa9eaf0
+esp-idf=espressif/idf:v5.5.6@sha256:bf72fe7a15c22849a9a94147301165a545fb8905d97c176cf748e3e4614cac84
+gate-rules=d69f7268eda9cbe55aa150b09310c6d5853813ce4e8b44bb752bc654b305ea83

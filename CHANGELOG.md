@@ -3,6 +3,7 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- The radio test on the device carries over to later builds (user, 2026-11-14): `tools/radio-check.sh` compares every release build with `tools/radio-baseline.txt`, recorded from the tested v0.17.0 (bootloader, ESP-IDF pin, the gate's radio rules), and the release notes say whether the device test still holds; a change is a warning to repeat it. Tests written first (7 cases), with a counter-check.
 - **Radio test on the running device (B6) passed** with v0.17.0 on device 2: no Wi-Fi frame in 30 min on all 2.4 GHz channels and no Bluetooth address in 5 min, while Kuboli was restarted, used, dark and woken; counter-checks with a router (163 and 502 frames per minute) and 41 other Bluetooth devices. Done with a Raspberry Pi 4, Kali and Nexmon; the way is in `tools/network-audit/README.md`, the result in the security report.
 
 ## [0.17.0] - 2026-11-14

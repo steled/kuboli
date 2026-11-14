@@ -58,6 +58,9 @@ if [[ "$B" == build ]]; then
         echo "  run tools/readme-facts.py --update tools/firmware-facts.txt README.md README.de.md"
         exit 1
     fi
+    # does the radio test on the device (B6) still hold? a note, not a failure (ADR 0026's sibling,
+    # tools/radio-check.sh)
+    /work/tools/radio-check.sh "$B" | tee "$B/radio-check.txt"
 fi
 # one file from address 0 for flashing in the browser (docs/install.md, user 2026-11-13); it
 # ends with the app, so the save game further up is not touched

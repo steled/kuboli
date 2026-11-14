@@ -95,6 +95,7 @@ jobs:
       - run: tools/tests/test-release-tools.sh
       # the network and microphone gate (ADR 0007, ADR 0024) against small host ELFs
       - run: tools/tests/test-network-gate.sh
+      - run: tools/tests/test-radio-check.sh
       # the README checklist of what is in the device (phase 11): its tool, and the README
       # against the facts the firmware job checked
       - run: tools/tests/test-readme-facts.sh
@@ -182,6 +183,7 @@ jobs:
             firmware/build/kuboli-full.bin
             firmware/build/size-report.txt
             firmware/build/network-gate.txt
+            firmware/build/radio-check.txt
             firmware/build/kuboli.spdx
             firmware/build/sbom-check.txt
 
@@ -237,7 +239,7 @@ jobs:
           tools/release-notes.sh "$prev" "$GITHUB_REF_NAME" > dist/NOTES.md
           printf '## 📦 Flashing\n\nIn the browser: `kuboli-full.bin` at address 0x0, step by step in [docs/install.md](https://github.com/%s/blob/%s/docs/install.md). With esptool:\n\n```bash\nesptool write-flash @flash_args\n```\n' "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" >> dist/NOTES.md
           # what this firmware was checked to hold (phase 11, network-gate.txt in the release)
-          { printf '\n## 🔒 Checked on the binary\n\n```\n'; find dist -name network-gate.txt -exec sed -n '/^FACT /p' {} + | sort -u; printf '```\n'; } >> dist/NOTES.md
+          { printf '\n## 🔒 Checked on the binary\n\n```\n'; find dist -name network-gate.txt -exec sed -n '/^FACT /p' {} + | sort -u; find dist -name radio-check.txt -exec cat {} +; printf '```\n'; } >> dist/NOTES.md
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
