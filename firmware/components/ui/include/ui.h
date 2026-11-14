@@ -202,6 +202,7 @@ bool ui_debug_kids_is_open(void);
 /* simulator tests: confetti pieces falling now */
 int ui_debug_confetti_shown(void);
 lv_obj_t *ui_debug_confetti(int i);
+int32_t ui_debug_confetti_delay(int i); /* its start delay in the last burst, ms */
 /* simulator tests: a release build without the admin page */
 void ui_debug_set_admin_page(bool on);
 bool ui_debug_growing(void);     /* the birthday cake waits for a tap */

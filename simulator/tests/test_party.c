@@ -1,4 +1,5 @@
 /* Birthdays and growing up. */
+#include <math.h>
 #include <stdio.h>
 
 #include "sim.h"
@@ -185,5 +186,40 @@ SIM_TEST(confetti_falls_to_the_floor)
         if (o) {
             shot(name);
         }
+    }
+}
+
+/* the confetti is spread over the whole width and does not trickle along a line (user,
+ * 2026-11-14: "rieselt von links nach rechts"): in every burst six pieces on each half, and the
+ * place does not go with the moment a piece starts */
+SIM_TEST(confetti_spread)
+{
+    pet_state_t s = pet_with(92, 80, 80, 80, 80, false);
+    s.hatch_utc = SCENE_T0 - 92 * DAY;
+    set_pet(&s);
+    for (int burst = 0; burst < 10; burst++) {
+        ui_debug_reset_birthday();
+        run_for(60); /* the burst has started */
+        double x[12], d[12], mx = 0, md = 0;
+        int left = 0;
+        for (int i = 0; i < 12; i++) {
+            /* the place it starts from, without its sway (a translation) */
+            x[i] = lv_obj_get_x(ui_debug_confetti(i)) -
+                   lv_obj_get_style_translate_x(ui_debug_confetti(i), 0);
+            d[i] = ui_debug_confetti_delay(i);
+            left += x[i] < 240; /* the stripes are 30 px from x = 60 */
+            mx += x[i] / 12;
+            md += d[i] / 12;
+        }
+        double sxy = 0, sxx = 0, syy = 0;
+        for (int i = 0; i < 12; i++) {
+            sxy += (x[i] - mx) * (d[i] - md);
+            sxx += (x[i] - mx) * (x[i] - mx);
+            syy += (d[i] - md) * (d[i] - md);
+        }
+        const double r = sxx > 0 && syy > 0 ? sxy / sqrt(sxx * syy) : 0;
+        EXPECT(left == 6, "burst %d: %d of 12 pieces on the left half", burst, left);
+        EXPECT(fabs(r) <= 0.4, "burst %d: place and start go together (r = %.2f)", burst, r);
+        run_for(3500);
     }
 }

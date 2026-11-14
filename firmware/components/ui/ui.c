@@ -1288,6 +1288,7 @@ static void confetti_done(lv_anim_t *a)
 static const int8_t k_floor_dx[4] = {0, -1, 0, 1}, k_floor_dy[4] = {1, 0, -1, 0};
 static int16_t s_fall[CONFETTI], s_sway[CONFETTI];
 static uint8_t s_confetti_orient;
+static int32_t s_confetti_delay[CONFETTI]; /* tests: the last burst's start delays */
 
 static void confetti_move(lv_obj_t *c)
 {
@@ -1324,13 +1325,17 @@ static void confetti(void)
     static const uint32_t k_col[] = {UI_COLOR_SATIETY, UI_COLOR_FUN,   UI_COLOR_HYGIENE,
                                      UI_COLOR_ENERGY,  UI_COLOR_HEART, UI_COLOR_BODY_TOP};
     const uint8_t o = s_confetti_orient = ui_kuboli_orient() & 3;
+    /* spread evenly (user, 2026-11-14: it trickled along a line): each piece its own stripe of
+     * the width, and its start from a stripe of the time shuffled by a stride of 5, so that place
+     * and moment never go together (|r| <= 0.38 for any offset) */
+    const uint32_t offset = lv_rand(0, CONFETTI - 1);
     for (int i = 0; i < CONFETTI; i++) {
         lv_obj_t *c = u.confetti[i];
         lv_anim_delete(c, NULL);
         lv_obj_set_style_bg_color(c, lv_color_hex(k_col[i % 6]), 0);
         const int32_t w = (i & 1) ? 10 : 7, h = (i & 1) ? 6 : 11;
         lv_obj_set_size(c, o & 1 ? h : w, o & 1 ? w : h);
-        const int32_t along = (int32_t)lv_rand(60, 420); /* across the fall, on the far edge */
+        const int32_t along = 60 + i * (360 / CONFETTI) + (int32_t)lv_rand(0, 360 / CONFETTI - 1);
         static const int16_t k_start[4][2] = {{-1, -12}, {492, -1}, {-1, 492}, {-12, -1}};
         lv_obj_set_pos(c, k_start[o][0] < 0 ? along : k_start[o][0],
                        k_start[o][1] < 0 ? along : k_start[o][1]);
@@ -1340,7 +1345,9 @@ static void confetti(void)
         lv_anim_t a;
         lv_anim_init(&a);
         lv_anim_set_var(&a, c);
-        lv_anim_set_delay(&a, lv_rand(0, 900));
+        const uint32_t slot = ((uint32_t)i * 5 + offset) % CONFETTI;
+        s_confetti_delay[i] = (int32_t)(slot * (900 / CONFETTI) + lv_rand(0, 900 / CONFETTI - 1));
+        lv_anim_set_delay(&a, (uint32_t)s_confetti_delay[i]);
         lv_anim_set_duration(&a, lv_rand(1800, 2600));
         lv_anim_set_exec_cb(&a, confetti_y);
         lv_anim_set_values(&a, 0, 500);
@@ -3107,6 +3114,11 @@ int ui_debug_confetti_shown(void)
         n += !lv_obj_is_hidden(u.confetti[i]);
     }
     return n;
+}
+
+int32_t ui_debug_confetti_delay(int i)
+{
+    return s_confetti_delay[LV_CLAMP(0, i, CONFETTI - 1)];
 }
 
 lv_obj_t *ui_debug_confetti(int i)
