@@ -4,6 +4,8 @@
  * timer's start is quiet; a key is handed on as if it had been pressed after the start. */
 #include "nightsleep.h"
 
+#include <stdio.h>
+
 #include "board_keys.h"
 #include "board_pins.h"
 #include "driver/rtc_io.h"
@@ -11,6 +13,7 @@
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_sleep.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "persist.h"
@@ -19,12 +22,21 @@ static const char *TAG = "nightsleep";
 
 /* what survives the deep sleep (RTC memory); a magic number and a version, so that another
  * firmware after an update does not misread it (ADR 0025 point 5) */
-#define NS_MAGIC 0x4b4e5331u /* "KNS1" */
+#define NS_MAGIC 0x4b4e5332u /* "KNS2" */
+#define NS_HISTORY 4
+typedef struct {
+    int64_t asleep_utc; /* when the sleep began */
+    uint8_t why;        /* esp_sleep_wakeup_cause_t */
+    int8_t key;         /* board_key_t that woke it, -1 none */
+    uint8_t reset;      /* esp_reset_reason_t of that start */
+} ns_wake_t;
 typedef struct {
     uint32_t magic;
-    uint32_t sleeps;    /* nights slept so far (since power-on) */
-    int64_t asleep_utc; /* when the last one began */
-    int64_t timer_s;    /* its wake timer */
+    uint32_t sleeps;               /* nights slept so far (since power-on) */
+    int64_t asleep_utc;            /* when the last one began */
+    int64_t timer_s;               /* its wake timer */
+    uint32_t wakes;                /* wakes written to the history so far */
+    ns_wake_t history[NS_HISTORY]; /* why the board woke in a night (2026-11-14) */
 } ns_rtc_t;
 static RTC_DATA_ATTR ns_rtc_t s_rtc;
 
@@ -43,6 +55,10 @@ void nightsleep_boot(void)
         return; /* a restart that was no wake from the night sleep */
     }
     const esp_sleep_wakeup_cause_t why = esp_sleep_get_wakeup_cause();
+    ns_wake_t *h = &s_rtc.history[s_rtc.wakes++ % NS_HISTORY];
+    h->asleep_utc = s_rtc.asleep_utc;
+    h->why = (uint8_t)why;
+    h->reset = (uint8_t)esp_reset_reason();
     if (why == ESP_SLEEP_WAKEUP_TIMER) {
         s_quiet = true;
     } else if (why == ESP_SLEEP_WAKEUP_EXT0) {
@@ -57,6 +73,7 @@ void nightsleep_boot(void)
                           : "other",
              (long long)s_rtc.asleep_utc);
     s_woken_by_key = s_key >= 0;
+    h->key = (int8_t)s_key;
     s_rtc.asleep_utc = 0;
 }
 
@@ -75,6 +92,17 @@ int nightsleep_take_key(void)
     const int k = s_key;
     s_key = -1;
     return k;
+}
+
+int nightsleep_history(int i, char *buf, size_t len)
+{
+    const uint32_t n = s_rtc.magic == NS_MAGIC ? s_rtc.wakes : 0;
+    if (i < 0 || i >= NS_HISTORY || (uint32_t)i >= n) {
+        return 0;
+    }
+    const ns_wake_t *h = &s_rtc.history[(n - 1 - (uint32_t)i) % NS_HISTORY]; /* newest first */
+    return snprintf(buf, len, "wake -%d: slept from %lld, cause %u, key %d, reset %u", i,
+                    (long long)h->asleep_utc, h->why, h->key, h->reset);
 }
 
 const char *nightsleep_wake_note(void)

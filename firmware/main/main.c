@@ -740,6 +740,10 @@ void app_main(void)
     if (nightsleep_wake_note()) {
         power_event("%s", nightsleep_wake_note());
     }
+    char wake[96];
+    for (int i = 0; nightsleep_history(i, wake, sizeof(wake)) > 0; i++) {
+        power_event("%s", wake);
+    }
     usbcmd_start(set_utc_from_usb, save_now);
     /* the save game is loaded and the UI runs: a freshly updated app confirms itself here, else
      * the bootloader returns to the previous one after a reset (ADR 0021); harmless otherwise */
