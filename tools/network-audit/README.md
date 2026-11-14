@@ -2,7 +2,17 @@
 
 Phase 11, item 3. The offline firmware must send **no** radio at all: no Wi-Fi frames (not even probe requests) and no Bluetooth advertising. The network gate proves on the binary that no radio code is compiled in ([ADR 0007](../../docs/adr/0007-no-network.md)). This test proves it on the running device.
 
-**State:** not done yet (see [security-report.md](../../docs/security-report.md), B6). The Wi-Fi card in the development laptop (Intel Wi-Fi 6E AX211) has no monitor mode under Windows, but does under Linux with `iwlwifi`. The way: boot the laptop from a Linux live USB stick (e.g. Ubuntu), install `iw` and `tcpdump`, run the script.
+**State:** done 2026-11-14 with v0.17.0, passed ([security-report.md](../../docs/security-report.md), B6), with a Raspberry Pi 4 as below.
+
+## The way that worked: Raspberry Pi 4 with Kali and Nexmon
+The Pi's built-in Wi-Fi (Broadcom) has no monitor mode with the normal driver; Kali packages the Nexmon patches ([Kali blog, 2025-07-22](https://www.kali.org/blog/raspberry-pi-wi-fi-glow-up/)).
+1. Kali "Raspberry Pi 4 (64-bit)" from kali.org onto a card (Raspberry Pi Imager, own image), the Pi on Ethernet (the Wi-Fi is for listening). Log in, change the default password, `sudo systemctl enable --now ssh`.
+2. `sudo apt update && sudo apt full-upgrade -y && sudo apt install -y brcmfmac-nexmon-dkms firmware-nexmon tcpdump`, reboot. `modinfo brcmfmac | grep filename` must point to `updates/dkms`.
+3. `sudo airmon-ng start wlan0` ("Unknown error 524" is expected); `iw dev` shows `wlan0mon` as monitor. Switching channels with `iw dev wlan0mon set channel N` works (checked on 1, 6, 11; kernel 6.12).
+4. Counter-check first: `sudo ./wifi-capture.sh wlan0mon <a router's BSSID> 1` must find frames. Then the device's MAC for 30 min, then `bluetoothctl --timeout 300 scan on` and look for the Bluetooth address.
+5. The Pi runs in UTC: mind the times when noting them.
+
+The laptop's Intel Wi-Fi 6E AX211 has no monitor mode under Windows, but does under Linux with `iwlwifi` (a live USB stick); not needed any more.
 
 ## What you need
 - A Wi-Fi card with monitor mode under Linux: the laptop's Intel card under a live Linux, or a USB adapter, e.g. with a MediaTek MT7612U or Atheros AR9271 chipset.
