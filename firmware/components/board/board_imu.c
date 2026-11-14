@@ -50,6 +50,9 @@ static esp_err_t read_regs(uint8_t reg, uint8_t *buf, size_t len)
     return i2c_master_transmit_receive(s_dev, &reg, 1, buf, len, I2C_TIMEOUT_MS);
 }
 
+static esp_err_t ctrl9(uint8_t cmd);
+static esp_err_t wom_exit(void);
+
 esp_err_t board_imu_init(void)
 {
     if (!s_dev) {
@@ -75,6 +78,13 @@ esp_err_t board_imu_init(void)
     if (id != WHO_AM_I_VALUE) {
         ESP_LOGE(TAG, "unexpected WHO_AM_I 0x%02x", id);
         return ESP_ERR_NOT_FOUND;
+    }
+    /* the IMU keeps its state over a restart of the ESP32: after the night's deep sleep it was
+     * still in Wake on Motion, and lying on a side was no longer seen (2026-11-14). So leave it
+     * first, whatever it was in. */
+    err = wom_exit();
+    if (err != ESP_OK) {
+        return err;
     }
     err = write_reg(REG_CTRL1, CTRL1_ADDR_AI);
     if (err == ESP_OK) {
@@ -126,6 +136,19 @@ static esp_err_t ctrl9(uint8_t cmd)
     return err == ESP_OK ? ESP_ERR_TIMEOUT : err;
 }
 
+/* section 12.6: sensors off, no threshold, the WoM command again */
+static esp_err_t wom_exit(void)
+{
+    esp_err_t err = write_reg(REG_CTRL7, 0);
+    if (err == ESP_OK) {
+        err = write_reg(REG_CAL1_L, 0);
+    }
+    if (err == ESP_OK) {
+        err = write_reg(REG_CAL1_H, 0);
+    }
+    return err == ESP_OK ? ctrl9(CTRL9_CMD_WRITE_WOM) : err;
+}
+
 esp_err_t board_imu_wom(bool on, uint8_t threshold_mg)
 {
     if (!s_dev) {
@@ -155,7 +178,7 @@ esp_err_t board_imu_wom(bool on, uint8_t threshold_mg)
         }
         return err;
     }
-    return board_imu_init(); /* back to normal measuring */
+    return board_imu_init(); /* back to normal measuring (it leaves WoM once more: harmless) */
 }
 
 bool board_imu_wom_event(void)

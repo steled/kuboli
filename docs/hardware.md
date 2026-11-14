@@ -175,3 +175,4 @@ Assessment: the lowest value (70 KB internal, 63 KB DMA-capable) arises at the s
 - Function of the unlabelled pads J3 (GND/DATA/GND) and J5–J8 unclear.
 - Choose the charge termination for "80 %" from the cell's curve (phase 8).
 - **The panel shows its memory at "display on"** (2026-11-13, device 2): after a start, a quiet start or the deep standby the CO5300's memory is empty (white) or holds an old picture, and it is visible until LVGL has drawn the next one. So the firmware sends "display on" only after the first refresh (`board_display.c`) [M].
+- **The IMU keeps its settings over a restart of the ESP32** (2026-11-14, device 2): after the night's deep sleep (a restart) the QMI8658A was still in Wake on Motion. Writing CTRL1/CTRL2/CTRL7 does not leave it; it takes the exit sequence of section 12.6 (sensors off, CAL1 0, CTRL9 command 0x08). `board_imu_init()` runs it at every start [M].
