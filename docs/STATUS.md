@@ -28,7 +28,7 @@ As of 2026-11-13. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 - [x] No machine names, personal paths or device MACs in the files (cleaned 2026-11-06).
 - [ ] Check private vulnerability reporting ([SECURITY.md](../SECURITY.md)) and branch protection (both only effective on a public repository with GitHub Free).
 - [ ] B6, the radio test on the device, deferred ([security-report.md](security-report.md)).
-- Trademark search deliberately deferred.
+- [x] **Name check** (2026-11-14, TMview and the USPTO, by the user; no legal advice): no mark "Kuboli" in the EU, Germany or at WIPO. A US application KUBOLI (class 21, household and pet goods) is dead since 2021. The only live one is KUBOLI in China, class 9 (electronics, software), since 2017, held by a motor maker; marks are territorial, so it matters only if Kuboli were ever sold in China. Fine for a free project published from Germany.
 
 ## Working notes
 - **Build and test:** `tools/build.sh [--dev]` (ESP-IDF 5.5 in Docker, pinned image); `tools/test-all.sh` runs every CI job locally and notes the results on the commit, then `tools/push.sh` pushes them so the CI skips what passed. Watch the CI afterwards (`gh run watch <id> --exit-status`).
