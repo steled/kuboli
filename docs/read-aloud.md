@@ -59,7 +59,7 @@ At the bottom there are four round buttons. If you can't see them, just tap me o
 - **Being picked up:** When I've been lying down for a while and my screen is off, I greet you when you pick me up. Sometimes I wave, sometimes I cheer with both arms, and sometimes I jump for joy. When I need something, I wave very slowly and show you in my thought bubble what I'm missing.
 - **Tilting and falling over:** When you hold me at a slant, I slide a little to the side and look that way. If you lay me on one side, after a moment I tip over, *plop!*, and make myself comfortable there. If you stand me on my head … oh! First I'm amazed, then I tumble onto my head. Turn me the right way up again and I get up and I'm very relieved: Ooohh!
 - **Dressing up:** On special days I dress up a little. On Halloween I wear a witch's hat, and two little bats flutter around me. Whooo! On St Nicholas' Day I wear a hat like St Nicholas, and two boots with a tangerine and chocolate stand next to me. At Christmas I have a red Santa hat with a white bobble, and two presents stand next to me! On New Year's Eve I celebrate with a glittering party hat and fireworks. At Easter I grow long bunny ears, and two colourful eggs float next to me. Hop, hop!
-- **Calling:** When I need something, I sometimes call you with a soft sound. But don't worry, not often, and never at night.
+- **Calling:** When I need something, I sometimes call you with a soft sound. But don't worry, not often, and never at night. If I have been sad for a long time and nobody has come, I call a little louder, light up my screen for a moment and wave to you: then I really need you, or my star for today is gone.
 
 ### Please not too wild!
 

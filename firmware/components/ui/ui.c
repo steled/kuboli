@@ -58,6 +58,11 @@
 #define IDLE_MIN_MS 8000       /* idle actions (look, hop, yawn, wiggle) every 8..20 s */
 #define IDLE_MAX_MS 20000
 #define CALL_MIN_S 7200 /* a soft call for attention at most every 2 h */
+/* the star is at risk (user, 2026-11-15, mockup W1): sad in one go this many minutes, before the
+ * star is lost after pet_balance.sad_comfort_min (120); the screen then lights for a short time */
+static const uint8_t k_warn_min[] = {30, 60, 75, 85, 90};
+#define WARN_COUNT (sizeof(k_warn_min) / sizeof(k_warn_min[0]))
+#define WARN_SCREEN_MS 8000
 #define GREET_SOUND_MS 60000
 /* Board +X points to the screen's right (to be confirmed on the board, docs/hardware.md);
  * flip to -1 if the eyes look uphill. */
@@ -153,6 +158,9 @@ static struct {
     int32_t stroke_path;
     uint8_t taps;
     bool pet_counted, greet_pending, called_once, call_test;
+    uint8_t warn_next;  /* the next of k_warn_min to warn at in this sad spell */
+    bool warn_short;    /* the screen was lit by a warning: dark again after WARN_SCREEN_MS */
+    uint32_t warn_tick; /* when */
     int64_t last_call_utc;
     uint32_t last_greet_sound;
 } u;
@@ -1796,6 +1804,33 @@ lv_point_t ui_nightlight_debug_moon_at(void)
 
 static void update_tick(int64_t now);
 
+/* Sad in one go for 30, 60, 75, 85, 90 min: a clearer call while the star can still be saved.
+ * Missed thresholds (a restart, a timer) are not caught up: at most one warning per tick. */
+static void star_warning_tick(int64_t now)
+{
+    if (u.s.sad_run_min == 0) {
+        u.warn_next = 0;
+        return;
+    }
+    if (u.warn_next >= WARN_COUNT || u.s.sad_run_min < k_warn_min[u.warn_next]) {
+        return;
+    }
+    while (u.warn_next < WARN_COUNT && u.s.sad_run_min >= k_warn_min[u.warn_next]) {
+        u.warn_next++;
+    }
+    if (u.s.day_sad_long || u.s.asleep || pet_is_night(&u.cfg, now) || ui_timer_active()) {
+        return;
+    }
+    trace("warn %u min", (unsigned)u.s.sad_run_min);
+    sound(UI_SOUND_WARN);
+    if (!u.screen_on) {
+        ui_set_screen_on(true);
+        u.warn_short = true;
+        u.warn_tick = lv_tick_get();
+    }
+    ui_kuboli_react(greet_react());
+}
+
 static void tick_cb(lv_timer_t *t)
 {
     (void)t;
@@ -1820,6 +1855,7 @@ static void tick_cb(lv_timer_t *t)
         }
     }
     u.call_test = false; /* a test call blocked by sleep or night is dropped, not kept for later */
+    star_warning_tick(now);
     refresh();
     claim_tick();
     grow_tick();
@@ -1846,7 +1882,12 @@ static void tick_cb(lv_timer_t *t)
     if (u.controls_shown && idle > CONTROLS_HIDE_MS) {
         controls_show(false);
     }
-    const uint32_t timeout = u.s.asleep ? UI_SCREEN_TIMEOUT_ASLEEP_MS : UI_SCREEN_TIMEOUT_MS;
+    if (u.warn_short && (!u.screen_on || inactive + 50 < lv_tick_elaps(u.warn_tick))) {
+        u.warn_short = false; /* dark again, or touched since the warning: the normal time */
+    }
+    const uint32_t timeout = u.warn_short ? WARN_SCREEN_MS
+                             : u.s.asleep ? UI_SCREEN_TIMEOUT_ASLEEP_MS
+                                          : UI_SCREEN_TIMEOUT_MS;
     const uint32_t untouched = LV_MIN(idle, lv_tick_elaps(u.turned_tick)); /* turned counts */
     /* not in the middle of an animation: it would freeze half-way while dark (user, 2026-10-21) */
     /* ringing: on until the child taps Kuboli (user, 2026-11-06) */

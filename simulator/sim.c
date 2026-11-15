@@ -145,8 +145,8 @@ static void plat_trace(void *ctx, const char *event)
 
 static void plat_sound(void *ctx, ui_sound_t s)
 {
-    static const char *const names[UI_SOUND_COUNT] = {"ok",   "no",  "happy", "giggle",
-                                                      "call", "sad", "alarm", "star"};
+    static const char *const names[UI_SOUND_COUNT] = {"ok",  "no",    "happy", "giggle", "call",
+                                                      "sad", "alarm", "star",  "warn"};
     char line[32];
     snprintf(line, sizeof(line), "sound %s", s < UI_SOUND_COUNT ? names[s] : "?");
     plat_trace(ctx, line);

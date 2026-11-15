@@ -343,6 +343,7 @@ static void sound_task(void *arg)
         [UI_SOUND_SAD] = {{392, 330, 262}, {200, 200, 380}},      /* slow, falling G4 E4 C4 */
         [UI_SOUND_ALARM] = {{1047, 1319, 1568}, {150, 150, 260}}, /* rising C6 E6 G6 */
         [UI_SOUND_STAR] = {{1568, 2093, 2637}, {60, 60, 160}},    /* sparkle G6 C7 E7 */
+        [UI_SOUND_WARN] = {{659, 880, 0}, {180, 260, 0}},         /* "hm-hmm", rising E5 A5 */
     };
     ui_sound_t s;
     for (;;) {

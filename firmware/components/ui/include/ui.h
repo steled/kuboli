@@ -20,6 +20,7 @@ typedef enum {
     UI_SOUND_SAD,    /* tired and a bit sad: needs a break from playing */
     UI_SOUND_ALARM,  /* the parents' timer ran out (also during night rest) */
     UI_SOUND_STAR,   /* a reward star appears or lands in the top bar */
+    UI_SOUND_WARN,   /* a clearer call: sad for long, the star at risk (2026-11-15) */
     UI_SOUND_COUNT
 } ui_sound_t;
 
