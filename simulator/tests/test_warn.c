@@ -39,6 +39,8 @@ static int64_t sad_and_dark(void)
     return SCENE_T0;
 }
 
+static int s_calls[8]; /* the calls of each warning in the last run_minutes() */
+
 /* minute by minute; returns the minutes at which it warned */
 static int run_minutes(int64_t t0, int from, int to, int *at_min, int max)
 {
@@ -47,10 +49,11 @@ static int run_minutes(int64_t t0, int from, int to, int *at_min, int max)
         const int before = count("sound warn");
         minute(t0 + m * MIN);
         if (count("sound warn") > before && n < max) {
-            at_min[n++] = m;
+            at_min[n] = m;
             EXPECT(sim_display_on(), "minute %d: the warning did not light the screen", m);
             run_for(10 * 1000); /* a few seconds, then dark again */
             EXPECT(!sim_display_on(), "minute %d: the screen stayed on after the warning", m);
+            s_calls[n++] = count("sound warn") - before;
         }
     }
     return n;
@@ -68,6 +71,22 @@ SIM_TEST(warn_when_the_star_is_at_risk)
                "warning %d at %d min, want %d", i + 1, at_min[i], k_want[i]);
     }
     EXPECT(ui_pet_state()->day_sad_long, "the star was not lost after 2 h (test setup)");
+    /* more insistent towards the end, still Kuboli's call, not an alarm (user, 2026-11-15) */
+    static const int k_calls[5] = {1, 1, 2, 2, 3};
+    for (int i = 0; i < n && i < 5; i++) {
+        EXPECT(s_calls[i] == k_calls[i], "warning %d: %d calls, want %d", i + 1, s_calls[i],
+               k_calls[i]);
+    }
+}
+
+/* the developer command WARN 1..5 shows a warning at once (board test) */
+SIM_TEST(warn_on_request)
+{
+    sad_and_dark();
+    ui_test_star_warning(5);
+    run_for(4000);
+    EXPECT(sim_display_on() && count("sound warn") == 3, "WARN 5: screen %d, %d calls",
+           sim_display_on(), count("sound warn"));
 }
 
 /* cared for in between: the next sad spell counts from the start again */

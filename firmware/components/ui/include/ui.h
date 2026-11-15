@@ -162,6 +162,8 @@ uint32_t ui_deep_sleep_after_ms(void);
  * screen, on battery (known), with no parents' timer or alarm, nothing open and no update that
  * can still be installed tonight. The board adds its own conditions (the app confirmed). */
 bool ui_night_deep_sleep_ok(void);
+/* Board tests (USB command WARN 1..5): the star warning of that level at once. */
+void ui_test_star_warning(int level);
 /* Seconds until the night rest ends in local time (summer time included), 0 by day. */
 int64_t ui_night_left_s(void);
 

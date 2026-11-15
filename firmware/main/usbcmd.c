@@ -307,6 +307,14 @@ static bool handle_dev(const char *line)
         ESP_LOGI(TAG, "OK WOMSLEEP %c", line[9]);
         return true;
     }
+    if (strlen(line) == 6 && strncmp(line, "WARN ", 5) == 0 && line[5] >= '1' && line[5] <= '5') {
+        if (board_display_lock(1000)) { /* the star warning of that level, at once (board test) */
+            ui_test_star_warning(line[5] - '0');
+            board_display_unlock();
+        }
+        ESP_LOGI(TAG, "OK WARN %c", line[5]);
+        return true;
+    }
     if (strcmp(line, "LOG CLEAR") == 0) { /* next discharge test starts with an empty file */
         powerlog_clear();
         return true;

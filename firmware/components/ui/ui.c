@@ -63,6 +63,9 @@
 static const uint8_t k_warn_min[] = {30, 60, 75, 85, 90};
 #define WARN_COUNT (sizeof(k_warn_min) / sizeof(k_warn_min[0]))
 #define WARN_SCREEN_MS 8000
+/* more insistent towards the end: the call once, twice, three times (user: no alarm) */
+static const uint8_t k_warn_calls[] = {1, 1, 2, 2, 3};
+#define WARN_CALL_GAP_MS 700
 #define GREET_SOUND_MS 60000
 /* Board +X points to the screen's right (to be confirmed on the board, docs/hardware.md);
  * flip to -1 if the eyes look uphill. */
@@ -1804,6 +1807,23 @@ lv_point_t ui_nightlight_debug_moon_at(void)
 
 static void update_tick(int64_t now);
 
+/* the warning itself: the screen on first (the repeated calls are LVGL timers, paused while
+ * dark), the call 1-3 times, Kuboli greeting as when picked up */
+static void star_warning(uint32_t level)
+{
+    if (!u.screen_on) {
+        ui_set_screen_on(true);
+        u.warn_short = true;
+        u.warn_tick = lv_tick_get();
+    }
+    const uint32_t calls = k_warn_calls[LV_MIN(level, WARN_COUNT - 1)];
+    sound(UI_SOUND_WARN);
+    for (uint32_t i = 1; i < calls; i++) {
+        sound_later(UI_SOUND_WARN, i * WARN_CALL_GAP_MS);
+    }
+    ui_kuboli_react(greet_react());
+}
+
 /* Sad in one go for 30, 60, 75, 85, 90 min: a clearer call while the star can still be saved.
  * Missed thresholds (a restart, a timer) are not caught up: at most one warning per tick. */
 static void star_warning_tick(int64_t now)
@@ -1822,13 +1842,7 @@ static void star_warning_tick(int64_t now)
         return;
     }
     trace("warn %u min", (unsigned)u.s.sad_run_min);
-    sound(UI_SOUND_WARN);
-    if (!u.screen_on) {
-        ui_set_screen_on(true);
-        u.warn_short = true;
-        u.warn_tick = lv_tick_get();
-    }
-    ui_kuboli_react(greet_react());
+    star_warning(u.warn_next - 1);
 }
 
 static void tick_cb(lv_timer_t *t)
@@ -2889,6 +2903,14 @@ uint32_t ui_deep_sleep_after_ms(void)
 }
 
 /* ADR 0025: tonight's update goes first, unless it cannot come tonight (update_tick()) */
+void ui_test_star_warning(int level)
+{
+    if (u.ready && level >= 1 && level <= (int)WARN_COUNT) {
+        trace("warn test %d", level);
+        star_warning((uint32_t)level - 1);
+    }
+}
+
 bool ui_night_deep_sleep_ok(void)
 {
     const ui_battery_t *b = ui_battery();
