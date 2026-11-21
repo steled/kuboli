@@ -27,12 +27,12 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
 ## What Kuboli does
 
 ### Care
-- **Four needs:** hunger, energy, fun and cleanliness. A thought bubble shows what is missing; Kuboli softly calls at most every two hours, never at night.
+- **Four needs:** hunger, energy, fun and cleanliness. A thought bubble shows what is missing; Kuboli softly calls at most every two hours, never at night. If it has been sad for a long time, it warns that the day's star is at risk: a clearer call, the screen lights up for a moment and it waves (after 30, 60, 75, 85 and 90 minutes, more insistent towards the end).
 - **All by finger:** drag apples to its mouth, rub with the soap, stroke (swipe), tickle (quick taps). In the morning and half an hour before night rest it is time to brush its teeth.
-- **Sleep:** the moon button for a nap; during night rest Kuboli sleeps by itself.
+- **Sleep:** the moon button for a nap; during night rest Kuboli sleeps by itself. Put to bed before nursery or school, it waits without getting sad, and its needs fall slowly.
 
 ### Play
-- **Three games:** hide and seek (behind which bush?), throwing the ball and catching hearts (by tilting or with a finger).
+- **Five games:** hide and seek (behind which bush?), throwing the ball, catching hearts (by tilting or with a finger), a marble maze (tilt Kuboli through three random mazes) and memory (pairs of Kuboli in costumes).
 - **Child-friendly limits:** after lots of play Kuboli needs a rest; at the weekend a little more is allowed.
 
 ### Motion
@@ -50,7 +50,7 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
 - **Costumes, every year by themselves:** a witch hat and bats at Halloween, a bishop's mitre and two filled boots on St Nicholas' Day, a Santa hat and presents from 24 to 26 December, a black and gold party hat with fireworks on New Year's Eve, bunny ears and Easter eggs on Easter Sunday and Monday (the date is computed).
 
 ### Night
-- **Night rest** (default 19:30–7:00): Kuboli sleeps and the screen goes dark.
+- **Night rest** (default 19:30–7:00): Kuboli sleeps and the screen goes dark. The chip then goes into its deep sleep and uses almost no power; a key wakes it (the picture takes 3–4 seconds then).
 - **Night light:** the right button switches on the moon and stars, in three brightness levels, by day too; then Kuboli sleeps along and wakes when it is switched off by hand. The moon wanders, wanes and fades out after 30 minutes.
 
 ## For parents
@@ -61,12 +61,12 @@ Kuboli is a virtual pet for the Waveshare ESP32-S3-Touch-AMOLED-2.16: a glowing,
   - star diary: the last seven days with the reason ("well cared for", "comforted", "tired at bedtime" …),
   - "device": version, update from the TF card, language (German or English) and PIN,
   - "new Kuboli".
-- **Update from the TF card:** put the firmware file on the card, choose it in the parents' menu, then pick "now" or "tonight". Kuboli keeps everything it has lived through. If the new firmware does not start, the device goes back to the old one by itself ([ADR 0021](docs/adr/0021-updates.md), German).
-- **Battery:** the game and settings survive switching off and an empty battery. Kuboli says when it wants to be charged (with the percent left) and when it is full; while charging a battery at the top shows how full it is.
-- **To pass on:** a [read-aloud text](docs/read-aloud.md) ([German](docs/read-aloud.de.md)) for parents to introduce Kuboli to their children, and a [hand-over checklist](docs/handover.md) ([German](docs/handover.de.md)).
+- **Update from the TF card:** put the firmware file on the card, choose it in the parents' menu, then pick "now" or "tonight". Kuboli keeps everything it has lived through. If the new firmware does not start, the device goes back to the old one by itself ([ADR 0021](docs/adr/0021-updates.md)).
+- **Battery:** the game and settings survive switching off and an empty battery. Kuboli says when it wants to be charged (with the percent left) and when it is full; while charging a battery at the top shows how full it is. At night it uses about 0.3 % of the battery per hour, by day at rest about 2.5 % ([measurements](docs/power.md)).
+- **To pass on:** a [read-aloud text](docs/read-aloud.md) ([German](docs/read-aloud.de.md)) for parents to introduce Kuboli to their children, a [page for children](docs/kids.md) ([German](docs/kids.de.md)) to look at or print, and a [hand-over checklist](docs/handover.md) ([German](docs/handover.de.md)).
 
 ## Hardware
-[Waveshare ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16): ESP32-S3 with 8 MB PSRAM and 16 MB flash, 480 × 480 AMOLED with touch, motion sensor, clock, speaker, LiPo battery with charger. Details and sources: [docs/hardware.md](docs/hardware.md) (German).
+[Waveshare ESP32-S3-Touch-AMOLED-2.16](https://docs.waveshare.com/ESP32-S3-Touch-AMOLED-2.16): ESP32-S3 with 8 MB PSRAM and 16 MB flash, 480 × 480 AMOLED with touch, motion sensor, clock, speaker, LiPo battery with charger. Details and sources: [docs/hardware.md](docs/hardware.md).
 
 ## Build it yourself
 You need Docker; ESP-IDF runs in a pinned container ([docs/toolchain.md](docs/toolchain.md)).
@@ -76,7 +76,7 @@ tools/build.sh                 # firmware, size report, network check, SBOM
 make -C tests                  # host tests (with sanitizers)
 ```
 
-**Without programming experience:** install Kuboli in the browser, step by step in [docs/install.md](docs/install.md).
+**Without programming experience:** install Kuboli in the browser, step by step in [docs/install.md](docs/install.md) ([German](docs/install.de.md)). Every release has the single file `kuboli-full.bin` for that.
 
 **Note:** flashing replaces the board's factory firmware. Back up the flash first; how to do that and how to restore it is in [docs/flash-restore.md](docs/flash-restore.md).
 
@@ -95,14 +95,19 @@ sim-build/kuboli_sim                 # window
 sim-build/kuboli_sim --scenes out    # reference images as PNG
 ```
 
+## Releases you can check
+- **Bit-identical:** building a tag yourself gives exactly the files of its GitHub release; `tools/verify-release.sh` compares them ([ADR 0022](docs/adr/0022-versions-releases.md)).
+- **Signed:** tags and each release's `SHA256SUMS` are signed with the maintainer's SSH key; GitHub shows the tags as verified ([ADR 0026](docs/adr/0026-signed-releases.md)). How to check a release: [docs/verify.md](docs/verify.md).
+- **Checked for radio on the device:** with v0.17.0 a 30-minute Wi-Fi capture and a Bluetooth scan found nothing from Kuboli. Every later release's notes say whether that test still holds for it (same bootloader, ESP-IDF and gate rules), see [tools/network-audit](tools/network-audit/README.md).
+
 ## Status
-Built in phases ([docs/roadmap.md](docs/roadmap.md), [how to contribute](CONTRIBUTING.md)); decisions as ADRs in [docs/adr/](docs/adr/), current state in [docs/STATUS.md](docs/STATUS.md), changes in the [CHANGELOG](CHANGELOG.md).
+Built in phases ([docs/roadmap.md](docs/roadmap.md), [how to contribute](CONTRIBUTING.md)); decisions as ADRs in [docs/adr/](docs/adr/), current state in [docs/STATUS.md](docs/STATUS.md), changes in the [CHANGELOG](CHANGELOG.md). Versions are still 0.x: usable every day, still in development; 1.0 comes once power is settled and the device has run some weeks in a family without a serious bug.
 
 - ✅ Phases 0–7: decisions, repo, toolchain and CI, hardware, game core, user interface, save game
-- 🔄 Phase 8: power (power saving, battery notes, runtime measurement)
-- 🔄 Phase 9: own sounds
-- 🔄 Phase 11: security and privacy review ([report](docs/security-report.md), [threat model](docs/threat-model.md), in German)
-- ⏳ next: release 1.0 (the board comes in Waveshare's case)
+- 🔄 Phase 8: power. Deep sleep at night done; runtime in everyday use being measured
+- ✅ Phase 11: security and privacy review ([report](docs/security-report.md), [threat model](docs/threat-model.md)), including the radio test on the device
+- ✅ Phase 12 so far: browser installation, page for children, signed releases
+- ⏳ later: own sounds (phase 9), voice commands (phase 13, after 1.0)
 
 ## Fun facts
 - **Built with an AI pair:** Kuboli was written together with [Claude Code](https://claude.com/claude-code); almost every commit names it as co-author. The ideas, decisions and every test on the device came from people.
@@ -120,8 +125,8 @@ Built in phases ([docs/roadmap.md](docs/roadmap.md), [how to contribute](CONTRIB
 | English variant | 5 | 6 % |
 | **Total** | **81** | |
 
-- **Tested on every change:** 205 simulator tests, each in German and again in English, check every frame for cut-off, overlapping or corner problems; the save game survives a power cut at every single byte; the reader of the save game is fuzzed.
-- **132 texts** in two languages, and about one day on a battery charge (measured).
+- **Tested on every change:** 228 simulator tests, each in German and again in English, check every frame for cut-off, overlapping or corner problems; the save game survives a power cut at every single byte; the reader of the save game is fuzzed.
+- **132 texts** in two languages.
 
 ## What is in the device
 This list comes from checking the finished firmware. If it no longer matches the device, the build fails.
@@ -131,15 +136,15 @@ This list comes from checking the finished firmware. If it no longer matches the
 |---|---|---|---|
 | Wi-Fi, Bluetooth, internet | ❌ not present | binary: no radio or network symbols, no radio part (PHY, RF calibration) linked: the chip cannot transmit | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh) |
 | Connections to the outside | ❌ none | binary: no URLs, host names or IP addresses in the firmware | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [exceptions with reasons](tools/network-gate-allowlist.txt) |
-| Microphone | ❌ locked | binary: switched off, reading blocked at link time, no microphone driver | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [lock](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-microphone-lock.md) (German) |
+| Microphone | ❌ locked | binary: switched off, reading blocked at link time, no microphone driver | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [lock](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-microphone-lock.md)  |
 | USB commands for measurements and tests, admin page | ❌ not present | binary: switched off, neither measurement code nor the admin page linked | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [setting](firmware/main/Kconfig.projbuild) |
 | Protection against stack overflows | ✅ on | binary: setting `strong` | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [sdkconfig.defaults](firmware/sdkconfig.defaults) |
 | TF card | ✅ only firmware updates (`*.BIN` in the root folder, read only; installed only when parents choose it in the parents' menu) | binary: no other file name or extension on the card in the firmware | [gate](tools/network-gate.sh), [gate tests](tools/tests/test-network-gate.sh), [update](firmware/main/update.c), [ADR 0021](docs/adr/0021-updates.md) |
-| Speaker | ✅ on, volume in the parents' menu; sounds at most −12 dBFS, volume at most 100 (tried out on the device) | code: limits checked when compiling | [board_audio.c](firmware/components/board/board_audio.c), [ADR 0014](docs/adr/0014-audio-codec-driver.md) (German) |
-| Save game | ✅ in flash, with a checksum in two slots; survives a power cut | test: format, checksum, power cut at every byte; fuzzing of the reader | [test_save.c](tests/test_save.c), [fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-save-game-format.md) (German) |
+| Speaker | ✅ on, volume in the parents' menu; sounds at most −12 dBFS, volume at most 100 (tried out on the device) | code: limits checked when compiling | [board_audio.c](firmware/components/board/board_audio.c), [ADR 0014](docs/adr/0014-audio-codec-driver.md)  |
+| Save game | ✅ in flash, with a checksum in two slots; survives a power cut | test: format, checksum, power cut at every byte; fuzzing of the reader | [test_save.c](tests/test_save.c), [fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-save-game-format.md)  |
 | USB cable | ✅ set the clock, read the state, reset the PIN, crash note | code: commands line by line, strictly parsed; developer commands see above | [usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c) |
 
-**binary:** checked on the built binary; the gate's output comes with every release (`network-gate.txt`). **test:** runs on every build in CI. **code:** in the source, checked when compiling. More checks: [security report](docs/security-report.md) (in German).
+**binary:** checked on the built binary; the gate's output comes with every release (`network-gate.txt`). **test:** runs on every build in CI. **code:** in the source, checked when compiling. More checks: [security report](docs/security-report.md).
 <!-- firmware-facts:end -->
 
 ## Safety
