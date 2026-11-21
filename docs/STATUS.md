@@ -23,6 +23,8 @@ As of 2026-11-13. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), voice commands ([issue #25](https://github.com/steled/kuboli/issues/25), phase 13, after 1.0). Dropped (user, 2026-11-06): carnival costume, browser demo, Rust.
 
 ## Before the repository goes public
+Not tied to release 1.0 (user, 2026-11-21): public with the 0.x version of the day, 1.0.0 later ([roadmap.md](roadmap.md), phase 12).
+
 - [x] All documents in English (German only as `*.de.md` alternatives; 2026-11-06, also the ADR file names). German stays where it is the product: the device's texts, the tests that check them, the admin page.
 - [x] Review and refine issue #25 with the user (2026-11-06: key press only, German and English, a parents' switch; spoken answers split off as #31).
 - [ ] **A fresh repository with a cleaned history** (user, 2026-11-06): the git history still holds machine names, personal paths, device MACs, COM ports, `docs/PROJEKT-PROMPT.md` and `CLAUDE.md`, and GitHub keeps old PR refs (#8–#17) that a force push cannot remove. So at publication: back up a mirror clone; rewrite a fresh clone with `git filter-repo` (replace the specifics in files and messages, drop the two files, all branches and tags); check that every tag still builds bit-identical firmware; rename today's repository to `kuboli-private` and archive it; create a new public `kuboli` from the rewritten history (main, tags, releases rebuilt by the CI); move the open issues over with `gh issue transfer`. Each step with the user's consent.
