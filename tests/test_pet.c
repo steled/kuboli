@@ -1008,6 +1008,43 @@ static void test_day_end_after_a_long_gap(void)
     CHECK(!s.asleep && !s.put_to_bed); /* the night rest ended in the gap: awake by day */
 }
 
+/* Saves from the bug of v0.17.0-v0.18.0: evenings were not judged, so the day's fields (sad since
+ * 12:08...) stayed from an older day and would cost the next star. Loaded by day with yesterday's
+ * evening missing from the diary, they are reset; care stays (it may be this morning's). */
+static void test_stale_day_repaired(void)
+{
+    pet_config_t c = pet_default_config();
+    const int32_t today = (int32_t)(T0 / DAY) + 5;
+    pet_state_t s;
+    new_pet(&s, &c, AT(8, 0));
+    s.diary[0].day = today - 3; /* the last judged evening: three days ago */
+    s.diary[0].flags = PET_DIARY_STAR;
+    s.day_sad = s.day_sad_long = 1;
+    s.day_sad_min = 12 * 60 + 8;
+    s.day_cared = 1;
+    s.last_utc = AT(24 * 5 + 7, 2); /* saved this morning, after the night rest */
+    CHECK(pet_repair_stale_day(&s, &c, AT(24 * 5 + 7, 10)));
+    CHECK(!s.day_sad && !s.day_sad_long && s.day_sad_min == 0 && s.day_cared);
+    CHECK(!pet_repair_stale_day(&s, &c, AT(24 * 5 + 7, 20))); /* nothing stale left */
+
+    /* yesterday's evening is there: today's fields are today's */
+    s.diary[0].day = today - 1;
+    s.day_sad = s.day_sad_long = 1;
+    CHECK(!pet_repair_stale_day(&s, &c, AT(24 * 5 + 10, 0)) && s.day_sad_long);
+    /* an evening lies between the save and now: the catch-up judges it with the real fields */
+    s.diary[0].day = today - 3;
+    s.last_utc = AT(24 * 4 + 18, 0);
+    CHECK(!pet_repair_stale_day(&s, &c, AT(24 * 5 + 10, 0)) && s.day_sad_long);
+    /* loaded in the night: not now either (the evening was today) */
+    s.last_utc = AT(24 * 5 + 20, 0);
+    CHECK(!pet_repair_stale_day(&s, &c, AT(24 * 5 + 21, 0)) && s.day_sad_long);
+    /* a new pet has no diary yet */
+    pet_state_t n;
+    new_pet(&n, &c, AT(24 * 5 + 7, 5));
+    n.day_sad = 1;
+    CHECK(!pet_repair_stale_day(&n, &c, AT(24 * 5 + 7, 10)) && n.day_sad);
+}
+
 static void test_star_diary(void)
 {
     pet_config_t c = pet_default_config();
@@ -1167,6 +1204,7 @@ void test_pet(void)
     test_night_left();
     test_day_end_when_put_to_bed();
     test_day_end_after_a_long_gap();
+    test_stale_day_repaired();
     test_init_and_percent();
     test_awake_decay_and_remainder();
     test_need_low_event();

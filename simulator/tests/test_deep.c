@@ -214,3 +214,23 @@ SIM_TEST_BOOT(deep_star_after_an_early_bedtime)
     EXPECT(ui_pet_state()->star_pending == 1, "no star waiting in the morning");
     EXPECT(!ui_pet_state()->asleep, "still asleep after the night rest");
 }
+
+/* a save from the bug: yesterday's evening missing, the day's fields from an older day (device 1:
+ * "sad from 12:08" of 20 Nov on 21 Nov); loaded in the morning they are reset and saved */
+SIM_TEST_BOOT(deep_stale_day_repaired)
+{
+    at(SCENE_T0 + 30 * 60); /* 08:30 */
+    pet_state_t s = pet_with(15, 80, 80, 80, 80, false);
+    s.diary[0].day = (int32_t)(SCENE_T0 / DAY) - 3;
+    s.diary[0].flags = PET_DIARY_STAR;
+    s.day_sad = s.day_sad_long = 1;
+    s.day_sad_min = 12 * 60 + 8;
+    s.day_cared = 1;
+    s.last_utc = SCENE_T0 + 20 * 60;
+    sim_boot(NULL, &s);
+    run_for(500);
+    EXPECT(traced("stale day repaired"), "not repaired:\n%s", trace_text());
+    EXPECT(!ui_pet_state()->day_sad_long && ui_pet_state()->day_cared, "the fields are not right");
+    const pet_state_t *saved = sim_stored_state(NULL);
+    EXPECT(saved && !saved->day_sad_long, "the repair was not saved");
+}

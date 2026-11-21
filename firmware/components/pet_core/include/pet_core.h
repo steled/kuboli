@@ -177,6 +177,10 @@ pet_result_t pet_grow(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
 bool pet_is_night(const pet_config_t *cfg, int64_t utc);
 /* Seconds until the night rest ends, 0 outside it (ADR 0025: the deep sleep's wake timer). */
 int64_t pet_night_left_s(const pet_config_t *cfg, int64_t utc);
+/* Once after loading a save: the day's fields left from a day that was never judged (v0.17.0 to
+ * v0.18.0, 2026-11-21) are reset. Only by day, with yesterday's evening missing from the diary
+ * and no evening between the save and now. Returns whether it reset anything. */
+bool pet_repair_stale_day(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
 
 /* Need as rounded percent 0..100. */
 uint8_t pet_need_percent(const pet_state_t *s, pet_need_t n);

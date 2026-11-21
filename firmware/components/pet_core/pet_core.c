@@ -848,3 +848,24 @@ const char *pet_stage_name(pet_stage_t st)
     static const char *const names[PET_STAGE_COUNT] = {"baby", "child", "adult"};
     return st < PET_STAGE_COUNT ? names[st] : "?";
 }
+
+bool pet_repair_stale_day(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
+{
+    if (!s || !cfg || s->diary[0].flags == 0 || now_utc < s->last_utc ||
+        pet_is_night(cfg, now_utc) || pet_is_night(cfg, s->last_utc)) {
+        return false;
+    }
+    const int32_t today = local_day(cfg, now_utc);
+    /* the save is from today's day time: no evening lies between it and now */
+    if (local_day(cfg, s->last_utc) != today || s->diary[0].day >= today - 1) {
+        return false;
+    }
+    if (!s->day_sad && !s->day_sad_long && s->day_sad_min == 0 && s->day_sad_needs == 0) {
+        return false;
+    }
+    s->day_sad = 0;
+    s->day_sad_long = 0;
+    s->day_sad_min = 0;
+    s->day_sad_needs = 0;
+    return true; /* day_cared stays: it may be this morning's */
+}

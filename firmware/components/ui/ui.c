@@ -2652,6 +2652,13 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     apply_settings(settings ? settings : &k_default);
     if (initial) {
         u.s = *initial;
+        /* the day's fields of an evening never judged (v0.17.0 to v0.18.0): reset once */
+        if (pet_repair_stale_day(&u.s, &u.cfg, now_utc())) {
+            trace("stale day repaired");
+            if (u.p.state_changed) {
+                u.p.state_changed(u.p.ctx, &u.s);
+            }
+        }
     } else {
         pet_init(&u.s, &u.cfg, now_utc());
     }
