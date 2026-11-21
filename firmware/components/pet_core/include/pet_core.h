@@ -83,7 +83,8 @@ typedef enum {
 #define PET_EVENT_STAGE_CHANGED (1u << 2) /* unused since growing is a scene (2026-10-21) */
 #define PET_EVENT_NEED_LOW (1u << 3)      /* a need dropped below the low threshold */
 #define PET_EVENT_CLOCK_BACK (1u << 4)
-#define PET_EVENT_CAPPED (1u << 5) /* offline time exceeded the cap */
+#define PET_EVENT_CAPPED (1u << 5)    /* offline time exceeded the cap */
+#define PET_EVENT_DAY_ENDED (1u << 6) /* the day was judged (star, diary): save it (2026-11-21) */
 
 /* Star diary (2026-10-29, "no star in the last days"): the verdict of each of the last days,
  * written at the start of the night rest, so parents (and we) can see why a star was missing. */

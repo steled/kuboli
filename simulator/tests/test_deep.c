@@ -179,3 +179,38 @@ SIM_TEST_BOOT(deep_key3_wakes_to_the_night_light)
     EXPECT(ui_nightlight_level() == 1 && sim_display_on(), "no night light after the wake");
     EXPECT(ui_pet_state()->asleep, "Kuboli woke up");
 }
+
+/* Put to bed before the night rest (nursery, school): the evening is judged at 19:30 and that is
+ * saved, so the restart after the night's deep sleep still has the star (device 1, 16-20 Nov:
+ * no diary entry and no star, the morning loaded the save from before 19:30) */
+SIM_TEST_BOOT(deep_star_after_an_early_bedtime)
+{
+    at(SCENE_T0 + 11 * HOUR); /* 19:00 */
+    pet_state_t s = pet_with(15, 80, 80, 80, 80, true);
+    s.put_to_bed = 1;
+    s.day_cared = 1;
+    s.last_utc = SCENE_T0 + 11 * HOUR;
+    sim_boot(NULL, &s);
+    ui_set_screen_on(false);
+    for (int m = 1; m <= 40; m++) { /* to 19:40, ticked in the background as on the board */
+        at(SCENE_T0 + 11 * HOUR + m * 60);
+        ui_background_tick();
+        run_for(200);
+    }
+    const pet_state_t *saved = sim_stored_state(NULL);
+    EXPECT(saved && saved->diary[0].flags == PET_DIARY_STAR && saved->star_pending == 1,
+           "the evening was not saved (diary 0x%x, pending %u)", saved ? saved->diary[0].flags : 0,
+           saved ? (unsigned)saved->star_pending : 0u);
+    /* the deep sleep: a restart from that save at 06:31 the next morning (night rest to 06:30) */
+    pet_state_t morning = *saved;
+    const ui_settings_t st = {.auto_dst = false,
+                              .night_start_min = 19 * 60 + 30,
+                              .night_end_min = 6 * 60 + 30,
+                              .volume = 60};
+    at(SCENE_T0 + 22 * HOUR + 31 * 60 + 30);
+    sim_boot(&st, &morning);
+    ui_set_screen_on(false);
+    run_for(2000);
+    EXPECT(ui_pet_state()->star_pending == 1, "no star waiting in the morning");
+    EXPECT(!ui_pet_state()->asleep, "still asleep after the night rest");
+}

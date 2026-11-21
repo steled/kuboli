@@ -969,6 +969,45 @@ static void test_star_comfort(void)
 }
 
 /* Star diary (2026-10-29, "no star in the last days"): each evening's verdict and why. */
+/* Put to bed before the night rest (nursery, school: user, 2026-11-21): the day is still judged
+ * at 19:30, and that change is reported, so the board saves it before the night's deep sleep
+ * (device 1, 16-20 Nov: no diary entry and no star, the night's restart loaded the old save) */
+static void test_day_end_when_put_to_bed(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    const int32_t d0 = (int32_t)(T0 / DAY);
+    new_pet(&s, &c, AT(15, 0));
+    good_evening(&s, &c, 0);
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, AT(19, 5)) == PET_RESULT_OK);
+    CHECK(s.asleep && s.put_to_bed);
+    pet_advance(&s, &c, AT(19, 29));
+    const uint32_t ev = pet_advance(&s, &c, AT(19, 31));
+    CHECK(ev & PET_EVENT_DAY_ENDED); /* reported although it fell asleep long before */
+    CHECK(s.diary[0].day == d0 && s.diary[0].flags == PET_DIARY_STAR);
+}
+
+/* Off longer than the catch-up cap (8 h) across the start of the night rest: the evening is
+ * still judged, for its own day (the night's deep sleep after an early bedtime, a flat battery) */
+static void test_day_end_after_a_long_gap(void)
+{
+    pet_config_t c = pet_default_config();
+    pet_state_t s;
+    const int32_t d0 = (int32_t)(T0 / DAY);
+    new_pet(&s, &c, AT(15, 0));
+    good_evening(&s, &c, 0);
+    CHECK(pet_action(&s, &c, PET_ACTION_GOOD_NIGHT, AT(19, 5)) == PET_RESULT_OK);
+    const uint32_t ev = pet_advance(&s, &c, AT(24 + 6, 31)); /* 11.5 h in one go */
+    CHECK(ev & PET_EVENT_CAPPED);
+    CHECK(ev & PET_EVENT_DAY_ENDED);
+    CHECK(s.diary[0].day == d0 && s.diary[0].flags == PET_DIARY_STAR && s.star_pending == 1);
+    CHECK(s.diary[1].flags == 0); /* one evening, once */
+    /* a gap of several days: one entry for the first evening, none invented for the others */
+    pet_advance(&s, &c, AT(24 * 4 + 16, 0)); /* the simulated hours begin after 07:00 */
+    CHECK(s.diary[0].day == d0 + 1 && s.diary[1].day == d0 && s.diary[2].flags == 0);
+    CHECK(!s.asleep && !s.put_to_bed); /* the night rest ended in the gap: awake by day */
+}
+
 static void test_star_diary(void)
 {
     pet_config_t c = pet_default_config();
@@ -1126,6 +1165,8 @@ void test_pet(void)
     test_odd_inputs();
     test_night_window();
     test_night_left();
+    test_day_end_when_put_to_bed();
+    test_day_end_after_a_long_gap();
     test_init_and_percent();
     test_awake_decay_and_remainder();
     test_need_low_event();

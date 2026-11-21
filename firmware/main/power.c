@@ -15,6 +15,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "nightsleep.h"
+#include "persist.h"
 #include "ui.h"
 
 static const char *TAG = "power";
@@ -292,6 +293,9 @@ static void power_task(void *arg)
             const bool ok = ui_night_deep_sleep_ok();
             const int64_t left = ok ? ui_night_left_s() : 0;
             const int64_t now = ok ? ui_pet_state()->last_utc : 0;
+            if (ok) { /* the state as it is now, not only the last saved change (2026-11-21) */
+                persist_pet_changed(ui_pet_state());
+            }
             board_display_unlock();
             if (ok && left > 0) {
                 power_event("night sleep for %lld s", (long long)left);

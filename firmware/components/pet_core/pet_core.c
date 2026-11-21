@@ -301,6 +301,7 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
     }
     if (night && !*was_night) { /* the day ends: was it a well cared-for one? (user) */
         end_of_day(s, cfg, t);
+        ev |= PET_EVENT_DAY_ENDED; /* saved even if it was asleep already (2026-11-21) */
     }
     const bool sad = !night && !s->asleep && sad_awake(s, t);
     if (sad && !s->day_sad) {
@@ -344,6 +345,41 @@ static uint32_t step_minute(pet_state_t *s, const pet_config_t *cfg, int64_t t, 
     } else if (!s->asleep && s->need[PET_NEED_ENERGY] <= 0) {
         s->asleep = 1; /* exhausted */
         ev |= PET_EVENT_FELL_ASLEEP;
+    }
+    return ev;
+}
+
+/* The catch-up simulates only the last hours before now (offline_decay_cap_s). The time before
+ * them is not simulated, but its first evening is still judged, for its own day, and a night
+ * rest that ended in it wakes Kuboli (the night's deep sleep after an early bedtime, a flat
+ * battery: device 1 lost its stars of 16-20 Nov). Further days in the gap are not invented. */
+#define SKIP_SCAN_MAX_MIN (14 * 1440) /* how far back to look: two weeks of minutes */
+
+static uint32_t skipped_evening(pet_state_t *s, const pet_config_t *cfg, int64_t sim_start)
+{
+    uint32_t ev = 0;
+    if (s->last_utc >= sim_start) {
+        return 0;
+    }
+    /* the unsigned difference is exact across the whole int64 range (as in pet_advance) */
+    const uint64_t gap = (uint64_t)sim_start - (uint64_t)s->last_utc;
+    int64_t t = gap > (uint64_t)SKIP_SCAN_MAX_MIN * 60 ? sim_start - (int64_t)SKIP_SCAN_MAX_MIN * 60
+                                                       : s->last_utc;
+    bool night = pet_is_night(cfg, t);
+    bool judged = false;
+    for (; t < sim_start; t += 60) {
+        const bool now_night = pet_is_night(cfg, t);
+        if (now_night && !night && !judged) {
+            end_of_day(s, cfg, t);
+            ev |= PET_EVENT_DAY_ENDED;
+            judged = true;
+        } else if (!now_night && night && s->asleep) {
+            s->asleep = 0; /* the night rest is over: everyone wakes at its end */
+            s->put_to_bed = 0;
+            s->teeth_due = 1;
+            ev |= PET_EVENT_WOKE_UP;
+        }
+        night = now_night;
     }
     return ev;
 }
@@ -393,6 +429,9 @@ uint32_t pet_advance(pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
         ev |= PET_EVENT_CAPPED;
     }
     int64_t t = end - (int64_t)(sim_minutes * 60);
+    if (ev & PET_EVENT_CAPPED) {
+        ev |= skipped_evening(s, cfg, t);
+    }
     bool was_night = pet_is_night(cfg, t > INT64_MIN + 60 ? t - 60 : t);
     for (uint64_t i = 0; i < sim_minutes; i++, t += 60) {
         ev |= step_minute(s, cfg, t, &was_night);
