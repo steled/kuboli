@@ -1,6 +1,6 @@
 # Backlog: extensions and ideas
 
-All planned and proposed extensions with their state. The sources are the conversations with the user and the user's local `IDEAS.md`, which is not in the repository. The phase plan is in [roadmap.md](roadmap.md), the current state in [STATUS.md](STATUS.md).
+All planned and proposed extensions with their state. The sources are the conversations with the user and the user's own idea list, which is not in the repository. The phase plan is in [roadmap.md](roadmap.md), the current state in [STATUS.md](STATUS.md).
 
 ## Extensions of phase 6 (approved by the user)
 | # | Extension | State | Reference |
@@ -33,9 +33,9 @@ All planned and proposed extensions with their state. The sources are the conver
 | 22 | Feeding by the apple's position instead of the finger's: above Kuboli it opens its mouth; when the apple reaches the mouth (≤ 45 px) it eats at once, without releasing; releasing above Kuboli still feeds (forgiving for children). Also for the soap | ✔ 2026-10-19, the user's idea | `over_kuboli()`, `at_mouth()` in `ui.c`, scenes 05b/05c, 05h/05i |
 | 21 | A somersault for joy as the fifth greeting: Kuboli jumps, the face rolls out of the body at the bottom and comes back in at the top (a forward roll). A real rotation would need an intermediate buffer of ~185 KB, LVGL had 64 KB | ✔ 2026-10-18, the user's idea | `salto()` in `ui_kuboli.c`, scenes 04k/04l; scenes 04f–04h now fix the variant (`ui_debug_next_greeting()`) |
 | 20 | The baby looks like a baby (baby schema): a rounder body, bigger and lower eyes, a small mouth, pink cheeks, a curl of hair; the child with cheeks in between, the grown-up like the logo | ✔ 2026-10-18, the user's wish | `k_face[]` in `ui_kuboli.c`, scenes 01/02/04; the baby's open mouth 1.5 times (user: the mouth was hardly visible when feeding), scenes 05h/05i |
-| 17 | Claude Code hook that shows `IDEAS.md` | ✔ 2026-10-17, the user's wish | out of the repository since 2026-11-06 (user): local in `.claude/settings.local.json`, git-ignored |
+| 17 | Claude Code hook that shows the user's idea list | ✔ 2026-10-17, the user's wish | out of the repository since 2026-11-06 (user): local in `.claude/settings.local.json`, git-ignored |
 
-## Open, approval needed (from IDEAS.md)
+## Open, approval needed (from the user's idea list)
 | Idea | Note |
 |---|---|
 | ✔ 2026-11-21 Away at nursery or school: tell children and parents to put Kuboli to bed (the user's idea, 2026-11-21) | **Done as documentation (user):** asleep Kuboli is never sad (the star stays safe), its needs fall more slowly (satiety 4.2 instead of 10 %/h, fun 0 instead of 8), it sleeps until woken by a key and the moon or a shake. In the read-aloud text (parents and Kuboli), the children's page and the hand-over checklist. No new mode needed for small children. The times away for the star rule (after 1.0) would be the automatic variant for families who forget. **Not decided:** the ESP32's real deep sleep also for such a nap by day (ADR 0025 is night only); open whether naps are long enough to be worth it, and whether the 3–4 s start after waking spoils the feeling by day (user, 2026-11-21) |
