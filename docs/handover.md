@@ -35,6 +35,7 @@ The parents' menu opens when you press the bar with the symbols at the top for t
 - Read the [read-aloud text](read-aloud.md) together; the [children's page](kids.md) can lie next to Kuboli.
 - Feed, wash and play a game together once.
 - Say that Kuboli cannot die and is happy about breaks too.
+- Agree on a ritual for nursery or school: feed Kuboli in the morning, then put it to bed (the moon). Asleep it is not sad and the star stays safe; it sleeps until woken (a key and the moon, or a little shake).
 
 ## Safety
 - **Battery (LiPo):** do not charge unattended, do not damage or squeeze it, do not leave it in the heat.

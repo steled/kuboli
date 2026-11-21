@@ -3,6 +3,7 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- Docs: children and parents are told to put Kuboli to bed before nursery or school (the user's idea): asleep it is not sad, the star stays safe and its needs fall slowly. Read-aloud text, children's page, hand-over checklist; English and German.
 
 ## [0.18.0] - 2026-11-15
 - **A warning when the star is at risk** (the user's idea, 2026-11-15, mockup W1, (not public)): while Kuboli has been sad in one go for 30, 60, 75, 85 and 90 min (the star is lost after 2 h), it calls with its own clearer sound (rising E5–A5), once at 30 and 60 min, twice at 75 and 85, three times at 90 (more insistent towards the end, but no alarm, which would be mixed up with the parents' timer; user), the screen lights for 8 s (the normal time once the child touches it) and it greets as when picked up, waving sadly. Not at night or asleep, not during the parents' timer, not once the star is lost that day; the soft call stays as it was. Before, a second call often came only after the star was gone (device 1's diary). Six simulator tests written failing first, each condition guarded by a counter-check; the read-aloud text says so. On device 2: the warnings came at 30, 60, 75 and 85 min of a real sad spell, each with the screen on for 8 s; the developer command `WARN 1..5` plays a level at once, and the user found the three levels good.

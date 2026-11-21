@@ -17,3 +17,4 @@
 - **Sanft sein.** Wildes Schütteln macht mich schwindelig.
 - **Strom:** Zeige ich eine rote Batterie, sag Mama oder Papa Bescheid.
 - **Pausen sind gut.** Wenn wir lange gespielt haben, will ich mich ausruhen.
+- **Kita oder Schule?** Leg mich vorher schlafen (auf den Mond tippen). Dann warte ich gemütlich auf dich und bin nicht traurig.

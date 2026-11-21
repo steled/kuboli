@@ -35,6 +35,7 @@ Das Eltern-Menü öffnet sich, wenn man drei Sekunden lang auf die Leiste mit de
 - Den [Vorlesetext](read-aloud.de.md) gemeinsam lesen; die [Kinderseite](kids.de.md) kann neben Kuboli liegen.
 - Einmal zusammen füttern, waschen und ein Spiel spielen.
 - Sagen, dass Kuboli nicht sterben kann und sich auch über Pausen freut.
+- Ein Ritual für Kita oder Schule vereinbaren: morgens Kuboli füttern, dann schlafen legen (Mond). Schlafend ist er nicht traurig, und der Stern bleibt sicher; er schläft, bis er geweckt wird (Taste und Mond, oder sanft schütteln).
 
 ## Sicherheit
 - **Akku (LiPo):** nicht unbeaufsichtigt laden, nicht beschädigen oder quetschen, nicht in der Wärme liegen lassen.

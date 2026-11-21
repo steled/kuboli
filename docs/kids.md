@@ -17,3 +17,4 @@
 - **Be gentle.** Shaking me wildly makes me dizzy.
 - **Power:** if I show a red battery, tell your mum or dad.
 - **Breaks are good.** When we have played for a long time, I want to rest.
+- **Nursery or school?** Put me to bed first (tap the moon). Then I wait for you cosily and am not sad.
