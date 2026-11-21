@@ -3,6 +3,8 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.18.1] - 2026-11-21
 - **Fixed: no star and no diary entry after an evening asleep** (device 1, 16-20 Nov, found by the user). Put to bed before the night rest (as now advised for nursery or school), Kuboli's evening was judged at 19:30 but not saved, because saving only followed events and falling asleep had happened before; the restart after the night's deep sleep loaded the older save, and the catch-up (the last 8 h only) began in the night and skipped the evening. Now judging the day is an event of its own and is saved; the board also saves the current state right before the deep sleep; and a catch-up longer than 8 h still judges the first evening of the gap, for its own day, and wakes Kuboli if a night rest ended in it. Host and simulator tests written failing first (the simulator one shows device 1's empty diary without the fix); a counter-check for each part. The stars of those days cannot be given back in a release. A save from that bug still carries the day's fields of an older day (device 1: "sad from 12:08" of 20 Nov on 21 Nov), which would cost the next star too: loaded by day with yesterday's evening missing from the diary and no evening between the save and now, they are reset once and saved (care stays). Host and simulator tests first, a counter-check for each condition. On device 2 with the night rest moved to the morning: the evening of a Kuboli put to bed early is now judged and kept over the deep sleep.
 - Docs: children and parents are told to put Kuboli to bed before nursery or school (the user's idea): asleep it is not sad, the star stays safe and its needs fall slowly. Read-aloud text, children's page, hand-over checklist; English and German.
 
