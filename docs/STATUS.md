@@ -3,12 +3,13 @@
 As of 2026-11-13. Purpose: a new Claude Code session reads the local `CLAUDE.local.md` (loaded automatically, not in the repository), this file, [roadmap.md](roadmap.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) first. Details of every change are in the [CHANGELOG](../CHANGELOG.md), decisions in [docs/adr/](adr/), ideas and plans in [backlog.md](backlog.md).
 
 ## Devices
-- **Device 1 (Non-Dev)**, the child's: release **v0.18.0** since 2026-11-15 (the signed `kuboli-full.bin`, save game kept): the star warning, besides v0.17.0's night deep sleep and fixes.
-- **Device 2 (Dev)**: a developer build of `6a3cbb0` (v0.18.0 with the developer commands). New features, sounds, the board self-test and power experiments go here first.
+- **Device 1 (Non-Dev)**, the child's: release **v0.18.1** since 2026-11-21 (the signed `kuboli-full.bin`, save game kept, its stale day's fields from 20 Nov reset on the first start): the evening judged and saved also when Kuboli was put to bed early; besides v0.18.0's star warning.
+- **Device 2 (Dev)**: a developer build of `5fc02aa` (v0.18.1 with the developer commands). New features, sounds, the board self-test and power experiments go here first.
 - Check which device is connected before every flash (its MAC address; kept outside the repository).
 
 ## Now
 - **Pushed 2026-11-14:** everything up to `12100b1` and the tags v0.15.0, v0.16.0, v0.16.1, signed (ADR 0026); their releases are bit-identical to builds from fresh clones and carry `SHA256SUMS.sig`, checked against `docs/signing/allowed_signers`; GitHub shows the tags as verified.
+- **v0.18.1 released 2026-11-21** (a fix: no star and no diary entry after an evening asleep, 16-20 Nov on both devices): bit-identical to a fresh-clone build, `SHA256SUMS.sig` checked; on device 1. Device 2 tests the real night 2026-11-21/22 (put to bed before 19:30).
 - **v0.18.0 released 2026-11-15** (the star warning): bit-identical to a fresh-clone build, `SHA256SUMS.sig` checked, the radio check in its notes; on device 1 with the user's approval.
 - **v0.17.0 released 2026-11-15:** pushed, the CI release bit-identical to a fresh-clone build (with `kuboli-full.bin`), `SHA256SUMS.sig` checked; on device 1 with the user's approval.
 - **Release 1.0** ([issue #28](https://github.com/steled/kuboli/issues/28)): the browser installation guide ([install.md](install.md), tested by the user 2026-11-13) and the children's page ([kids.md](kids.md)) are done; open: closing phase 8 (power) or revising its target, deciding what of the backlog belongs in 1.0, the case (optional). Bundle them with the next results; `tools/test-all.sh` first.
