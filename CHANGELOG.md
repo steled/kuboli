@@ -3,6 +3,7 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **Phase 8 (power) closed** (user, 2026-11-24): device 1 lasted about 48¾ h on a charge in everyday use with v0.18.1 (two nights, two days), before about one day. Target revised from 3 to about two days; the read-aloud text now says "about two days, best charge it every second evening".
 - README (English and German) brought up to date for publishing: five games, the star warning, putting Kuboli to bed before nursery or school, the night's deep sleep and the battery per hour, the page for children, installing in the browser, a new section on releases you can check (bit-identical, signed, radio-tested), the status with 0.x until 1.0 and phase 11 done; the test count (228); no more "(German)" notes at documents that are English by now (also in `tools/readme-facts.py`).
 
 ## [0.18.1] - 2026-11-21

@@ -112,10 +112,10 @@ Versionen folgen [SemVer](https://semver.org/) und ergeben sich aus den [Convent
 - **Am Gerät auf Funk geprüft:** Mit v0.17.0 fanden ein 30-minütiger WLAN-Mitschnitt und ein Bluetooth-Scan nichts von Kuboli. Die Release-Notizen jedes späteren Releases sagen, ob dieser Test für es weiter gilt (gleicher Bootloader, gleiches ESP-IDF, gleiche Regeln im Gate), siehe [tools/network-audit](tools/network-audit/README.md).
 
 ## Projektstand
-Entwickelt in Phasen ([docs/roadmap.md](docs/roadmap.md), englisch; [Mitarbeit](CONTRIBUTING.md)); Entscheidungen als ADRs in [docs/adr/](docs/adr/), aktueller Stand in [docs/STATUS.md](docs/STATUS.md), Änderungen im [CHANGELOG](CHANGELOG.md). Die Versionen sind noch 0.x: im Alltag benutzbar, aber noch in Entwicklung; 1.0 kommt, wenn der Strom geklärt ist und das Gerät einige Wochen in einer Familie ohne ernsten Fehler gelaufen ist.
+Entwickelt in Phasen ([docs/roadmap.md](docs/roadmap.md), englisch; [Mitarbeit](CONTRIBUTING.md)); Entscheidungen als ADRs in [docs/adr/](docs/adr/), aktueller Stand in [docs/STATUS.md](docs/STATUS.md), Änderungen im [CHANGELOG](CHANGELOG.md). Die Versionen sind noch 0.x: im Alltag benutzbar, aber noch in Entwicklung; 1.0 kommt, wenn das Gerät einige Wochen in einer Familie ohne ernsten Fehler gelaufen ist.
 
 - ✅ Phase 0–7: Entscheidungen, Repo, Toolchain und CI, Hardware, Spielkern, Oberfläche, Spielstand
-- 🔄 Phase 8: Energie. Tiefschlaf in der Nacht fertig; die Laufzeit im Alltag wird gemessen
+- ✅ Phase 8: Energie. Tiefschlaf in der Nacht; im Alltag etwa zwei Tage mit einer Ladung
 - ✅ Phase 11: Sicherheits- und Privatsphäre-Prüfung ([Bericht](docs/security-report.md), [Bedrohungsmodell](docs/threat-model.md)), mit dem Funktest am Gerät
 - ✅ Phase 12 bisher: Installation im Browser, Seite für Kinder, signierte Releases
 - ⏳ später: eigene Klänge (Phase 9), Sprachbefehle (Phase 13, nach 1.0)
