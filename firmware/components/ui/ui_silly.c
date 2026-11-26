@@ -18,6 +18,7 @@
 #define INK UI_COLOR_FACE
 #define WHITE 0xFFFFFF
 #define RED 0xE53935
+#define RED_DARK 0xB0282A
 #define GOLD 0xFFD84A
 #define PINK 0xFF9AA8
 #define TONGUE 0xFF6B8A
@@ -321,12 +322,36 @@ static void face_pirate(void)
     wobble(8);
 }
 
+/* a pirate's headscarf (user, 2026-11-26: the round hat on the device looked like a lid with the
+ * body's corners showing under it): the top of the body in red, the same rounded corners, a darker
+ * hem, a knot with two ends on the right and white dots */
+/* the top `h` units of the body's shape in a colour, cut by a frame */
+static void body_top(int32_t h, uint32_t color)
+{
+    lv_obj_t *frame = plain(color, LV_OPA_TRANSP);
+    lv_obj_set_size(frame, s.look.size, U(h));
+    lv_obj_set_pos(frame, U(40), U(50));
+    lv_obj_t *o = lv_obj_create(frame);
+    lv_obj_remove_style_all(o);
+    lv_obj_set_clickable(o, false);
+    lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
+    lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(o, s.look.size * s.look.radius_permille / 1000, 0);
+    lv_obj_set_size(o, s.look.size, s.look.size);
+    lv_obj_set_pos(o, 0, 0);
+    lv_obj_set_state(o, LV_STATE_USER_1, true); /* ui_mark_free: the frame cuts it on purpose */
+}
+
 static void hat_pirate(void)
 {
-    half_ellipse(46, 74, 154, -23, RED, 5);
-    circle(80, 64, 4, WHITE, LV_OPA_COVER);
-    circle(100, 58, 4, WHITE, LV_OPA_COVER);
-    circle(120, 64, 4, WHITE, LV_OPA_COVER);
+    body_top(28, RED_DARK); /* the hem shows below the scarf, along the body's outline */
+    body_top(25, RED);
+    ellipse(168, 82, 5, 9, RED_DARK, LV_OPA_COVER); /* the two ends of the knot */
+    ellipse(176, 78, 4, 8, RED_DARK, LV_OPA_COVER);
+    circle(162, 72, 7, RED, LV_OPA_COVER); /* the knot */
+    circle(72, 64, 4, WHITE, LV_OPA_COVER);
+    circle(100, 60, 4, WHITE, LV_OPA_COVER);
+    circle(128, 64, 4, WHITE, LV_OPA_COVER);
 }
 
 static void face_cross(void)

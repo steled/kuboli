@@ -280,7 +280,7 @@
 80b-quatsch-cross 0b3e88f52426e6b8
 80b-quatsch-fart 69215aab6c45660e
 80b-quatsch-flip b413bb6f7f54a723
-80b-quatsch-pirate fcbe2b2270de62b1
+80b-quatsch-pirate 4b4443c216e8464b
 80b-quatsch-sneeze 0a829b25738d1d0a
 80b-quatsch-tongue d47933e24e33788b
 i-akku-brush a7a9009a1127a4ca
