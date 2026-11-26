@@ -30,9 +30,9 @@ extern const sound_clip_t sounds_silly[SOUND_SILLY_COUNT];
 
 /* The recordings are quieter than the tones at the same -12 dBFS peak (noise and voices have high
  * peaks over their loudness), so they play SOUNDS_SILLY_BOOST volume steps louder (esp_codec_dev:
- * 0.5 dB a step, so +5 dB; user, 2026-11-26), never above max_volume, the highest step tried out
- * with a -12 dBFS tone (ADR 0014); 0 (muted) stays 0. */
-#define SOUNDS_SILLY_BOOST 10
+ * 0.5 dB a step, so +10 dB; user, 2026-11-26: +10 steps were still quiet), never above max_volume,
+ * the highest step tried out with a -12 dBFS tone (ADR 0014); 0 (muted) stays 0. */
+#define SOUNDS_SILLY_BOOST 20
 int sounds_silly_volume(int volume, int max_volume);
 
 #endif
