@@ -33,6 +33,7 @@
 #include "pet_core.h"
 #include "power.h"
 #include "powerlog.h"
+#include "sounds.h"
 #include "timeutil.h"
 #include "ui.h"
 #include "update.h"
@@ -328,6 +329,11 @@ static void plat_sound(void *ctx, ui_sound_t s)
     }
 }
 
+void app_sound(ui_sound_t s)
+{
+    plat_sound(NULL, s);
+}
+
 /* Plays queued UI sounds; tones block, so they run here and not in the LVGL task. */
 static void sound_task(void *arg)
 {
@@ -345,6 +351,8 @@ static void sound_task(void *arg)
         [UI_SOUND_STAR] = {{1568, 2093, 2637}, {60, 60, 160}},    /* sparkle G6 C7 E7 */
         [UI_SOUND_WARN] = {{659, 880, 0}, {180, 260, 0}},         /* "hm-hmm", rising E5 A5 */
     };
+    _Static_assert(UI_SOUND_SILLY_FART - UI_SOUND_SILLY_TONGUE + 1 == SOUND_SILLY_COUNT,
+                   "one UI sound per recording, in the order of sounds.h");
     ui_sound_t s;
     for (;;) {
         /* audio stays open a moment after the last sound: closing and opening the amplifier
@@ -361,6 +369,10 @@ static void sound_task(void *arg)
              * and then on the board, never in the simulator) */
             const int64_t t0 = esp_timer_get_time();
             esp_err_t err = ESP_OK;
+            if (s >= UI_SOUND_SILLY_TONGUE && s <= UI_SOUND_SILLY_FART) { /* recordings, ADR 0027 */
+                const sound_clip_t *c = &sounds_silly[s - UI_SOUND_SILLY_TONGUE];
+                err = board_audio_pcm(c->pcm, c->samples);
+            }
             for (int i = 0; i < 3 && k_tunes[s].f[i] && err == ESP_OK; i++) {
                 err = board_audio_tone(k_tunes[s].f[i], k_tunes[s].ms[i]);
             }
@@ -651,7 +663,8 @@ void app_main(void)
     clock_init(have_save ? saved.saved_utc : 0);
     g_boardcheck_boot.imu = board_imu_init();
     ESP_LOGI(TAG, "imu init: %s", esp_err_to_name(g_boardcheck_boot.imu));
-    g_boardcheck_boot.audio = board_audio_init(16000);
+    g_boardcheck_boot.audio =
+        board_audio_init(SOUNDS_RATE_HZ); /* the recordings play at this rate */
     ESP_LOGI(TAG, "audio init: %s", esp_err_to_name(g_boardcheck_boot.audio));
 
     update_boot(); /* what the last firmware left: an update's result, a quiet start */

@@ -1,6 +1,6 @@
-# Generated assets (build_icons.py, build_fonts.sh) are checked by their pipelines; third-party
+# Generated assets (build_icons.py, build_fonts.sh, build_sounds.py) are checked by their pipelines; third-party
 # license texts must stay byte-for-byte unchanged.
-exclude: ^(firmware/components/ui/assets/|licenses/)
+exclude: ^(firmware/components/ui/assets/|firmware/components/sounds/sounds_silly\.c$|licenses/)
 # commit-msg needs: pre-commit install --hook-type commit-msg (ADR 0022)
 default_install_hook_types: [pre-commit, commit-msg]
 repos:

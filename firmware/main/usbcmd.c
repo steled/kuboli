@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "app.h"
 #include "board_display.h"
 #include "board_imu.h"
 #include "board_keys.h"
@@ -313,6 +314,11 @@ static bool handle_dev(const char *line)
             board_display_unlock();
         }
         ESP_LOGI(TAG, "OK WARN %c", line[5]);
+        return true;
+    }
+    if (strlen(line) == 7 && strncmp(line, "SILLY ", 6) == 0 && line[6] >= '1' && line[6] <= '8') {
+        app_sound((ui_sound_t)(UI_SOUND_SILLY_TONGUE + line[6] - '1')); /* ADR 0027, board test */
+        ESP_LOGI(TAG, "OK SILLY %c", line[6]);
         return true;
     }
     if (strcmp(line, "LOG CLEAR") == 0) { /* next discharge test starts with an empty file */

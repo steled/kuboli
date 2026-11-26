@@ -22,6 +22,10 @@ esp_err_t board_audio_set_volume(int volume);
 /* Plays a sine tone, blocking for duration_ms. Opens the audio path if needed. */
 esp_err_t board_audio_tone(uint16_t freq_hz, uint16_t duration_ms);
 
+/* Plays a recording, blocking until done: mono, 16 bit, at the rate given to board_audio_init().
+ * Samples beyond -12 dBFS are clipped to it. Opens the audio path if needed. */
+esp_err_t board_audio_pcm(const int16_t *pcm, uint32_t samples);
+
 /* Closes the audio path after a sequence of tones: I2S off (light sleep possible again), codec
  * and amplifier off. The next tone opens it again (a few ms of I2C). */
 void board_audio_idle(void);

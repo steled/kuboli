@@ -29,7 +29,7 @@ jobs=("$@")
 [[ ${#jobs[@]} -gt 0 ]] || read -r -a jobs <<<"$ci_jobs"
 
 job_host-tests() { tools/check-fixtures.sh && make -C tests test && tools/tests/test-release-tools.sh && tools/tests/test-network-gate.sh && tools/tests/test-radio-check.sh \
-    && tools/tests/test-readme-facts.sh && tools/tests/test-selftest.sh && tools/tests/test-check-texts.sh && tools/tests/test-worktime.sh && tools/readme-facts.py --check tools/firmware-facts.txt README.md README.de.md; }
+    && tools/tests/test-readme-facts.sh && tools/tests/test-selftest.sh && tools/tests/test-check-texts.sh && tools/tests/test-worktime.sh && tools/tests/test-build-sounds.sh && tools/readme-facts.py --check tools/firmware-facts.txt README.md README.de.md; }
 
 job_fuzz() { tools/fuzz.sh 120; } # the CI's 120 s, in the pinned image (clang)
 
@@ -39,6 +39,7 @@ job_static-analysis() {
       cppcheck --version
       cppcheck --std=c11 --enable=warning,performance,portability --inline-suppr \
         -i firmware/components/ui/assets \
+        -i firmware/components/sounds/sounds_silly.c \
         --error-exitcode=1 firmware/components firmware/main tests'
 }
 

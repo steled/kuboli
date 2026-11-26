@@ -17,7 +17,7 @@ ci_filter() {
     case "$1" in
     firmware) echo '^firmware/|^tools/(build|container-build|network-gate|radio-check|size-budget|update-lockfile)\.sh$|^tools/radio-baseline\.txt$|^tools/check-partitions\.py$|^tools/idf-image\.env$|^tools/firmware-facts\.txt$' ;;
     simulator) echo '^firmware/components/(ui|pet_core|timeutil|minigame|fwupdate|texts)/|^firmware/components/[^/]+/idf_component\.yml$|^simulator/|^assets/|^tools/assets/|^tools/check-lvgl-pins\.sh$' ;;
-    host-tests) echo '^firmware/components/(pet_core|storage|gesture|timeutil|minigame|selftest|fwupdate|texts)/|^firmware/components/ui/[^/]+\.c$|^firmware/main/update\.c$|^tests/|^tools/pet_sim/|^tools/(next-version|check-commit-msg|release-notes|check-fixtures|network-gate|radio-check)\.sh$|^tools/radio-baseline\.txt$|^tools/network-gate-allowlist\.txt$|^tools/tests/|^tools/(readme-facts\.py|firmware-facts\.txt|selftest\.py|check-texts\.py|worktime\.py)$|^README(\.de)?\.md$' ;;
+    host-tests) echo '^firmware/components/(pet_core|storage|gesture|timeutil|minigame|selftest|fwupdate|texts|sounds)/|^assets/sounds/|^tools/assets/build_sounds\.py$|^firmware/components/ui/[^/]+\.c$|^firmware/main/update\.c$|^tests/|^tools/pet_sim/|^tools/(next-version|check-commit-msg|release-notes|check-fixtures|network-gate|radio-check)\.sh$|^tools/radio-baseline\.txt$|^tools/network-gate-allowlist\.txt$|^tools/tests/|^tools/(readme-facts\.py|firmware-facts\.txt|selftest\.py|check-texts\.py|worktime\.py)$|^README(\.de)?\.md$' ;;
     fuzz) echo '^firmware/components/storage/|^tests/fuzz/|^tools/fuzz\.sh$' ;;
     static-analysis) echo '^firmware/|^tests/' ;;
     *) return 1 ;;

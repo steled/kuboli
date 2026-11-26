@@ -21,6 +21,15 @@ typedef enum {
     UI_SOUND_ALARM,  /* the parents' timer ran out (also during night rest) */
     UI_SOUND_STAR,   /* a reward star appears or lands in the top bar */
     UI_SOUND_WARN,   /* a clearer call: sad for long, the star at risk (2026-11-15) */
+    /* the silly mode's recordings (ADR 0027), in the order of sounds.h; also during night rest */
+    UI_SOUND_SILLY_TONGUE,
+    UI_SOUND_SILLY_PIRATE,
+    UI_SOUND_SILLY_CROSS,
+    UI_SOUND_SILLY_SNEEZE,
+    UI_SOUND_SILLY_CLOWN,
+    UI_SOUND_SILLY_FLIP,
+    UI_SOUND_SILLY_BURP,
+    UI_SOUND_SILLY_FART,
     UI_SOUND_COUNT
 } ui_sound_t;
 
