@@ -373,7 +373,9 @@ static void sound_task(void *arg)
 #if CONFIG_KUBOLI_SILLY_MODE /* on trial in the developer build (user, 2026-11-26) */
             if (s >= UI_SOUND_SILLY_TONGUE && s <= UI_SOUND_SILLY_FART) { /* recordings, ADR 0027 */
                 const sound_clip_t *c = &sounds_silly[s - UI_SOUND_SILLY_TONGUE];
+                board_audio_set_volume(sounds_silly_volume(s_volume, BOARD_AUDIO_MAX_VOLUME));
                 err = board_audio_pcm(c->pcm, c->samples);
+                board_audio_set_volume(s_volume);
             }
 #endif
             for (int i = 0; i < 3 && k_tunes[s].f[i] && err == ESP_OK; i++) {

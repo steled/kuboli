@@ -5,6 +5,7 @@
 #include "gesture_keys.h"
 #include "gesture_shake.h"
 #include "minigame.h"
+#include "sounds.h"
 #include "test_common.h"
 
 /* every face once per round of eight; never the same face twice in a row, also across rounds */
@@ -141,8 +142,23 @@ static void test_shake_repeat(void)
     CHECK(gesture_shake_update_repeat(&again, 5800, 900));
 }
 
+/* the recordings a few steps louder than the setting, never above the tested maximum, muted
+ * stays muted (user, 2026-11-26) */
+static void test_volume(void)
+{
+    CHECK(sounds_silly_volume(60, 100) == 60 + SOUNDS_SILLY_BOOST);
+    CHECK(sounds_silly_volume(1, 100) == 1 + SOUNDS_SILLY_BOOST);
+    CHECK(sounds_silly_volume(0, 100) == 0);
+    CHECK(sounds_silly_volume(95, 100) == 100);
+    CHECK(sounds_silly_volume(100, 100) == 100);
+    CHECK(sounds_silly_volume(85, 90) == 90);
+    CHECK(sounds_silly_volume(-5, 100) == 0);
+    CHECK(SOUNDS_SILLY_BOOST > 0 && SOUNDS_SILLY_BOOST <= 10);
+}
+
 void test_silly(void)
 {
+    test_volume();
     test_bag_rounds();
     test_bag_seed();
     test_combo();
