@@ -1,5 +1,6 @@
 """The silly mode's sounds for the device (ADR 0027): mono, 16 kHz, trimmed, made about as loud
-as Kuboli's tones by a limiter, faded, peak at most -12 dBFS, 16-bit WAV.
+as Kuboli's tones by a limiter, without the bass the speaker cannot play, faded, peak at most
+-12 dBFS, 16-bit WAV.
 
 The tones are a steady sine at -12 dBFS peak (about -15 dBFS loud); a recording levelled only by
 its peak was 3 to 10 dB quieter on the device (user, 2026-11-26). So each recording is raised
@@ -17,7 +18,7 @@ import sys
 
 import numpy as np
 import soundfile as sf
-from scipy.signal import resample_poly
+from scipy.signal import butter, resample_poly, sosfiltfilt
 
 RATE = 16000
 PEAK = 8192 / 32768  # -12 dBFS, exactly the limit of tools/assets/build_sounds.py
@@ -25,8 +26,16 @@ CUT = {"pirate": 1.4}  # seconds from the start (the user's choice)
 SILENCE = 10 ** (-40 / 20)
 LOUD = 10 ** (-17 / 20)  # the loudest 100 ms (RMS), a little below the tones' -15 dBFS
 MAX_PUSH = 10 ** (12 / 20)  # at most this much above levelling by the peak (more distorts)
+# The raspberry and the fart are trains of short pulses: the limiter pulls every push back, and
+# both stayed quiet on the device (user, 2026-11-26; the fart is short, too). Soft clipping
+# (tanh, this drive) widens the pulses instead: about +8 and +11 dB, still at most -12 dBFS. They
+# are noise anyway, the added roughness does not spoil them.
+DRIVE = {"tongue": 4, "fart": 6}
 ATTACK = 0.004  # s: the limiter looks this far ahead
 RELEASE = 0.06  # s: and lets go this slowly
+# below this the board's small speaker gives almost nothing; the tongue's raspberry had 96 % of its
+# energy there and stayed quiet (user, 2026-11-26), so it is cut before levelling
+HIGHPASS_HZ = 250
 
 
 def loudest(x: np.ndarray) -> float:
@@ -63,7 +72,14 @@ def prep(path: str, key: str) -> np.ndarray:
     x = x[max(0, loud[0] - int(0.01 * sr)): loud[-1] + int(0.03 * sr)]
     g = np.gcd(RATE, sr)
     x = resample_poly(x, RATE // g, sr // g)
+    x = sosfiltfilt(butter(4, HIGHPASS_HZ, "highpass", fs=RATE, output="sos"), x)
     fi, fo = int(0.005 * RATE), int(0.02 * RATE)
+    if key in DRIVE:
+        d = DRIVE[key]
+        x = PEAK * np.tanh(d * x / np.abs(x).max()) / np.tanh(d)
+        x[:fi] *= np.linspace(0, 1, fi)
+        x[-fo:] *= np.linspace(1, 0, fo)
+        return x
     x[:fi] *= np.linspace(0, 1, fi)
     x[-fo:] *= np.linspace(1, 0, fo)
     x = x * PEAK / np.abs(x).max()  # levelled by its peak, as before
