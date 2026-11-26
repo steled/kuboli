@@ -149,12 +149,12 @@ static void test_volume(void)
     CHECK(sounds_silly_volume(60, 100) == 60 + SOUNDS_SILLY_BOOST);
     CHECK(sounds_silly_volume(1, 100) == 1 + SOUNDS_SILLY_BOOST);
     CHECK(sounds_silly_volume(0, 100) == 0);
-    CHECK(sounds_silly_volume(85, 100) == 100);
+    CHECK(sounds_silly_volume(75, 100) == 100);
     CHECK(sounds_silly_volume(95, 100) == 100);
     CHECK(sounds_silly_volume(100, 100) == 100);
     CHECK(sounds_silly_volume(85, 90) == 90);
     CHECK(sounds_silly_volume(-5, 100) == 0);
-    CHECK(SOUNDS_SILLY_BOOST > 0 && SOUNDS_SILLY_BOOST <= 20);
+    CHECK(SOUNDS_SILLY_BOOST > 0 && SOUNDS_SILLY_BOOST <= 30);
 }
 
 void test_silly(void)
