@@ -1,3 +1,5 @@
 # Developer build only (tools/build.sh --dev, into firmware/build-dev): the USB commands for
 # measurements and tests (finding B4, docs/security-report.md). Never on a child's device.
 CONFIG_KUBOLI_DEV_COMMANDS=y
+# The silly mode on trial (ADR 0027, user 2026-11-26: on device 2 first, not in a release yet)
+CONFIG_KUBOLI_SILLY_MODE=y

@@ -169,6 +169,7 @@ int main(void)
     test_texts();
     test_props();
     test_games();
+    test_silly();
     test_timeutil();
     if (failures) {
         printf("%d check(s) failed\n", failures);

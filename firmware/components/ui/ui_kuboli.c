@@ -1631,6 +1631,20 @@ void ui_kuboli_react(ui_react_t r)
     lv_timer_resume(k.react_end);
 }
 
+ui_kuboli_look_t ui_kuboli_look(pet_theme_t t, pet_stage_t stage)
+{
+    if (t >= PET_THEME_COUNT) {
+        t = PET_THEME_CLASSIC;
+    }
+    if (stage >= PET_STAGE_COUNT) {
+        stage = PET_STAGE_ADULT;
+    }
+    return (ui_kuboli_look_t){.top = k_theme[t].top,
+                              .bottom = k_theme[t].bottom,
+                              .size = k_body_size[stage],
+                              .radius_permille = k_face[stage].radius};
+}
+
 void ui_kuboli_set_blink(bool on)
 {
     if (!k.initialized) {

@@ -8,7 +8,7 @@ Status: accepted (2026-11-26)
 - A device in a tantrum may be thrown. It has a LiPo battery and a glass display.
 
 ## Decision (user, 2026-11-26)
-1. **A mode of the normal firmware**, on every device; device 2 is only for developing it.
+1. **A mode of the normal firmware**, on every device; device 2 is only for developing it. **On trial first** (user, 2026-11-26): only the developer build has it (`CONFIG_KUBOLI_SILLY_MODE`, set in `sdkconfig.dev`) until the user has tried it on device 2 and approves it for a release; the network gate fails a normal build with it switched on, and one that links the recordings while it is off.
 2. **Started and ended by the parents:** BOOT and KEY3 held together for about 2 s. It also ends by itself after 2 minutes without shaking or tapping. It can be started in the night rest too, with sound; when it ends there, Kuboli sleeps on.
 3. **Shaking and tapping** both show the next silly face, equally, so that the child is not led to shake hard.
 4. **Eight faces** (mockup (not public)): tongue out, pirate, cross-eyed, sneeze, clown nose, headstand, burp, fart. Drawn with Kuboli's own graphics, each with a short movement.

@@ -22,6 +22,7 @@ typedef struct {
     uint8_t peaks;
     bool active;
     bool reported;
+    uint8_t since_report; /* peaks after the last report (gesture_shake_update_repeat) */
 } gesture_shake_t;
 
 #define GESTURE_SHAKE_DEFAULT_CFG                                                                  \
@@ -32,5 +33,9 @@ void gesture_shake_init(gesture_shake_t *s, const gesture_shake_cfg_t *cfg);
 /* Feed one sample: now_ms (monotonic), deviation_mg = | |a| - 1000 mg |.
  * Returns true exactly once per detected shake. */
 bool gesture_shake_update(gesture_shake_t *s, uint32_t now_ms, uint32_t deviation_mg);
+
+/* The same, but a burst that goes on reports again after every min_peaks further peaks (the silly
+ * mode, ADR 0027: a new face while the child keeps shaking). */
+bool gesture_shake_update_repeat(gesture_shake_t *s, uint32_t now_ms, uint32_t deviation_mg);
 
 #endif

@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "assets/ui_icons.h"
+#include "minigame.h"
 #include "texts.h"
 #include "timeutil.h"
 #include "ui_games.h"
@@ -14,6 +15,7 @@
 #include "ui_nightlight.h"
 #include "ui_parents.h"
 #include "ui_pin.h"
+#include "ui_silly.h"
 #include "ui_theme.h"
 
 #define TICK_MS 1000
@@ -166,6 +168,12 @@ static struct {
     uint32_t warn_tick; /* when */
     int64_t last_call_utc;
     uint32_t last_greet_sound;
+    /* the silly mode (ADR 0027): on, the face shown (-1 none yet), the last shaking or tapping,
+     * the last new face, the shuffle bag */
+    bool silly;
+    int8_t silly_face;
+    uint32_t silly_input, silly_shown;
+    mg_silly_t silly_bag;
 } u;
 
 static int64_t now_utc(void)
@@ -193,9 +201,14 @@ static bool menu_open(void)
     return ui_parents_is_open() || ui_kids_is_open() || ui_pin_is_open() || ui_games_is_open();
 }
 
+static void silly_end(const char *why);
+static void silly_input(void);
+static void silly_tick(void);
+
 static void sound(ui_sound_t s)
 {
-    if (u.p.play_sound && !u.night) { /* no sounds during night rest (ADR 0016) */
+    /* no sounds during night rest (ADR 0016); the silly mode has only its own (ADR 0027) */
+    if (u.p.play_sound && !u.night && !u.silly) {
         u.p.play_sound(u.p.ctx, s);
     }
 }
@@ -1481,6 +1494,7 @@ static void ring(void)
 
 static void alarm_start(void)
 {
+    silly_end("silly off (alarm)"); /* not shown; the parents' timer must be heard and seen */
     u.alarm = true;
     u.alarm_start = lv_tick_get();
     u.alarm_rings = 0;
@@ -1715,7 +1729,7 @@ void ui_debug_nightlight(uint8_t level)
 
 static void nl_key(bool any_time)
 {
-    if (!u.ready) {
+    if (!u.ready || u.silly) { /* KEY3 belongs to the silly mode's combination (ADR 0027) */
         return;
     }
     const int64_t now = now_utc();
@@ -1870,6 +1884,7 @@ static void tick_cb(lv_timer_t *t)
     }
     u.call_test = false; /* a test call blocked by sleep or night is dropped, not kept for later */
     star_warning_tick(now);
+    silly_tick();
     refresh();
     claim_tick();
     grow_tick();
@@ -1905,7 +1920,8 @@ static void tick_cb(lv_timer_t *t)
     const uint32_t untouched = LV_MIN(idle, lv_tick_elaps(u.turned_tick)); /* turned counts */
     /* not in the middle of an animation: it would freeze half-way while dark (user, 2026-10-21) */
     /* ringing: on until the child taps Kuboli (user, 2026-11-06) */
-    if (u.screen_on && untouched > timeout && !ui_kuboli_animating() && !u.alarm) {
+    /* the silly mode keeps it on until it ends (ADR 0027) */
+    if (u.screen_on && untouched > timeout && !ui_kuboli_animating() && !u.alarm && !u.silly) {
         ui_set_screen_on(false);
     }
 }
@@ -2918,10 +2934,110 @@ void ui_test_star_warning(int level)
     }
 }
 
+/* ---- the silly mode (ADR 0027) -------------------------------------------------------------- */
+
+/* not shown: the trace's names of the faces */
+static const char *const k_silly_name[UI_SILLY_FACES] = {
+    "tongue", "pirate", "cross", "sneeze", /* not shown */
+    "clown",  "flip",   "burp",  "fart"};  /* not shown */
+
+static void silly_show(int face)
+{
+    u.silly_face = (int8_t)face;
+    u.silly_shown = lv_tick_get();
+    ui_silly_face(face);
+    trace("silly face %s", k_silly_name[face]);
+    if (u.p.play_sound) { /* also in the night rest: the parents started it (user, 2026-11-26) */
+        u.p.play_sound(u.p.ctx, (ui_sound_t)(UI_SOUND_SILLY_TONGUE + face));
+    }
+}
+
+/* shaken or tapped: the next face, unless the last one is still playing */
+static void silly_input(void)
+{
+    u.silly_input = lv_tick_get();
+    lv_display_trigger_activity(lv_display_get_default());
+    if (u.silly_face >= 0 && lv_tick_elaps(u.silly_shown) < UI_SILLY_GAP_MS) {
+        return;
+    }
+    silly_show(mg_silly_next(&u.silly_bag));
+}
+
+static void silly_start(void)
+{
+    ui_parents_close();
+    ui_kids_close();
+    ui_games_close();
+    if (ui_pin_is_open()) {
+        ui_pin_close();
+    }
+    ui_set_screen_on(true); /* ends the night light too */
+    u.silly = true;
+    u.silly_face = -1;
+    u.silly_input = lv_tick_get();
+    mg_silly_init(&u.silly_bag, (uint32_t)now_utc() ^ lv_tick_get());
+    lv_obj_set_hidden(u.root, true); /* nothing of the main screen is drawn below it */
+    ui_silly_show(lv_layer_top(), (pet_theme_t)u.s.theme, pet_stage(&u.s), silly_input);
+    trace("silly on");
+}
+
+static void silly_end(const char *why)
+{
+    if (!u.silly) {
+        return;
+    }
+    u.silly = false;
+    ui_silly_hide();
+    lv_obj_set_hidden(u.root, false);
+    trace("%s", why);
+    if (pet_is_night(&u.cfg, now_utc())) {
+        ui_set_screen_on(false); /* Kuboli sleeps on */
+    } else {
+        lv_display_trigger_activity(lv_display_get_default()); /* the normal time from now */
+        controls_show(true);
+    }
+}
+
+static void silly_tick(void)
+{
+    if (u.silly && lv_tick_elaps(u.silly_input) >= UI_SILLY_IDLE_MS) {
+        silly_end("silly off (idle)"); /* not shown */
+    }
+}
+
+void ui_input_silly_keys(void)
+{
+    if (!u.ready) {
+        return;
+    }
+    if (u.silly) {
+        silly_end("silly off"); /* not shown */
+    } else {
+        silly_start();
+    }
+}
+
+bool ui_silly_on(void)
+{
+    return u.silly;
+}
+
+int ui_silly_debug_face(void)
+{
+    return u.silly ? u.silly_face : -1;
+}
+
+void ui_silly_debug_show(int face)
+{
+    if (u.silly && face >= 0 && face < UI_SILLY_FACES) {
+        silly_show(face);
+    }
+}
+
 bool ui_night_deep_sleep_ok(void)
 {
     const ui_battery_t *b = ui_battery();
-    if (!u.ready || !b || b->usb || u.screen_on || menu_open() || ui_timer_active() ||
+    if (!u.ready || !b || b->usb || u.screen_on || u.silly || menu_open() || ui_timer_active() ||
         ui_nightlight_level() > 0 || !pet_is_night(&u.cfg, now_utc())) {
         return false;
     }
@@ -2952,7 +3068,8 @@ bool ui_screen_is_on(void)
 const char *ui_view(void)
 {
     /* not shown: names for the board self-test (SCREEN?) */
-    return ui_pin_is_open()       ? "pin"
+    return u.silly                ? "silly"
+           : ui_pin_is_open()     ? "pin"
            : ui_parents_is_open() ? "parents"
            : ui_kids_is_open()    ? "kids"
            : ui_games_is_open()   ? "game"
@@ -2978,6 +3095,10 @@ void ui_input_activity(void)
 void ui_input_shake(bool hard)
 {
     if (!u.ready) {
+        return;
+    }
+    if (u.silly) { /* a face, never dizziness (ADR 0027) */
+        silly_input();
         return;
     }
     if (!u.screen_on && u.s.asleep) {
@@ -3007,7 +3128,7 @@ static int32_t clamp1000(int32_t v)
  * straight ahead again. */
 void ui_input_tilt(int16_t x_mg, int16_t y_mg, int16_t z_mg)
 {
-    if (!u.ready) {
+    if (!u.ready || u.silly) { /* Kuboli is hidden: no falling over meanwhile */
         return;
     }
     if (ui_games_is_open()) { /* the tilt steers the game; no falling over meanwhile (ADR 0020) */
@@ -3132,6 +3253,9 @@ ui_pickup_t ui_input_pickup(void)
 {
     if (!u.ready) {
         return UI_PICKUP_NOT_READY;
+    }
+    if (u.silly) {
+        return UI_PICKUP_SCREEN_ON;
     }
     if (pet_unhatched(&u.s)) { /* picking up the gift box unwraps it */
         ui_input_activity();
