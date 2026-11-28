@@ -223,3 +223,75 @@ SIM_TEST(confetti_spread)
         run_for(3500);
     }
 }
+
+/* the confetti is seen where it falls, also over Kuboli (user, 2026-11-28, video: upright it
+ * still seemed to trickle down the left; it fell behind Kuboli and the buttons, so only the
+ * outer stripes were seen; lying on a side, with more free room, it looked right) */
+SIM_TEST(confetti_in_front_of_kuboli)
+{
+    pet_state_t s = pet_with(92, 80, 80, 80, 80, false);
+    s.hatch_utc = SCENE_T0 - 92 * DAY;
+    set_pet(&s);
+    int over = 0, seen = 0;
+    for (int burst = 0; burst < 4; burst++) {
+        ui_debug_reset_birthday();
+        for (int step = 0; step < 20; step++) {
+            run_for(100);
+            sim_refr_now();
+            lv_area_t body;
+            ui_kuboli_body_area(&body);
+            for (int i = 0; i < 12; i++) {
+                lv_obj_t *c = ui_debug_confetti(i);
+                if (lv_obj_is_hidden(c)) {
+                    continue;
+                }
+                lv_area_t a;
+                lv_obj_get_coords(c, &a);
+                const int32_t x = (a.x1 + a.x2) / 2, y = (a.y1 + a.y2) / 2;
+                /* well inside the body, where nothing else of the screen lies */
+                if (x < body.x1 + 20 || x > body.x2 - 20 || y < body.y1 + 20 || y > body.y2 - 20) {
+                    continue;
+                }
+                over++;
+                const lv_color_t want = lv_obj_get_style_bg_color(c, 0);
+                const lv_color_t got = sim_pixel(x, y);
+                seen += LV_ABS(got.red - want.red) + LV_ABS(got.green - want.green) +
+                            LV_ABS(got.blue - want.blue) <
+                        40;
+            }
+        }
+        run_for(3500);
+    }
+    EXPECT(over >= 10, "only %d pieces over Kuboli's body (test setup)", over);
+    EXPECT(seen == over, "%d of %d pieces over Kuboli were hidden behind it", over - seen, over);
+}
+
+/* every piece starts at the edge across from the floor, spread along it (user, 2026-11-28: it
+ * still fell along a diagonal; a start of -12 was taken for "along the edge", so upright each
+ * piece started at y = x, and lying on the left side at x = y) */
+SIM_TEST(confetti_starts_at_the_edge)
+{
+    static const int16_t k_tilt[4][2] = {{0, 1000}, {1000, 0}, {0, -1000}, {-1000, 0}};
+    for (int o = 0; o < 4; o++) {
+        pet_state_t s = pet_with(92, 80, 80, 80, 80, false);
+        s.hatch_utc = SCENE_T0 - 92 * DAY;
+        set_pet(&s);
+        tilt_for(k_tilt[o][0], k_tilt[o][1], 0, 4000);
+        ui_kuboli_parts_t p;
+        ui_kuboli_debug_parts(&p);
+        EXPECT(p.orient == o, "not lying on side %d (%d)", o, p.orient);
+        ui_debug_reset_birthday();
+        run_for(20); /* started, not moved yet */
+        int bad = 0;
+        for (int i = 0; i < 12; i++) {
+            lv_obj_t *c = ui_debug_confetti(i);
+            /* the place it starts from, without its fall and sway (translations) */
+            const int32_t x = lv_obj_get_x(c), y = lv_obj_get_y(c);
+            const bool at_edge = o == 0 ? y < 0 : o == 1 ? x >= W : o == 2 ? y >= H : x < 0;
+            const int32_t along = o & 1 ? y : x;
+            bad += !at_edge || along < 0 || along >= (o & 1 ? H : W);
+        }
+        EXPECT(bad == 0, "side %d: %d of 12 pieces do not start at the edge across the floor", o,
+               bad);
+    }
+}
