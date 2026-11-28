@@ -4,7 +4,7 @@ As of 2026-11-13. Purpose: a new Claude Code session reads the local `CLAUDE.loc
 
 ## Devices
 - **Device 1 (Non-Dev)**, the child's: release **v0.18.1** since 2026-11-21 (the signed `kuboli-full.bin`, save game kept, its stale day's fields from 20 Nov reset on the first start): the evening judged and saved also when Kuboli was put to bed early; besides v0.18.0's star warning.
-- **Device 2 (Dev)**: a developer build of `edcc3b0` (v0.18.1 with the developer commands and the silly mode on trial). New features, sounds, the board self-test and power experiments go here first.
+- **Device 2 (Dev)**: a developer build of `ebf6130` (v0.18.1 with the developer commands, the silly mode on trial and the confetti fix). New features, sounds, the board self-test and power experiments go here first.
 - Check which device is connected before every flash (its MAC address; kept outside the repository).
 
 ## Now
