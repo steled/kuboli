@@ -1347,9 +1347,11 @@ static void confetti(void)
         const int32_t w = (i & 1) ? 10 : 7, h = (i & 1) ? 6 : 11;
         lv_obj_set_size(c, o & 1 ? h : w, o & 1 ? w : h);
         const int32_t along = 60 + i * (360 / CONFETTI) + (int32_t)lv_rand(0, 360 / CONFETTI - 1);
-        static const int16_t k_start[4][2] = {{-1, -12}, {492, -1}, {-1, 492}, {-12, -1}};
-        lv_obj_set_pos(c, k_start[o][0] < 0 ? along : k_start[o][0],
-                       k_start[o][1] < 0 ? along : k_start[o][1]);
+        /* the edge across from the floor: x or y there, the other one along it (user,
+         * 2026-11-28: a start of -12 was taken for "along", so upright each piece started at
+         * y = x, a diagonal that looked like trickling) */
+        static const int16_t k_edge[4] = {-12, 492, 492, -12};
+        lv_obj_set_pos(c, o & 1 ? k_edge[o] : along, o & 1 ? along : k_edge[o]);
         s_fall[i] = s_sway[i] = 0;
         confetti_move(c);
         lv_obj_set_hidden(c, false);
@@ -2675,7 +2677,12 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     lv_obj_set_scrollable(u.root, false);
     lv_obj_set_size(u.root, LV_PCT(100), LV_PCT(100));
 
-    for (int i = 0; i < CONFETTI; i++) { /* birthday confetti, behind Kuboli */
+    /* Kuboli below the need bar: a costume's hat goes behind the symbols (user, 2026-11-02:
+     * pulled down onto the head it looked worse) */
+    u.kuboli = ui_kuboli_create(u.root);
+    /* in front of Kuboli, behind the bar, the buttons and the bubble (user, 2026-11-28: behind
+     * Kuboli and the buttons only the outer stripes were seen, it seemed to trickle down) */
+    for (int i = 0; i < CONFETTI; i++) { /* birthday confetti, in front of Kuboli */
         lv_obj_t *c = u.confetti[i] = lv_obj_create(u.root);
         lv_obj_remove_style_all(c);
         lv_obj_set_user_data(c, (void *)(uintptr_t)i); /* its fall and sway */
@@ -2686,9 +2693,6 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
         lv_obj_set_style_radius(c, 2, 0);
         lv_obj_set_hidden(c, true);
     }
-    /* Kuboli below the need bar: a costume's hat goes behind the symbols (user, 2026-11-02:
-     * pulled down onto the head it looked worse) */
-    u.kuboli = ui_kuboli_create(u.root);
     build_hud(u.root);
     u.timer_hud = lv_obj_create(u.root); /* running timer: hourglass and minutes at the top */
     lv_obj_remove_style_all(u.timer_hud);

@@ -3,7 +3,7 @@
 Status: accepted (2026-10-22), implemented game by game; all three games done (2026-10-22)
 
 ## Context
-The user (IDEAS.md, 2026-10-21): "Extend playing, not just tapping the ball." Until then a tap on the ball button triggered "play" at once (fun +40 %). Constraints from earlier decisions:
+The user (idea list, 2026-10-21): "Extend playing, not just tapping the ball." Until then a tap on the ball button triggered "play" at once (fun +40 %). Constraints from earlier decisions:
 - Play breaks after several rounds, so that children do not sit in front of Kuboli too long ([ADR 0015](0015-game-core-model.md)).
 - Usable without reading ([ADR 0004](0004-audience-children.md)).
 - Tests come first, test cases before the code ([ADR 0019](0019-test-strategy.md)).

@@ -94,7 +94,7 @@ B meets the user's wishes most directly:
 - **Quiet start:** if Kuboli restarts during the night rest or with the "quiet start" flag, the screen stays dark. There is no greeting and no sound, and Kuboli sleeps on. That also applies to flashing over USB at night.
 - **Save game:** every new firmware has to load every save game ever shipped.
 
-## The user's addition (IDEAS.md, 2026-10-29)
+## The user's addition (idea list, 2026-10-29)
 - "Via SD card and restart, showing the current firmware and choosing the new firmware."
 - That means: the parents see the running version in the parents' menu and choose a file from the card; Kuboli then installs it.
 - Open for the implementation: how it fits with installing during the night rest. A possible solution: the parents choose by day, it is installed at night. To be settled with the user before B is implemented.

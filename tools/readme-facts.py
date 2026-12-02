@@ -58,7 +58,7 @@ TEXT = {
         "head": "| Feature | In the device | Proof on every build | Where |\n|---|---|---|---|",
         "radio": {"off": row("Wi-Fi, Bluetooth, internet", "❌ not present", "binary: no radio or network symbols, no radio part (PHY, RF calibration) linked: the chip cannot transmit", GATE["en"])},
         "addresses": {"none": row("Connections to the outside", "❌ none", "binary: no URLs, host names or IP addresses in the firmware", GATE["en"] + ", [exceptions with reasons](tools/network-gate-allowlist.txt)")},
-        "microphone": {"locked": row("Microphone", "❌ locked", "binary: switched off, reading blocked at link time, no microphone driver", GATE["en"] + ", [lock](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-microphone-lock.md) (German)")},
+        "microphone": {"locked": row("Microphone", "❌ locked", "binary: switched off, reading blocked at link time, no microphone driver", GATE["en"] + ", [lock](firmware/components/board/board_audio.c), [ADR 0024](docs/adr/0024-microphone-lock.md) ")},
         "dev-commands": {
             "off": row("USB commands for measurements and tests, admin page", "❌ not present", "binary: switched off, neither measurement code nor the admin page linked", GATE["en"] + ", [setting](firmware/main/Kconfig.projbuild)"),
             "on": row("USB commands for measurements and tests, admin page", "⚠️ present (developer build, not for a child)", "binary: switched on", GATE["en"] + ", [setting](firmware/main/Kconfig.projbuild)"),
@@ -75,11 +75,11 @@ TEXT = {
             "*": row("TF card", "⚠️ files: {v}", "binary: file names on the card in the firmware", GATE["en"]),
         },
         "static": [
-            row("Speaker", "✅ on, volume in the parents' menu; sounds at most −12 dBFS, volume at most 100 (tried out on the device)", "code: limits checked when compiling", AUDIO + ", [ADR 0014](docs/adr/0014-audio-codec-driver.md) (German)"),
-            row("Save game", "✅ in flash, with a checksum in two slots; survives a power cut", "test: format, checksum, power cut at every byte; fuzzing of the reader", "[test_save.c](tests/test_save.c), [fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-save-game-format.md) (German)"),
+            row("Speaker", "✅ on, volume in the parents' menu; sounds at most −12 dBFS, volume at most 100 (tried out on the device)", "code: limits checked when compiling", AUDIO + ", [ADR 0014](docs/adr/0014-audio-codec-driver.md) "),
+            row("Save game", "✅ in flash, with a checksum in two slots; survives a power cut", "test: format, checksum, power cut at every byte; fuzzing of the reader", "[test_save.c](tests/test_save.c), [fuzzer](tests/fuzz/fuzz_save.c), [ADR 0018](docs/adr/0018-save-game-format.md) "),
             row("USB cable", "✅ set the clock, read the state, reset the PIN, crash note", "code: commands line by line, strictly parsed; developer commands see above", "[usbcmd.h](firmware/main/usbcmd.h), [usbcmd.c](firmware/main/usbcmd.c)"),
         ],
-        "foot": "**binary:** checked on the built binary; the gate's output comes with every release (`network-gate.txt`). **test:** runs on every build in CI. **code:** in the source, checked when compiling. More checks: [security report](docs/security-report.md) (in German).",
+        "foot": "**binary:** checked on the built binary; the gate's output comes with every release (`network-gate.txt`). **test:** runs on every build in CI. **code:** in the source, checked when compiling. More checks: [security report](docs/security-report.md).",
     },
 }
 
