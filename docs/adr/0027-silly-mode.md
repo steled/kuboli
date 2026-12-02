@@ -1,6 +1,6 @@
 # ADR 0027: The silly mode, a distraction during a tantrum
 
-Status: accepted (2026-11-26)
+Status: rejected (2026-12-02, user: the idea is dropped completely). Accepted 2026-11-26, built and tried on device 2 in the developer build only, never released; the code, the recordings and their tools were removed again. The decisions below are kept as a record.
 
 ## Context
 - The user's idea (2026-11-26): children around the "wobbly-tooth age" can have sudden outbursts, and a distraction can help them out. The child may shake Kuboli, and something funny comes at random: a face and a sound.

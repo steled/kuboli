@@ -125,13 +125,6 @@ bool ui_kuboli_growing(void);
 /* simulator checks: the glow behind the body (38 normally) */
 uint8_t ui_kuboli_debug_halo_opa(void);
 void ui_kuboli_grow(void (*step)(void));
-/* A look's body (the silly mode draws its own Kuboli, ADR 0027): colours top and bottom, size
- * in px and corner radius in permille of the size. */
-typedef struct {
-    uint32_t top, bottom;
-    int32_t size, radius_permille;
-} ui_kuboli_look_t;
-ui_kuboli_look_t ui_kuboli_look(pet_theme_t t, pet_stage_t stage);
 /* Blinking on/off (off for reproducible simulator screenshots). */
 void ui_kuboli_set_blink(bool on);
 

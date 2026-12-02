@@ -95,18 +95,6 @@ else
     rc=1
 fi
 
-# The silly mode (ADR 0027) is on trial on device 2 (user, 2026-11-26): only in a developer
-# build until the user approves it for a release; off, its recordings are not linked in
-if grep -qx 'CONFIG_KUBOLI_SILLY_MODE=y' "$SDKCONFIG"; then
-    if ! grep -qx 'CONFIG_KUBOLI_DEV_COMMANDS=y' "$SDKCONFIG"; then
-        echo "SILLY MODE GATE FAIL: the silly mode is on trial, not for a normal build yet"
-        rc=1
-    fi
-elif grep -qE ' [A-Za-z] sounds_silly$' <<<"$symbols"; then
-    echo "SILLY MODE GATE FAIL: the silly mode's recordings are linked although it is off"
-    rc=1
-fi
-
 # Facts for the README checklist (tools/readme-facts.py): what this build was checked to be
 if [ "$rc" -eq 0 ]; then
     echo "FACT radio=off"

@@ -20,6 +20,5 @@ void test_fwupdate(void);
 void test_texts(void);
 void test_props(void);
 void test_games(void);
-void test_silly(void);
 
 #endif

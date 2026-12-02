@@ -21,15 +21,6 @@ typedef enum {
     UI_SOUND_ALARM,  /* the parents' timer ran out (also during night rest) */
     UI_SOUND_STAR,   /* a reward star appears or lands in the top bar */
     UI_SOUND_WARN,   /* a clearer call: sad for long, the star at risk (2026-11-15) */
-    /* the silly mode's recordings (ADR 0027), in the order of sounds.h; also during night rest */
-    UI_SOUND_SILLY_TONGUE,
-    UI_SOUND_SILLY_PIRATE,
-    UI_SOUND_SILLY_CROSS,
-    UI_SOUND_SILLY_SNEEZE,
-    UI_SOUND_SILLY_CLOWN,
-    UI_SOUND_SILLY_FLIP,
-    UI_SOUND_SILLY_BURP,
-    UI_SOUND_SILLY_FART,
     UI_SOUND_COUNT
 } ui_sound_t;
 
@@ -173,18 +164,6 @@ uint32_t ui_deep_sleep_after_ms(void);
 bool ui_night_deep_sleep_ok(void);
 /* Board tests (USB command WARN 1..5): the star warning of that level at once. */
 void ui_test_star_warning(int level);
-/* The silly mode (ADR 0027, on trial): a distraction during a tantrum. The parents start and end
- * it with BOOT and KEY3 held about 2 s (the platform calls ui_input_silly_keys()); shaking or a
- * tap anywhere shows the next silly face with its sound, also in the night rest. It ends by
- * itself after UI_SILLY_IDLE_MS without shaking or tapping; in the night rest the screen goes
- * dark and Kuboli sleeps on. The pet is not touched. */
-#define UI_SILLY_IDLE_MS 120000
-#define UI_SILLY_GAP_MS 1500 /* a new face at most this often: the last one's sound has played */
-#define UI_SILLY_FACES 8     /* tongue, pirate, cross-eyed, sneeze, clown, headstand, burp, fart */
-void ui_input_silly_keys(void);
-bool ui_silly_on(void);
-int ui_silly_debug_face(void);      /* the face shown, -1 none yet */
-void ui_silly_debug_show(int face); /* simulator checks: this face now (every look) */
 /* Seconds until the night rest ends in local time (summer time included), 0 by day. */
 int64_t ui_night_left_s(void);
 

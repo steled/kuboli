@@ -274,15 +274,6 @@
 75-ostern-baby 1be6fdb86bc6e886
 75-ostern-gross 85b3390fc69f635e
 75-ostern-kind ca7a1e08cbf8268f
-80a-quatsch fc3a210031106281
-80b-quatsch-burp 5adf6aea4210885e
-80b-quatsch-clown 0f635b1ef9ee55e7
-80b-quatsch-cross 0b3e88f52426e6b8
-80b-quatsch-fart 69215aab6c45660e
-80b-quatsch-flip b413bb6f7f54a723
-80b-quatsch-pirate 4b4443c216e8464b
-80b-quatsch-sneeze 0a829b25738d1d0a
-80b-quatsch-tongue d47933e24e33788b
 i-akku-brush a7a9009a1127a4ca
 i-akku-feed 26fd535e1a1c928b
 i-akku-hold 62eb94b501c2537b

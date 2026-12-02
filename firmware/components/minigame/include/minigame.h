@@ -218,21 +218,4 @@ void mg_memory_cover(mg_memory_t *m);
 bool mg_memory_next(mg_memory_t *m);
 bool mg_memory_done(const mg_memory_t *m);
 
-/* ---- the silly mode's faces (ADR 0027): a shuffle bag -----------------------------------------
- */
-
-#define MG_SILLY_FACES 8
-
-typedef struct {
-    uint32_t rng;
-    uint8_t order[MG_SILLY_FACES]; /* this round's faces */
-    uint8_t next;                  /* the next of order; MG_SILLY_FACES: a new round */
-    uint8_t last;                  /* the face shown last (MG_SILLY_FACES: none yet) */
-} mg_silly_t;
-
-void mg_silly_init(mg_silly_t *b, uint32_t seed);
-/* The next face, 0 .. MG_SILLY_FACES - 1: every face once per round of MG_SILLY_FACES, and never
- * the same face twice in a row, also where one round ends and the next begins. */
-uint8_t mg_silly_next(mg_silly_t *b);
-
 #endif

@@ -25,7 +25,6 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/task.h"
-#include "gesture_keys.h"
 #include "gesture_shake.h"
 #include "inject.h"
 #include "nightsleep.h"
@@ -34,7 +33,6 @@
 #include "pet_core.h"
 #include "power.h"
 #include "powerlog.h"
-#include "sounds.h"
 #include "timeutil.h"
 #include "ui.h"
 #include "update.h"
@@ -330,11 +328,6 @@ static void plat_sound(void *ctx, ui_sound_t s)
     }
 }
 
-void app_sound(ui_sound_t s)
-{
-    plat_sound(NULL, s);
-}
-
 /* Plays queued UI sounds; tones block, so they run here and not in the LVGL task. */
 static void sound_task(void *arg)
 {
@@ -352,8 +345,6 @@ static void sound_task(void *arg)
         [UI_SOUND_STAR] = {{1568, 2093, 2637}, {60, 60, 160}},    /* sparkle G6 C7 E7 */
         [UI_SOUND_WARN] = {{659, 880, 0}, {180, 260, 0}},         /* "hm-hmm", rising E5 A5 */
     };
-    _Static_assert(UI_SOUND_SILLY_FART - UI_SOUND_SILLY_TONGUE + 1 == SOUND_SILLY_COUNT,
-                   "one UI sound per recording, in the order of sounds.h");
     ui_sound_t s;
     for (;;) {
         /* audio stays open a moment after the last sound: closing and opening the amplifier
@@ -370,14 +361,6 @@ static void sound_task(void *arg)
              * and then on the board, never in the simulator) */
             const int64_t t0 = esp_timer_get_time();
             esp_err_t err = ESP_OK;
-#if CONFIG_KUBOLI_SILLY_MODE /* on trial in the developer build (user, 2026-11-26) */
-            if (s >= UI_SOUND_SILLY_TONGUE && s <= UI_SOUND_SILLY_FART) { /* recordings, ADR 0027 */
-                const sound_clip_t *c = &sounds_silly[s - UI_SOUND_SILLY_TONGUE];
-                board_audio_set_volume(sounds_silly_volume(s_volume, BOARD_AUDIO_MAX_VOLUME));
-                err = board_audio_pcm(c->pcm, c->samples);
-                board_audio_set_volume(s_volume);
-            }
-#endif
             for (int i = 0; i < 3 && k_tunes[s].f[i] && err == ESP_OK; i++) {
                 err = board_audio_tone(k_tunes[s].f[i], k_tunes[s].ms[i]);
             }
@@ -452,10 +435,6 @@ static void input_task(void *arg)
     gesture_shake_t shake;
     gesture_shake_init(&shake, &cfg);
     bool was_pressed[BOARD_KEY_COUNT] = {0};
-#if CONFIG_KUBOLI_SILLY_MODE
-    gesture_keys_t keys; /* BOOT + KEY3: the silly mode (ADR 0027, on trial) */
-    gesture_keys_init(&keys);
-#endif
     uint32_t burst_max = 0;
     uint8_t tilt_div = 0;
     uint32_t still_since = (uint32_t)(esp_timer_get_time() / 1000);
@@ -515,39 +494,16 @@ static void input_task(void *arg)
                     persist_flush(); /* holding PWR switches off after 4 s: save first */
                 }
                 if (s_ui_ready && board_display_lock(100)) {
-#if CONFIG_KUBOLI_SILLY_MODE
-                    if (k != BOARD_KEY_3) { /* KEY3 acts when let go (gesture_keys) */
-                        ui_input_activity();
-                    }
-#else
                     if (k == BOARD_KEY_3) { /* the right key: the night light (user, 2026-10-24) */
                         ui_input_nightlight_key();
                     } else {
                         ui_input_activity();
                     }
-#endif
                     board_display_unlock();
                 }
             }
             was_pressed[k] = p;
         }
-#if CONFIG_KUBOLI_SILLY_MODE
-        /* KEY3 alone steps the night light when let go; with BOOT held 2 s it is the silly
-         * mode's combination, and then never the night light (ADR 0027) */
-        const uint32_t kev =
-            gesture_keys_update(&keys, (uint32_t)(esp_timer_get_time() / 1000),
-                                was_pressed[BOARD_KEY_BOOT], was_pressed[BOARD_KEY_3]);
-        if (kev && s_ui_ready && board_display_lock(100)) {
-            if (kev & GESTURE_KEYS_COMBO) {
-                power_event("silly keys");
-                ui_input_silly_keys();
-            }
-            if (kev & GESTURE_KEYS_KEY3) {
-                ui_input_nightlight_key();
-            }
-            board_display_unlock();
-        }
-#endif
         board_imu_sample_t a;
         if (board_imu_read(&a) == ESP_OK || inject_imu(&a)) {
             inject_imu(&a); /* the self-test's position wins (ADR 0019 step 9) */
@@ -583,13 +539,7 @@ static void input_task(void *arg)
             if (!shake.active) {
                 burst_max = 0;
             }
-#if CONFIG_KUBOLI_SILLY_MODE
-            /* in the silly mode shaking that goes on brings a new face again and again */
-            bool shaken = ui_silly_on() ? gesture_shake_update_repeat(&shake, now_ms, dev)
-                                        : gesture_shake_update(&shake, now_ms, dev);
-#else
             bool shaken = gesture_shake_update(&shake, now_ms, dev);
-#endif
             if (s_ui_ready && ++tilt_div >= 5 && board_display_lock(20)) { /* 10 Hz */
                 tilt_div = 0;
                 ui_input_tilt(a.x_mg, a.y_mg, a.z_mg);
@@ -701,8 +651,7 @@ void app_main(void)
     clock_init(have_save ? saved.saved_utc : 0);
     g_boardcheck_boot.imu = board_imu_init();
     ESP_LOGI(TAG, "imu init: %s", esp_err_to_name(g_boardcheck_boot.imu));
-    g_boardcheck_boot.audio =
-        board_audio_init(SOUNDS_RATE_HZ); /* the recordings play at this rate */
+    g_boardcheck_boot.audio = board_audio_init(16000);
     ESP_LOGI(TAG, "audio init: %s", esp_err_to_name(g_boardcheck_boot.audio));
 
     update_boot(); /* what the last firmware left: an update's result, a quiet start */

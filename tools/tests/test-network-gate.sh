@@ -95,18 +95,6 @@ elf admin 'void plat_toggle_power_save(void) {}'
 check "admin page compiled although off fails" fail "$(gate admin off)"
 check "developer build with the admin page passes" pass "$(gate admin devon)"
 
-# the silly mode (ADR 0027): on trial on device 2, so only in a developer build (user,
-# 2026-11-26); off, its recordings are not linked in
-config sillyrel '# CONFIG_KUBOLI_MICROPHONE is not set' '# CONFIG_KUBOLI_DEV_COMMANDS is not set
-CONFIG_KUBOLI_SILLY_MODE=y'
-config sillydev '# CONFIG_KUBOLI_MICROPHONE is not set' 'CONFIG_KUBOLI_DEV_COMMANDS=y
-CONFIG_KUBOLI_SILLY_MODE=y'
-elf sounds 'const int sounds_silly[8] = {1}; int use(void) { return sounds_silly[0]; }'
-check "silly mode switched on in a normal build fails" fail "$(gate clean sillyrel)"
-check "silly mode in a developer build passes" pass "$(gate sounds sillydev)"
-check "silly recordings linked although off fails" fail "$(gate sounds off)"
-check "silly recordings linked in a developer build without the mode fail" fail "$(gate sounds devon)"
-
 # the facts for the README checklist
 config ssp '# CONFIG_KUBOLI_MICROPHONE is not set' '# CONFIG_KUBOLI_DEV_COMMANDS is not set
 CONFIG_COMPILER_STACK_CHECK_MODE_STRONG=y'

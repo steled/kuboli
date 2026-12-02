@@ -198,29 +198,3 @@ esp_err_t board_audio_tone(uint16_t freq_hz, uint16_t duration_ms)
     }
     return ESP_OK;
 }
-
-esp_err_t board_audio_pcm(const int16_t *pcm, uint32_t samples)
-{
-    if (!s_dev || !pcm) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    if (audio_open() != ESP_OK) {
-        return ESP_FAIL;
-    }
-    int16_t buf[TONE_CHUNK];
-    for (uint32_t n = 0; n < samples;) {
-        size_t len = 0;
-        for (; len < TONE_CHUNK && n < samples; len++, n++) {
-            /* the generator already refuses louder files; this keeps the limit on the device
-             * whatever the data (child safety, ADR 0014) */
-            int16_t v = pcm[n];
-            buf[len] = v > TONE_AMPLITUDE    ? TONE_AMPLITUDE
-                       : v < -TONE_AMPLITUDE ? -TONE_AMPLITUDE
-                                             : v;
-        }
-        if (esp_codec_dev_write(s_dev, buf, (int)(len * sizeof(buf[0]))) != ESP_CODEC_DEV_OK) {
-            return ESP_FAIL;
-        }
-    }
-    return ESP_OK;
-}
