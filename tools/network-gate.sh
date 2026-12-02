@@ -31,7 +31,10 @@ rodata=$(mktemp)
 trap 'rm -f "$nodebug" "$rodata"' EXIT
 # a failing tool must not let the scan pass silently (found 2026-10-29: host objcopy on the
 # Xtensa ELF left an empty file, and the gate said OK)
-if ! "$OBJCOPY" --strip-debug "$ELF" "$nodebug" || ! all=$("$STRINGS" -a "$nodebug"); then
+# objcopy notes that it moved the empty ESP-IDF section .ext_ram.dummy in this copy (harmless,
+# the flashed image is not touched); that one line is left out, anything else is shown
+if ! "$OBJCOPY" --strip-debug "$ELF" "$nodebug" 2> >(grep -v "section .ext_ram.dummy lma" >&2) ||
+    ! all=$("$STRINGS" -a "$nodebug"); then
     echo "NETWORK GATE FAIL: could not read the strings of $ELF (OBJCOPY=$OBJCOPY STRINGS=$STRINGS)"
     exit 1
 fi

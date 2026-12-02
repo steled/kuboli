@@ -68,7 +68,7 @@ fi
 /work/tools/size-budget.sh "$B/kuboli.bin" | tee -a "$B/size-report.txt"
 python3 /work/tools/check-partitions.py /work/firmware "$B" | tee -a "$B/size-report.txt"
 
-pip install --quiet esp-idf-sbom==1.5.0
+pip install --quiet --disable-pip-version-check esp-idf-sbom==1.5.0
 esp-idf-sbom create "$B/project_description.json" --output-file "$B/kuboli.spdx"
 # Report-only for now: policy for known IDF CVEs is decided after the first real run.
-esp-idf-sbom check "$B/kuboli.spdx" | tee "$B/sbom-check.txt" || echo "WARNING: sbom check reported findings"
+esp-idf-sbom --no-hint check "$B/kuboli.spdx" | tee "$B/sbom-check.txt" || echo "WARNING: sbom check reported findings"
