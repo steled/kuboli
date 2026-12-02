@@ -45,7 +45,7 @@ Short sounds made by ourselves (e.g. synthetic or clean CC0 recordings), volume 
 
 **Done when:** a tagged release 1.0.0, all CI gates green, the security report up to date.
 
-**Publishing does not wait for 1.0** (user, 2026-11-21): the repository goes public with the 0.x version of the day; by SemVer a 0.x says honestly "usable, still in development". 1.0.0 promises what stays stable (save games load, updates from the TF card work, the behaviour does not change at its core), so it comes only when phase 8 is closed and device 1 has run a few weeks of everyday use without a serious bug (the star bug of 16-20 Nov was found only there).
+**Publishing does not wait for 1.0** (user, 2026-11-21): the repository goes public with the 0.x version of the day; by SemVer a 0.x says honestly "usable, still in development". 1.0.0 promises what stays stable (save games load, updates from the TF card work, the behaviour does not change at its core), Not tied to a period of everyday use either (user, 2026-12-02): the version keeps counting (0.19, 0.20 …) and 1.0.0 comes when the user decides; device 1's everyday use goes on as the test it has been (the star bug of 16-20 Nov was found only there).
 
 ### Phase 13 – Local voice commands
 After release 1.0, approved separately. Goal, privacy rules, open questions and acceptance criteria: [issue #25](https://github.com/steled/kuboli/issues/25).
