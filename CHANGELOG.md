@@ -3,6 +3,8 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.18.2] - 2026-12-02
 - Dependencies (Renovate #33, #35, #36): esp_lvgl_port 2.9.0 → 2.9.2 (the display port, so a board test on device 2 before the release), node 22.23.5 for the font tool (a security release), newer Ubuntu image digests for fuzzing and cppcheck, the Renovate action v47 (Renovate 45 inside; only the bot changes). Issue #26 (idle current) closed: phase 8 is done.
 - **Fixed: the birthday confetti still trickled along a diagonal** (device 2, the user's video of 2026-11-28; lying on a side it looked right). Each piece should start at the edge across from the floor, but a start of −12 was taken for "along the edge", so upright every piece started at y = x, on a diagonal from top left to bottom right (and lying on the left side at x = y). Besides, the pieces fell behind Kuboli and the buttons, so only the outer stripes were seen. Now they start at the edge, spread along it, and fall in front of Kuboli, behind the bar, the buttons and the bubble. Two simulator tests written failing first (the start at the edge in all four positions; pieces over Kuboli are seen), 62 screenshots with confetti renewed. On device 2 on its birthday the confetti now falls right (user, 2026-11-28). The earlier test (2026-11-14) checked only where pieces start across the screen and when, not the other coordinate or what is seen.
 - **The silly mode is dropped** (user, 2026-12-02): the distraction during a tantrum ([ADR 0027](docs/adr/0027-silly-mode.md)) was built and tried on device 2 in the developer build only, never released; it is removed completely again (faces, recordings and their tools, the sample player, the key combination, the build switch and its gate check, the tests).
