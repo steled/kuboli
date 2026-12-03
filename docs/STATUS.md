@@ -3,11 +3,12 @@
 As of 2026-12-03. Purpose: a new Claude Code session reads the local `CLAUDE.local.md` (loaded automatically, not in the repository), this file, [roadmap.md](roadmap.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) first. Details of every change are in the [CHANGELOG](../CHANGELOG.md), decisions in [docs/adr/](adr/), ideas and plans in [backlog.md](backlog.md).
 
 ## Devices
-- **Device 1 (Non-Dev)**, the child's: release **v0.18.2** since 2026-12-03 (the signed `kuboli-full.bin`, save game kept): the birthday confetti fix and the updated display port.
+- **Device 1 (Non-Dev)**, the child's: release **v0.19.0** since 2026-12-03 (the signed `kuboli-full.bin`, save game kept): every animal in every colour, two look changes a day.
 - **Device 2 (Dev)**: a developer build (v0.18.2's firmware code with the developer commands; the dropped silly mode is gone). New features, sounds, the board self-test and power experiments go here first.
 - Check which device is connected before every flash (its MAC address; kept outside the repository).
 
 ## Now
+- **v0.19.0 released 2026-12-03**, the first in the public repository: bit-identical to a fresh-clone build, `SHA256SUMS.sig` checked, the build attestation is there and names the tag and commit (its own signature not checked yet: needs a newer `gh`). On device 1 the same day, the save game untouched by flashing.
 - **Moved to this repository 2026-12-03** (public since the same day, with the user's consent): the rewritten history with 13 tags signed again, all 13 releases (files compared after the transfer), labels, the open issues (25, 27, 28, 31 are now #4 to #7) and the Renovate bot. The old repository is `kuboli-private`; "old issue" and "PR" numbers in the texts mean that one. The first Renovate run opened PR 1 and 2, its dashboard is #3. Settings as in the user's other public repositories: main protected (a review for pull requests, no force push, no deletion), secret scanning with push protection, private vulnerability reporting, workflows of outside contributors wait for approval. Left: archive the old one.
 - **v0.18.2 released 2026-12-02** (the birthday confetti fix, esp_lvgl_port 2.9.2 tried on device 2, the Renovate updates): bit-identical to a fresh-clone build, `SHA256SUMS.sig` checked. On device 1 since 2026-12-03 (the signed `kuboli-full.bin`, save game unchanged byte for byte); device 2 runs a developer build of the same firmware code.
 - **Pushed 2026-11-14:** everything so far and the tags v0.15.0, v0.16.0, v0.16.1, signed (ADR 0026); their releases are bit-identical to builds from fresh clones and carry `SHA256SUMS.sig`, checked against `docs/signing/allowed_signers`; GitHub shows the tags as verified.
