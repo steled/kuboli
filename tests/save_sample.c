@@ -32,7 +32,8 @@ void save_sample(save_data_t *d)
     p->day_sad = 0;
     p->day_cared = 1;
     p->theme_day = 20746;
-    p->grown = 2; /* child */
+    p->theme_changes = 2; /* since v0.19.0, orange as in every sample before */
+    p->grown = 2;         /* child */
     p->meal_window_utc = 1792432800;
     p->day_sad_min = 0; /* star diary (2026-10-29): two evenings */
     p->day_sad_needs = 0;

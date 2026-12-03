@@ -589,7 +589,9 @@ static void test_save_fixtures(void)
         CHECK(got.pet.hatch_utc == want.pet.hatch_utc && got.pet.stars == want.pet.stars);
         CHECK(got.pet.themes == want.pet.themes && got.pet.theme == want.pet.theme);
         CHECK(got.pet.color == PET_COLOR_ORANGE); /* since 2026-12-03 */
-        CHECK(got.pet.theme_changes == 1);        /* changed on theme_day, once by the old rule */
+        /* stored since v0.19.0; before: changed on theme_day, once by the old rule */
+        CHECK(got.pet.theme_changes ==
+              (old[6] + (old[7] << 8) >= 200 ? want.pet.theme_changes : 1));
         CHECK(got.pet.grown == want.pet.grown && got.pet.theme_day == want.pet.theme_day);
         CHECK(got.settings.night_start_min == want.settings.night_start_min &&
               got.settings.volume == want.settings.volume && !got.settings.pin_on);
