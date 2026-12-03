@@ -49,6 +49,7 @@ FUZZ_SECONDS ?= 60
 fuzz: | build
 	$(CLANG) -std=c11 -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all \
 	    $(filter -I%,$(CFLAGS)) fuzz/fuzz_save.c $(COMP)/storage/save.c $(COMP)/storage/storage.c \
+	    $(COMP)/pet_core/pet_core.c $(COMP)/pet_core/pet_balance.c $(COMP)/timeutil/timeutil.c \
 	    -o build/fuzz_save
 	mkdir -p build/fuzz-corpus
 	./build/fuzz_save -max_total_time=$(FUZZ_SECONDS) -max_len=1024 -print_final_stats=1 \
