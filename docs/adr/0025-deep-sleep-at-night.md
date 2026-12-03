@@ -3,7 +3,7 @@
 Status: accepted (2026-11-13)
 
 ## Context
-- Idle current, [issue #26](https://github.com/steled/kuboli/issues/26): resting, device 2 lost about 18–19 mV/h (about 2.5 %/h by the gauge) in its long-darkness sleep: panel in deep standby, touch asleep, the ESP32 in light sleep. A charge lasted under two days.
+- Idle current, old issue 26: resting, device 2 lost about 18–19 mV/h (about 2.5 %/h by the gauge) in its long-darkness sleep: panel in deep standby, touch asleep, the ESP32 in light sleep. A charge lasted under two days.
 - Switching off consumers one by one gave little ([power.md](../power.md)): `ALDO1 0` no clear gain, `RAILS 0` none (18.9 against 19.0 mV/h), the IMU's Wake on Motion instead of 10 Hz polling about 5 %.
 - **Experiment 2026-11-12/13** (`DEEPEXP`, developer builds): the ESP32 in its real deep sleep, everything else as before, lost about 2 mV/h and 0.26 %/h, **about ten times less**. The light sleep of the ESP32 is the consumer.
 - In deep sleep the chip keeps nothing but its RTC memory; every wake is a restart. Waking by a key took 3–4 s to the picture (user), against about 1.5–2 s from the long-darkness sleep now.

@@ -21,5 +21,5 @@ Three locks, each checked on the built result (`tools/network-gate.sh`, on every
 - On the board (2026-10-29): starts without errors, playback unaffected (the lock only concerns reading).
 
 ## Consequences
-- Phase 13 has to release the lock deliberately: Kconfig on, remove the wrap, set up the ES7210. Each of these changes shows in the gate and needs the phase 11 review ([issue #25](https://github.com/steled/kuboli/issues/25)).
+- Phase 13 has to release the lock deliberately: Kconfig on, remove the wrap, set up the ES7210. Each of these changes shows in the gate and needs the phase 11 review ([issue #4](https://github.com/steled/kuboli/issues/4)).
 - Found on the way: the gate silently skipped the URL search when `objcopy` could not read the ELF, and still reported OK. Now it stops; two tests secure that.
