@@ -1,0 +1,43 @@
+name: 🐞 Something does not work
+description: Kuboli does something wrong. Please answer in English or German.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us! A problem can only be fixed if we can see it happen here too, so please describe it step by step.
+        Please do not write anything private (names of children, addresses). Security problems: [report them privately](https://github.com/steled/kuboli/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in the parents' menu, e.g. v0.18.2
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: What did you do, one step after the other? Where did Kuboli start (awake, asleep, time of day)?
+      placeholder: |
+        1. Kuboli is awake, it is 10:00
+        2. I tap the apple
+        3. ...
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What should have happened?
+    validations: { required: true }
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: What happened instead? A photo or a short video helps.
+    validations: { required: true }
+  - type: dropdown
+    id: often
+    attributes:
+      label: How often
+      options: [Every time, Now and then, Once]
+    validations: { required: true }

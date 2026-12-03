@@ -101,7 +101,7 @@ sim-build/kuboli_sim --scenes out    # reference images as PNG
 - **Checked for radio on the device:** with v0.17.0 a 30-minute Wi-Fi capture and a Bluetooth scan found nothing from Kuboli. Every later release's notes say whether that test still holds for it (same bootloader, ESP-IDF and gate rules), see [tools/network-audit](tools/network-audit/README.md).
 
 ## Status
-Built in phases ([docs/roadmap.md](docs/roadmap.md), [how to contribute](CONTRIBUTING.md)); decisions as ADRs in [docs/adr/](docs/adr/), current state in [docs/STATUS.md](docs/STATUS.md), changes in the [CHANGELOG](CHANGELOG.md). Versions are still 0.x: usable every day, still in development; 1.0 comes once the device has run some weeks in a family without a serious bug.
+Built in phases ([docs/roadmap.md](docs/roadmap.md), [how to contribute](CONTRIBUTING.md)); decisions as ADRs in [docs/adr/](docs/adr/), current state in [docs/STATUS.md](docs/STATUS.md), changes in the [CHANGELOG](CHANGELOG.md). Versions are still 0.x: usable every day, still in development; the version keeps counting until the maintainer calls it 1.0.
 
 - ✅ Phases 0–7: decisions, repo, toolchain and CI, hardware, game core, user interface, save game
 - ✅ Phase 8: power. Deep sleep at night; about two days on a charge in everyday use

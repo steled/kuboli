@@ -3,6 +3,7 @@
 All changes, versioned by [SemVer](https://semver.org/).
 
 ## [Unreleased]
+- **Bug reports tried out by an AI on the maintainer's computer** ([ADR 0028](docs/adr/0028-issue-check.md), the user's idea): a form for reports, `tools/issue-check` with an AI without tools, its test in a container without network, only fixed replies, each posted after a "yes", reports without an answer closed after 14 days. Tests first, with counter-checks, and the container tried.
 
 ## [0.18.2] - 2026-12-02
 - Dependencies (Renovate PR 33, 35, 36): esp_lvgl_port 2.9.0 → 2.9.2 (the display port, so a board test on device 2 before the release), node 22.23.5 for the font tool (a security release), newer Ubuntu image digests for fuzzing and cppcheck, the Renovate action v47 (Renovate 45 inside; only the bot changes). Old issue 26 (idle current) closed: phase 8 is done.

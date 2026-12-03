@@ -105,6 +105,8 @@ jobs:
       - run: tools/tests/test-check-texts.sh
       # the work-time estimate in the README (tools/worktime.py)
       - run: tools/tests/test-worktime.sh
+      # bug reports tried out on the maintainer's computer (ADR 0028)
+      - run: tools/tests/test-issue-check.sh
       - run: tools/readme-facts.py --check tools/firmware-facts.txt README.md README.de.md
 
   fuzz:
