@@ -87,7 +87,8 @@ static void update(void)
         }
     }
     const int price = pet_look_price(s, m.animal, m.color);
-    const bool can = !worn() && left > 0 && (int)s->stars >= price;
+    /* with no change left a look can still be bought for tomorrow (user, 2026-12-03) */
+    const bool can = !worn() && (left > 0 || price > 0) && (int)s->stars >= price;
     lv_obj_set_hidden(m.ok_tick, price > 0);
     lv_obj_set_hidden(m.ok_row, price == 0);
     lv_label_set_text_fmt(m.ok_price, "%d", price);
@@ -171,6 +172,15 @@ static void ok_cb(lv_event_t *e)
     pet_state_t *s = m.k.pet;
     const int price = pet_look_price(s, m.animal, m.color);
     const pet_result_t r = pet_wear_look(s, m.k.cfg, m.animal, m.color, m.k.now_utc);
+    if (r == PET_RESULT_TOMORROW && price > 0) { /* bought, worn tomorrow at the earliest */
+        update();
+        if (m.k.changed) {
+            m.k.changed();
+        }
+        sound(UI_SOUND_HAPPY);
+        hint(txt(TXT_THEME_NEW_TOMORROW), STAR_COLOR);
+        return;
+    }
     if (r != PET_RESULT_OK) {
         sound(UI_SOUND_NO);
         shake(m.ok);
@@ -378,6 +388,11 @@ void ui_kids_debug_pick(pet_theme_t *animal, pet_color_t *color)
 {
     *animal = m.animal;
     *color = m.color;
+}
+
+bool ui_kids_debug_can(void)
+{
+    return m.panel && lv_color_eq(lv_obj_get_style_bg_color(m.ok, 0), lv_color_hex(OK_COLOR));
 }
 
 int ui_kids_debug_dots(void)

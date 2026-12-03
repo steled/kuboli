@@ -49,6 +49,8 @@ TXT(TXT_THEME_MISSING, "Noch %d Sterne sammeln",
     "Collect %d more stars")
 TXT(TXT_THEME_MISSING_ONE, "Noch 1 Stern sammeln",
     "Collect 1 more star")
+TXT(TXT_THEME_NEW_TOMORROW, "Neu! Anziehen geht morgen.",
+    "New! You can wear it tomorrow.")
 TXT(TXT_THEME_TOMORROW, "Erst morgen wieder!",
     "Not again until tomorrow!")
 TXT(TXT_THEME_CHOSEN, "Schick!",

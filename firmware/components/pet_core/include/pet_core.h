@@ -218,8 +218,9 @@ bool pet_color_unlocked(const pet_state_t *s, pet_color_t c);
 int pet_look_price(const pet_state_t *s, pet_theme_t animal, pet_color_t c);
 /* changes left today, 0 .. PET_LOOK_CHANGES */
 int pet_look_changes_left(const pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
-/* Buys what is missing and puts the look on, or changes nothing: PET_RESULT_OK (also if worn
- * already), PET_RESULT_NO_STARS, PET_RESULT_TOMORROW, PET_RESULT_INVALID. */
+/* Buys what is missing and puts the look on: PET_RESULT_OK (also if worn already). With no change
+ * left today it only buys: PET_RESULT_TOMORROW. PET_RESULT_NO_STARS and PET_RESULT_INVALID change
+ * nothing. */
 pet_result_t pet_wear_look(pet_state_t *s, const pet_config_t *cfg, pet_theme_t animal,
                            pet_color_t c, int64_t now_utc);
 /* Looks from before 2026-12-03 (a colour was a theme) become animal and colour; what is not

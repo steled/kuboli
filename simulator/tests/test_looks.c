@@ -214,12 +214,31 @@ SIM_TEST(two_look_changes_a_day)
     run_for(6000);
     open_menu();
     EXPECT(ui_kids_debug_dots() == 0, "%d dots, want 0", ui_kids_debug_dots());
-    tap_color(PET_COLOR_BLUE);
+    tap_animal(PET_THEME_HAMSTER); /* owned: not today */
     tap_ok();
     EXPECT(find_text("Erst morgen wieder!") != NULL, "not said that it is tomorrow");
     shot("41h-morgen-wieder");
     expect_look("third", PET_THEME_PUPPY, PET_COLOR_GREEN, 7, 0);
-    EXPECT(!pet_color_unlocked(ui_pet_state(), PET_COLOR_BLUE), "bought although not today");
+    tap_color(PET_COLOR_BLUE); /* buying goes, wearing tomorrow (user, 2026-12-03) */
+    EXPECT(ui_kids_debug_can(), "the price is grey although it can be bought");
+    tap_ok();
+    EXPECT(find_text("Neu! Anziehen geht morgen.") != NULL, "not said that it is for tomorrow");
+    shot("41m-gekauft-fuer-morgen");
+    expect_look("bought only", PET_THEME_PUPPY, PET_COLOR_GREEN, 5, 0);
+    EXPECT(pet_color_unlocked(ui_pet_state(), PET_COLOR_BLUE), "not bought");
+    EXPECT(sim_stored_state(NULL) && sim_stored_state(NULL)->stars == 5,
+           "the purchase is not saved");
+    run_for(2000);
+    EXPECT(ui_debug_kids_is_open(), "the menu closed though nothing is put on");
+    EXPECT(!ui_kids_debug_can(), "the tick is green though it cannot be worn today");
+    tap_ok(); /* again: nothing more is paid */
+    expect_look("again", PET_THEME_PUPPY, PET_COLOR_GREEN, 5, 0);
+    tap_animal(PET_THEME_KITTEN); /* 6 stars, 5 there */
+    EXPECT(!ui_kids_debug_can(), "green without enough stars");
+    tap_ok();
+    EXPECT(find_text("Noch 1 Stern sammeln") != NULL, "the missing star is not said");
+    expect_look("too dear", PET_THEME_PUPPY, PET_COLOR_GREEN, 5, 0);
+    tap_animal(PET_THEME_PUPPY);
     tap_color(PET_COLOR_GREEN); /* worn already: the tick closes */
     tap_ok();
     run_for(300);

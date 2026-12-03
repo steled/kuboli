@@ -546,15 +546,15 @@ pet_result_t pet_wear_look(pet_state_t *s, const pet_config_t *cfg, pet_theme_t 
     if (animal == s->theme && c == s->color) {
         return PET_RESULT_OK;
     }
-    const int left = pet_look_changes_left(s, cfg, now_utc);
-    if (left == 0) {
-        return PET_RESULT_TOMORROW; /* PET_LOOK_CHANGES a day (user) */
-    }
     if (s->stars < price) {
         return PET_RESULT_NO_STARS;
     }
     s->stars = (uint16_t)(s->stars - price);
     s->themes |= (uint16_t)(1u << animal | 1u << pet_color_theme(c));
+    const int left = pet_look_changes_left(s, cfg, now_utc);
+    if (left == 0) {
+        return PET_RESULT_TOMORROW; /* bought, not worn: PET_LOOK_CHANGES a day (user) */
+    }
     s->theme = (uint8_t)animal;
     s->color = (uint8_t)c;
     s->theme_day = local_day(cfg, now_utc);

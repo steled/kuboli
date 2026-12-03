@@ -22,5 +22,6 @@ void ui_kids_close(void);
 lv_obj_t *ui_kids_debug_ok(void);
 void ui_kids_debug_pick(pet_theme_t *animal, pet_color_t *color);
 int ui_kids_debug_dots(void);
+bool ui_kids_debug_can(void); /* the tick is green */
 
 #endif

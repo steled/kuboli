@@ -876,9 +876,17 @@ static void test_stars_themes(void)
     CHECK(pet_color_unlocked(&x, PET_COLOR_BLUE) && !pet_color_unlocked(&x, PET_COLOR_GREEN) &&
           pet_color_unlocked(&x, PET_COLOR_ORANGE) && !pet_color_unlocked(&x, PET_COLOR_COUNT) &&
           pet_look_price(&x, PET_THEME_HAMSTER, PET_COLOR_BLUE) == 0); /* for every animal */
-    x.stars = 9; /* a third time: not today, and nothing is bought */
+    /* a third time: not worn today, but bought (user, 2026-12-03: children would not understand
+     * why they may not buy) */
+    x.stars = 1;
+    CHECK(pet_wear_look(&x, &c, PET_THEME_HAMSTER, PET_COLOR_GREEN, d3) == PET_RESULT_NO_STARS &&
+          x.stars == 1 && !pet_color_unlocked(&x, PET_COLOR_GREEN));
+    x.stars = 9;
     CHECK(pet_wear_look(&x, &c, PET_THEME_HAMSTER, PET_COLOR_GREEN, d3) == PET_RESULT_TOMORROW &&
-          x.stars == 9 && !pet_color_unlocked(&x, PET_COLOR_GREEN) && x.theme == PET_THEME_KITTEN);
+          x.stars == 7 && pet_color_unlocked(&x, PET_COLOR_GREEN) && x.theme == PET_THEME_KITTEN &&
+          x.color == PET_COLOR_BLUE && pet_look_changes_left(&x, &c, d3) == 0);
+    CHECK(pet_wear_look(&x, &c, PET_THEME_HAMSTER, PET_COLOR_GREEN, d3) == PET_RESULT_TOMORROW &&
+          x.stars == 7 && x.theme == PET_THEME_KITTEN); /* paid once */
     CHECK(pet_wear_look(&x, &c, PET_THEME_KITTEN, PET_COLOR_BLUE, d3) == PET_RESULT_OK);
     CHECK(pet_look_changes_left(&x, &c, d4) == 2); /* the next day */
     CHECK(pet_wear_look(&x, &c, PET_THEME_CLASSIC, PET_COLOR_BLUE, d4) == PET_RESULT_OK &&
