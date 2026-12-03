@@ -36,3 +36,6 @@ Phase 7 requires that Kuboli and the settings survive restarts, empty batteries 
 
 ## Amendment 2026-11-05: the language in the reserved byte
 Byte 121 (reserved until then, always 0) holds the UI language: 0 German, 1 English ([ADR 0005](0005-language-i18n.md)). The payload stays 198 bytes, no new format version. Unlike the other fields, an unknown value does not lead to `SAVE_INVALID` but counts as German: a later firmware with a third language should not cost the save game after going back to this one.
+
+## Amendment 2026-12-03: colour and changes
+Two bytes are appended (payload 200, the version stays 1): 198 the colour, 199 the look changes on `theme_day`. Byte 108 keeps what an older firmware understands, because it runs again if an update fails and refuses a game with an unknown theme: a coloured cube is still stored as its theme (blue, green, purple), a coloured animal as the animal (the older firmware shows it in orange). An unknown or not owned colour reads as orange and never costs the game. Shorter payloads: the colour from such a theme, one change if there is a `theme_day`.

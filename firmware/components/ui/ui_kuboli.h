@@ -42,7 +42,7 @@ void ui_kuboli_ring_burst(void);
 /* A new look was put on (user, 2026-11-06): Kuboli, still in the old one (`from`), turns like a
  * coin, faster and faster, wears the new one from the fastest moment with a burst of stars, slows
  * down and shows it off. Without a change only the greeting. */
-void ui_kuboli_transform(pet_theme_t from);
+void ui_kuboli_transform(pet_theme_t from, pet_color_t color);
 bool ui_kuboli_transforming(void);
 bool ui_kuboli_ringing(void);
 /* The variant of the next greeting (0 right wave, 1 left wave, 2 cheer, 3 jump with hearts,
@@ -111,11 +111,12 @@ void ui_kuboli_set_party(bool party);
 void ui_kuboli_unwrap(void (*done)(void));
 bool ui_kuboli_unwrapping(void);
 bool ui_kuboli_gift_wiggling(void);
-/* Theme (user, 2026-10-19): body colours and ears, nose, teeth or tongue. */
-void ui_kuboli_set_theme(pet_theme_t t);
+/* The look: the animal (ears, nose, teeth or tongue, user 2026-10-19) and the body's colours. */
+void ui_kuboli_set_look(pet_theme_t t, pet_color_t color);
 /* A still picture of Kuboli in a theme for the children's menu: body size s px, returned
  * object (not clickable) is 1.5 s square. */
-lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, int32_t s);
+lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_color_t color, pet_stage_t stage,
+                            int32_t s);
 /* Growing up (user, 2026-10-21): a three-tier birthday cake stands beside Kuboli, which glows
  * and wiggles; tapping the cake (or Kuboli) calls tapped(). ui_kuboli_grow() then blows out
  * the candle, swirls sparks and calls step() halfway, where the caller lets the pet grow; the
@@ -149,6 +150,7 @@ typedef struct {
     ui_costume_t costume;   /* the one shown */
     pet_stage_t stage;
     pet_theme_t theme;
+    pet_color_t color;
     uint8_t orient; /* face turned by quarter turns clockwise */
     bool reacting;
 } ui_kuboli_parts_t;

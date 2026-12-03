@@ -225,7 +225,8 @@ static void check_state(void)
             dump_log();
         }
     }
-    if (s->theme >= PET_THEME_COUNT ||
+    if (s->theme >= PET_ANIMALS || !pet_color_unlocked(s, (pet_color_t)s->color) ||
+        s->theme_changes > PET_LOOK_CHANGES ||
         (s->theme && !pet_theme_unlocked(s, (pet_theme_t)s->theme)) ||
         s->star_pending > PET_STAR_PENDING_MAX || s->grown > PET_STAGE_COUNT ||
         pet_stage(s) >= PET_STAGE_COUNT) {

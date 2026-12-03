@@ -34,6 +34,18 @@ typedef enum {
     PET_THEME_COUNT
 } pet_theme_t;
 
+/* Colours (user, 2026-12-03): every animal in every colour. A colour is bought as the theme of the
+ * same name (PET_THEME_BLUE ...) and fits every animal; orange is free. */
+typedef enum {
+    PET_COLOR_ORANGE = 0,
+    PET_COLOR_BLUE,
+    PET_COLOR_GREEN,
+    PET_COLOR_PURPLE,
+    PET_COLOR_COUNT
+} pet_color_t;
+#define PET_ANIMALS 4      /* PET_THEME_CLASSIC .. PET_THEME_PUPPY */
+#define PET_LOOK_CHANGES 2 /* a day (user, 2026-12-03); animal and colour together count once */
+
 #define PET_STAR_PENDING_MAX 7 /* earned stars waiting to be tapped, at most one week */
 
 typedef enum { PET_STAGE_BABY = 0, PET_STAGE_CHILD, PET_STAGE_ADULT, PET_STAGE_COUNT } pet_stage_t;
@@ -122,11 +134,13 @@ typedef struct {
     int64_t hatch_utc;            /* when it was unwrapped (birthday); 0 = unknown (old saves) */
     uint16_t stars;               /* reward stars to spend on themes */
     uint16_t themes;              /* unlocked themes, bit per pet_theme_t (classic always) */
-    uint8_t theme;                /* pet_theme_t worn now */
+    uint8_t theme;                /* animal worn now, < PET_ANIMALS (pet_look_normalize()) */
     uint8_t star_pending;         /* stars earned and waiting to be tapped by the child */
     uint8_t day_sad;              /* this day: was sad while awake */
     uint8_t day_cared;            /* this day: got care at least once */
-    int32_t theme_day;            /* local day number of the last theme change (0 = never) */
+    int32_t theme_day;            /* local day number of the last look change (0 = never) */
+    uint8_t color;                /* pet_color_t worn now */
+    uint8_t theme_changes;        /* look changes on theme_day */
     uint8_t grown;                /* stage reached + 1 (0: unknown, older save: set from age) */
     uint8_t teeth_eve;            /* the evening the teeth were last due (local day % 254 + 1) */
     int64_t meal_window_utc;      /* start of the current meal (0 = none) */
@@ -192,13 +206,25 @@ bool pet_teeth_due(const pet_state_t *s);
 /* Reward stars and themes (user, 2026-10-19). A well cared-for day earns a star at the start
  * of the night rest: Kuboli was never sad while awake, got care at least once and no need is
  * low. The star waits in star_pending until the child taps it (pet_claim_star()). Stars are
- * spent on themes; the theme may change once per local day. */
+ * spent on themes; the look may change PET_LOOK_CHANGES times per local day. */
 pet_result_t pet_claim_star(pet_state_t *s);
 int pet_theme_price(pet_theme_t t);
 bool pet_theme_unlocked(const pet_state_t *s, pet_theme_t t);
 pet_result_t pet_unlock_theme(pet_state_t *s, pet_theme_t t);
-pet_result_t pet_select_theme(pet_state_t *s, const pet_config_t *cfg, pet_theme_t t,
-                              int64_t now_utc);
+/* the theme a colour is bought as; PET_THEME_CLASSIC for orange */
+pet_theme_t pet_color_theme(pet_color_t c);
+bool pet_color_unlocked(const pet_state_t *s, pet_color_t c);
+/* stars still to pay for this look, 0 if both are owned, -1 if there is no such look */
+int pet_look_price(const pet_state_t *s, pet_theme_t animal, pet_color_t c);
+/* changes left today, 0 .. PET_LOOK_CHANGES */
+int pet_look_changes_left(const pet_state_t *s, const pet_config_t *cfg, int64_t now_utc);
+/* Buys what is missing and puts the look on, or changes nothing: PET_RESULT_OK (also if worn
+ * already), PET_RESULT_NO_STARS, PET_RESULT_TOMORROW, PET_RESULT_INVALID. */
+pet_result_t pet_wear_look(pet_state_t *s, const pet_config_t *cfg, pet_theme_t animal,
+                           pet_color_t c, int64_t now_utc);
+/* Looks from before 2026-12-03 (a colour was a theme) become animal and colour; what is not
+ * owned or not known falls back to the plain cube or orange. */
+void pet_look_normalize(pet_state_t *s);
 
 /* true while the new Kuboli still waits in its gift box */
 bool pet_unhatched(const pet_state_t *s);

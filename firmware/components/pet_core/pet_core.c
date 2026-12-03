@@ -510,22 +510,73 @@ static int32_t local_day(const pet_config_t *cfg, int64_t utc)
                             : -((-l + SECONDS_PER_DAY - 1) / SECONDS_PER_DAY));
 }
 
-pet_result_t pet_select_theme(pet_state_t *s, const pet_config_t *cfg, pet_theme_t t,
-                              int64_t now_utc)
+pet_theme_t pet_color_theme(pet_color_t c)
 {
-    if (!s || !cfg || !pet_theme_unlocked(s, t)) {
+    return c > PET_COLOR_ORANGE && c < PET_COLOR_COUNT ? (pet_theme_t)(PET_THEME_BLUE + c - 1)
+                                                       : PET_THEME_CLASSIC;
+}
+
+bool pet_color_unlocked(const pet_state_t *s, pet_color_t c)
+{
+    return c < PET_COLOR_COUNT && pet_theme_unlocked(s, pet_color_theme(c));
+}
+
+int pet_look_price(const pet_state_t *s, pet_theme_t animal, pet_color_t c)
+{
+    if (!s || animal >= PET_ANIMALS || c >= PET_COLOR_COUNT) {
+        return -1;
+    }
+    return (pet_theme_unlocked(s, animal) ? 0 : pet_theme_price(animal)) +
+           (pet_color_unlocked(s, c) ? 0 : pet_theme_price(pet_color_theme(c)));
+}
+
+int pet_look_changes_left(const pet_state_t *s, const pet_config_t *cfg, int64_t now_utc)
+{
+    const int used = s->theme_day == local_day(cfg, now_utc) ? s->theme_changes : 0;
+    return used < PET_LOOK_CHANGES ? PET_LOOK_CHANGES - used : 0;
+}
+
+pet_result_t pet_wear_look(pet_state_t *s, const pet_config_t *cfg, pet_theme_t animal,
+                           pet_color_t c, int64_t now_utc)
+{
+    const int price = pet_look_price(s, animal, c);
+    if (price < 0 || !cfg) {
         return PET_RESULT_INVALID;
     }
-    if (t == s->theme) {
+    if (animal == s->theme && c == s->color) {
         return PET_RESULT_OK;
     }
-    const int32_t today = local_day(cfg, now_utc);
-    if (s->theme_day == today) {
-        return PET_RESULT_TOMORROW; /* once per day (user) */
+    const int left = pet_look_changes_left(s, cfg, now_utc);
+    if (left == 0) {
+        return PET_RESULT_TOMORROW; /* PET_LOOK_CHANGES a day (user) */
     }
-    s->theme = (uint8_t)t;
-    s->theme_day = today;
+    if (s->stars < price) {
+        return PET_RESULT_NO_STARS;
+    }
+    s->stars = (uint16_t)(s->stars - price);
+    s->themes |= (uint16_t)(1u << animal | 1u << pet_color_theme(c));
+    s->theme = (uint8_t)animal;
+    s->color = (uint8_t)c;
+    s->theme_day = local_day(cfg, now_utc);
+    s->theme_changes = (uint8_t)(PET_LOOK_CHANGES - left + 1);
     return PET_RESULT_OK;
+}
+
+void pet_look_normalize(pet_state_t *s)
+{
+    if (s->theme >= PET_THEME_BLUE && s->theme < PET_THEME_COUNT) {
+        s->color = (uint8_t)(s->theme - PET_THEME_BLUE + PET_COLOR_BLUE);
+        s->theme = PET_THEME_CLASSIC;
+    }
+    if (!pet_theme_unlocked(s, (pet_theme_t)s->theme)) {
+        s->theme = PET_THEME_CLASSIC;
+    }
+    if (!pet_color_unlocked(s, (pet_color_t)s->color)) {
+        s->color = PET_COLOR_ORANGE;
+    }
+    if (s->theme_changes > PET_LOOK_CHANGES) {
+        s->theme_changes = PET_LOOK_CHANGES;
+    }
 }
 
 bool pet_unhatched(const pet_state_t *s)

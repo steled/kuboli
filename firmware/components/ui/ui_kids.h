@@ -4,9 +4,8 @@
 #include "pet_core.h"
 #include "ui.h"
 
-/* The children's menu (user, 2026-10-19): the stars collected and a picture of every theme.
- * Locked themes show as a dark picture with their price; a tap shows a preview with a buy button
- * (user, 2026-11-06), buying unlocks it and puts it on; changing the look is allowed once a day. */
+/* The children's menu (user, 2026-10-19 and 2026-12-03): the stars collected, the look changes left
+ * today, a row of animals and a row of colours; a tap tries on, the tick puts on or buys. */
 typedef struct {
     pet_state_t *pet; /* changed in place (unlock, select) */
     const pet_config_t *cfg;
@@ -19,8 +18,9 @@ typedef struct {
 void ui_kids_open(const ui_kids_t *k);
 bool ui_kids_is_open(void);
 void ui_kids_close(void);
-/* simulator tests: the look shown in the preview (-1: none), its buy button */
-int ui_kids_debug_trying(void);
-lv_obj_t *ui_kids_debug_buy(void);
+/* simulator checks: the tick (NULL: closed), the pick, the green dots (changes left) */
+lv_obj_t *ui_kids_debug_ok(void);
+void ui_kids_debug_pick(pet_theme_t *animal, pet_color_t *color);
+int ui_kids_debug_dots(void);
 
 #endif

@@ -26,6 +26,9 @@
  *   (2026-11-02, was reserved: older saves read 0) | 128 star diary, PET_DIARY_DAYS x 10:
  *   day i32, sad_min u16, flags, sad_needs, low_needs, reserved u8 (payload 198, 2026-10-29;
  *   shorter payloads: an empty diary)
+ *   198 color u8, theme_changes u8 (payload 200, 2026-12-03). 108 theme keeps what a firmware
+ *   before understands: a coloured cube is still stored as its theme (blue ...), a coloured
+ *   animal as the animal. Shorter payloads: the colour from such a theme, one change.
  * A newer firmware may append fields; longer payloads are accepted and the tail is ignored. */
 
 static void put16(uint8_t *p, uint16_t v)
@@ -63,8 +66,8 @@ static uint64_t get64(const uint8_t *p)
 
 #define DIARY_OFF 128 /* star diary in the payload */
 #define DIARY_LEN 10  /* bytes per day */
-_Static_assert(DIARY_OFF + DIARY_LEN * PET_DIARY_DAYS == SAVE_PAYLOAD_LEN,
-               "diary ends the payload");
+_Static_assert(DIARY_OFF + DIARY_LEN * PET_DIARY_DAYS == 198 && SAVE_PAYLOAD_LEN == 200,
+               "the diary, then colour and changes");
 
 static uint32_t record_crc(const uint8_t *rec, size_t payload_len)
 {
@@ -107,7 +110,8 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
     put64(p + 96, (uint64_t)d->pet.hatch_utc);
     put16(p + 104, d->pet.stars);
     put16(p + 106, d->pet.themes);
-    p[108] = d->pet.theme;
+    p[108] = d->pet.theme == PET_THEME_CLASSIC ? pet_color_theme((pet_color_t)d->pet.color)
+                                               : d->pet.theme;
     p[109] = d->pet.star_pending;
     p[110] = d->pet.day_sad;
     p[111] = d->pet.day_cared;
@@ -129,6 +133,8 @@ size_t save_encode(const save_data_t *d, uint32_t seq, uint8_t *buf, size_t cap)
         q[7] = e->sad_needs;
         q[8] = e->low_needs;
     }
+    p[198] = d->pet.color;
+    p[199] = d->pet.theme_changes;
 
     put32(buf, SAVE_MAGIC);
     put16(buf + 4, SAVE_VERSION);
@@ -252,6 +258,12 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
             e->low_needs = q[8];
         }
     }
+    if (plen >= 200) {
+        d.pet.color = p[198];
+        d.pet.theme_changes = p[199];
+    } else { /* once a day before */
+        d.pet.theme_changes = d.pet.theme_day ? 1 : 0;
+    }
     if (p[68] > 1) {
         return SAVE_INVALID;
     }
@@ -264,6 +276,7 @@ save_status_t save_decode(const uint8_t *buf, size_t len, save_data_t *out, uint
     if (!valid(&d)) {
         return SAVE_INVALID;
     }
+    pet_look_normalize(&d.pet); /* after valid(): a theme that is not owned is refused */
     *out = d;
     if (seq) {
         *seq = get32(buf + 8);

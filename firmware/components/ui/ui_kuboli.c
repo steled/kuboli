@@ -127,25 +127,26 @@ static const struct {
 #define UI_COLOR_RING UI_COLOR_ENERGY /* the alarm clock's sound waves and notes */
 
 /* Themes (user, 2026-10-19, sketches approved): the cube stays; a theme adds ears, a nose,
- * teeth or a tongue, or only changes the colours of the body. */
+ * teeth or a tongue. Every one in every colour (user, 2026-12-03); the puppy's ears stay brown. */
 typedef enum { EARS_NONE, EARS_ROUND, EARS_POINTY, EARS_FLOPPY } ears_t;
 static const struct {
-    uint32_t top, bottom;
     uint8_t ears;  /* ears_t */
     uint32_t nose; /* 0: none */
     bool pouches, teeth, whiskers, tongue;
-} k_theme[PET_THEME_COUNT] = {
-    [PET_THEME_CLASSIC] = {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM, EARS_NONE, 0, false, false,
-                           false, false},
-    [PET_THEME_HAMSTER] = {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM, EARS_ROUND, 0, true, true,
-                           false, false},
-    [PET_THEME_KITTEN] = {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM, EARS_POINTY, UI_COLOR_CHEEK,
-                          false, false, true, false},
-    [PET_THEME_PUPPY] = {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM, EARS_FLOPPY, UI_COLOR_FACE, false,
-                         false, false, true},
-    [PET_THEME_BLUE] = {0x9AD8FF, 0x4A9CFF, EARS_NONE, 0, false, false, false, false},
-    [PET_THEME_GREEN] = {0xB6F08A, 0x4FC46B, EARS_NONE, 0, false, false, false, false},
-    [PET_THEME_PURPLE] = {0xE2B6FF, 0xA46BFF, EARS_NONE, 0, false, false, false, false},
+} k_theme[PET_ANIMALS] = {
+    [PET_THEME_CLASSIC] = {EARS_NONE, 0, false, false, false, false},
+    [PET_THEME_HAMSTER] = {EARS_ROUND, 0, true, true, false, false},
+    [PET_THEME_KITTEN] = {EARS_POINTY, UI_COLOR_CHEEK, false, false, true, false},
+    [PET_THEME_PUPPY] = {EARS_FLOPPY, UI_COLOR_FACE, false, false, false, true},
+};
+
+static const struct {
+    uint32_t top, bottom;
+} k_color[PET_COLOR_COUNT] = {
+    [PET_COLOR_ORANGE] = {UI_COLOR_BODY_TOP, UI_COLOR_BODY_BOTTOM},
+    [PET_COLOR_BLUE] = {0x9AD8FF, 0x4A9CFF},
+    [PET_COLOR_GREEN] = {0xB6F08A, 0x4FC46B},
+    [PET_COLOR_PURPLE] = {0xE2B6FF, 0xA46BFF},
 };
 
 /* Left ear in permille of the body (upright, top-left corner and size); the right one is
@@ -200,6 +201,7 @@ static struct {
     /* turning into a new look: the target, the burst of stars */
     bool transforming;
     pet_theme_t spin_to;
+    pet_color_t spin_color;
     lv_obj_t *spin_star[SPIN_STARS];
     int16_t ham_dx, ham_dy; /* the hammer's swing, on top of the body's own movement */
     int16_t ham_amp;        /* px: from the middle to touching a bell */
@@ -212,6 +214,7 @@ static struct {
     lv_obj_t *box, *box_base, *box_band, *box_lid, *lid_band, *bow[2];
     lv_timer_t *box_wiggle;
     pet_theme_t theme;
+    pet_color_t color;
     lv_obj_t *ear_back[2], *ear_in[2], *ear_front[2]; /* theme ears, outside the body */
     lv_obj_t *nose, *whisker[4], *incisors, *teeth_gap, *tongue;
     /* the teeth while brushing (user, 2026-11-03): a frame (the baby's open mouth inside it),
@@ -787,11 +790,12 @@ static void pointy_ear_draw_cb(lv_event_t *e)
         {{right ? 650 : 350, 0}, {0, 1000}, {1000, 1000}},
         {{right ? 610 : 390, 300}, {250, 1000}, {750, 1000}},
     };
-    const uint32_t color[2] = {k_theme[PET_THEME_KITTEN].bottom, UI_COLOR_EAR_IN};
+    /* the object's own colour (not drawn itself): the body's lower one */
+    const lv_color_t color[2] = {lv_obj_get_style_bg_color(o, 0), lv_color_hex(UI_COLOR_EAR_IN)};
     for (int t = 0; t < 2; t++) {
         lv_draw_triangle_dsc_t d;
         lv_draw_triangle_dsc_init(&d);
-        d.color = lv_color_hex(color[t]);
+        d.color = color[t];
         d.opa = LV_OPA_COVER;
         for (int i = 0; i < 3; i++) {
             int32_t x = tri[t][i][0], y = tri[t][i][1];
@@ -817,8 +821,8 @@ static void layout_theme(void)
 {
     const int32_t s = k.size;
     const ears_t ears = (ears_t)k_theme[k.theme].ears;
-    const lv_color_t top = lv_color_hex(k_theme[k.theme].top);
-    const lv_color_t bottom = lv_color_hex(k_theme[k.theme].bottom);
+    const lv_color_t top = lv_color_hex(k_color[k.color].top);
+    const lv_color_t bottom = lv_color_hex(k_color[k.color].bottom);
     lv_obj_set_style_bg_color(k.body, top, 0);
     lv_obj_set_style_bg_grad_color(k.body, bottom, 0);
     lv_obj_set_style_bg_color(k.halo, bottom, 0);
@@ -2393,7 +2397,7 @@ static lv_obj_t *shown(lv_obj_t *o)
 /* the look's darker tone: bells, hammer and feet */
 static lv_color_t ring_color(void)
 {
-    return lv_color_darken(lv_color_hex(k_theme[k.theme].bottom), 40);
+    return lv_color_darken(lv_color_hex(k_color[k.color].bottom), 40);
 }
 
 /* The alarm clock's parts are made when it starts ringing and deleted after: always there,
@@ -2656,6 +2660,7 @@ static void spin_parts_delete(void)
 static void spin_swap(void)
 {
     k.theme = k.spin_to;
+    k.color = k.spin_color;
     apply_size();
     apply_face();
     for (int i = 0; i < SPIN_STARS; i++) {
@@ -2684,7 +2689,7 @@ static int32_t spin_angle(int32_t ms)
 static void spin_cb(void *obj, int32_t ms)
 {
     (void)obj;
-    if (ms >= SPIN_SWAP_MS && k.theme != k.spin_to) {
+    if (ms >= SPIN_SWAP_MS && (k.theme != k.spin_to || k.color != k.spin_color)) {
         spin_swap();
     }
     const int32_t c = LV_ABS(lv_trigo_cos((int16_t)(spin_angle(ms) % 360)));
@@ -2701,6 +2706,7 @@ static void spin_stop(void)
     k.transforming = false;
     k.reacting = false;
     k.theme = k.spin_to;
+    k.color = k.spin_color;
     for (int i = 0; i < WITCH_LAYERS; i++) {
         lv_obj_set_style_translate_x(k.witch[i], 0, 0);
     }
@@ -2717,16 +2723,18 @@ static void spin_done(lv_anim_t *a)
     ui_kuboli_react(UI_REACT_GREET); /* shows off its new look */
 }
 
-void ui_kuboli_transform(pet_theme_t from)
+void ui_kuboli_transform(pet_theme_t from, pet_color_t color)
 {
-    if (!k.initialized || k.gift || k.ringing || k.transforming || from >= PET_THEME_COUNT ||
-        from == k.theme) {
+    if (!k.initialized || k.gift || k.ringing || k.transforming || from >= PET_ANIMALS ||
+        color >= PET_COLOR_COUNT || (from == k.theme && color == k.color)) {
         ui_kuboli_react(UI_REACT_GREET);
         return;
     }
     lv_timer_pause(k.react_end);
     k.spin_to = k.theme;
+    k.spin_color = k.color;
     k.theme = from; /* the old look first */
+    k.color = color;
     k.transforming = true;
     k.reacting = true; /* no blinking or idle glances meanwhile */
     lv_anim_delete(k.body, set_tx);
@@ -2865,6 +2873,7 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
         .impact = {shown(k.impact[0]), shown(k.impact[1]), shown(k.impact[2])},
         .stage = k.stage,
         .theme = k.theme,
+        .color = k.color,
         .orient = k.orient,
         .reacting = k.reacting,
     };
@@ -2887,16 +2896,21 @@ void ui_kuboli_debug_parts(ui_kuboli_parts_t *p)
     }
 }
 
-void ui_kuboli_set_theme(pet_theme_t t)
+void ui_kuboli_set_look(pet_theme_t t, pet_color_t color)
 {
-    if (k.initialized && k.transforming && t < PET_THEME_COUNT) {
+    if (t >= PET_ANIMALS || color >= PET_COLOR_COUNT) {
+        return;
+    }
+    if (k.initialized && k.transforming) {
+        k.spin_color = color;
         k.spin_to = t; /* worn from the fastest moment of the turn on */
         return;
     }
-    if (!k.initialized || t >= PET_THEME_COUNT || t == k.theme) {
+    if (!k.initialized || (t == k.theme && color == k.color)) {
         return;
     }
     k.theme = t;
+    k.color = color;
     apply_size();
     if (!k.reacting) {
         apply_face();
@@ -2905,11 +2919,13 @@ void ui_kuboli_set_theme(pet_theme_t t)
     }
 }
 
-lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, int32_t s)
+lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_color_t color, pet_stage_t stage,
+                            int32_t s)
 {
     static const uint8_t k_upright = 0;
-    if (t >= PET_THEME_COUNT || stage >= PET_STAGE_COUNT) {
+    if (t >= PET_ANIMALS || color >= PET_COLOR_COUNT || stage >= PET_STAGE_COUNT) {
         t = PET_THEME_CLASSIC;
+        color = PET_COLOR_ORANGE;
         stage = PET_STAGE_ADULT;
     }
     const ears_t ears = (ears_t)k_theme[t].ears;
@@ -2922,8 +2938,8 @@ lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, 
     lv_obj_t *ear[2] = {NULL, NULL};
     for (int pass = 0; pass < 2; pass++) { /* ears behind the body first, floppy ones after */
         if (pass == 1) {
-            lv_obj_t *body = plain(c, k_theme[t].top);
-            lv_obj_set_style_bg_grad_color(body, lv_color_hex(k_theme[t].bottom), 0);
+            lv_obj_t *body = plain(c, k_color[color].top);
+            lv_obj_set_style_bg_grad_color(body, lv_color_hex(k_color[color].bottom), 0);
             lv_obj_set_style_bg_grad_dir(body, LV_GRAD_DIR_VER, 0);
             lv_obj_set_style_radius(body, REL(s, k_face[stage].radius), 0);
             lv_obj_set_size(body, s, s);
@@ -2941,7 +2957,7 @@ lv_obj_t *ui_kuboli_preview(lv_obj_t *parent, pet_theme_t t, pet_stage_t stage, 
         for (int i = 0; i < 2; i++) {
             const int16_t *b = k_ear_box[ears];
             lv_obj_t *o = ear[i] =
-                plain(c, ears == EARS_FLOPPY ? UI_COLOR_PUPPY_EAR : k_theme[t].bottom);
+                plain(c, ears == EARS_FLOPPY ? UI_COLOR_PUPPY_EAR : k_color[color].bottom);
             lv_obj_set_style_radius(o, LV_RADIUS_CIRCLE, 0);
             lv_obj_set_size(o, REL(s, b[2]), REL(s, b[3]));
             lv_obj_set_pos(o, bx + REL(s, i ? 1000 - b[0] - b[2] : b[0]), by + REL(s, b[1]));

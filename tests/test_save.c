@@ -122,6 +122,8 @@ static save_data_t sample(int k)
     d.pet.day_sad = (uint8_t)((k >> 4) & 1);
     d.pet.day_cared = (uint8_t)((k >> 5) & 1);
     d.pet.theme_day = 20740 + k;
+    d.pet.color = (uint8_t)(d.pet.themes & 0x20 ? PET_COLOR_GREEN : PET_COLOR_ORANGE);
+    d.pet.theme_changes = (uint8_t)(k % (PET_LOOK_CHANGES + 1));
     d.pet.grown = (uint8_t)(k % (PET_STAGE_COUNT + 1));
     d.pet.teeth_eve = (uint8_t)(1 + k % 254);
     d.pet.day_sad_min = (uint16_t)(k * 97 % 1440);
@@ -181,6 +183,7 @@ static bool same(const save_data_t *a, const save_data_t *b)
            a->pet.hatch_utc == b->pet.hatch_utc &&
            a->pet.meal_window_utc == b->pet.meal_window_utc && a->pet.stars == b->pet.stars &&
            a->pet.themes == b->pet.themes && a->pet.theme == b->pet.theme &&
+           a->pet.color == b->pet.color && a->pet.theme_changes == b->pet.theme_changes &&
            a->pet.star_pending == b->pet.star_pending && a->pet.day_sad == b->pet.day_sad &&
            a->pet.day_cared == b->pet.day_cared && a->pet.theme_day == b->pet.theme_day &&
            a->pet.grown == b->pet.grown && a->pet.teeth_eve == b->pet.teeth_eve &&
@@ -295,6 +298,52 @@ static void test_format(void)
     CHECK(save_decode(mid, SAVE_HEADER_LEN + 124, &out, NULL) == SAVE_OK);
     CHECK(out.settings.pin == d.settings.pin && out.pet.day_sad_min == 0 &&
           out.pet.day_sad_needs == 0 && out.pet.diary[0].flags == 0 && out.pet.diary[0].day == 0);
+
+    /* a record with the diary (198-byte payload): orange, one change on theme_day */
+    memcpy(mid, buf, SAVE_HEADER_LEN + 198);
+    mid[6] = 198;
+    reseal(mid);
+    CHECK(save_decode(mid, SAVE_HEADER_LEN + 198, &out, NULL) == SAVE_OK);
+    CHECK(out.pet.theme_day != 0 && out.pet.theme_changes == 1 &&
+          out.pet.color == PET_COLOR_ORANGE);
+    memset(mid + SAVE_HEADER_LEN + 112, 0, 4); /* never changed */
+    reseal(mid);
+    CHECK(save_decode(mid, SAVE_HEADER_LEN + 198, &out, NULL) == SAVE_OK &&
+          out.pet.theme_changes == 0);
+
+    /* the colours of 2026-12-03 and the firmware before (after a failed update it runs again and
+     * refuses a game whose theme it does not know or that is not owned) */
+    for (int a = 0; a < PET_ANIMALS; a++) {
+        for (int col = 0; col < PET_COLOR_COUNT; col++) {
+            save_data_t w = d;
+            w.pet.themes = 0x7E;
+            w.pet.theme = (uint8_t)a;
+            w.pet.color = (uint8_t)col;
+            uint8_t r[SAVE_RECORD_MAX];
+            const size_t n = save_encode(&w, 1, r, sizeof(r));
+            CHECK(save_decode(r, n, &out, NULL) == SAVE_OK && out.pet.theme == a &&
+                  out.pet.color == col);
+            const uint8_t th = r[SAVE_HEADER_LEN + 108]; /* what the old one reads */
+            CHECK(th == (a == 0 && col ? PET_THEME_BLUE + col - 1 : a));
+            r[6] = 198; /* the old one saves again: its colour as a theme comes back */
+            reseal(r);
+            CHECK(save_decode(r, SAVE_HEADER_LEN + 198, &out, NULL) == SAVE_OK &&
+                  out.pet.theme == a && out.pet.color == (a == 0 ? col : 0));
+        }
+    }
+    /* a colour that is not known or not owned never costs the game */
+    for (int v = 1; v < 256; v++) {
+        save_data_t w = d;
+        w.pet.themes = 1u << PET_THEME_HAMSTER;
+        w.pet.theme = PET_THEME_HAMSTER;
+        uint8_t r[SAVE_RECORD_MAX];
+        const size_t n = save_encode(&w, 1, r, sizeof(r));
+        r[SAVE_HEADER_LEN + 198] = (uint8_t)v;
+        r[SAVE_HEADER_LEN + 199] = (uint8_t)v;
+        reseal(r);
+        CHECK(save_decode(r, n, &out, NULL) == SAVE_OK && out.pet.color == PET_COLOR_ORANGE &&
+              out.pet.theme == PET_THEME_HAMSTER && out.pet.theme_changes <= PET_LOOK_CHANGES);
+    }
 
     /* values out of range are rejected even with a correct CRC */
     static const struct {
@@ -539,6 +588,8 @@ static void test_save_fixtures(void)
         CHECK(got.pet.asleep == want.pet.asleep && got.pet.teeth_due == want.pet.teeth_due);
         CHECK(got.pet.hatch_utc == want.pet.hatch_utc && got.pet.stars == want.pet.stars);
         CHECK(got.pet.themes == want.pet.themes && got.pet.theme == want.pet.theme);
+        CHECK(got.pet.color == PET_COLOR_ORANGE); /* since 2026-12-03 */
+        CHECK(got.pet.theme_changes == 1);        /* changed on theme_day, once by the old rule */
         CHECK(got.pet.grown == want.pet.grown && got.pet.theme_day == want.pet.theme_day);
         CHECK(got.settings.night_start_min == want.settings.night_start_min &&
               got.settings.volume == want.settings.volume && !got.settings.pin_on);

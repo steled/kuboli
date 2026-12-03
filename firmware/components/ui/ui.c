@@ -157,7 +157,7 @@ static struct {
     lv_obj_t *star_btn, *star_label; /* stars collected; opens the children's menu */
     lv_obj_t *claim;                 /* a star earned yesterday, waiting to be tapped */
     bool claim_shown, claim_flying, star_visible;
-    uint8_t theme_before; /* theme when the children's menu opened */
+    uint8_t theme_before, color_before; /* the look when the children's menu opened */
     int32_t stroke_path;
     uint8_t taps;
     bool pet_counted, greet_pending, called_once, call_test;
@@ -404,7 +404,7 @@ static void refresh(void)
     }
     ui_kuboli_set_teeth(teeth && !u.s.asleep);
     ui_kuboli_set_gift(pet_unhatched(&u.s));
-    ui_kuboli_set_theme((pet_theme_t)u.s.theme);
+    ui_kuboli_set_look((pet_theme_t)u.s.theme, (pet_color_t)u.s.color);
     const bool gift = pet_unhatched(&u.s) || u.hatch_alone;
     if (gift != lv_obj_is_hidden(u.btn_box)) {
         if (gift) {
@@ -1044,6 +1044,7 @@ static void games_request(void)
     lv_obj_set_hidden(u.root, true); /* nothing animates under the game */
     const ui_games_ctx_t ctx = {.stage = pet_stage(&u.s),
                                 .theme = (pet_theme_t)u.s.theme,
+                                .color = (pet_color_t)u.s.color,
                                 .seed = lv_rand(1, UINT32_MAX - 1),
                                 .done = games_done,
                                 .sound = games_sound,
@@ -1855,7 +1856,11 @@ static void tick_cb(lv_timer_t *t)
     if (ev != 0) {
         saved();
     }
+    const bool nl_was_lit = u.nl_level != 0;
     nl_tick(now);
+    /* just went dark: whatever lights the screen waits for the next tick; off and on in one go
+     * showed a grey picture on the board */
+    const bool went_dark = nl_was_lit && !u.nl_level && !u.screen_on;
     update_tick(now);
     /* gentle call: one soft sound when a need runs low, at most every 2 h, never at night or
      * while asleep; the screen stays as it is, Kuboli greets when it is next switched on */
@@ -1871,13 +1876,17 @@ static void tick_cb(lv_timer_t *t)
         }
     }
     u.call_test = false; /* a test call blocked by sleep or night is dropped, not kept for later */
-    star_warning_tick(now);
+    if (!went_dark) {
+        star_warning_tick(now);
+    }
     refresh();
     claim_tick();
     grow_tick();
     birthday_tick(now);
-    timer_tick(now);
-    battery_critical(now);
+    if (!went_dark) {
+        timer_tick(now);
+        battery_critical(now);
+    }
     /* the parents' and admin menus keep the screen on (user, 2026-10-17), but not forever: left
      * open 2 min without a touch, the menu closes as with "Abbrechen", so a child picking
      * Kuboli up later does not find it open without the PIN (user, 2026-10-22) */
@@ -2045,8 +2054,9 @@ static void kids_closed(void)
 {
     lv_obj_set_hidden(u.root, false);
     refresh();
-    if (u.s.theme != u.theme_before) {
-        ui_kuboli_transform((pet_theme_t)u.theme_before); /* turns into its new look */
+    if (u.s.theme != u.theme_before || u.s.color != u.color_before) {
+        ui_kuboli_transform((pet_theme_t)u.theme_before,
+                            (pet_color_t)u.color_before); /* turns into its new look */
     }
 }
 
@@ -2056,6 +2066,7 @@ static void kids_open(void)
         return;
     }
     u.theme_before = u.s.theme;
+    u.color_before = u.s.color;
     lv_obj_set_hidden(u.root, true); /* nothing animates under the menu */
     const ui_kids_t k = {.pet = &u.s,
                          .cfg = &u.cfg,
@@ -2654,6 +2665,7 @@ void ui_init(const ui_platform_t *platform, const ui_settings_t *settings,
     apply_settings(settings ? settings : &k_default);
     if (initial) {
         u.s = *initial;
+        pet_look_normalize(&u.s);
         /* the day's fields of an evening never judged (v0.17.0 to v0.18.0): reset once */
         if (pet_repair_stale_day(&u.s, &u.cfg, now_utc())) {
             trace("stale day repaired");
@@ -3168,6 +3180,7 @@ const pet_state_t *ui_pet_state(void)
 void ui_debug_set_state(const pet_state_t *s)
 {
     u.s = *s;
+    pet_look_normalize(&u.s);
     refresh();
 }
 

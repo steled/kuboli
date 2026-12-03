@@ -151,3 +151,37 @@ SIM_TEST(warn_not_after_the_star_is_lost)
     trace_clear();
     EXPECT(run_minutes(t0 + 128 * MIN, 1, 35, at_min, 8) == 0, "warned with the star already lost");
 }
+
+/* the night light ends in the morning and a warning is due in the same tick: the panel must not go
+ * off and on in one go (a grey picture on the board; found by a random test, 2026-12-03). The
+ * warning comes with the next tick. */
+SIM_TEST(warn_when_the_night_light_ends)
+{
+    const int64_t night = SCENE_T0 + 14 * 3600; /* 22:00 */
+    at(night);
+    pet_state_t s = pet_with(15, 15, 80, 2, 80, true);
+    set_pet(&s);
+    run_for(UI_SCREEN_TIMEOUT_MS + 2000);
+    ui_input_nightlight_key();
+    run_for(1500);
+    EXPECT(ui_nightlight_level() == 1, "the night light is not lit (test setup)");
+    s = *ui_pet_state(); /* hungry, bored and awake since the morning */
+    s.need[PET_NEED_SATIETY] = 1000;
+    s.need[PET_NEED_FUN] = 1000;
+    s.put_to_bed = 0;
+    s.asleep = 0;
+    s.last_utc = night + 10 * 3600;
+    s.sad_run_min = 58;
+    s.day_sad = 1;
+    at(night + 10 * 3600); /* 08:00 */
+    set_pet(&s);
+    trace_clear();
+    for (int i = 0; i < 4; i++) { /* the board ticks the still picture in the background */
+        ui_background_tick();
+        run_for(1000);
+        at(sim_now() + 30);
+    }
+    EXPECT(ui_nightlight_level() == 0, "the night light did not end:\n%s", trace_text());
+    EXPECT(count("sound warn") > 0, "no warning (test setup):\n%s", trace_text());
+    EXPECT(sim_display_on(), "the warning did not light the screen");
+}

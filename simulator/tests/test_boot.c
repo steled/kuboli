@@ -41,7 +41,7 @@ SIM_TEST_BOOT(boot_saved_game)
     run_for(1500);
     shot("15a-start-gespeichert");
     EXPECT(!ui_pet_state()->unhatched, "a saved Kuboli started in the gift box");
-    EXPECT(ui_pet_state()->theme == PET_THEME_BLUE && ui_pet_state()->stars == 3,
+    EXPECT(ui_pet_state()->color == PET_COLOR_BLUE && ui_pet_state()->stars == 3,
            "the saved look or stars are gone");
     EXPECT(pet_stage(ui_pet_state()) == PET_STAGE_ADULT, "the saved stage is gone");
     check_kuboli("after the start", 0);

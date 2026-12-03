@@ -89,3 +89,5 @@ An integer model with steps of a minute:
 - A need can fall to 0. That makes Kuboli sad, nothing more happens.
 - The firmware sets the threshold for "strong shaking" (measurements in [hardware.md](../hardware.md)). The core only gets the action.
 - The save game (phase 7) stores `pet_state_t`. Fields of fixed width make versioning easier.
+
+**Colours for every animal, two changes a day** (user, 2026-12-03): the look is an animal (`theme`, plain cube, hamster, kitten, puppy) and a colour (`color`). A colour is still bought as the theme of its name and fits every animal. `pet_wear_look()` buys what is missing and puts the look on, or changes nothing; animal and colour together are one of `PET_LOOK_CHANGES` (2) changes per local day (`theme_day`, `theme_changes`). It replaces `pet_select_theme()`. `pet_look_normalize()` turns a look from before (a colour was a theme) into animal and colour.

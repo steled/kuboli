@@ -852,13 +852,57 @@ static void test_stars_themes(void)
     s.stars = 5;
     CHECK(pet_unlock_theme(&s, PET_THEME_HAMSTER) == PET_RESULT_OK && s.stars == 1);
     CHECK(pet_unlock_theme(&s, PET_THEME_HAMSTER) == PET_RESULT_INVALID); /* already */
-    CHECK(pet_select_theme(&s, &c, PET_THEME_KITTEN, AT(72 + 9, 0)) == PET_RESULT_INVALID);
-    CHECK(pet_select_theme(&s, &c, PET_THEME_HAMSTER, AT(72 + 9, 0)) == PET_RESULT_OK &&
-          s.theme == PET_THEME_HAMSTER);
-    CHECK(pet_select_theme(&s, &c, PET_THEME_CLASSIC, AT(72 + 18, 0)) == PET_RESULT_TOMORROW);
-    CHECK(pet_select_theme(&s, &c, PET_THEME_HAMSTER, AT(72 + 18, 0)) == PET_RESULT_OK); /* same */
-    CHECK(pet_select_theme(&s, &c, PET_THEME_CLASSIC, AT(96 + 0, 1)) == PET_RESULT_OK &&
-          s.theme == PET_THEME_CLASSIC); /* the next day */
+    /* the look: two changes a day, animal and colour together are one (user, 2026-12-03) */
+    const int64_t d3 = AT(72 + 9, 0), d4 = AT(96 + 0, 1);
+    pet_state_t x = s;
+    x.stars = 1;
+    CHECK(pet_look_changes_left(&x, &c, d3) == 2);
+    CHECK(pet_wear_look(&x, &c, PET_THEME_KITTEN, PET_COLOR_ORANGE, d3) == PET_RESULT_NO_STARS);
+    CHECK(pet_wear_look(&x, &c, PET_THEME_HAMSTER, PET_COLOR_ORANGE, d3) == PET_RESULT_OK &&
+          x.theme == PET_THEME_HAMSTER && x.stars == 1 && pet_look_changes_left(&x, &c, d3) == 1);
+    CHECK(pet_wear_look(&x, &c, PET_THEME_HAMSTER, PET_COLOR_ORANGE, d3) == PET_RESULT_OK &&
+          pet_look_changes_left(&x, &c, d3) == 1); /* worn already */
+    CHECK(pet_wear_look(&x, &c, PET_THEME_HAMSTER, PET_COLOR_BLUE, d3) == PET_RESULT_NO_STARS &&
+          x.color == PET_COLOR_ORANGE && x.stars == 1 && pet_look_changes_left(&x, &c, d3) == 1);
+    x.stars = 9;
+    CHECK(pet_look_price(&x, PET_THEME_KITTEN, PET_COLOR_BLUE) == 8 &&
+          pet_look_price(&x, PET_THEME_HAMSTER, PET_COLOR_BLUE) == 2 &&
+          pet_look_price(&x, PET_THEME_CLASSIC, PET_COLOR_ORANGE) == 0 &&
+          pet_look_price(&x, PET_THEME_BLUE, PET_COLOR_ORANGE) == -1 &&
+          pet_look_price(&x, PET_THEME_CLASSIC, PET_COLOR_COUNT) == -1);
+    CHECK(pet_wear_look(&x, &c, PET_THEME_KITTEN, PET_COLOR_BLUE, d3) == PET_RESULT_OK &&
+          x.theme == PET_THEME_KITTEN && x.color == PET_COLOR_BLUE && x.stars == 1 &&
+          pet_look_changes_left(&x, &c, d3) == 0);
+    CHECK(pet_color_unlocked(&x, PET_COLOR_BLUE) && !pet_color_unlocked(&x, PET_COLOR_GREEN) &&
+          pet_color_unlocked(&x, PET_COLOR_ORANGE) && !pet_color_unlocked(&x, PET_COLOR_COUNT) &&
+          pet_look_price(&x, PET_THEME_HAMSTER, PET_COLOR_BLUE) == 0); /* for every animal */
+    x.stars = 9; /* a third time: not today, and nothing is bought */
+    CHECK(pet_wear_look(&x, &c, PET_THEME_HAMSTER, PET_COLOR_GREEN, d3) == PET_RESULT_TOMORROW &&
+          x.stars == 9 && !pet_color_unlocked(&x, PET_COLOR_GREEN) && x.theme == PET_THEME_KITTEN);
+    CHECK(pet_wear_look(&x, &c, PET_THEME_KITTEN, PET_COLOR_BLUE, d3) == PET_RESULT_OK);
+    CHECK(pet_look_changes_left(&x, &c, d4) == 2); /* the next day */
+    CHECK(pet_wear_look(&x, &c, PET_THEME_CLASSIC, PET_COLOR_BLUE, d4) == PET_RESULT_OK &&
+          pet_look_changes_left(&x, &c, d4) == 1);
+    CHECK(pet_wear_look(&x, &c, PET_THEME_BLUE, PET_COLOR_ORANGE, d4) == PET_RESULT_INVALID &&
+          pet_wear_look(&x, &c, PET_THEME_CLASSIC, PET_COLOR_COUNT, d4) == PET_RESULT_INVALID &&
+          pet_wear_look(NULL, &c, PET_THEME_CLASSIC, PET_COLOR_ORANGE, d4) == PET_RESULT_INVALID &&
+          pet_wear_look(&x, NULL, PET_THEME_CLASSIC, PET_COLOR_ORANGE, d4) == PET_RESULT_INVALID);
+    /* looks from before: a colour was a theme */
+    x.themes = 1u << PET_THEME_GREEN;
+    x.theme = PET_THEME_GREEN;
+    x.color = PET_COLOR_ORANGE;
+    for (int n = 0; n < 2; n++) {
+        pet_look_normalize(&x);
+        CHECK(x.theme == PET_THEME_CLASSIC && x.color == PET_COLOR_GREEN);
+    }
+    x.themes = 1u << PET_THEME_PUPPY;
+    x.theme = PET_THEME_PUPPY;
+    pet_look_normalize(&x);
+    CHECK(x.theme == PET_THEME_PUPPY && x.color == PET_COLOR_ORANGE); /* green is not owned */
+    x.theme = x.color = x.theme_changes = 200;
+    pet_look_normalize(&x);
+    CHECK(x.theme == PET_THEME_CLASSIC && x.color == PET_COLOR_ORANGE &&
+          x.theme_changes == PET_LOOK_CHANGES);
     /* unclaimed stars are kept, up to a limit */
     s.star_pending = B->star_pending_max;
     pet_advance(&s, &c, AT(96 + 19, 0));

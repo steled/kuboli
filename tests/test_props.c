@@ -81,7 +81,8 @@ static void run(uint32_t seed)
             pet_unlock_theme(&s, (pet_theme_t)rnd(PET_THEME_COUNT));
             break;
         case 6:
-            pet_select_theme(&s, &cfg, (pet_theme_t)rnd(PET_THEME_COUNT), now);
+            pet_wear_look(&s, &cfg, (pet_theme_t)rnd(PET_THEME_COUNT),
+                          (pet_color_t)rnd(PET_COLOR_COUNT + 1), now);
             break;
         default:
             if (pet_stage_due(&s, &cfg, now) != pet_stage(&s)) {
@@ -92,9 +93,11 @@ static void run(uint32_t seed)
         for (int n = 0; n < PET_NEED_COUNT; n++) {
             bad_range += s.need[n] < 0 || s.need[n] > PET_NEED_MAX;
         }
-        bad_range += s.star_pending > PET_STAR_PENDING_MAX || s.theme >= PET_THEME_COUNT ||
+        bad_range += s.star_pending > PET_STAR_PENDING_MAX || s.theme >= PET_ANIMALS ||
+                     s.color >= PET_COLOR_COUNT || s.theme_changes > PET_LOOK_CHANGES ||
                      s.grown > PET_STAGE_COUNT;
         bad_other += s.theme != PET_THEME_CLASSIC && !pet_theme_unlocked(&s, (pet_theme_t)s.theme);
+        bad_other += !pet_color_unlocked(&s, (pet_color_t)s.color);
         bad_other += (int)pet_mood(&s, now) < 0 || (int)pet_need_to_show(&s) < 0 ||
                      (int)pet_need_to_show(&s) > PET_NEED_COUNT;
         const pet_stage_t st = pet_stage(&s);

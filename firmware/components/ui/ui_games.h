@@ -14,6 +14,7 @@
 typedef struct {
     pet_stage_t stage; /* Kubolis look in the game */
     pet_theme_t theme;
+    pet_color_t color;
     uint32_t seed;
     void (*done)(bool played); /* closed; played: at least one round was played */
     void (*sound)(int which);  /* UI_GAME_SOUND_* */
@@ -45,6 +46,7 @@ typedef struct {
     pet_stage_t kub_stage;        /* the look the game's Kuboli was drawn in */
     int32_t kub_size;             /* its body, px */
     pet_theme_t kub_theme;
+    pet_color_t kub_color;
     int32_t heart_x; /* the lowest falling heart, -1: none */
 } ui_games_debug_t;
 void ui_games_debug(ui_games_debug_t *d);

@@ -38,7 +38,9 @@ void expect_game_look(int st, int th)
     ui_kuboli_parts_t p;
     ui_kuboli_debug_parts(&p);
     EXPECT(
-        d.kub_stage == p.stage && d.kub_theme == p.theme && (int)p.theme == th,
+        d.kub_stage == p.stage && d.kub_theme == p.theme && d.kub_color == p.color &&
+            (int)p.theme == (th < PET_ANIMALS ? th : 0) &&
+            (th < PET_ANIMALS || (int)p.color == th - PET_THEME_BLUE + PET_COLOR_BLUE),
         "stage %d theme %d: the game's Kuboli is stage %d theme %d, the big one stage %d theme %d",
         st, th, (int)d.kub_stage, (int)d.kub_theme, (int)p.stage, (int)p.theme);
 }

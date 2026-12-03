@@ -205,7 +205,7 @@ static lv_obj_t *kuboli(lv_obj_t *parent, int32_t s)
     lv_obj_set_scrollable(w, false);
     lv_obj_set_clickable(w, false);
     lv_obj_set_size(w, s * 3 / 2, s * 2);
-    lv_obj_t *pic = ui_kuboli_preview(w, g.ctx.theme, g.ctx.stage, s);
+    lv_obj_t *pic = ui_kuboli_preview(w, g.ctx.theme, g.ctx.color, g.ctx.stage, s);
     lv_obj_set_pos(pic, 0, s / 2);
     return w;
 }
@@ -1451,6 +1451,7 @@ void ui_games_debug(ui_games_debug_t *d)
         d->kub_stage = g.ctx.stage;
         d->kub_size = g.catch_on ? CATCH_S : g.maze_on ? g.maze_s : KUB_S;
         d->kub_theme = g.ctx.theme;
+        d->kub_color = g.ctx.color;
     }
     d->catching = g.catch_on;
     d->maze = g.maze_on;
