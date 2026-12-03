@@ -1,14 +1,14 @@
 # Project status and hand-over
 
-As of 2026-11-13. Purpose: a new Claude Code session reads the local `CLAUDE.local.md` (loaded automatically, not in the repository), this file, [roadmap.md](roadmap.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) first. Details of every change are in the [CHANGELOG](../CHANGELOG.md), decisions in [docs/adr/](adr/), ideas and plans in [backlog.md](backlog.md).
+As of 2026-12-03. Purpose: a new Claude Code session reads the local `CLAUDE.local.md` (loaded automatically, not in the repository), this file, [roadmap.md](roadmap.md) and [CONTRIBUTING.md](../CONTRIBUTING.md) first. Details of every change are in the [CHANGELOG](../CHANGELOG.md), decisions in [docs/adr/](adr/), ideas and plans in [backlog.md](backlog.md).
 
 ## Devices
-- **Device 1 (Non-Dev)**, the child's: release **v0.18.1** since 2026-11-21 (the signed `kuboli-full.bin`, save game kept, its stale day's fields from 20 Nov reset on the first start): the evening judged and saved also when Kuboli was put to bed early; besides v0.18.0's star warning.
-- **Device 2 (Dev)**: a developer build (v0.18.1 with the developer commands, the confetti fix and the silly mode, which is dropped since 2026-12-02 and goes with the next flash). New features, sounds, the board self-test and power experiments go here first.
+- **Device 1 (Non-Dev)**, the child's: release **v0.18.2** since 2026-12-03 (the signed `kuboli-full.bin`, save game kept): the birthday confetti fix and the updated display port.
+- **Device 2 (Dev)**: a developer build (v0.18.2's firmware code with the developer commands; the dropped silly mode is gone). New features, sounds, the board self-test and power experiments go here first.
 - Check which device is connected before every flash (its MAC address; kept outside the repository).
 
 ## Now
-- **v0.18.2 released 2026-12-02** (the birthday confetti fix, esp_lvgl_port 2.9.2 tried on device 2, the Renovate updates): bit-identical to a fresh-clone build, `SHA256SUMS.sig` checked. **Not yet on device 1** (user: later); device 2 runs a developer build of the same code.
+- **v0.18.2 released 2026-12-02** (the birthday confetti fix, esp_lvgl_port 2.9.2 tried on device 2, the Renovate updates): bit-identical to a fresh-clone build, `SHA256SUMS.sig` checked. On device 1 since 2026-12-03 (the signed `kuboli-full.bin`, save game unchanged byte for byte); device 2 runs a developer build of the same firmware code.
 - **Pushed 2026-11-14:** everything so far and the tags v0.15.0, v0.16.0, v0.16.1, signed (ADR 0026); their releases are bit-identical to builds from fresh clones and carry `SHA256SUMS.sig`, checked against `docs/signing/allowed_signers`; GitHub shows the tags as verified.
 - **v0.18.1 released 2026-11-21** (a fix: no star and no diary entry after an evening asleep, 16-20 Nov on both devices): bit-identical to a fresh-clone build, `SHA256SUMS.sig` checked; on device 1. Device 2 tests the real night 2026-11-21/22 (put to bed before 19:30).
 - **v0.18.0 released 2026-11-15** (the star warning): bit-identical to a fresh-clone build, `SHA256SUMS.sig` checked, the radio check in its notes; on device 1 with the user's approval.
