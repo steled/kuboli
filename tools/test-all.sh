@@ -21,7 +21,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
 fi
 
 # cppcheck as on the runner (ubuntu-26.04), pinned
-UBUNTU_RUNNER_IMAGE="ubuntu:26.04@sha256:2431ef40ba297198424288808116592542a461063c4abe97e2bbe048582b8d49"
+UBUNTU_RUNNER_IMAGE="ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd"
 B="${KUBOLI_CI_DIR:-$HOME/.cache/kuboli-ci}"
 mkdir -p "$B/logs"
 head="$(git rev-parse HEAD)"
