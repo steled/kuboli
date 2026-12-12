@@ -9,6 +9,10 @@
 #include "esp_mn_iface.h"
 #include "esp_mn_models.h"
 #include "esp_mn_speech_commands.h"
+#include "esp_pm.h"
+#include "esp_timer.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "model_path.h"
 
 static const char *TAG = "voice";
@@ -30,6 +34,11 @@ static const esp_mn_iface_t *s_mn;
 static model_iface_data_t *s_model;
 static int16_t *s_buf;
 static int s_chunk; /* samples per detect() call */
+/* The first trial (2026-12-12): a frame took 30-36 ms for its 32 ms, the CPU at 100 % and the
+ * task watchdog fired twice in ten listens (once for the core drawing the screen). The CPU ran
+ * at its power-saving clock. Now: full clock while listening and one tick for the idle task
+ * after every frame. */
+static esp_pm_lock_handle_t s_cpu_lock;
 
 esp_err_t voice_init(void)
 {
@@ -51,6 +60,11 @@ esp_err_t voice_init(void)
     s_model = s_mn->create(name, 6000);
     if (!s_model) {
         return ESP_ERR_NO_MEM;
+    }
+    /* no switch_loader_mode(): MultiNet7 leaves it NULL (a boot loop on device 2, 2026-12-12) */
+    esp_err_t err = esp_pm_lock_create(ESP_PM_CPU_FREQ_MAX, 0, "voice", &s_cpu_lock);
+    if (err != ESP_OK && err != ESP_ERR_NOT_SUPPORTED) {
+        return err;
     }
     if (esp_mn_commands_alloc(s_mn, s_model) != ESP_OK) {
         return ESP_ERR_NO_MEM;
@@ -81,16 +95,30 @@ voice_command_t voice_listen(int timeout_ms, float *prob)
     if (!s_model || board_mic_open() != ESP_OK) {
         return VOICE_NONE;
     }
+    if (s_cpu_lock) {
+        esp_pm_lock_acquire(s_cpu_lock);
+    }
     s_mn->clean(s_model);
     voice_command_t heard = VOICE_NONE;
     int rate = s_mn->get_samp_rate(s_model);
     int frames = timeout_ms * (rate / 1000) / s_chunk;
+    /* the trial's measurements (docs/voice.md): how long one frame takes, against its 32 ms */
+    int64_t busy_us = 0, max_us = 0, read_us = 0;
+    int done = 0;
     for (int f = 0; f < frames; f++) {
+        const int64_t t0 = esp_timer_get_time();
         if (board_mic_read(s_buf, (size_t)s_chunk) != ESP_OK) {
             ESP_LOGW(TAG, "microphone read failed");
             break;
         }
+        const int64_t t1 = esp_timer_get_time();
         esp_mn_state_t st = s_mn->detect(s_model, s_buf);
+        const int64_t d = esp_timer_get_time() - t1;
+        read_us += t1 - t0;
+        busy_us += d;
+        max_us = d > max_us ? d : max_us;
+        done++;
+        vTaskDelay(1); /* the idle task's turn (task watchdog); the I2S DMA keeps the samples */
         if (st == ESP_MN_STATE_DETECTED) {
             esp_mn_results_t *r = s_mn->get_results(s_model);
             for (int i = 0; i < r->num; i++) {
@@ -108,6 +136,12 @@ voice_command_t voice_listen(int timeout_ms, float *prob)
         }
     }
     board_mic_close();
+    if (s_cpu_lock) {
+        esp_pm_lock_release(s_cpu_lock);
+    }
+    ESP_LOGI(TAG,
+             "VOICE frames %d, detect avg %lld us max %lld us, waiting for samples avg %lld us",
+             done, done ? busy_us / done : 0, max_us, done ? read_us / done : 0);
     memset(s_buf, 0, (size_t)s_chunk * sizeof(int16_t)); /* nothing of the voice stays */
     ESP_LOGI(TAG, "VOICE heard %d prob %.3f", (int)heard, (double)*prob);
     return heard;

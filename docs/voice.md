@@ -25,3 +25,7 @@ To be filled in during the trial.
 | Date | What | Result |
 |---|---|---|
 | 2026-12-12 | Build: app 0x25e950 bytes (41 % of the slot free), model 2,761,093 bytes in a 6 MB partition | built |
+| 2026-12-12 | First try by the user, about 8 listens: 4 heard, alternating good night / good morning as said, probabilities 0.18 to 0.22; 2 heard nothing | which phrase was said each time: still to note |
+| 2026-12-12 | **Two task watchdog resets while listening** (once the recogniser held its core > 5 s, once the screen task); Kuboli restarted from the last save, so needs and star went back (seen by the user). Reproduced: 2 in 10 listens without speaking | fixed: one tick for the idle task after every frame, full CPU clock while listening; then 0 in 10 listens with taps on the screen |
+| 2026-12-12 | One frame (32 ms of audio) takes 34–36 ms on average, at most ~89 ms (Espressif names 11 ms): slower than real time, so samples get lost in longer listens. Not the CPU clock (unchanged with the lock). `switch_loader_mode` (all weights in PSRAM) is NULL in MultiNet7 and crashed at the start (a boot loop on device 2, fixed at once). Suspects: weights read from flash in DIO mode | open |
+| 2026-12-12 | Memory with the model loaded: internal RAM 104 KB free (lowest 28 KB, largest block 31 KB), PSRAM 4,320 KB free of 8 MB | |
