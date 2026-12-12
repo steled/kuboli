@@ -24,10 +24,10 @@ static const struct {
     voice_command_t cmd;
     const char *text;
 } k_phrases[] = {
-    {VOICE_GOOD_NIGHT, "good night"},
-    {VOICE_GOOD_NIGHT, "gooteh nakt"},
-    {VOICE_GOOD_MORNING, "good morning"},
-    {VOICE_GOOD_MORNING, "gooten morgen"},
+    {VOICE_GOOD_NIGHT, "good night"},      {VOICE_GOOD_NIGHT, "gooteh nakt"},
+    {VOICE_GOOD_NIGHT, "goota nakt"},      {VOICE_GOOD_NIGHT, "gooter nakht"},
+    {VOICE_GOOD_MORNING, "good morning"},  {VOICE_GOOD_MORNING, "gooten morgen"},
+    {VOICE_GOOD_MORNING, "gooten morgan"}, {VOICE_GOOD_MORNING, "gootn morgn"},
 };
 
 static const esp_mn_iface_t *s_mn;
@@ -125,6 +125,7 @@ voice_command_t voice_listen(int timeout_ms, float *prob)
                 ESP_LOGI(TAG, "VOICE result %d: command %d phrase %d prob %.3f", i,
                          r->command_id[i], r->phrase_id[i], (double)r->prob[i]);
             }
+            ESP_LOGI(TAG, "VOICE string \"%s\"", r->string); /* which spelling was heard */
             if (r->num > 0) {
                 heard = (voice_command_t)r->command_id[0];
                 *prob = r->prob[0];

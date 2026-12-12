@@ -4,7 +4,7 @@ The trial of [ADR 0029](adr/0029-voice-trial.md) (phase 13, [issue #4](https://g
 
 ## Build and flash
 - `tools/build.sh --voice` → `firmware/build-voice/` (app `kuboli.bin`, partition table, `srmodels/srmodels.bin`). The network gate prints `VOICE TRIAL: microphone on`.
-- Device 2 needs the partition table (0x8000), the app (0x10000) and the model (0x840000) once; afterwards the app alone. The save game at 0x410000 is not touched. Back to the developer build: its partition table and app; the model partition is then unused.
+- Device 2 needs the bootloader (0x0, quad flash mode), the partition table (0x8000), the app (0x10000) and the model (0x840000) once; afterwards the app alone. The save game at 0x410000 is not touched. Back to the developer build: its bootloader, partition table and app; the model partition is then unused.
 
 ## Use
 - Hold BOOT for about a second: the bubble "Ich höre zu …" shows, Kuboli listens for 6 s.
@@ -16,8 +16,10 @@ English model; the German phrases spelled as English sounds, turned into phoneme
 
 | Command | Phrases |
 |---|---|
-| 1 good night | `good night`, `gooteh nakt` |
-| 2 good morning | `good morning`, `gooten morgen` |
+| 1 good night | `good night`, `gooteh nakt`, `goota nakt`, `gooter nakht` |
+| 2 good morning | `good morning`, `gooten morgen`, `gooten morgan`, `gootn morgn` |
+
+The log line `VOICE string` shows which spelling was heard.
 
 ## Measurements
 To be filled in during the trial.
@@ -30,3 +32,5 @@ To be filled in during the trial.
 | 2026-12-12 | One frame (32 ms of audio) takes 34–36 ms on average, at most ~89 ms (Espressif names 11 ms): slower than real time, so samples get lost in longer listens. Not the CPU clock (unchanged with the lock). `switch_loader_mode` (all weights in PSRAM) is NULL in MultiNet7 and crashed at the start (a boot loop on device 2, fixed at once). Suspects: weights read from flash in DIO mode | open |
 | 2026-12-12 | **Second try, a fixed list of 16** (the user, device 2, about 40 cm): German 5 of 6 heard right (Gute Nacht 2 of 3, Guten Morgen 3 of 3), English 6 of 6; no false alarm in 4 (silence, "Hallo Kuboli", "Wie geht's dir?", "Gute Frage"); never the wrong command; no reset in 20 min. Probabilities: good night 0.36–0.49, good morning 0.23–0.29, Gute Nacht 0.15–0.20, Guten Morgen 0.15–0.17 | German works, with less margin |
 | 2026-12-12 | Memory with the model loaded: internal RAM 104 KB free (lowest 28 KB, largest block 31 KB), PSRAM 4,320 KB free of 8 MB | |
+| 2026-12-12 | Speed: flash in quad mode (QIO) 30–31 ms per frame (from 34–36); with the picture standing while listening **15.7–16.0 ms, at most 23 ms**: faster than real time, nothing lost. Seen first in the second try: the listens while Kuboli slept took 16 ms | fixed |
+| 2026-12-12 | A drawn microphone in the bubble; two more German spellings per command | to try |

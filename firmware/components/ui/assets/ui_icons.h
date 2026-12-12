@@ -46,6 +46,7 @@ LV_IMAGE_DECLARE(icon_hourglass_40);
 LV_IMAGE_DECLARE(icon_hourglass_64);
 LV_IMAGE_DECLARE(icon_hourglass_24);
 LV_IMAGE_DECLARE(icon_mandarin_16);
+LV_IMAGE_DECLARE(icon_mic_64);
 LV_IMAGE_DECLARE(icon_mitre_75);
 LV_IMAGE_DECLARE(icon_mitre_93);
 LV_IMAGE_DECLARE(icon_mitre_108);

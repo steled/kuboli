@@ -1,5 +1,6 @@
 /* The voice trial (ADR 0029): what Kuboli does once the trial build heard a command. The
  * recognition itself runs on device 2 only (firmware/components/voice); here the UI's part. */
+#include "assets/ui_icons.h"
 #include "sim.h"
 
 #define LISTENING "Ich höre zu …"
@@ -13,6 +14,8 @@ SIM_TEST(voice_listening)
     ui_voice_listening(true);
     run_for(500);
     EXPECT(find_text(LISTENING), "no listening bubble");
+    /* a drawn microphone for children who cannot read yet (ADR 0029) */
+    EXPECT(ui_debug_speech_icon() == &icon_mic_64, "the bubble shows no microphone");
     shot("voice-hoert-zu");
     run_for(7000); /* longer than a spoken line: while listening the bubble stays */
     EXPECT(find_text(LISTENING), "the listening bubble went while still listening");

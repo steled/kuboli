@@ -8,3 +8,7 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_voice.csv"
 # MultiNet7, English (ESP-SR has English and Chinese only); no wake word, a key starts listening
 CONFIG_SR_MN_CN_NONE=y
 CONFIG_SR_MN_EN_MULTINET7_QUANT=y
+# Flash in quad mode, as in Espressif's English command example (esp-skainet): MultiNet reads its
+# weights from the flash partition. The XM25QH128D is a quad chip (docs/hardware.md); a trial
+# (2026-12-12: 34-36 ms per 32 ms frame in DIO). Needs the bootloader of this build.
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y

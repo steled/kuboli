@@ -190,6 +190,7 @@ void ui_pin_reset(void);
 void ui_debug_set_state(const pet_state_t *s);
 void ui_debug_action(pet_action_t a);
 void ui_debug_blink(bool on);
+const void *ui_debug_speech_icon(void); /* the bubble's icon if one is shown, else NULL */
 void ui_debug_open_parents(void);
 bool ui_debug_parents_is_open(void);
 bool ui_debug_root_hidden(void); /* the main screen is hidden behind a menu */

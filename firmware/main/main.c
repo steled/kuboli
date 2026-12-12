@@ -345,9 +345,18 @@ static void voice_trial_listen(void)
         ui_voice_listening(true);
         board_display_unlock();
     }
+    vTaskDelay(pdMS_TO_TICKS(400)); /* the bubble fades in (300 ms), then the picture stands */
+    if (board_display_lock(1000)) {
+        power_listening(true);
+        board_display_unlock();
+    }
     float prob = 0;
     const voice_command_t c = voice_listen(LISTEN_MS, &prob);
     power_event("voice: heard %d, prob %d %%", (int)c, (int)(prob * 100));
+    if (board_display_lock(1000)) {
+        power_listening(false);
+        board_display_unlock();
+    }
     if (s_ui_ready && board_display_lock(1000)) {
         ui_voice_listening(false);
         if (c == VOICE_GOOD_NIGHT) {
