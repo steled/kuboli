@@ -1,0 +1,10 @@
+# The voice trial (ADR 0029, tools/build.sh --voice into firmware/build-voice): the developer build
+# with the microphone on, for device 2 only. The network gate refuses the microphone in any build
+# without the developer commands.
+CONFIG_KUBOLI_MICROPHONE=y
+# a partition for the speech model after ota_1; nvs, otadata, ota_0, the save game and ota_1 stay
+# where they are (partitions.csv)
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_voice.csv"
+# MultiNet7, English (ESP-SR has English and Chinese only); no wake word, a key starts listening
+CONFIG_SR_MN_CN_NONE=y
+CONFIG_SR_MN_EN_MULTINET7_QUANT=y

@@ -3184,6 +3184,26 @@ void ui_debug_set_state(const pet_state_t *s)
     refresh();
 }
 
+void ui_voice_listening(bool on)
+{
+    if (!on) {
+        speech_stop();
+        return;
+    }
+    say_icon(txt(TXT_LISTENING), NULL, 0, 0, false);
+    if (u.speech_timer) { /* stays while the microphone is on, however long that takes */
+        lv_timer_delete(u.speech_timer);
+        u.speech_timer = NULL;
+    }
+}
+
+void ui_voice_command(pet_action_t a)
+{
+    if (a == PET_ACTION_GOOD_NIGHT || a == PET_ACTION_GOOD_MORNING) {
+        do_action(a);
+    }
+}
+
 void ui_debug_action(pet_action_t a)
 {
     do_action(a);

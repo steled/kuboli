@@ -128,6 +128,10 @@ void ui_input_activity(void);
  * night rest it steps off -> dim -> medium -> bright -> off (moon and stars, a still picture);
  * by day it wakes the screen like any key. */
 void ui_input_nightlight_key(void);
+/* The voice trial (ADR 0029, a developer build on device 2): a bubble while the microphone
+ * listens; a heard command done like the sleep button (only good night and good morning). */
+void ui_voice_listening(bool on);
+void ui_voice_command(pet_action_t a);
 uint8_t ui_nightlight_level(void);           /* 0 = off, 1..3 */
 lv_point_t ui_nightlight_debug_offset(void); /* simulator checks: the picture's pixel shift */
 int ui_nightlight_debug_moon(void);          /* simulator checks: the moon left, 1000 = full */

@@ -37,6 +37,9 @@
 #include "ui.h"
 #include "update.h"
 #include "usbcmd.h"
+#if CONFIG_KUBOLI_MICROPHONE
+#include "voice.h"
+#endif
 
 static const char *TAG = "kuboli";
 
@@ -328,6 +331,35 @@ static void plat_sound(void *ctx, ui_sound_t s)
     }
 }
 
+#if CONFIG_KUBOLI_MICROPHONE
+/* The voice trial (ADR 0029, device 2 only): BOOT held for a second (or "KEY 0 1500" over USB)
+ * queues a listen into the sound task, so that speaker and microphone, which share one I2S
+ * clock, never run at the same time. A bubble shows while the microphone is on. */
+#define SOUND_LISTEN ((ui_sound_t)UI_SOUND_COUNT)
+#define LISTEN_HOLD_MS 1000
+#define LISTEN_MS 6000
+static void voice_trial_listen(void)
+{
+    if (s_ui_ready && board_display_lock(1000)) {
+        ui_input_activity(); /* the screen on */
+        ui_voice_listening(true);
+        board_display_unlock();
+    }
+    float prob = 0;
+    const voice_command_t c = voice_listen(LISTEN_MS, &prob);
+    power_event("voice: heard %d, prob %d %%", (int)c, (int)(prob * 100));
+    if (s_ui_ready && board_display_lock(1000)) {
+        ui_voice_listening(false);
+        if (c == VOICE_GOOD_NIGHT) {
+            ui_voice_command(PET_ACTION_GOOD_NIGHT);
+        } else if (c == VOICE_GOOD_MORNING) {
+            ui_voice_command(PET_ACTION_GOOD_MORNING);
+        }
+        board_display_unlock();
+    }
+}
+#endif
+
 /* Plays queued UI sounds; tones block, so they run here and not in the LVGL task. */
 static void sound_task(void *arg)
 {
@@ -353,6 +385,12 @@ static void sound_task(void *arg)
             board_audio_idle(); /* the open I2S channel would block light sleep */
             xQueueReceive(s_sounds, &s, portMAX_DELAY);
         }
+#if CONFIG_KUBOLI_MICROPHONE
+        if (s == SOUND_LISTEN) {
+            voice_trial_listen();
+            continue;
+        }
+#endif
         if (s < UI_SOUND_COUNT && s_volume > 0) {
             if (s == UI_SOUND_CALL) {
                 board_audio_set_volume(s_volume * 3 / 4); /* the call is deliberately soft */
@@ -435,6 +473,10 @@ static void input_task(void *arg)
     gesture_shake_t shake;
     gesture_shake_init(&shake, &cfg);
     bool was_pressed[BOARD_KEY_COUNT] = {0};
+#if CONFIG_KUBOLI_MICROPHONE
+    uint32_t boot_down_ms = 0; /* the voice trial: since when BOOT is held */
+    bool listen_queued = false;
+#endif
     uint32_t burst_max = 0;
     uint8_t tilt_div = 0;
     uint32_t still_since = (uint32_t)(esp_timer_get_time() / 1000);
@@ -502,6 +544,19 @@ static void input_task(void *arg)
                     board_display_unlock();
                 }
             }
+#if CONFIG_KUBOLI_MICROPHONE
+            if (k == BOARD_KEY_BOOT) {
+                const uint32_t ms = (uint32_t)(esp_timer_get_time() / 1000);
+                if (p && !was_pressed[k]) {
+                    boot_down_ms = ms;
+                    listen_queued = false;
+                } else if (p && !listen_queued && s_ui_ready &&
+                           ms - boot_down_ms >= LISTEN_HOLD_MS) {
+                    const ui_sound_t l = SOUND_LISTEN;
+                    listen_queued = xQueueSend(s_sounds, &l, 0) == pdTRUE;
+                }
+            }
+#endif
             was_pressed[k] = p;
         }
         board_imu_sample_t a;
@@ -653,6 +708,9 @@ void app_main(void)
     ESP_LOGI(TAG, "imu init: %s", esp_err_to_name(g_boardcheck_boot.imu));
     g_boardcheck_boot.audio = board_audio_init(16000);
     ESP_LOGI(TAG, "audio init: %s", esp_err_to_name(g_boardcheck_boot.audio));
+#if CONFIG_KUBOLI_MICROPHONE
+    ESP_LOGI(TAG, "voice init: %s (VOICE TRIAL, ADR 0029)", esp_err_to_name(voice_init()));
+#endif
 
     update_boot(); /* what the last firmware left: an update's result, a quiet start */
     /* the panel stays dark until the first picture is drawn (no white flash), on a quiet start
@@ -681,7 +739,11 @@ void app_main(void)
     }
     s_game = !diag && err == ESP_OK;
     s_sounds = xQueueCreate(4, sizeof(ui_sound_t));
+#if CONFIG_KUBOLI_MICROPHONE
+    xTaskCreate(sound_task, "sound", 12288, NULL, 4, NULL); /* MultiNet runs here as well */
+#else
     xTaskCreate(sound_task, "sound", 4096, NULL, 4, NULL); /* 3 KB overflowed opening audio */
+#endif
     xTaskCreate(input_task, "input", 4096, NULL, 5, NULL);
     if (!s_game) {
         ESP_LOGI(TAG, "diagnostic mode");
