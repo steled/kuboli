@@ -12,11 +12,11 @@ project(kuboli_sim C CXX)
 set(CMAKE_C_STANDARD 11)
 
 include(FetchContent)
-# LVGL v9.6.0 (tag commit verified with `gh api repos/lvgl/lvgl/git/ref/tags/v9.6.0`), the same
+# LVGL v9.6.1 (tag commit verified with `gh api repos/lvgl/lvgl/git/ref/tags/v9.6.1`), the same
 # version as firmware/dependencies.lock.
 FetchContent_Declare(lvgl
-    URL https://github.com/lvgl/lvgl/archive/80ca777e37a2b176770726a02e07a6fb79ef0b39.tar.gz
-    URL_HASH SHA256=1c10f77b8e5e7776366d56de5645958f3312b3926b71a2a811d819fc0ad0cbaa
+    URL https://github.com/lvgl/lvgl/archive/a57f5f6880774798fed780267f0c7f7ed28e4973.tar.gz
+    URL_HASH SHA256=60fae160c1b4495e49631d4bfee25f9b76eaf36c1e0a6f377ff838dda75b792e
     DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
 option(KUBOLI_SIM_ASAN "AddressSanitizer and UBSan" OFF)
 option(KUBOLI_SIM_M32 "32-bit tests without a window" OFF)

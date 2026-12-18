@@ -62,7 +62,7 @@ dependencies:
       type: idf
     version: 5.5.7
   lvgl/lvgl:
-    component_hash: d5e723db3a3feca71e34e333a6598b7624e3822577d374e1d44f0e18374952e1
+    component_hash: 86513f796e0ea4ffdff9f59463996e174aa76ffcd45ff2456f425db0ef6c722b
     dependencies:
     - name: espressif/freetype
       registry_url: https://components.espressif.com
@@ -91,7 +91,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com/
       type: service
-    version: 9.6.0
+    version: 9.6.1
   waveshare/esp_lcd_touch_cst9217:
     component_hash: f755f8e3ae61df23413256a6a447e367a4b844538229c183ff0e89dbbdc15319
     dependencies:
@@ -114,6 +114,6 @@ direct_dependencies:
 - idf
 - lvgl/lvgl
 - waveshare/esp_lcd_touch_cst9217
-manifest_hash: bf161f9263ee125a2a374375aeb113af47f814085cfde90a0c9173f47e6bacb3
+manifest_hash: d9e0591ee3f933b40f45da3565dc7b8754dc590f3f0df8e9b8a07fa8e94471ec
 target: esp32s3
 version: 2.0.0
