@@ -53,7 +53,7 @@ if(NOT KUBOLI_SIM_M32)
 endif()
 
 set(FW ${CMAKE_CURRENT_SOURCE_DIR}/../firmware/components)
-file(GLOB UI_ASSETS CONFIGURE_DEPENDS ${FW}/ui/assets/*.c)
+file(GLOB UI_ASSETS ${FW}/ui/assets/*.c)
 file(GLOB SIM_TESTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/*.c)
 add_executable(kuboli_sim
     main.c sim.c sim_check.c sim_kuboli.c sim_games.c png_write.c ${SIM_TESTS}

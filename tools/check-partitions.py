@@ -33,18 +33,8 @@ def num(s):
 def main():
     fw = sys.argv[1] if len(sys.argv) > 1 else "firmware"
     errors = []
-    build = os.path.join(fw, sys.argv[2] if len(sys.argv) > 2 else "build")
-    # the table the build used: the voice trial has its own (ADR 0029), the save stays put there too
-    table = "partitions.csv"
-    built_cfg = os.path.join(build, "sdkconfig")
-    if os.path.exists(built_cfg):
-        with open(built_cfg) as f:
-            for line in f:
-                if line.startswith("CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="):
-                    table = line.split("=", 1)[1].strip().strip('"')
-    print("partition check: " + table)
     parts = {}
-    with open(os.path.join(fw, table)) as f:
+    with open(os.path.join(fw, "partitions.csv")) as f:
         for line in f:
             line = line.split("#")[0].strip()
             if not line:
@@ -71,12 +61,13 @@ def main():
         need(a1 <= b0, f"{an} overlaps {bn}")
     need(spans[-1][1] <= FLASH, "the table reaches past the 16 MB flash")
 
+    build = os.path.join(fw, sys.argv[2] if len(sys.argv) > 2 else "build")
     app = os.path.join(build, "kuboli.bin")
     if apps and os.path.exists(app):
         size = os.path.getsize(app)
         slot = apps[0][1][3]
         need(size + MIN_FREE <= slot, f"app {size} B leaves less than {MIN_FREE} B in a slot")
-    with open(built_cfg if os.path.exists(built_cfg) else os.path.join(fw, "sdkconfig")) as f:
+    with open(os.path.join(fw, "sdkconfig")) as f:
         cfg = f.read()
     need("CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y" in cfg, "the bootloader rollback must be on")
     need("CONFIG_BOOTLOADER_APP_ANTI_ROLLBACK=y" not in cfg, "anti-rollback burns eFuses: keep off")

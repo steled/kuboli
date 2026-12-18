@@ -3184,38 +3184,9 @@ void ui_debug_set_state(const pet_state_t *s)
     refresh();
 }
 
-void ui_voice_listening(bool on)
-{
-    if (!on) {
-        speech_stop();
-        return;
-    }
-    say_icon(txt(TXT_LISTENING), &icon_mic_64, UI_COLOR_HYGIENE, 0, false);
-    if (u.speech_timer) { /* stays while the microphone is on, however long that takes */
-        lv_timer_delete(u.speech_timer);
-        u.speech_timer = NULL;
-    }
-}
-
-void ui_voice_command(pet_action_t a)
-{
-    if (a == PET_ACTION_GOOD_NIGHT || a == PET_ACTION_GOOD_MORNING) {
-        do_action(a);
-    }
-}
-
 void ui_debug_action(pet_action_t a)
 {
     do_action(a);
-}
-
-const void *ui_debug_speech_icon(void)
-{
-    if (!u.speech_on || lv_obj_is_hidden(lv_obj_get_parent(u.speech_icon)) ||
-        lv_obj_is_hidden(u.speech_icon)) {
-        return NULL;
-    }
-    return lv_image_get_src(u.speech_icon);
 }
 
 void ui_debug_blink(bool on)

@@ -1,6 +1,5 @@
 build/
 build-dev/
-build-voice/
 sdkconfig
 sdkconfig.old
 managed_components/

@@ -4,8 +4,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "sdkconfig.h"
-
 /* Power management (phase 8, docs/power.md): clock scaling 80-240 MHz, automatic light sleep on
  * battery while the screen is off, LVGL paused while dark. Power saving can be switched off on
  * the admin page to compare both states with the same firmware. */
@@ -15,9 +13,6 @@ void power_start(void); /* after the UI exists: background tick and USB check */
 void power_screen(bool on);
 /* the lit screen shows a still picture (night light): pause drawing as when dark */
 void power_still(bool still);
-#if CONFIG_KUBOLI_MICROPHONE
-void power_listening(bool on); /* the voice trial: a still picture while listening (ADR 0029) */
-#endif
 /* power measurement: light sleep also on the cable (the USB console drops meanwhile) */
 void power_test_sleep_on_usb(bool on);
 /* Before the screen comes on: undoes the deep sleep of long darkness (touch controller). */

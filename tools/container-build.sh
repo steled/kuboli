@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Runs INSIDE the ESP-IDF container (called by tools/build.sh).
-#   container-build.sh OWNER [dev|voice]   dev: developer build into build-dev (USB test commands
-#   on); voice: the voice trial into build-voice (ADR 0029), the developer build with the microphone
+#   container-build.sh OWNER [dev]   dev: developer build into build-dev (USB test commands on)
 set -euo pipefail
 OWNER="${1:-0:0}"
 B=build
@@ -13,24 +12,17 @@ if [[ "${2:-}" == dev ]]; then
     idf=(idf.py -B build-dev -D SDKCONFIG=build-dev/sdkconfig
          -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.dev")
     SDK=build-dev/sdkconfig
-elif [[ "${2:-}" == voice ]]; then
-    B=build-voice
-    idf=(idf.py -B build-voice -D SDKCONFIG=build-voice/sdkconfig
-         -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.dev;sdkconfig.voice"
-         -D KUBOLI_DEPENDENCIES_LOCK=dependencies.voice.lock) # ESP-SR: a lockfile of its own
-    SDK=build-voice/sdkconfig
 else
     SDK=sdkconfig
 fi
-trap 'chown -R "$OWNER" /work/firmware/build /work/firmware/build-dev /work/firmware/build-voice /work/firmware/sdkconfig \
-    /work/firmware/dependencies.lock /work/firmware/dependencies.voice.lock /work/firmware/managed_components 2>/dev/null || true' EXIT
+trap 'chown -R "$OWNER" /work/firmware/build /work/firmware/build-dev /work/firmware/sdkconfig \
+    /work/firmware/dependencies.lock /work/firmware/managed_components 2>/dev/null || true' EXIT
 
 cd /work/firmware
 # a new setting in the defaults reaches an existing sdkconfig only if it is generated anew
 # (ESP-IDF keeps every option already in it; 2026-11-03)
 defaults=(sdkconfig.defaults)
-[[ "$B" == build-dev || "$B" == build-voice ]] && defaults+=(sdkconfig.dev)
-[[ "$B" == build-voice ]] && defaults+=(sdkconfig.voice)
+[[ "$B" == build-dev ]] && defaults+=(sdkconfig.dev)
 for d in "${defaults[@]}"; do
     if [[ -f "$SDK" && "$d" -nt "$SDK" ]]; then
         echo "$d is newer than $SDK: generating it anew"

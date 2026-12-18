@@ -41,11 +41,8 @@ static volatile bool s_save = true, s_screen_on = true, s_paused, s_usb, s_sleep
 static volatile bool s_sleep_on_usb; /* power measurement: light sleep also on the cable */
 static volatile bool s_deep;         /* panel deep standby and touch asleep (long darkness) */
 static volatile bool s_still;        /* a lit still picture (night light): drawing may pause */
-#if CONFIG_KUBOLI_MICROPHONE
-static bool s_listening; /* the voice trial: a still picture while the microphone is on */
-#endif
-static bool s_lock_held = true;     /* s_screen_lock, taken in power_init() */
-static volatile uint32_t s_dark_ms; /* how long the screen has been dark */
+static bool s_lock_held = true;      /* s_screen_lock, taken in power_init() */
+static volatile uint32_t s_dark_ms;  /* how long the screen has been dark */
 
 static void apply(void)
 {
@@ -123,11 +120,7 @@ static void update_display(void)
         }
         s_lock_held = busy;
     }
-#if CONFIG_KUBOLI_MICROPHONE
-    pause_display((!busy && s_save) || (s_listening && s_screen_on));
-#else
     pause_display(!busy && s_save);
-#endif
 }
 
 /* Called from the UI (LVGL task, display lock held). */
@@ -152,17 +145,6 @@ void power_still(bool still)
     s_still = still && s_screen_on;
     update_display();
 }
-
-#if CONFIG_KUBOLI_MICROPHONE
-/* The voice trial (ADR 0029, display lock held): LVGL paused while listening. Drawing on the
- * other core slowed the recogniser from 16 to 30-35 ms per 32 ms frame (both use the PSRAM;
- * measured on device 2, 2026-12-12). */
-void power_listening(bool on)
-{
-    s_listening = on;
-    update_display();
-}
-#endif
 
 /* Power measurement (measure.c, 2026-10-29): light sleep also with USB, as on the battery. The
  * USB console drops while the chip sleeps. */

@@ -1,6 +1,0 @@
-## The voice trial (ADR 0029): Espressif's speech recognition, only in the build with the microphone
-dependencies:
-  espressif/esp-sr:
-    version: "==2.6.2"
-    rules:
-      - if: "$CONFIG{KUBOLI_MICROPHONE} == True"

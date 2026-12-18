@@ -114,6 +114,6 @@ direct_dependencies:
 - idf
 - lvgl/lvgl
 - waveshare/esp_lcd_touch_cst9217
-manifest_hash: 9aa8cdcf7d01e60cec1779060d34a30f799651d47c7dfbab1b8a20c60d286a66
+manifest_hash: d9e0591ee3f933b40f45da3565dc7b8754dc590f3f0df8e9b8a07fa8e94471ec
 target: esp32s3
 version: 2.0.0

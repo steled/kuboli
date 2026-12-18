@@ -980,8 +980,6 @@ m-kind-lila-traurig-kopf eef46731482c3b77
 m-kind-lila-traurig-links f5d378fe04ab7517
 m-kind-lila-traurig-links-rechts 1ab11a0af6c202da
 m-kind-lila-traurig-rechts c7861c6d13f457bc
-voice-gute-nacht 69c16ad0d7394c35
-voice-hoert-zu 5c281516d900f81b
 wecker-0-0 cf1efd50d452e017
 wecker-0-1 26e560f4120682a5
 wecker-0-2 3919149cdc7caa21

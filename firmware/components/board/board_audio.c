@@ -21,11 +21,10 @@
 _Static_assert(TONE_AMPLITUDE <= 8192, "tones at most -12 dBFS");
 _Static_assert(BOARD_AUDIO_MAX_VOLUME <= 100, "volume at most 100");
 
-#if CONFIG_KUBOLI_MICROPHONE && !CONFIG_KUBOLI_DEV_COMMANDS
-#error "the microphone only in the voice trial, a developer build (ADR 0029)"
+#if CONFIG_KUBOLI_MICROPHONE
+#error "the microphone is phase 13: not implemented, and must pass the review first (ADR 0024)"
 #endif
 
-#if !CONFIG_KUBOLI_MICROPHONE
 /* The microphone lock (phase 11, ADR 0024): the linker sends every call of i2s_channel_read here,
  * also those inside esp_codec_dev (its I2S data interface links the read path although we only
  * play). Nothing reads audio; the receive channel is never created either. */
@@ -43,17 +42,11 @@ esp_err_t __wrap_i2s_channel_read(i2s_chan_handle_t handle, void *dest, size_t s
     }
     return ESP_ERR_NOT_SUPPORTED;
 }
-#endif
 
 static esp_codec_dev_handle_t s_dev;
 static uint32_t s_rate;
 static bool s_open;
 static int s_volume = BOARD_AUDIO_DEFAULT_VOLUME;
-#if CONFIG_KUBOLI_MICROPHONE
-static const audio_codec_data_if_t *s_data_if; /* shared by speaker and microphone */
-static esp_codec_dev_handle_t s_mic;
-static bool s_mic_open;
-#endif
 
 /* Audio is only open while sounds play (phase 8): an enabled I2S channel holds an APB_FREQ_MAX
  * power lock and keeps the chip out of light sleep (measured: 100 % of the time, ~73 mA on
@@ -63,11 +56,6 @@ static esp_err_t audio_open(void)
     if (s_open) {
         return ESP_OK;
     }
-#if CONFIG_KUBOLI_MICROPHONE
-    if (s_mic_open) {
-        return ESP_ERR_INVALID_STATE; /* listening: one clock for both, no sound meanwhile */
-    }
-#endif
     esp_codec_dev_sample_info_t fs = {.bits_per_sample = 16, .channel = 1, .sample_rate = s_rate};
     if (esp_codec_dev_open(s_dev, &fs) != ESP_CODEC_DEV_OK) {
         return ESP_FAIL;
@@ -101,15 +89,9 @@ esp_err_t board_audio_init(uint32_t sample_rate_hz)
         return ESP_ERR_INVALID_STATE;
     }
     i2s_chan_handle_t tx = NULL;
-    i2s_chan_handle_t rx = NULL;
     i2s_chan_config_t chan_cfg = I2S_CHANNEL_DEFAULT_CONFIG(I2S_PORT, I2S_ROLE_MASTER);
     chan_cfg.auto_clear = true;
-#if CONFIG_KUBOLI_MICROPHONE
-    /* the voice trial (ADR 0029): duplex like the Waveshare BSP v2.0.1, one clock for both */
-    esp_err_t err = i2s_new_channel(&chan_cfg, &tx, &rx);
-#else
     esp_err_t err = i2s_new_channel(&chan_cfg, &tx, NULL);
-#endif
     if (err != ESP_OK) {
         return err;
     }
@@ -123,27 +105,17 @@ esp_err_t board_audio_init(uint32_t sample_rate_hz)
                 .bclk = BOARD_I2S_BCLK,
                 .ws = BOARD_I2S_WS,
                 .dout = BOARD_I2S_DOUT,
-#if CONFIG_KUBOLI_MICROPHONE
-                .din = BOARD_I2S_DIN, /* ES7210 SDOUT1, voice trial only */
-#else
-                .din = I2S_GPIO_UNUSED, /* no receive path: the microphone lock (ADR 0024) */
-#endif
+                .din = I2S_GPIO_UNUSED, /* ES7210 input follows in phase 13 */
             },
     };
     err = i2s_channel_init_std_mode(tx, &std_cfg); /* enabled by esp_codec_dev_open() */
-    if (err == ESP_OK && rx) {
-        err = i2s_channel_init_std_mode(rx, &std_cfg);
-    }
     if (err != ESP_OK) {
         return err;
     }
 
     /* esp_codec_dev takes its config structs as non-const pointers */
-    audio_codec_i2s_cfg_t i2s_cfg = {.port = I2S_PORT, .tx_handle = tx, .rx_handle = rx};
+    audio_codec_i2s_cfg_t i2s_cfg = {.port = I2S_PORT, .tx_handle = tx};
     const audio_codec_data_if_t *data_if = audio_codec_new_i2s_data(&i2s_cfg);
-#if CONFIG_KUBOLI_MICROPHONE
-    s_data_if = data_if;
-#endif
     audio_codec_i2c_cfg_t i2c_cfg = {
         .port = 0, .addr = ES8311_CODEC_DEFAULT_ADDR, .bus_handle = bus};
     const audio_codec_ctrl_if_t *ctrl_if = audio_codec_new_i2c_ctrl(&i2c_cfg);
@@ -226,62 +198,3 @@ esp_err_t board_audio_tone(uint16_t freq_hz, uint16_t duration_ms)
     }
     return ESP_OK;
 }
-
-#if CONFIG_KUBOLI_MICROPHONE
-/* The voice trial (ADR 0029): ES7210 with the driver defaults the Waveshare BSP v2.0.1 uses
- * (MIC1 + MIC2, slave mode). Mono 16 bit at the speaker's rate: the I2S mono slot carries MIC1.
- * Speaker and microphone share one I2S clock, so the speaker is closed while listening. */
-esp_err_t board_mic_open(void)
-{
-    if (!s_data_if) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    if (s_mic_open) {
-        return ESP_OK;
-    }
-    board_audio_idle();
-    if (!s_mic) {
-        audio_codec_i2c_cfg_t i2c_cfg = {
-            .port = 0, .addr = ES7210_CODEC_DEFAULT_ADDR, .bus_handle = board_i2c_bus()};
-        const audio_codec_ctrl_if_t *ctrl_if = audio_codec_new_i2c_ctrl(&i2c_cfg);
-        if (!ctrl_if) {
-            return ESP_ERR_NO_MEM;
-        }
-        es7210_codec_cfg_t es_cfg = {.ctrl_if = ctrl_if};
-        const audio_codec_if_t *codec_if = es7210_codec_new(&es_cfg);
-        if (!codec_if) {
-            return ESP_FAIL;
-        }
-        esp_codec_dev_cfg_t dev_cfg = {
-            .dev_type = ESP_CODEC_DEV_TYPE_IN, .codec_if = codec_if, .data_if = s_data_if};
-        s_mic = esp_codec_dev_new(&dev_cfg);
-        if (!s_mic) {
-            return ESP_FAIL;
-        }
-    }
-    esp_codec_dev_sample_info_t fs = {.bits_per_sample = 16, .channel = 1, .sample_rate = s_rate};
-    if (esp_codec_dev_open(s_mic, &fs) != ESP_CODEC_DEV_OK) {
-        return ESP_FAIL;
-    }
-    s_mic_open = true;
-    return ESP_OK;
-}
-
-esp_err_t board_mic_read(int16_t *buf, size_t samples)
-{
-    if (!s_mic_open) {
-        return ESP_ERR_INVALID_STATE;
-    }
-    return esp_codec_dev_read(s_mic, buf, (int)(samples * sizeof(buf[0]))) == ESP_CODEC_DEV_OK
-               ? ESP_OK
-               : ESP_FAIL;
-}
-
-void board_mic_close(void)
-{
-    if (s_mic_open) {
-        esp_codec_dev_close(s_mic); /* ES7210 powered down, I2S receive disabled */
-        s_mic_open = false;
-    }
-}
-#endif

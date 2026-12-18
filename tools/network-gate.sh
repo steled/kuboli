@@ -62,30 +62,24 @@ if [ -n "$phy" ]; then
     rc=1
 fi
 
-# The microphone (phase 11): all three locks, each checked on what is built. The voice trial
-# (ADR 0029) switches it on, in a developer build only; then the locks are not required
-voice=""
-if grep -qx 'CONFIG_KUBOLI_MICROPHONE=y' "$SDKCONFIG" && grep -qx 'CONFIG_KUBOLI_DEV_COMMANDS=y' "$SDKCONFIG"; then
-    voice=", VOICE TRIAL: microphone on, not for a child's device"
-else
-    if ! grep -qx '# CONFIG_KUBOLI_MICROPHONE is not set' "$SDKCONFIG"; then
-        echo "MICROPHONE GATE FAIL: CONFIG_KUBOLI_MICROPHONE is not switched off in $SDKCONFIG"
-        rc=1
-    fi
-    if ! grep -qE ' [Tt] __wrap_i2s_channel_read$' <<<"$symbols"; then
-        echo "MICROPHONE GATE FAIL: reading from I2S is not blocked (__wrap_i2s_channel_read missing)"
-        rc=1
-    fi
-    if grep -qE ' [A-Za-z] i2s_channel_read$' <<<"$symbols"; then
-        echo "MICROPHONE GATE FAIL: the real I2S read is linked (with the lock nothing calls it)"
-        rc=1
-    fi
-    mic=$(grep -E ' [A-Za-z] es7210_' <<<"$symbols" || true)
-    if [ -n "$mic" ]; then
-        echo "MICROPHONE GATE FAIL: the microphone ADC driver (ES7210) is linked:"
-        echo "$mic" | head -20
-        rc=1
-    fi
+# The microphone (phase 11): all three locks, each checked on what is built
+if ! grep -qx '# CONFIG_KUBOLI_MICROPHONE is not set' "$SDKCONFIG"; then
+    echo "MICROPHONE GATE FAIL: CONFIG_KUBOLI_MICROPHONE is not switched off in $SDKCONFIG"
+    rc=1
+fi
+if ! grep -qE ' [Tt] __wrap_i2s_channel_read$' <<<"$symbols"; then
+    echo "MICROPHONE GATE FAIL: reading from I2S is not blocked (__wrap_i2s_channel_read missing)"
+    rc=1
+fi
+if grep -qE ' [A-Za-z] i2s_channel_read$' <<<"$symbols"; then
+    echo "MICROPHONE GATE FAIL: the real I2S read is linked (with the lock nothing calls it)"
+    rc=1
+fi
+mic=$(grep -E ' [A-Za-z] es7210_' <<<"$symbols" || true)
+if [ -n "$mic" ]; then
+    echo "MICROPHONE GATE FAIL: the microphone ADC driver (ES7210) is linked:"
+    echo "$mic" | head -20
+    rc=1
 fi
 
 # Developer USB commands (finding B4, phase 11): off in a normal build, and then not compiled
@@ -108,7 +102,7 @@ fi
 if [ "$rc" -eq 0 ]; then
     echo "FACT radio=off"
     echo "FACT addresses=none"
-    echo "FACT microphone=$([ -n "$voice" ] && echo on || echo locked)"
+    echo "FACT microphone=locked"
     echo "FACT dev-commands=$([ -n "$dev" ] && echo on || echo off)"
     ssp=$(sed -n 's/^CONFIG_COMPILER_STACK_CHECK_MODE_\([A-Z]*\)=y$/\1/p' "$SDKCONFIG" | tr 'A-Z' 'a-z')
     echo "FACT stack-protector=${ssp:-none}"
@@ -126,5 +120,5 @@ if [ "$rc" -eq 0 ]; then
     } | LC_ALL=C sort -u | paste -sd, -)
     echo "FACT tf-files=${tf:-none}"
 fi
-[ "$rc" -eq 0 ] && echo "network gate: OK (no radio, no network, microphone $([ -n "$voice" ] && echo on || echo locked)$dev$voice)"
+[ "$rc" -eq 0 ] && echo "network gate: OK (no radio, no network, microphone locked$dev)"
 exit "$rc"

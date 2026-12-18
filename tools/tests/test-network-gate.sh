@@ -82,19 +82,6 @@ check "failing objcopy fails" fail "$out"
 out=$(OBJCOPY=false "$tools/network-gate.sh" "$work/clean.elf" "$work/off.sdkconfig" >/dev/null 2>&1 && echo pass || echo fail)
 check "failing objcopy fails a clean one too" fail "$out"
 
-# the voice trial (ADR 0029): the microphone may be on only in a developer build; there the
-# reading lock and the ES7210 ban are not required, every other build keeps all three locks
-config voicedev 'CONFIG_KUBOLI_MICROPHONE=y' 'CONFIG_KUBOLI_DEV_COMMANDS=y'
-config voicerel 'CONFIG_KUBOLI_MICROPHONE=y' '# CONFIG_KUBOLI_DEV_COMMANDS is not set'
-elf voice 'NO_LOCK int i2s_channel_read(void) { return 0; } void es7210_codec_new(void) {} int use(void) { return i2s_channel_read(); }'
-check "voice trial: microphone in a developer build passes" pass "$(gate voice voicedev)"
-check "voice trial: microphone in a normal build fails" fail "$(gate voice voicerel)"
-check "voice trial: microphone on in a normal build fails even with the locks" fail "$(gate clean voicerel)"
-check "voice trial: the ES7210 in a normal build still fails" fail "$(gate voice off)"
-"$tools/network-gate.sh" "$work/voice.elf" "$work/voicedev.sdkconfig" >"$work/out" 2>&1 || true
-check "voice trial: the gate says so" 1 "$(grep -c 'VOICE TRIAL' "$work/out")"
-check "voice trial: the facts say the microphone is on" 1 "$(grep -cx 'FACT microphone=on' "$work/out")"
-
 # developer USB commands (finding B4, phase 11): off in a normal build and then not compiled
 config devon '# CONFIG_KUBOLI_MICROPHONE is not set' 'CONFIG_KUBOLI_DEV_COMMANDS=y'
 config devnone '# CONFIG_KUBOLI_MICROPHONE is not set' '# nothing about developer commands'

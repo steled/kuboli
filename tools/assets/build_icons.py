@@ -25,8 +25,7 @@ SIZES = (40, 64)  # needs bar / thought bubble, action buttons
 # only these sizes (no 40/64): a number is a square, (w, h) a tall part
 # Halloween (user, 2026-10-31): the witch hat about 0.6 of the body (150/185/215 px per stage);
 # band and buckle cut to their own area of the 96/112/128 hat (no full squares of nothing)
-ONLY_SIZES = {"mic": (64,),  # the voice trial's "listening" bubble (ADR 0029)
-              "witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
+ONLY_SIZES = {"witchhat": (96, 112, 128), "witchhat_rim": (96, 112, 128),
               "witchhat_band": ((48, 11), (56, 12), (64, 14)),
               "witchhat_buckle": ((14, 14), (16, 16), (18, 18)), "bat": (40,),
               # Nikolaus (user, 2026-11-01, mockup A): drawn in the big body's pixels (215), each

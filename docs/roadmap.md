@@ -25,7 +25,7 @@ Kuboli is built in phases. Each phase ends with a short report (what was done, t
 | 10 | Optional network functions | ❌ dropped for now ([ADR 0007](adr/0007-no-network.md)) |
 | 11 | Security and privacy review | ✅ [security-report.md](security-report.md), [threat-model.md](threat-model.md) (B6, the radio test on the device, deferred) |
 | 12 | Release 1.0, documentation | ⏳ [issue #6](https://github.com/steled/kuboli/issues/6) |
-| 13 | Local voice commands (after 1.0, separate approval) | 🧪 trial on device 2 ([ADR 0029](adr/0029-voice-trial.md)), [issue #4](https://github.com/steled/kuboli/issues/4) |
+| 13 | Local voice commands (after 1.0, separate approval) | ⏳ [issue #4](https://github.com/steled/kuboli/issues/4) |
 
 ## Open phases
 ### Phase 8 – Power (old issue 26)
@@ -48,7 +48,7 @@ Short sounds made by ourselves (e.g. synthetic or clean CC0 recordings), volume 
 **Publishing does not wait for 1.0** (user, 2026-11-21): the repository goes public with the 0.x version of the day; by SemVer a 0.x says honestly "usable, still in development". 1.0.0 promises what stays stable (save games load, updates from the TF card work, the behaviour does not change at its core), Not tied to a period of everyday use either (user, 2026-12-02): the version keeps counting (0.19, 0.20 …) and 1.0.0 comes when the user decides; device 1's everyday use goes on as the test it has been (the star bug of 16-20 Nov was found only there).
 
 ### Phase 13 – Local voice commands
-After release 1.0, approved separately. Goal, privacy rules, open questions and acceptance criteria: [issue #4](https://github.com/steled/kuboli/issues/4). Brought forward as a trial on device 2 (user, 2026-12-12, [ADR 0029](adr/0029-voice-trial.md)): a build of its own, results in [voice.md](voice.md).
+After release 1.0, approved separately. Goal, privacy rules, open questions and acceptance criteria: [issue #4](https://github.com/steled/kuboli/issues/4).
 
 ## Beyond the phases
 Ideas and extensions, with their state: [backlog.md](backlog.md).

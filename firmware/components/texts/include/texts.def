@@ -278,5 +278,3 @@ TXT(TXT_SAVE, "Speichern",
     "Save")
 TXT(TXT_RESET_BUTTON, "Neues Kuboli …",
     "New Kuboli …")
-TXT(TXT_LISTENING, "Ich höre zu …",
-    "I'm listening …")
