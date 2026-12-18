@@ -28,7 +28,7 @@ Rule (user, 2026-12-12): a release never happens by itself ([ADR 0022](adr/0022-
 2. **Push the tags v0.15.0, v0.16.0 and v0.16.1** with the bundled commits (the CI builds the GitHub releases), then `tools/verify-release.sh` for both from fresh clones.
 3. ✔ 2026-11-07: on device 1 (v0.15.0) 5 taps on the parents' menu title do nothing, no admin page (user).
 4. Ideas waiting for approval or a mockup: [backlog.md](backlog.md) (the visible timer alarm is done, 2026-11-06).
-5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), voice commands ([issue #4](https://github.com/steled/kuboli/issues/4), phase 13, after 1.0). Dropped (user, 2026-11-06): carnival costume, browser demo, Rust.
+5. **Deferred (user):** own sounds (local branch `sounds`, phase 9), voice commands ([issue #4](https://github.com/steled/kuboli/issues/4), phase 13, after 1.0; since 2026-12-12 a trial on device 2 only, on the branch `voice-trial` with its ADR 0029 and `docs/voice.md`: works after a key press without a wake word, English 6 of 6, German 5 of 6, no false alarm in 4; a third try is due). Dropped (user, 2026-11-06): carnival costume, browser demo, Rust.
 
 ## Before the repository goes public
 Not tied to release 1.0 (user, 2026-11-21): public with the 0.x version of the day, 1.0.0 later ([roadmap.md](roadmap.md), phase 12).
