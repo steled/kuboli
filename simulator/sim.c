@@ -162,13 +162,15 @@ static void plat_set_utc(void *ctx, int64_t utc)
 static void plat_diag_info(void *ctx, char *buf, size_t len)
 {
     (void)ctx;
-    /* as long as the board's text (main.c plat_diag_info), so the admin page layout is tested */
+    /* as long as the board's text (main.c plat_diag_info), so the admin page layout is tested.
+     * The LVGL version is a placeholder as long as the longest one thinkable: an LVGL update
+     * must not change a screenshot by its number alone (PR 14, 9.6.1, 2026-12-18), and the
+     * longest text is the strictest check of the layout. */
     snprintf(
         buf, len,
-        "FW sim (LVGL %d.%d.%d)  Akku 4036 mV 81%% (USB)\nRAM frei 148 KB  PSRAM frei 7300 KB\n"
+        "FW sim (LVGL 99.99.99)  Akku 4036 mV 81%% (USB)\nRAM frei 148 KB  PSRAM frei 7300 KB\n"
         "Neustart: Watchdog  Gespeichert: 12\nAkku-Log: an  Stromsparen: an\n"
-        "WDT hing: input IDLE0 | lief: taskLVGL IDLE1 | LVGL: No memory: 98x22, cf: 16",
-        LVGL_VERSION_MAJOR, LVGL_VERSION_MINOR, LVGL_VERSION_PATCH);
+        "WDT hing: input IDLE0 | lief: taskLVGL IDLE1 | LVGL: No memory: 98x22, cf: 16");
 }
 
 static ui_settings_t s_saved;
