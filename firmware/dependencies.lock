@@ -60,7 +60,7 @@ dependencies:
   idf:
     source:
       type: idf
-    version: 5.5.6
+    version: 5.5.7
   lvgl/lvgl:
     component_hash: d5e723db3a3feca71e34e333a6598b7624e3822577d374e1d44f0e18374952e1
     dependencies:
