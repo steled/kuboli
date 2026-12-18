@@ -2,9 +2,11 @@ name: 🔒 Lockfile
 # Renovate updates idf_component.yml but cannot regenerate firmware/dependencies.lock (that needs
 # the ESP-IDF component manager). This job does it in the pinned ESP-IDF container and commits
 # the result to the Renovate branch as the bot, which re-runs the CI on the new commit.
+# The lockfile also records the ESP-IDF version, so an image update counts too (PR 15,
+# 2026-12-18: ESP-IDF 5.5.7 failed the firmware job with a stale lockfile).
 on:
   pull_request:
-    paths: ['firmware/**/idf_component.yml']
+    paths: ['firmware/**/idf_component.yml', 'tools/idf-image.env']
 
 permissions:
   contents: read
