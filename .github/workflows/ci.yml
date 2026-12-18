@@ -139,7 +139,7 @@ jobs:
             --error-exitcode=1 --xml firmware/components firmware/main tests 2> reports/cppcheck.xml
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: cppcheck-report, path: reports/cppcheck.xml }
+        with: { name: cppcheck-report, path: reports/cppcheck.xml, retention-days: 3 }
 
   secret-scan:
     name: 🔐 secret-scan
@@ -175,6 +175,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware
+          retention-days: 3
           path: |
             firmware/build/kuboli.bin
             firmware/build/kuboli.elf
@@ -219,7 +220,7 @@ jobs:
       # Font pipeline (ADR 0017): lv_font_conv in a pinned Node image must reproduce the fonts.
       - run: bash tools/assets/build_fonts.sh sim-build/_deps/lvgl-src --check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: simulator-scenes, path: scenes/*.png }
+        with: { name: simulator-scenes, path: scenes/*.png, retention-days: 3 }
 
   release:
     name: 🚀 release
