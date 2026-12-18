@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # "Does it phone home?" (phase 11, item 3): records every Wi-Fi frame sent by Kuboli's MAC on all
 # 2.4 GHz channels for a while. A clean offline build sends none. Needs a Wi-Fi adapter that
-# supports monitor mode, root, iw and tcpdump; see README.md. Not yet run (no adapter).
+# supports monitor mode, root, iw and tcpdump; see README.md. Exit code 0 = no frame.
 #
 #   sudo tools/network-audit/wifi-capture.sh IFACE MAC MINUTES [OUT.pcap]
 #   MAC: Kuboli's Wi-Fi station MAC (esptool read-mac prints the base MAC = the station MAC)
@@ -15,7 +15,17 @@ out="${4:-kuboli-wifi-$(date +%Y%m%d-%H%M).pcap}"
 ip link set "$iface" down
 iw dev "$iface" set type monitor
 ip link set "$iface" up
-trap 'kill "$hopper" 2>/dev/null || true; ip link set "$iface" down; iw dev "$iface" set type managed; ip link set "$iface" up' EXIT
+# Clean-up keeps the result as exit code. Back to managed may fail (Nexmon: "Device or resource
+# busy"); the interface then stays in monitor mode, which is fine for the next run.
+cleanup() {
+    local rc=$?
+    kill "${hopper:-}" 2>/dev/null || true
+    ip link set "$iface" down || true
+    iw dev "$iface" set type managed 2>/dev/null || echo "note: $iface stays in monitor mode"
+    ip link set "$iface" up || true
+    exit "$rc"
+}
+trap cleanup EXIT
 
 # hop over channels 1..13, 250 ms each: a probe request on any channel is caught within ~3 s
 (while true; do for ch in 1 2 3 4 5 6 7 8 9 10 11 12 13; do

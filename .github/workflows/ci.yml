@@ -96,6 +96,7 @@ jobs:
       # the network and microphone gate (ADR 0007, ADR 0024) against small host ELFs
       - run: tools/tests/test-network-gate.sh
       - run: tools/tests/test-radio-check.sh
+      - run: tools/tests/test-wifi-capture.sh
       # the README checklist of what is in the device (phase 11): its tool, and the README
       # against the facts the firmware job checked
       - run: tools/tests/test-readme-facts.sh
