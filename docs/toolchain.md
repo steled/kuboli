@@ -51,7 +51,7 @@ Settings → Rules → Rulesets (or Branches) for `main`:
 Also under Settings → Code security: Dependabot alerts (alerts only), secret scanning with push protection, and private vulnerability reporting. With GitHub Free these only take effect once the repository is public.
 
 ## Dependency updates (Renovate)
-As in the other repositories: self-hosted Renovate through [renovate.yaml](../.github/workflows/renovate.yaml) (Fridays 02:00 UTC), configuration in [renovate.json](../renovate.json) with the preset `steled/renovate-config`. The repository secret `RENOVATE_TOKEN` (bot token) must be set. Renovate maintains GitHub Actions (SHA pins), pre-commit hooks (through a regex manager of its own, because they are SHA-pinned), the IDF image (5.5.x only, see ADR 0001) and `esp-idf-sbom`. The gitleaks binary in the CI (version plus SHA-256) is updated by hand on purpose.
+As in the other repositories: self-hosted Renovate through [renovate.yml](../.github/workflows/renovate.yml) (Fridays 02:00 UTC), configuration in [renovate.json](../renovate.json) with the preset `steled/renovate-config`. The repository secret `RENOVATE_TOKEN` (bot token) must be set. Renovate maintains GitHub Actions (SHA pins), pre-commit hooks (through a regex manager of its own, because they are SHA-pinned), the IDF image (5.5.x only, see ADR 0001) and `esp-idf-sbom`. The gitleaks binary in the CI (version plus SHA-256) is updated by hand on purpose.
 
 ## Installing Docker in WSL2
 Two ways: Docker Desktop with WSL integration (mind the licence terms for company machines) or Docker Engine directly in WSL:
